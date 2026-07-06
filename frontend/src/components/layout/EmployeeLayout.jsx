@@ -154,30 +154,30 @@ const EmployeeLayout = () => {
 
   if (userLoading) {
     return (
-      <div className="h-screen flex items-center justify-center bg-[#f7f8fc]">
+      <div className="h-screen flex items-center justify-center bg-secondary">
         <Loader2 className="animate-spin text-blue-600 w-10 h-10" />
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col h-screen print:h-auto relative overflow-hidden print:overflow-visible font-sans bg-[#f7f8fc] print:bg-white">
+    <div className="flex flex-col h-screen print:h-auto relative overflow-hidden print:overflow-visible font-sans bg-secondary print:bg-card">
 
       {/* Top Bar */}
       {!isScanPage && (
-        <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 shrink-0 z-50 shadow-sm print:hidden">
+        <header className="h-16 bg-card border-b border-border flex items-center justify-between px-6 shrink-0 z-50 shadow-sm print:hidden">
           <div className="flex items-center gap-3">
             <div className="w-28 sm:w-36 h-10 flex items-center justify-start">
               <AppLogo className="w-full h-auto max-h-full object-contain object-left" />
             </div>
             <div className="flex flex-col">
-              <span className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">{t('common.welcome')}</span>
-              <span className="font-semibold text-slate-800 tracking-tight text-sm">{employee.name || 'Karyawan'}</span>
+              <span className="text-[10px] text-foreground/50 font-semibold uppercase tracking-wider">{t('common.welcome')}</span>
+              <span className="font-semibold text-foreground tracking-tight text-sm">{employee.name || 'Karyawan'}</span>
             </div>
           </div>
           <div className="flex items-center gap-3">
             <LanguageSelector />
-            <Link to="/employee/notifications" className="w-10 h-10 flex items-center justify-center rounded-xl hover:bg-slate-50 text-slate-400 relative transition-all">
+            <Link to="/employee/notifications" className="w-10 h-10 flex items-center justify-center rounded-xl hover:bg-secondary text-foreground/50 relative transition-all">
               <Bell className="w-5 h-5" />
               {unreadCount > 0 && (
                 <span className="absolute top-2 right-2 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white shadow-sm animate-pulse"></span>
@@ -201,7 +201,7 @@ const EmployeeLayout = () => {
 
       {/* Bottom Nav */}
       {!isScanPage && (
-        <nav className="fixed bottom-6 left-4 right-4 h-20 bg-white border border-slate-200 flex items-center justify-around px-2 z-50 rounded-3xl shadow-xl shadow-blue-900/5 print:hidden">
+        <nav className="fixed bottom-6 left-4 right-4 h-20 bg-card border border-border flex items-center justify-around px-2 z-50 rounded-3xl shadow-xl shadow-blue-900/5 print:hidden">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = location.pathname === item.path;
@@ -219,7 +219,7 @@ const EmployeeLayout = () => {
                         : scanAction.state === 'closed' ? 'Di luar jam kerja — ajukan Koreksi'
                         : 'Belum ada aksi presensi'
                     }
-                    className="relative -top-10 w-16 h-16 bg-slate-300 rounded-2xl flex items-center justify-center shadow-xl text-white/80 cursor-not-allowed ring-4 ring-[#f7f8fc]"
+                    className="relative -top-10 w-16 h-16 bg-slate-300 rounded-2xl flex items-center justify-center shadow-xl text-white/80 cursor-not-allowed ring-4 ring-secondary"
                   >
                     <Icon className="w-8 h-8" />
                   </div>
@@ -229,7 +229,7 @@ const EmployeeLayout = () => {
                 <Link
                   key={item.name}
                   to={scanTo}
-                  className={`relative -top-10 w-16 h-16 rounded-2xl flex items-center justify-center shadow-xl text-white transition-all active:scale-95 group ring-4 ring-[#f7f8fc] ${
+                  className={`relative -top-10 w-16 h-16 rounded-2xl flex items-center justify-center shadow-xl text-white transition-all active:scale-95 group ring-4 ring-secondary ${
                     scanAction.mode === 'check-out'
                       ? 'bg-orange-600 hover:bg-orange-700 shadow-orange-600/40'
                       : 'bg-blue-600 hover:bg-blue-700 shadow-blue-600/40'
@@ -245,7 +245,7 @@ const EmployeeLayout = () => {
                 key={item.name} 
                 to={item.path}
                 className={`flex flex-col items-center justify-center gap-1.5 w-16 h-full transition-all duration-300 relative ${
-                  isActive ? 'text-blue-600' : 'text-slate-400 hover:text-slate-600'
+                  isActive ? 'text-blue-600' : 'text-foreground/50 hover:text-foreground/80'
                 }`}
               >
                 <div className={`p-2 rounded-xl transition-all duration-300 ${isActive ? 'bg-blue-50' : ''}`}>

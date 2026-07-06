@@ -142,6 +142,9 @@ const getAll = async (req, res) => {
           fingerPrintId: emp.fingerPrintId,
           faceId: emp.faceId,
           faceIdDisplay: emp.faceId || (emp.faceStatus === 'ENROLLED' ? 'Enrolled' : 'Pending'),
+          faceStatus: emp.faceStatus,
+          faceSamples: emp.faceSamples,
+          faceEmbeddingV2: emp.faceEmbeddingV2,
           facePhoto: emp.facePhoto,
           bpjsTk: emp.bpjsTk,
           bpjsKesehatan: emp.bpjsKesehatan,
@@ -197,7 +200,7 @@ const getById = async (req, res) => {
 const create = async (req, res) => {
   try {
     const { name, email, dept, phone, position, ...rest } = req.body;
-    if (!name || !email || !dept) return res.status(400).json({ success: false, message: 'Name, email, and department are required' });
+    if (!name || !dept) return res.status(400).json({ success: false, message: 'Name and department are required' });
 
     let department = await prisma.department.findUnique({ where: { name: dept } });
     if (!department) department = await prisma.department.create({ data: { name: dept } });
@@ -287,7 +290,7 @@ const create = async (req, res) => {
 
     // Map string dates if present
     const dataObj = {
-      employeeCode, name, email, phone: phone || null, position: position || null,
+      employeeCode, name, email: email || null, phone: phone || null, position: position || null,
       fingerPrintId: fingerId || null,
       profilePhoto: profilePhotoUrl,
       departmentId: department.id,
@@ -647,7 +650,8 @@ const importExcel = async (req, res) => {
         } else {
           // ═══ CREATE new employee ═══
           empData.employeeCode = empCode;
-          empData.email = ns(row['Email']) || `${empCode.toLowerCase()}@company.com`;
+          // Email tidak wajib: pakai isi file bila ada, jika kosong biarkan null (jangan buat email palsu)
+          empData.email = ns(row['Email']);
           empData.fingerPrintId = null;
 
           const newEmployee = await prisma.employee.create({ data: empData });
@@ -754,14 +758,16 @@ const getMasterOptions = async (req, res) => {
  */
 const batchUpdateShift = async (req, res) => {
   try {
-    const { departmentId, shiftId } = req.body;
+    const { departmentId, departmentIds, shiftId } = req.body;
     
     if (!shiftId) {
       return res.status(400).json({ success: false, message: 'Shift is required' });
     }
 
     const where = {};
-    if (departmentId && parseInt(departmentId) !== 0) {
+    if (departmentIds && Array.isArray(departmentIds) && departmentIds.length > 0) {
+      where.departmentId = { in: departmentIds.map(id => parseInt(id)) };
+    } else if (departmentId && parseInt(departmentId) !== 0) {
       where.departmentId = parseInt(departmentId);
     }
 
@@ -770,10 +776,12 @@ const batchUpdateShift = async (req, res) => {
       data: { shiftId: parseInt(shiftId) },
     });
 
+    const isFiltered = (departmentIds && departmentIds.length > 0) || (departmentId && parseInt(departmentId) !== 0);
+
     res.json({ 
       success: true, 
-      message: departmentId && parseInt(departmentId) !== 0 
-        ? `Updated shift for ${result.count} employees in department`
+      message: isFiltered
+        ? `Updated shift for ${result.count} employees in the selected departments`
         : `Updated shift for all ${result.count} employees across all departments`,
       data: result 
     });

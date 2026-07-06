@@ -6,16 +6,16 @@ const prisma = require('../prismaClient');
 // Lokasi ini dapat diubah admin lewat Settings (key: backup_location).
 const DEFAULT_BACKUP_DIR = path.join(process.cwd(), 'backups');
 
-// Daftar model terurut berdasarkan dependensi (independen dulu, anak belakangan).
 const models = [
-  'settings', 'department', 'shift', 'location', 'announcement', 'massLeave',
+  'settings', 'translation', 'department', 'shift', 'location', 'announcement', 'massLeave',
   'device', 'camera', 'chatLog', 'nlpKeywordConfig', 'companyCalendar',
-  'overtimeRule', 'salaryComponent', 'payrollConfig', 'auditLog', 'payroll',
+  'overtimeRule', 'salaryComponent', 'payrollConfig', 'auditLog', 'payroll', 'bhlPayroll',
   'employee', 'positionAllowance', 'unknownFaceAlert',
   'user', 'employeeShiftOverride', 'employeeDocument', 'attendance',
   'correctionRequest', 'notification', 'leaveRequest', 'fingerTemplate',
-  'deviceUser', 'employeeSalary', 'payrollDetail', 'faceEvent',
+  'deviceUser', 'employeeSalary', 'payrollDetail', 'bhlPayrollDetail', 'faceEvent',
   'reimbursementClaim', 'profileUpdateRequest', 'employeeKPI', 'pushToken',
+  'paklaring', 'contractHistory', 'warningLetter',
   'managerAccess', 'menuPermission'
 ];
 

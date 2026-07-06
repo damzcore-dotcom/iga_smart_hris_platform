@@ -6,6 +6,7 @@ const XLSX = require('xlsx');
 const fs = require('fs');
 const path = require('path');
 const { recordAuditLog } = require('./auditLogController');
+const { uploadBase64ToMinio } = require('../utils/minioHelper');
 
 
 const { handleControllerError } = require('../middleware/validate');
@@ -415,8 +416,8 @@ const getAll = async (req, res) => {
           section: r.employee.section,
           position: r.employee.position,
           date: r.date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }),
-          checkIn: r.checkIn ? r.checkIn.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }) : '-- : --',
-          checkOut: r.checkOut ? r.checkOut.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }) : '-- : --',
+          checkIn: r.checkIn ? r.checkIn.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Jakarta' }) : '-- : --',
+          checkOut: r.checkOut ? r.checkOut.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Jakarta' }) : '-- : --',
           status: resolved,
           lateMinutes: r.lateMinutes,
           overtimeHours: r.overtimeHours,
@@ -424,6 +425,7 @@ const getAll = async (req, res) => {
           source: r.source,
           checkinPhotoUrl: r.checkinPhotoUrl ? (r.checkinPhotoUrl.startsWith('/') || r.checkinPhotoUrl.startsWith('http') || r.checkinPhotoUrl.startsWith('data:') ? r.checkinPhotoUrl : `/minio/${r.checkinPhotoUrl}`) : null,
           checkoutPhotoUrl: r.checkoutPhotoUrl ? (r.checkoutPhotoUrl.startsWith('/') || r.checkoutPhotoUrl.startsWith('http') || r.checkoutPhotoUrl.startsWith('data:') ? r.checkoutPhotoUrl : `/minio/${r.checkoutPhotoUrl}`) : null,
+          overtimeAttachment: r.overtimeAttachment ? (r.overtimeAttachment.startsWith('/') || r.overtimeAttachment.startsWith('http') || r.overtimeAttachment.startsWith('data:') ? r.overtimeAttachment : `/minio/${r.overtimeAttachment}`) : null,
           checkinSimilarity: r.checkinSimilarity,
           checkoutSimilarity: r.checkoutSimilarity,
           checkinCameraId: r.checkinCameraId,
@@ -578,6 +580,33 @@ const checkIn = async (req, res) => {
       }
     }
 
+    // Aturan Presensi: jendela check-in [jam masuk - checkinEarlyMinutes, jam pulang efektif].
+    // Admin/Super Admin dikecualikan agar tetap bisa melakukan koreksi/uji coba manual.
+    if (req.user.role !== 'ADMIN' && req.user.role !== 'SUPER_ADMIN') {
+      const checkinEarlyMinutes = parseInt(settings.find(s => s.key === 'checkinEarlyMinutes')?.value || '120', 10);
+      const [sH, sM] = shiftStart.split(':').map(Number);
+      const [eH, eM] = shiftEnd.split(':').map(Number);
+      const crossesMidnight = (eH * 60 + eM) <= (sH * 60 + sM); // shift malam
+
+      const windowOpen = new Date(now);
+      windowOpen.setHours(sH, sM, 0, 0);
+      windowOpen.setTime(windowOpen.getTime() - checkinEarlyMinutes * 60000);
+
+      const windowClose = new Date(now);
+      windowClose.setHours(eH, eM, 0, 0);
+      if (crossesMidnight) windowClose.setDate(windowClose.getDate() + 1);
+
+      if (now < windowOpen) {
+        return res.status(403).json({
+          success: false,
+          message: `Check-in belum dibuka. Jendela check-in dimulai pukul ${windowOpen.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}.`
+        });
+      }
+      if (now > windowClose) {
+        return res.status(403).json({ success: false, message: 'Jendela check-in untuk shift ini sudah ditutup.' });
+      }
+    }
+
     const { penaltyRules, roundingConfig } = parsePenaltySettings(settings);
     const { lateMinutes, status: lateStatus } = calculateLateness(now, shiftStart, gracePeriod, shiftEnd, roundingConfig);
 
@@ -675,6 +704,19 @@ const checkOut = async (req, res) => {
     const isSaturdayHalfDay = settingsList.find(s => s.key === 'saturdayHalfDay')?.value === 'true';
     const satCheckoutTime = settingsList.find(s => s.key === 'saturdayCheckoutTime')?.value || '13:00';
     const timezoneOffset = parseInt(settingsList.find(s => s.key === 'timezoneOffset')?.value || '420', 10);
+
+    // Guard anti salah-pencet: check-out baru boleh setelah (check-in + checkoutGuardMinutes).
+    // Admin/Super Admin dikecualikan agar tetap bisa melakukan koreksi/uji coba manual.
+    if (req.user.role !== 'ADMIN' && req.user.role !== 'SUPER_ADMIN') {
+      const checkoutGuardMinutes = parseInt(settingsList.find(s => s.key === 'checkoutGuardMinutes')?.value || '30', 10);
+      const readyAt = new Date(attendance.checkIn.getTime() + checkoutGuardMinutes * 60000);
+      if (now < readyAt) {
+        return res.status(403).json({
+          success: false,
+          message: `Terlalu cepat untuk check-out. Coba lagi setelah pukul ${readyAt.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}.`
+        });
+      }
+    }
 
     // Fetch shift overrides for the attendance date
     const attendanceDate = new Date(attendance.date);
@@ -783,18 +825,50 @@ const checkOut = async (req, res) => {
           overtimeHours = Math.min(h, otMaxPerDay);
         }
       }
+
+      // Terapkan batas lembur per bulan (jika diset > 0). Jumlahkan lembur bulan berjalan
+      // di luar record hari ini, lalu sisakan kuota untuk hari ini saja.
+      const otMaxPerMonth = parseFloat(settingsList.find(s => s.key === 'overtimeMaxPerMonth')?.value || '0');
+      if (otMaxPerMonth > 0 && overtimeHours > 0) {
+        const monthStart = getUTCStartOfMonth(attendanceDate);
+        const monthEnd = new Date(monthStart);
+        monthEnd.setUTCMonth(monthEnd.getUTCMonth() + 1);
+        const monthAgg = await prisma.attendance.aggregate({
+          where: {
+            employeeId,
+            date: { gte: monthStart, lt: monthEnd },
+            id: { not: attendance.id }
+          },
+          _sum: { overtimeHours: true }
+        });
+        const monthSoFar = monthAgg._sum.overtimeHours || 0;
+        const remainingQuota = Math.max(0, otMaxPerMonth - monthSoFar);
+        overtimeHours = Math.min(overtimeHours, remainingQuota);
+      }
     }
 
     const updated = await prisma.attendance.update({
       where: { id: attendance.id },
-      data: { 
-        checkOut: now, 
-        status: finalStatus, 
+      data: {
+        checkOut: now,
+        status: finalStatus,
         overtimeHours,
         photoUrl: photoData || attendance.photoUrl,
         source: 'face_web'
       },
     });
+
+    // Notifikasi lembur (jika diaktifkan di Pengaturan Shift & Overtime)
+    const otNotificationEnabled = settingsList.find(s => s.key === 'otNotification')?.value === 'true';
+    if (otNotificationEnabled && overtimeHours > 0) {
+      await prisma.notification.create({
+        data: {
+          employeeId,
+          title: 'Lembur Tercatat',
+          message: `Lembur ${overtimeHours} jam berhasil tercatat hari ini.`,
+        },
+      }).catch(() => {});
+    }
 
     res.json({ success: true, message: 'Checked out successfully', data: updated });
   } catch (err) {
@@ -881,8 +955,8 @@ const getHistory = async (req, res) => {
       data: records.map(r => ({
         day: r.date.getUTCDate().toString().padStart(2, '0'),
         weekday: r.date.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }),
-        in: r.checkIn ? r.checkIn.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }) : '-- : --',
-        out: r.checkOut ? r.checkOut.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }) : '-- : --',
+        in: r.checkIn ? r.checkIn.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Jakarta' }) : '-- : --',
+        out: r.checkOut ? r.checkOut.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Jakarta' }) : '-- : --',
         status: r.status,
         lateMinutes: (r.status === 'MANGKIR' || r.status === 'MISSING')
           ? ((r.lateMinutes || 0) > 0 ? r.lateMinutes : (!r.checkIn ? histPenaltyRules.rule1Minutes : histPenaltyRules.rule3Minutes))
@@ -2002,13 +2076,46 @@ const update = async (req, res) => {
  */
 const bulkUpdateOvertime = async (req, res) => {
   try {
-    const { date, records } = req.body;
+    const { date, records, overtimeAttachment } = req.body;
     if (!date || !records || !Array.isArray(records)) {
       return res.status(400).json({ success: false, message: 'Invalid payload' });
     }
 
     const d = new Date(date);
     const dateObj = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0));
+
+    let attachmentPath = null;
+    if (overtimeAttachment) {
+      try {
+        const fs = require('fs');
+        const path = require('path');
+        
+        const mimeMatch = overtimeAttachment.match(/^data:([^;]+);base64,/);
+        const base64Data = overtimeAttachment.replace(/^data:[^;]+;base64,/, "");
+        
+        let ext = 'pdf';
+        if (mimeMatch) {
+          const mime = mimeMatch[1];
+          if (mime.includes('png')) ext = 'png';
+          else if (mime.includes('jpeg') || mime.includes('jpg')) ext = 'jpg';
+          else if (mime.includes('gif')) ext = 'gif';
+          else if (mime.includes('webp')) ext = 'webp';
+        }
+        
+        const uploadDir = path.join(process.cwd(), 'public', 'uploads', 'overtimes');
+        if (!fs.existsSync(uploadDir)) {
+          fs.mkdirSync(uploadDir, { recursive: true });
+        }
+        
+        const filename = `spl_${date}_${Date.now()}.${ext}`;
+        const filepath = path.join(uploadDir, filename);
+        fs.writeFileSync(filepath, base64Data, 'base64');
+        attachmentPath = `/uploads/overtimes/${filename}`;
+      } catch (uploadErr) {
+        console.error('[Bulk Overtime] Local upload error:', uploadErr.message);
+        return res.status(400).json({ success: false, message: 'Gagal menyimpan dokumen SPL: ' + uploadErr.message });
+      }
+    }
 
     let updatedCount = 0;
     
@@ -2022,7 +2129,8 @@ const bulkUpdateOvertime = async (req, res) => {
           where: { employeeId_date: { employeeId: parseInt(rec.employeeId), date: dateObj } },
           update: { 
             overtimeHours: parseFloat(rec.overtimeHours),
-            ...(rec.reason ? { notes: rec.reason } : {})
+            ...(rec.reason ? { notes: rec.reason } : {}),
+            ...(attachmentPath ? { overtimeAttachment: attachmentPath } : {})
           },
           create: {
             employeeId: parseInt(rec.employeeId),
@@ -2030,7 +2138,8 @@ const bulkUpdateOvertime = async (req, res) => {
             status: 'ABSENT', // they might not have clocked in, but admin gave them overtime?
             overtimeHours: parseFloat(rec.overtimeHours),
             mode: 'Manual (SPL)',
-            notes: rec.reason || null
+            notes: rec.reason || null,
+            overtimeAttachment: attachmentPath || null
           },
           include: { employee: true }
         });
@@ -2418,7 +2527,8 @@ const getOvertimeSummary = async (req, res) => {
       empSummary.records.push({
         date: record.date.toISOString().split('T')[0],
         hours: record.overtimeHours,
-        notes: record.notes || ''
+        notes: record.notes || '',
+        overtimeAttachment: record.overtimeAttachment ? (record.overtimeAttachment.startsWith('/') || record.overtimeAttachment.startsWith('http') || record.overtimeAttachment.startsWith('data:') ? record.overtimeAttachment : `/minio/${record.overtimeAttachment}`) : null
       });
 
       // Simple estimation: baseSalary / 173 * hours

@@ -186,6 +186,9 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
     onSuccess: () => {
       queryClient.invalidateQueries(['cameras']);
       closeModal();
+    },
+    onError: (err) => {
+      alert(err.message || t('settingsPage.cameras.saveFailed'));
     }
   });
 
@@ -193,6 +196,9 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
     mutationFn: (id) => api.delete(`/bridge/cameras/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries(['cameras']);
+    },
+    onError: (err) => {
+      alert(err.message || t('settingsPage.cameras.deleteFailed'));
     }
   });
 
@@ -291,21 +297,21 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="bg-white p-8 md:p-10 border border-slate-200 shadow-sm rounded-3xl">
+      <div className="bg-card p-8 md:p-10 border border-border shadow-sm rounded-3xl">
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-6 mb-10">
           <div className="flex items-center gap-5">
             <div className="w-12 h-12 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shadow-sm">
               <Camera className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="text-xl font-bold text-slate-800 tracking-tight">{t('settingsPage.cameras.title')}</h3>
-              <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mt-1">{t('settingsPage.cameras.subtitle')}</p>
+              <h3 className="text-xl font-bold text-foreground tracking-tight">{t('settingsPage.cameras.title')}</h3>
+              <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider mt-1">{t('settingsPage.cameras.subtitle')}</p>
             </div>
           </div>
           {permissions.canCreate && (
             <button 
               onClick={() => openModal()}
-              className="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-6 py-3 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-sm cursor-pointer"
+              className="bg-card hover:bg-secondary text-foreground border border-border px-6 py-3 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-sm cursor-pointer"
             >
               <Plus className="w-4 h-4" /> {t('settingsPage.cameras.newCameraBtn')}
             </button>
@@ -315,25 +321,25 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
         {isLoading ? (
           <div className="py-16 flex justify-center"><Loader2 className="w-8 h-8 animate-spin text-blue-600" /></div>
         ) : cameras.length === 0 ? (
-          <div className="py-16 text-center border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50/50">
-            <Camera className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-            <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">{t('settingsPage.cameras.empty')}</p>
+          <div className="py-16 text-center border-2 border-dashed border-border rounded-2xl bg-secondary/50">
+            <Camera className="w-10 h-10 text-foreground/40 mx-auto mb-3" />
+            <p className="text-xs font-bold text-foreground/70 uppercase tracking-wider">{t('settingsPage.cameras.empty')}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {cameras.map(cam => (
-              <div key={cam.id} className="group relative bg-white border border-slate-200 rounded-2xl p-6 hover:border-blue-300 hover:shadow-md transition-all duration-300">
+              <div key={cam.id} className="group relative bg-card border border-border rounded-2xl p-6 hover:border-blue-300 hover:shadow-md transition-all duration-300">
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                   <div className="flex items-start gap-5">
-                    <div className="w-14 h-14 bg-slate-50 rounded-xl flex items-center justify-center text-slate-400 group-hover:text-blue-600 group-hover:bg-blue-50 border border-slate-100 group-hover:border-blue-100 transition-all duration-300">
+                    <div className="w-14 h-14 bg-secondary rounded-xl flex items-center justify-center text-foreground/50 group-hover:text-blue-600 group-hover:bg-blue-50 border border-border group-hover:border-blue-100 transition-all duration-300">
                       {cam.active ? <Wifi className="w-6 h-6 text-green-500" /> : <WifiOff className="w-6 h-6 text-red-400" />}
                     </div>
                     <div className="space-y-1">
-                      <h4 className="text-lg font-bold text-slate-800 tracking-tight group-hover:text-blue-600 transition-colors uppercase">{cam.name}</h4>
-                      <p className="text-[11px] text-slate-500 font-medium leading-relaxed max-w-xl">{cam.ipAddress}</p>
+                      <h4 className="text-lg font-bold text-foreground tracking-tight group-hover:text-blue-600 transition-colors uppercase">{cam.name}</h4>
+                      <p className="text-[11px] text-foreground/70 font-medium leading-relaxed max-w-xl">{cam.ipAddress}</p>
                       <div className="flex flex-wrap gap-3 mt-3">
-                        <div className="flex items-center gap-1.5 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-100">
-                          <span className="text-[10px] font-bold text-slate-600 tracking-wider w-32 truncate">{cam.rtspUrl}</span>
+                        <div className="flex items-center gap-1.5 bg-secondary px-3 py-1.5 rounded-lg border border-border">
+                          <span className="text-[10px] font-bold text-foreground/80 tracking-wider w-32 truncate">{cam.rtspUrl}</span>
                         </div>
                         <div className="flex items-center gap-1.5 bg-blue-50 px-3 py-1.5 rounded-lg border border-blue-100">
                           <span className="text-[10px] font-bold text-blue-700 tracking-wider uppercase">{t('settingsPage.cameras.form.dir_label')}: {t(`settingsPage.cameras.form.dir_${cam.direction.toLowerCase()}`)}</span>
@@ -346,7 +352,7 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
                     {permissions.canUpdate && (
                       <button 
                         onClick={() => openRoiModal(cam)}
-                        className="w-10 h-10 flex items-center justify-center bg-white hover:bg-slate-50 text-slate-400 hover:text-amber-600 rounded-lg transition-all border border-slate-200 hover:border-amber-200 cursor-pointer"
+                        className="w-10 h-10 flex items-center justify-center bg-card hover:bg-secondary text-foreground/50 hover:text-amber-600 rounded-lg transition-all border border-border hover:border-amber-200 cursor-pointer"
                         title={t('settingsPage.cameras.roi.buttonTooltip') || "Atur Area Deteksi"}
                       >
                         <Crop className="w-4 h-4" />
@@ -355,7 +361,7 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
                     {permissions.canUpdate && (
                       <button 
                         onClick={() => openModal(cam)}
-                        className="w-10 h-10 flex items-center justify-center bg-white hover:bg-slate-50 text-slate-400 hover:text-blue-600 rounded-lg transition-all border border-slate-200 hover:border-blue-200 cursor-pointer"
+                        className="w-10 h-10 flex items-center justify-center bg-card hover:bg-secondary text-foreground/50 hover:text-blue-600 rounded-lg transition-all border border-border hover:border-blue-200 cursor-pointer"
                         title={t('settingsPage.cameras.form.editTooltip')}
                       >
                         <Edit className="w-4 h-4" />
@@ -364,7 +370,7 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
                     {permissions.canDelete && (
                       <button 
                         onClick={() => handleDelete(cam.id)}
-                        className="w-10 h-10 flex items-center justify-center bg-white hover:bg-rose-50 text-slate-400 hover:text-rose-600 rounded-lg transition-all border border-slate-200 hover:border-rose-200 cursor-pointer"
+                        className="w-10 h-10 flex items-center justify-center bg-card hover:bg-rose-50 text-foreground/50 hover:text-rose-600 rounded-lg transition-all border border-border hover:border-rose-200 cursor-pointer"
                         title={t('settingsPage.cameras.form.deleteTooltip')}
                       >
                         <Trash2 className="w-4 h-4" />
@@ -381,13 +387,13 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
       {/* Modal Pendaftaran Kamera */}
       {isModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex justify-between items-center mb-5 border-b border-slate-100 pb-3">
-              <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+          <div className="bg-card rounded-2xl shadow-xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto animate-in fade-in zoom-in-95 duration-200">
+            <div className="flex justify-between items-center mb-5 border-b border-border pb-3">
+              <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
                 <Camera className="w-5 h-5 text-blue-600" />
                 {isEditing ? t('settingsPage.cameras.form.editTitle') : t('settingsPage.cameras.form.registerTitle')}
               </h2>
-              <button type="button" onClick={closeModal} className="text-slate-400 hover:bg-slate-100 p-1 rounded-lg">
+              <button type="button" onClick={closeModal} className="text-foreground/50 hover:bg-secondary p-1 rounded-lg">
                 <XCircle className="w-5 h-5" />
               </button>
             </div>
@@ -395,25 +401,25 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
             <form onSubmit={handleSave} className="space-y-3.5 text-left">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">{t('settingsPage.cameras.form.cameraId')}</label>
+                  <label className="block text-[10px] font-bold text-foreground/70 uppercase tracking-wider mb-1">{t('settingsPage.cameras.form.cameraId')}</label>
                   <input
                     type="text"
                     required
                     disabled={isEditing}
                     placeholder="e.g: CAM_LOBBY_01"
-                    className="w-full px-3 py-1.5 border rounded-lg text-sm bg-slate-50 border-slate-200 outline-none"
+                    className="w-full px-3 py-1.5 border rounded-lg text-sm bg-secondary border-border outline-none"
                     value={formData.id}
                     onChange={e => setFormData({ ...formData, id: e.target.value })}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">{t('settingsPage.cameras.form.displayName')}</label>
+                  <label className="block text-[10px] font-bold text-foreground/70 uppercase tracking-wider mb-1">{t('settingsPage.cameras.form.displayName')}</label>
                   <input
                     type="text"
                     required
                     placeholder="e.g: Main Lobby Entrance"
-                    className="w-full px-3 py-1.5 border rounded-lg text-sm border-slate-200 outline-none focus:border-blue-500"
+                    className="w-full px-3 py-1.5 border rounded-lg text-sm border-border outline-none focus:border-blue-500"
                     value={formData.name}
                     onChange={e => setFormData({ ...formData, name: e.target.value })}
                   />
@@ -422,19 +428,19 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">{t('settingsPage.cameras.form.location')}</label>
+                  <label className="block text-[10px] font-bold text-foreground/70 uppercase tracking-wider mb-1">{t('settingsPage.cameras.form.location')}</label>
                   <input
                     type="text"
                     placeholder="e.g: Lantai 1 Lobby"
-                    className="w-full px-3 py-1.5 border rounded-lg text-sm border-slate-200 outline-none focus:border-blue-500"
+                    className="w-full px-3 py-1.5 border rounded-lg text-sm border-border outline-none focus:border-blue-500"
                     value={formData.location || ''}
                     onChange={e => setFormData({ ...formData, location: e.target.value })}
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">{t('settingsPage.cameras.form.direction')}</label>
+                  <label className="block text-[10px] font-bold text-foreground/70 uppercase tracking-wider mb-1">{t('settingsPage.cameras.form.direction')}</label>
                   <select
-                    className="w-full px-3 py-1.5 border rounded-lg text-sm bg-white border-slate-200 outline-none focus:border-blue-500"
+                    className="w-full px-3 py-1.5 border rounded-lg text-sm bg-card border-border outline-none focus:border-blue-500"
                     value={formData.direction}
                     onChange={e => setFormData({ ...formData, direction: e.target.value })}
                   >
@@ -446,8 +452,8 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
               </div>
 
               {/* Source Type Selector Grid */}
-              <div className="space-y-1 border-t border-slate-100 pt-2.5">
-                <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">{t('settingsPage.cameras.form.sourceType')}</label>
+              <div className="space-y-1 border-t border-border pt-2.5">
+                <label className="block text-[10px] font-bold text-foreground/70 uppercase tracking-wider mb-1">{t('settingsPage.cameras.form.sourceType')}</label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {[
                     { id: 'STANDALONE', label: t('settingsPage.cameras.form.sourceStandalone'), icon: Camera, desc: t('settingsPage.cameras.form.sourceStandaloneDesc') },
@@ -465,12 +471,12 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
                         className={`flex flex-col items-center justify-center p-2 rounded-xl border text-center transition-all cursor-pointer ${
                           isSelected
                             ? 'border-blue-600 bg-blue-50/50 text-blue-700 shadow-sm font-semibold'
-                            : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-50/50'
+                            : 'border-border bg-card text-foreground/70 hover:border-border hover:bg-secondary/50'
                         }`}
                       >
-                        <Icon className={`w-3.5 h-3.5 mb-0.5 ${isSelected ? 'text-blue-600' : 'text-slate-400'}`} />
+                        <Icon className={`w-3.5 h-3.5 mb-0.5 ${isSelected ? 'text-blue-600' : 'text-foreground/50'}`} />
                         <span className="text-[8px] font-bold tracking-tight uppercase leading-tight">{item.label}</span>
-                        <span className="text-[7px] text-slate-400 leading-tight truncate w-full">{item.desc}</span>
+                        <span className="text-[7px] text-foreground/50 leading-tight truncate w-full">{item.desc}</span>
                       </button>
                     );
                   })}
@@ -478,28 +484,28 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
               </div>
 
               {/* Dynamic Connection Inputs */}
-              <div className="bg-slate-50/50 border border-slate-100 p-3 rounded-xl space-y-3">
+              <div className="bg-secondary/50 border border-border p-3 rounded-xl space-y-3">
                 {sourceType !== 'MANUAL' ? (
                   <div className="space-y-3">
                     <div className="grid grid-cols-3 gap-3">
                       <div className="col-span-2">
-                        <label className="block text-[9px] font-bold text-slate-500 uppercase tracking-wider mb-0.5">{t('settingsPage.cameras.form.ipAddress')}</label>
+                        <label className="block text-[9px] font-bold text-foreground/70 uppercase tracking-wider mb-0.5">{t('settingsPage.cameras.form.ipAddress')}</label>
                         <input
                           type="text"
                           required
                           placeholder={t('settingsPage.cameras.form.ipPlaceholder')}
-                          className="w-full px-3 py-1.5 border rounded-lg text-sm bg-white border-slate-200 outline-none focus:border-blue-500"
+                          className="w-full px-3 py-1.5 border rounded-lg text-sm bg-card border-border outline-none focus:border-blue-500"
                           value={connectionIp}
                           onChange={e => setConnectionIp(e.target.value)}
                         />
                       </div>
                       <div>
-                        <label className="block text-[9px] font-bold text-slate-500 uppercase tracking-wider mb-0.5">{t('settingsPage.cameras.form.rtspPort')}</label>
+                        <label className="block text-[9px] font-bold text-foreground/70 uppercase tracking-wider mb-0.5">{t('settingsPage.cameras.form.rtspPort')}</label>
                         <input
                           type="text"
                           required
                           placeholder="554"
-                          className="w-full px-3 py-1.5 border rounded-lg text-sm bg-white border-slate-200 outline-none focus:border-blue-500"
+                          className="w-full px-3 py-1.5 border rounded-lg text-sm bg-card border-border outline-none focus:border-blue-500"
                           value={connectionPort}
                           onChange={e => setConnectionPort(e.target.value)}
                         />
@@ -508,21 +514,21 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
 
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-[9px] font-bold text-slate-500 uppercase tracking-wider mb-0.5">{t('settingsPage.cameras.form.username')}</label>
+                        <label className="block text-[9px] font-bold text-foreground/70 uppercase tracking-wider mb-0.5">{t('settingsPage.cameras.form.username')}</label>
                         <input
                           type="text"
                           placeholder={t('settingsPage.cameras.form.usernamePlaceholder')}
-                          className="w-full px-3 py-1.5 border rounded-lg text-sm bg-white border-slate-200 outline-none focus:border-blue-500"
+                          className="w-full px-3 py-1.5 border rounded-lg text-sm bg-card border-border outline-none focus:border-blue-500"
                           value={username}
                           onChange={e => setUsername(e.target.value)}
                         />
                       </div>
                       <div>
-                        <label className="block text-[9px] font-bold text-slate-500 uppercase tracking-wider mb-0.5">{t('settingsPage.cameras.form.password')}</label>
+                        <label className="block text-[9px] font-bold text-foreground/70 uppercase tracking-wider mb-0.5">{t('settingsPage.cameras.form.password')}</label>
                         <input
                           type="password"
                           placeholder={t('settingsPage.cameras.form.passwordPlaceholder')}
-                          className="w-full px-3 py-1.5 border rounded-lg text-sm bg-white border-slate-200 outline-none focus:border-blue-500"
+                          className="w-full px-3 py-1.5 border rounded-lg text-sm bg-card border-border outline-none focus:border-blue-500"
                           value={password}
                           onChange={e => setPassword(e.target.value)}
                         />
@@ -532,12 +538,12 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
                     <div className="grid grid-cols-2 gap-3">
                       {(sourceType === 'NVR' || sourceType === 'LEGACY') && (
                         <div>
-                          <label className="block text-[9px] font-bold text-slate-500 uppercase tracking-wider mb-0.5">{t('settingsPage.cameras.form.nvrChannel')}</label>
+                          <label className="block text-[9px] font-bold text-foreground/70 uppercase tracking-wider mb-0.5">{t('settingsPage.cameras.form.nvrChannel')}</label>
                           <input
                             type="number"
                             min="1"
                             required
-                            className="w-full px-3 py-1.5 border rounded-lg text-sm bg-white border-slate-200 outline-none focus:border-blue-500"
+                            className="w-full px-3 py-1.5 border rounded-lg text-sm bg-card border-border outline-none focus:border-blue-500"
                             value={nvrChannel}
                             onChange={e => setNvrChannel(e.target.value)}
                           />
@@ -545,7 +551,7 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
                       )}
                       {(sourceType === 'STANDALONE' || sourceType === 'NVR') && (
                         <div className={sourceType === 'STANDALONE' ? 'col-span-2' : ''}>
-                          <label className="block text-[9px] font-bold text-slate-500 uppercase tracking-wider mb-0.5">{t('settingsPage.cameras.form.streamType')}</label>
+                          <label className="block text-[9px] font-bold text-foreground/70 uppercase tracking-wider mb-0.5">{t('settingsPage.cameras.form.streamType')}</label>
                           <div className="flex gap-2">
                             {[
                               { id: 'MAIN', label: t('settingsPage.cameras.form.streamMain') },
@@ -558,7 +564,7 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
                                 className={`flex-1 py-1.5 text-[11px] font-semibold border rounded-lg transition-all cursor-pointer ${
                                   streamType === stream.id
                                     ? 'border-blue-600 bg-blue-50/50 text-blue-700'
-                                    : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-100'
+                                    : 'border-border bg-card text-foreground/70 hover:bg-secondary'
                                 }`}
                               >
                                 {stream.label}
@@ -571,12 +577,12 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
                   </div>
                 ) : (
                   <div>
-                    <label className="block text-[9px] font-bold text-slate-500 uppercase tracking-wider mb-0.5">{t('settingsPage.cameras.form.customRtsp')}</label>
+                    <label className="block text-[9px] font-bold text-foreground/70 uppercase tracking-wider mb-0.5">{t('settingsPage.cameras.form.customRtsp')}</label>
                     <input
                       type="text"
                       required
                       placeholder="rtsp://user:pass@ip:port/stream/path"
-                      className="w-full px-3 py-2 border rounded-lg text-sm bg-white border-slate-200 outline-none focus:border-blue-500"
+                      className="w-full px-3 py-2 border rounded-lg text-sm bg-card border-border outline-none focus:border-blue-500"
                       value={manualRtspUrl}
                       onChange={e => setManualRtspUrl(e.target.value)}
                     />
@@ -584,9 +590,9 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
                 )}
 
                 {/* RTSP URL Preview & Test Connection */}
-                <div className="border-t border-slate-200/50 pt-2.5 space-y-2">
+                <div className="border-t border-border/50 pt-2.5 space-y-2">
                   <div className="flex items-center justify-between gap-3">
-                    <span className="block text-[8px] font-bold text-slate-400 uppercase tracking-wider">{t('settingsPage.cameras.form.previewLink')}</span>
+                    <span className="block text-[8px] font-bold text-foreground/50 uppercase tracking-wider">{t('settingsPage.cameras.form.previewLink')}</span>
                     <button
                       type="button"
                       disabled={isTesting || !formData.rtspUrl}
@@ -606,24 +612,24 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
               </div>
 
               {/* Schedule Form */}
-              <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 space-y-3">
-                <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-1">{t('settingsPage.cameras.form.scheduleTitle')}</h4>
+              <div className="bg-secondary p-3 rounded-xl border border-border space-y-3">
+                <h4 className="text-xs font-bold text-foreground uppercase tracking-wider mb-1">{t('settingsPage.cameras.form.scheduleTitle')}</h4>
                 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   <div>
-                    <label className="block text-[9px] font-semibold text-slate-500 uppercase tracking-wider mb-0.5">{t('settingsPage.cameras.form.inStart')}</label>
+                    <label className="block text-[9px] font-semibold text-foreground/70 uppercase tracking-wider mb-0.5">{t('settingsPage.cameras.form.inStart')}</label>
                     <input
                       type="time"
-                      className="w-full px-2 py-1 border rounded-lg text-xs bg-white border-slate-200 outline-none"
+                      className="w-full px-2 py-1 border rounded-lg text-xs bg-card border-border outline-none"
                       value={formData.captureInStart}
                       onChange={e => setFormData({ ...formData, captureInStart: e.target.value })}
                     />
                   </div>
                   <div>
-                    <label className="block text-[9px] font-semibold text-slate-500 uppercase tracking-wider mb-0.5">{t('settingsPage.cameras.form.inEnd')}</label>
+                    <label className="block text-[9px] font-semibold text-foreground/70 uppercase tracking-wider mb-0.5">{t('settingsPage.cameras.form.inEnd')}</label>
                     <input
                       type="time"
-                      className="w-full px-2 py-1 border rounded-lg text-xs bg-white border-slate-200 outline-none"
+                      className="w-full px-2 py-1 border rounded-lg text-xs bg-card border-border outline-none"
                       value={formData.captureInEnd}
                       onChange={e => setFormData({ ...formData, captureInEnd: e.target.value })}
                     />
@@ -632,7 +638,7 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
                     <label className="block text-[9px] font-semibold text-amber-600 uppercase tracking-wider mb-0.5">{t('settingsPage.cameras.form.outStart')}</label>
                     <input
                       type="time"
-                      className="w-full px-2 py-1 border rounded-lg text-xs bg-white border-slate-200 outline-none"
+                      className="w-full px-2 py-1 border rounded-lg text-xs bg-card border-border outline-none"
                       value={formData.captureOutStart}
                       onChange={e => setFormData({ ...formData, captureOutStart: e.target.value })}
                     />
@@ -641,7 +647,7 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
                     <label className="block text-[9px] font-semibold text-amber-600 uppercase tracking-wider mb-0.5">{t('settingsPage.cameras.form.outEnd')}</label>
                     <input
                       type="time"
-                      className="w-full px-2 py-1 border rounded-lg text-xs bg-white border-slate-200 outline-none"
+                      className="w-full px-2 py-1 border rounded-lg text-xs bg-card border-border outline-none"
                       value={formData.captureOutEnd}
                       onChange={e => setFormData({ ...formData, captureOutEnd: e.target.value })}
                     />
@@ -676,7 +682,7 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
                 <button
                   type="button"
                   onClick={closeModal}
-                  className="flex-1 py-2 text-slate-600 font-semibold bg-slate-100 hover:bg-slate-200 rounded-lg text-sm transition-all shadow-sm cursor-pointer"
+                  className="flex-1 py-2 text-foreground/80 font-semibold bg-secondary hover:bg-border rounded-lg text-sm transition-all shadow-sm cursor-pointer"
                 >
                   {t('common.cancel')}
                 </button>
@@ -697,21 +703,21 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
       {/* Visual ROI / Detection Zone Modal */}
       {isRoiModalOpen && selectedRoiCamera && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-xl p-6 max-h-[95vh] overflow-y-auto animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex justify-between items-center mb-4 border-b border-slate-100 pb-3">
-              <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+          <div className="bg-card rounded-2xl shadow-xl w-full max-w-xl p-6 max-h-[95vh] overflow-y-auto animate-in fade-in zoom-in-95 duration-200">
+            <div className="flex justify-between items-center mb-4 border-b border-border pb-3">
+              <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
                 <Crop className="w-5 h-5 text-blue-600 animate-pulse-slow" />
                 {t('settingsPage.cameras.roi.modalTitle') || "Atur Area Deteksi Wajah"}
               </h2>
               <button 
                 onClick={() => setIsRoiModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 font-bold text-xl cursor-pointer"
+                className="text-foreground/50 hover:text-foreground/80 font-bold text-xl cursor-pointer"
               >
                 &times;
               </button>
             </div>
             
-            <p className="text-xs text-slate-500 mb-4 leading-relaxed">
+            <p className="text-xs text-foreground/70 mb-4 leading-relaxed">
               {t('settingsPage.cameras.roi.modalDesc') || "Batasi area pemindaian wajah untuk mengurangi beban CPU Docker dan mencegah false alarm. Wajah di luar zona ini akan diabaikan."}
             </p>
 
@@ -752,11 +758,11 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
             </div>
 
             {/* Range Sliders Controls */}
-            <div className="space-y-4 bg-slate-50 p-4 rounded-xl border border-slate-100 mb-5">
+            <div className="space-y-4 bg-secondary p-4 rounded-xl border border-border mb-5">
               <div className="grid grid-cols-2 gap-4">
                 {/* ymin - Batas Atas */}
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-600 uppercase flex justify-between">
+                  <label className="text-xs font-bold text-foreground/80 uppercase flex justify-between">
                     <span>{t('settingsPage.cameras.roi.top') || "Batas Atas"}</span>
                     <span className="font-mono text-blue-600 font-bold">{roiValues.ymin}%</span>
                   </label>
@@ -766,13 +772,13 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
                     max={Math.max(0, roiValues.ymax - 5)}
                     value={roiValues.ymin}
                     onChange={(e) => setRoiValues({ ...roiValues, ymin: parseInt(e.target.value, 10) })}
-                    className="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                    className="w-full h-1.5 bg-border rounded-lg appearance-none cursor-pointer accent-blue-600"
                   />
                 </div>
                 
                 {/* ymax - Batas Bawah */}
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-600 uppercase flex justify-between">
+                  <label className="text-xs font-bold text-foreground/80 uppercase flex justify-between">
                     <span>{t('settingsPage.cameras.roi.bottom') || "Batas Bawah"}</span>
                     <span className="font-mono text-blue-600 font-bold">{roiValues.ymax}%</span>
                   </label>
@@ -782,13 +788,13 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
                     max="100" 
                     value={roiValues.ymax}
                     onChange={(e) => setRoiValues({ ...roiValues, ymax: parseInt(e.target.value, 10) })}
-                    className="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                    className="w-full h-1.5 bg-border rounded-lg appearance-none cursor-pointer accent-blue-600"
                   />
                 </div>
 
                 {/* xmin - Batas Kiri */}
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-600 uppercase flex justify-between">
+                  <label className="text-xs font-bold text-foreground/80 uppercase flex justify-between">
                     <span>{t('settingsPage.cameras.roi.left') || "Batas Kiri"}</span>
                     <span className="font-mono text-blue-600 font-bold">{roiValues.xmin}%</span>
                   </label>
@@ -798,13 +804,13 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
                     max={Math.max(0, roiValues.xmax - 5)}
                     value={roiValues.xmin}
                     onChange={(e) => setRoiValues({ ...roiValues, xmin: parseInt(e.target.value, 10) })}
-                    className="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                    className="w-full h-1.5 bg-border rounded-lg appearance-none cursor-pointer accent-blue-600"
                   />
                 </div>
 
                 {/* xmax - Batas Kanan */}
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-600 uppercase flex justify-between">
+                  <label className="text-xs font-bold text-foreground/80 uppercase flex justify-between">
                     <span>{t('settingsPage.cameras.roi.right') || "Batas Kanan"}</span>
                     <span className="font-mono text-blue-600 font-bold">{roiValues.xmax}%</span>
                   </label>
@@ -814,19 +820,19 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
                     max="100" 
                     value={roiValues.xmax}
                     onChange={(e) => setRoiValues({ ...roiValues, xmax: parseInt(e.target.value, 10) })}
-                    className="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                    className="w-full h-1.5 bg-border rounded-lg appearance-none cursor-pointer accent-blue-600"
                   />
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-slate-200 flex justify-between items-center">
-                <span className="text-[10px] text-slate-400 italic">
+              <div className="pt-2 border-t border-border flex justify-between items-center">
+                <span className="text-[10px] text-foreground/50 italic">
                   💡 {t('settingsPage.cameras.roi.tip') || "Geser slider untuk menyesuaikan area pemindaian secara visual."}
                 </span>
                 <button
                   type="button"
                   onClick={() => setRoiValues({ ymin: 0, xmin: 0, ymax: 100, xmax: 100 })}
-                  className="text-xs font-bold text-slate-500 hover:text-slate-700 bg-white border border-slate-200 px-3 py-1 rounded-md shadow-sm cursor-pointer hover:bg-slate-100 transition-colors"
+                  className="text-xs font-bold text-foreground/70 hover:text-foreground bg-card border border-border px-3 py-1 rounded-md shadow-sm cursor-pointer hover:bg-secondary transition-colors"
                 >
                   {t('settingsPage.cameras.roi.resetBtn') || "Reset"}
                 </button>
@@ -838,7 +844,7 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
               <button
                 type="button"
                 onClick={() => setIsRoiModalOpen(false)}
-                className="flex-1 py-2 text-slate-600 font-semibold bg-slate-100 hover:bg-slate-200 rounded-lg text-sm transition-all shadow-sm cursor-pointer"
+                className="flex-1 py-2 text-foreground/80 font-semibold bg-secondary hover:bg-border rounded-lg text-sm transition-all shadow-sm cursor-pointer"
               >
                 {t('common.cancel')}
               </button>

@@ -152,8 +152,8 @@ const History = () => {
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-5 duration-500">
       <div className="flex justify-between items-center px-1">
         <div>
-          <h1 className="text-xl font-bold text-slate-800">{t('employee.historyPage.title')}</h1>
-          <p className="text-xs text-slate-400 mt-0.5">{t('employee.historyPage.subtitle')}</p>
+          <h1 className="text-xl font-bold text-foreground">{t('employee.historyPage.title')}</h1>
+          <p className="text-xs text-foreground/50 mt-0.5">{t('employee.historyPage.subtitle')}</p>
         </div>
         {activeTab === 'attendance' && (
           <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600">
@@ -163,11 +163,11 @@ const History = () => {
       </div>
 
       {/* Tab Switcher */}
-      <div className="flex p-1 bg-slate-100 rounded-xl">
+      <div className="flex p-1 bg-secondary rounded-xl">
         <button 
           onClick={() => setActiveTab('attendance')}
           className={`flex-1 py-3 text-xs font-semibold rounded-lg transition-all duration-300 ${
-            activeTab === 'attendance' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'
+            activeTab === 'attendance' ? 'bg-blue-600 text-white shadow-sm' : 'text-foreground/70 hover:text-foreground'
           }`}
         >
           {t('employee.historyPage.attendanceTab')}
@@ -175,7 +175,7 @@ const History = () => {
         <button 
           onClick={() => setActiveTab('leave')}
           className={`flex-1 py-3 text-xs font-semibold rounded-lg transition-all duration-300 ${
-            activeTab === 'leave' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'
+            activeTab === 'leave' ? 'bg-blue-600 text-white shadow-sm' : 'text-foreground/70 hover:text-foreground'
           }`}
         >
           {t('employee.historyPage.leaveTab')}
@@ -185,31 +185,31 @@ const History = () => {
       {activeTab === 'attendance' ? (
         <>
           {/* Month Selector */}
-          <div className="bg-white p-4 flex items-center justify-between border border-slate-200 rounded-2xl shadow-sm">
-            <button onClick={handlePrevMonth} className="w-10 h-10 flex items-center justify-center hover:bg-slate-50 rounded-xl text-slate-400 hover:text-slate-700 transition-all">
+          <div className="bg-card p-4 flex items-center justify-between border border-border rounded-2xl shadow-sm">
+            <button onClick={handlePrevMonth} className="w-10 h-10 flex items-center justify-center hover:bg-secondary rounded-xl text-foreground/50 hover:text-foreground transition-all">
               <ChevronLeft className="w-5 h-5" />
             </button>
-            <span className="text-sm font-bold text-slate-800">{monthName}</span>
-            <button onClick={handleNextMonth} className="w-10 h-10 flex items-center justify-center hover:bg-slate-50 rounded-xl text-slate-400 hover:text-slate-700 transition-all">
+            <span className="text-sm font-bold text-foreground">{monthName}</span>
+            <button onClick={handleNextMonth} className="w-10 h-10 flex items-center justify-center hover:bg-secondary rounded-xl text-foreground/50 hover:text-foreground transition-all">
               <ChevronRight className="w-5 h-5" />
             </button>
           </div>
 
           {/* Monthly Stats */}
           <div className="grid grid-cols-4 gap-2">
-            <div className="bg-white p-4 border border-slate-200 flex flex-col items-center rounded-xl shadow-sm">
+            <div className="bg-card p-4 border border-border flex flex-col items-center rounded-xl shadow-sm">
               <span className="text-xl font-bold text-emerald-600">{stats.present}</span>
               <span className="text-[9px] font-semibold text-emerald-500 uppercase tracking-wider mt-0.5">{t('dashboard.charts.present', 'Hadir')}</span>
             </div>
-            <div className="bg-white p-4 border border-slate-200 flex flex-col items-center rounded-xl shadow-sm">
+            <div className="bg-card p-4 border border-border flex flex-col items-center rounded-xl shadow-sm">
               <span className="text-xl font-bold text-amber-600">{stats.late}</span>
               <span className="text-[9px] font-semibold text-amber-500 uppercase tracking-wider mt-0.5">{t('dashboard.charts.late', 'Terlambat')}</span>
             </div>
-            <div className="bg-white p-4 border border-slate-200 flex flex-col items-center rounded-xl shadow-sm">
+            <div className="bg-card p-4 border border-border flex flex-col items-center rounded-xl shadow-sm">
               <span className="text-xl font-bold text-orange-600">{stats.mangkir}</span>
               <span className="text-[9px] font-semibold text-orange-500 uppercase tracking-wider mt-0.5">{t('employee.historyPage.mangkir', 'Mangkir')}</span>
             </div>
-            <div className="bg-white p-4 border border-slate-200 flex flex-col items-center rounded-xl shadow-sm">
+            <div className="bg-card p-4 border border-border flex flex-col items-center rounded-xl shadow-sm">
               <span className="text-xl font-bold text-rose-600">{stats.absent}</span>
               <span className="text-[9px] font-semibold text-rose-500 uppercase tracking-wider mt-0.5">{t('employees.stats.absent', 'Alpa')}</span>
             </div>
@@ -230,19 +230,19 @@ const History = () => {
             {isLoading ? (
               <div className="flex justify-center py-16"><Loader2 className="w-8 h-8 animate-spin text-blue-600" /></div>
             ) : historyList.length === 0 ? (
-              <div className="py-16 text-center border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50">
-                <p className="text-sm text-slate-400">{t('employee.historyPage.noRecords')}</p>
+              <div className="py-16 text-center border-2 border-dashed border-border rounded-2xl bg-secondary">
+                <p className="text-sm text-foreground/50">{t('employee.historyPage.noRecords')}</p>
               </div>
             ) : historyList.map((item, idx) => (
               <div 
                 key={idx} 
                 onClick={() => handleDayClick(item)}
-                className={`bg-white p-5 flex items-center gap-5 group active:scale-[0.98] transition-all duration-300 cursor-pointer border border-slate-200 hover:border-blue-200 hover:shadow-sm rounded-2xl ${
+                className={`bg-card p-5 flex items-center gap-5 group active:scale-[0.98] transition-all duration-300 cursor-pointer border border-border hover:border-blue-200 hover:shadow-sm rounded-2xl ${
                   isAbsent(item.status) ? 'bg-rose-50/50' : ''
                 }`}
               >
                 <div className={`w-14 h-14 rounded-xl flex flex-col items-center justify-center shrink-0 border transition-all duration-300 ${
-                  normalizeStatus(item.status) === 'HOLIDAY' ? 'bg-slate-50 border-slate-200 text-slate-400' : 
+                  normalizeStatus(item.status) === 'HOLIDAY' ? 'bg-secondary border-border text-foreground/50' : 
                   isAbsent(item.status) ? 'bg-rose-50 border-rose-200 text-rose-500' :
                   'bg-blue-50 border-blue-100 text-blue-600 group-hover:bg-blue-600 group-hover:text-white'
                 }`}>
@@ -257,7 +257,7 @@ const History = () => {
                       normalizeStatus(item.status) === 'LATE' ? 'text-amber-600' :
                       normalizeStatus(item.status) === 'MANGKIR' ? 'text-orange-600' :
                       normalizeStatus(item.status) === 'ABSENT' ? 'text-rose-600' :
-                      'text-slate-400'
+                      'text-foreground/50'
                     }`}>
                       {getStatusTranslation(item.status)}
                       {normalizeStatus(item.status) === 'LATE' && item.lateMinutes > 0 && ` (${item.lateMinutes}m)`}
@@ -271,20 +271,20 @@ const History = () => {
                   </div>
                   <div className="grid grid-cols-2 gap-6">
                     <div className="space-y-0.5">
-                      <span className="text-[9px] text-slate-400 uppercase font-semibold tracking-wider">{t('employee.historyPage.checkIn')}</span>
-                      <p className={`text-sm font-bold ${item.in === '-- : --' ? 'text-slate-300' : 'text-slate-800'}`}>
+                      <span className="text-[9px] text-foreground/50 uppercase font-semibold tracking-wider">{t('employee.historyPage.checkIn')}</span>
+                      <p className={`text-sm font-bold ${item.in === '-- : --' ? 'text-foreground/40' : 'text-foreground'}`}>
                         {item.in}
                       </p>
                     </div>
                     <div className="space-y-0.5 text-right">
-                      <span className="text-[9px] text-slate-400 uppercase font-semibold tracking-wider">{t('employee.historyPage.checkOut')}</span>
-                      <p className={`text-sm font-bold ${item.out === '-- : --' ? 'text-slate-300' : 'text-slate-800'}`}>
+                      <span className="text-[9px] text-foreground/50 uppercase font-semibold tracking-wider">{t('employee.historyPage.checkOut')}</span>
+                      <p className={`text-sm font-bold ${item.out === '-- : --' ? 'text-foreground/40' : 'text-foreground'}`}>
                         {item.out}
                       </p>
                     </div>
                   </div>
                   {item.overtimeHours && item.overtimeHours > 0 && (
-                    <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] font-bold text-emerald-600">
+                    <div className="mt-2.5 pt-2 border-t border-border flex items-center justify-between text-[10px] font-bold text-emerald-600">
                       <span>{t('employee.historyPage.overtimeLabel')}</span>
                       <span>+{item.overtimeHours} Jam</span>
                     </div>
@@ -299,23 +299,23 @@ const History = () => {
           {leaveLoading ? (
             <div className="flex justify-center py-16"><Loader2 className="w-8 h-8 animate-spin text-blue-600" /></div>
           ) : leaveList.length === 0 ? (
-            <div className="py-20 text-center border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50">
-              <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center mx-auto mb-4 border border-slate-200 shadow-sm">
-                <AlertCircle className="w-8 h-8 text-slate-300" />
+            <div className="py-20 text-center border-2 border-dashed border-border rounded-2xl bg-secondary">
+              <div className="w-16 h-16 bg-card rounded-2xl flex items-center justify-center mx-auto mb-4 border border-border shadow-sm">
+                <AlertCircle className="w-8 h-8 text-foreground/40" />
               </div>
-              <p className="text-sm text-slate-400">{t('employee.historyPage.noLeaveRecords')}</p>
+              <p className="text-sm text-foreground/50">{t('employee.historyPage.noLeaveRecords')}</p>
             </div>
           ) : (
             leaveList.map((leave, idx) => (
-              <div key={idx} className="bg-white p-6 border border-slate-200 hover:border-blue-200 transition-all duration-300 group rounded-2xl shadow-sm">
+              <div key={idx} className="bg-card p-6 border border-border hover:border-blue-200 transition-all duration-300 group rounded-2xl shadow-sm">
                 <div className="flex justify-between items-start mb-6">
                   <div className="flex items-center gap-4">
                     <div className={`w-12 h-12 rounded-xl flex items-center justify-center border transition-all duration-300 ${getStatusColor(leave.type)}`}>
                       <FileText className="w-6 h-6" />
                     </div>
                     <div>
-                      <h3 className="text-base font-bold text-slate-800">{getLeaveTypeTranslation(leave.type)}</h3>
-                      <p className="text-[10px] text-slate-400 font-medium mt-0.5">{t('employee.historyPage.filed')}: {new Date(leave.createdAt).toLocaleDateString(i18n.language)}</p>
+                      <h3 className="text-base font-bold text-foreground">{getLeaveTypeTranslation(leave.type)}</h3>
+                      <p className="text-[10px] text-foreground/50 font-medium mt-0.5">{t('employee.historyPage.filed')}: {new Date(leave.createdAt).toLocaleDateString(i18n.language)}</p>
                     </div>
                   </div>
                   <span className={`px-3 py-1.5 rounded-lg text-[10px] font-semibold border ${
@@ -327,28 +327,28 @@ const History = () => {
                   </span>
                 </div>
                 
-                <div className="grid grid-cols-2 gap-6 p-4 bg-slate-50 border border-slate-100 rounded-xl mb-4">
+                <div className="grid grid-cols-2 gap-6 p-4 bg-secondary border border-border rounded-xl mb-4">
                   <div className="space-y-0.5">
-                    <p className="text-[9px] font-semibold text-slate-400 uppercase tracking-wider">{t('employee.leavePage.startDate')}</p>
-                    <p className="text-sm font-bold text-slate-800">{new Date(leave.startDate).toLocaleDateString(i18n.language)}</p>
+                    <p className="text-[9px] font-semibold text-foreground/50 uppercase tracking-wider">{t('employee.leavePage.startDate')}</p>
+                    <p className="text-sm font-bold text-foreground">{new Date(leave.startDate).toLocaleDateString(i18n.language)}</p>
                   </div>
                   <div className="text-right space-y-0.5">
-                    <p className="text-[9px] font-semibold text-slate-400 uppercase tracking-wider">{t('employee.leavePage.endDate')}</p>
-                    <p className="text-sm font-bold text-slate-800">{new Date(leave.endDate).toLocaleDateString(i18n.language)}</p>
+                    <p className="text-[9px] font-semibold text-foreground/50 uppercase tracking-wider">{t('employee.leavePage.endDate')}</p>
+                    <p className="text-sm font-bold text-foreground">{new Date(leave.endDate).toLocaleDateString(i18n.language)}</p>
                   </div>
                 </div>
 
                 {leave.reason && (
-                  <div className="px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl">
-                    <p className="text-xs text-slate-500 italic leading-relaxed">"{leave.reason}"</p>
+                  <div className="px-4 py-3 bg-secondary border border-border rounded-xl">
+                    <p className="text-xs text-foreground/70 italic leading-relaxed">"{leave.reason}"</p>
                   </div>
                 )}
                 
                 {leave.reviewNote && (
-                  <div className="mt-4 pt-4 border-t border-slate-100">
+                  <div className="mt-4 pt-4 border-t border-border">
                     <p className="text-[10px] font-semibold text-blue-600 uppercase tracking-wider mb-2">{t('employee.historyPage.reviewNote')}</p>
                     <div className="p-3 bg-blue-50 rounded-xl border border-blue-100">
-                      <p className="text-xs text-slate-700 leading-relaxed">{leave.reviewNote}</p>
+                      <p className="text-xs text-foreground leading-relaxed">{leave.reviewNote}</p>
                     </div>
                   </div>
                 )}
@@ -362,18 +362,18 @@ const History = () => {
       {isModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <div className="fixed inset-0 bg-black/30 backdrop-blur-sm animate-in fade-in duration-300" onClick={() => setIsModalOpen(false)}></div>
-          <div className="bg-white border border-slate-200 shadow-2xl w-full max-w-lg relative z-10 overflow-hidden animate-in zoom-in-95 duration-300 rounded-2xl">
-            <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+          <div className="bg-card border border-border shadow-2xl w-full max-w-lg relative z-10 overflow-hidden animate-in zoom-in-95 duration-300 rounded-2xl">
+            <div className="p-6 border-b border-border flex justify-between items-center bg-secondary">
               <div className="flex items-center gap-4">
                 <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600">
                   <HistoryIcon className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-800">{t('employee.historyPage.correctionTitle')}</h3>
-                  <p className="text-xs text-slate-400 mt-0.5">{t('employee.historyPage.correctionSubtitle', { day: selectedDay?.day, month: monthName })}</p>
+                  <h3 className="text-base font-bold text-foreground">{t('employee.historyPage.correctionTitle')}</h3>
+                  <p className="text-xs text-foreground/50 mt-0.5">{t('employee.historyPage.correctionSubtitle', { day: selectedDay?.day, month: monthName })}</p>
                 </div>
               </div>
-              <button onClick={() => setIsModalOpen(false)} className="w-8 h-8 flex items-center justify-center hover:bg-slate-100 rounded-lg transition-colors text-slate-400 hover:text-slate-700">
+              <button onClick={() => setIsModalOpen(false)} className="w-8 h-8 flex items-center justify-center hover:bg-secondary rounded-lg transition-colors text-foreground/50 hover:text-foreground">
                 <XCircle className="w-5 h-5" />
               </button>
             </div>
@@ -384,7 +384,7 @@ const History = () => {
                   type="button"
                   onClick={() => setFormData({...formData, type: 'In'})}
                   className={`py-3.5 rounded-xl text-sm font-semibold border transition-all duration-300 ${
-                    formData.type === 'In' ? 'bg-blue-600 border-blue-600 text-white shadow-sm' : 'bg-white border-slate-200 text-slate-500 hover:text-slate-800 hover:border-slate-300'
+                    formData.type === 'In' ? 'bg-blue-600 border-blue-600 text-white shadow-sm' : 'bg-card border-border text-foreground/70 hover:text-foreground hover:border-border'
                   }`}
                 >
                   {t('employee.historyPage.checkIn')}
@@ -393,7 +393,7 @@ const History = () => {
                   type="button"
                   onClick={() => setFormData({...formData, type: 'Out'})}
                   className={`py-3.5 rounded-xl text-sm font-semibold border transition-all duration-300 ${
-                    formData.type === 'Out' ? 'bg-blue-600 border-blue-600 text-white shadow-sm' : 'bg-white border-slate-200 text-slate-500 hover:text-slate-800 hover:border-slate-300'
+                    formData.type === 'Out' ? 'bg-blue-600 border-blue-600 text-white shadow-sm' : 'bg-card border-border text-foreground/70 hover:text-foreground hover:border-border'
                   }`}
                 >
                   {t('employee.historyPage.checkOut')}
@@ -401,13 +401,13 @@ const History = () => {
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-semibold text-slate-500">{t('employee.historyPage.requestedTime')}</label>
+                <label className="text-xs font-semibold text-foreground/70">{t('employee.historyPage.requestedTime')}</label>
                 <div className="relative">
-                  <Clock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <Clock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground/50" />
                   <input 
                     type="time"
                     required
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-12 pr-4 py-3.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 transition-all"
+                    className="w-full bg-secondary border border-border rounded-xl pl-12 pr-4 py-3.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 transition-all"
                     value={formData.requestedTime}
                     onChange={(e) => setFormData({...formData, requestedTime: e.target.value})}
                   />
@@ -415,13 +415,13 @@ const History = () => {
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-semibold text-slate-500">{t('employee.historyPage.reason')}</label>
+                <label className="text-xs font-semibold text-foreground/70">{t('employee.historyPage.reason')}</label>
                 <div className="relative">
-                  <MessageSquare className="absolute left-4 top-4 w-4 h-4 text-slate-400" />
+                  <MessageSquare className="absolute left-4 top-4 w-4 h-4 text-foreground/50" />
                   <textarea 
                     required
                     placeholder={t('employee.historyPage.reasonPlaceholder')}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-12 pr-4 py-3.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 transition-all min-h-[100px] resize-none placeholder:text-slate-400"
+                    className="w-full bg-secondary border border-border rounded-xl pl-12 pr-4 py-3.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 transition-all min-h-[100px] resize-none placeholder:text-foreground/50"
                     value={formData.reason}
                     onChange={(e) => setFormData({...formData, reason: e.target.value})}
                   />
@@ -432,7 +432,7 @@ const History = () => {
                 <button 
                   type="button" 
                   onClick={() => setIsModalOpen(false)}
-                  className="flex-1 py-3.5 text-sm font-semibold text-slate-500 hover:text-slate-800 transition-colors bg-slate-50 rounded-xl border border-slate-200"
+                  className="flex-1 py-3.5 text-sm font-semibold text-foreground/70 hover:text-foreground transition-colors bg-secondary rounded-xl border border-border"
                 >
                   {t('employee.historyPage.cancel')}
                 </button>

@@ -419,15 +419,15 @@ const KPIEvaluation = () => {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-slate-800 tracking-tight">{t('kpi.title')}</h1>
-          <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider mt-1">{t('kpi.subtitle')}</p>
+          <h1 className="text-2xl font-black text-foreground tracking-tight">{t('kpi.title')}</h1>
+          <p className="text-xs text-foreground/50 font-semibold uppercase tracking-wider mt-1">{t('kpi.subtitle')}</p>
         </div>
 
         <div className="flex gap-3 shrink-0">
           <select 
             value={selectedPeriod} 
             onChange={e => setSelectedPeriod(e.target.value)}
-            className="bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+            className="bg-card border border-border rounded-xl px-4 py-2.5 text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20"
           >
             <option value="2026-Q1">{t('kpi.periods.q1')} (2026-Q1)</option>
             <option value="2026-Q2">{t('kpi.periods.q2')} (2026-Q2)</option>
@@ -437,11 +437,11 @@ const KPIEvaluation = () => {
           </select>
 
           {(isManager || isAdminOrAccounting) && (
-            <div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+            <div className="flex bg-secondary p-1 rounded-xl border border-border">
               <button 
                 onClick={() => setActiveTab('dashboard')} 
                 className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${
-                  activeTab === 'dashboard' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500'
+                  activeTab === 'dashboard' ? 'bg-card text-blue-600 shadow-sm' : 'text-foreground/70'
                 }`}
               >
                 {t('kpi.tabDashboard')}
@@ -449,7 +449,7 @@ const KPIEvaluation = () => {
               <button 
                 onClick={() => setActiveTab('evaluate')} 
                 className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${
-                  activeTab === 'evaluate' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500'
+                  activeTab === 'evaluate' ? 'bg-card text-blue-600 shadow-sm' : 'text-foreground/70'
                 }`}
               >
                 {t('kpi.tabInput')}
@@ -466,35 +466,35 @@ const KPIEvaluation = () => {
             <div className="flex justify-center py-6"><Loader2 className="w-6 h-6 animate-spin text-blue-600" /></div>
           ) : stats ? (
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
+              <div className="bg-card p-5 rounded-2xl border border-border shadow-sm flex items-center gap-4">
                 <div className="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600 border border-blue-100"><Users className="w-5 h-5" /></div>
                 <div>
-                  <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">{t('kpi.stats.totalEvaluated')}</p>
-                  <p className="text-xl font-extrabold text-slate-800">{stats.totalEvaluated} {t('kpi.stats.staf')}</p>
+                  <p className="text-[10px] font-semibold text-foreground/50 uppercase tracking-wider">{t('kpi.stats.totalEvaluated')}</p>
+                  <p className="text-xl font-extrabold text-foreground">{stats.totalEvaluated} {t('kpi.stats.staf')}</p>
                   {kpis.filter(k => k.status === 'PENDING').length > 0 && (
                     <p className="text-[10px] font-bold text-amber-600 mt-0.5">{kpis.filter(k => k.status === 'PENDING').length} menunggu persetujuan</p>
                   )}
                 </div>
               </div>
-              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
+              <div className="bg-card p-5 rounded-2xl border border-border shadow-sm flex items-center gap-4">
                 <div className="w-12 h-12 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600 border border-emerald-100"><Award className="w-5 h-5" /></div>
                 <div>
-                  <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">{t('kpi.stats.averageScore')}</p>
+                  <p className="text-[10px] font-semibold text-foreground/50 uppercase tracking-wider">{t('kpi.stats.averageScore')}</p>
                   <p className="text-xl font-extrabold text-emerald-600">{stats.averageScore} / 100</p>
                 </div>
               </div>
-              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
+              <div className="bg-card p-5 rounded-2xl border border-border shadow-sm flex items-center gap-4">
                 <div className="w-12 h-12 bg-amber-50 rounded-xl flex items-center justify-center text-amber-600 border border-amber-100"><TrendingUp className="w-5 h-5" /></div>
                 <div>
-                  <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">{t('kpi.stats.gradeA')}</p>
-                  <p className="text-xl font-extrabold text-slate-800">{stats.distribution.A} {t('kpi.stats.staf')}</p>
+                  <p className="text-[10px] font-semibold text-foreground/50 uppercase tracking-wider">{t('kpi.stats.gradeA')}</p>
+                  <p className="text-xl font-extrabold text-foreground">{stats.distribution.A} {t('kpi.stats.staf')}</p>
                 </div>
               </div>
-              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
+              <div className="bg-card p-5 rounded-2xl border border-border shadow-sm flex items-center gap-4">
                 <div className="w-12 h-12 bg-violet-50 rounded-xl flex items-center justify-center text-violet-600 border border-violet-100"><Award className="w-5 h-5" /></div>
                 <div>
-                  <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">{t('kpi.stats.gradeB')}</p>
-                  <p className="text-xl font-extrabold text-slate-800">{stats.distribution.B} {t('kpi.stats.staf')}</p>
+                  <p className="text-[10px] font-semibold text-foreground/50 uppercase tracking-wider">{t('kpi.stats.gradeB')}</p>
+                  <p className="text-xl font-extrabold text-foreground">{stats.distribution.B} {t('kpi.stats.staf')}</p>
                 </div>
               </div>
             </div>
@@ -504,19 +504,19 @@ const KPIEvaluation = () => {
             {/* Leaderboard and Department performance */}
             <div className="lg:col-span-1 space-y-6">
               {/* Leaderboard */}
-              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-                <h3 className="font-bold text-slate-800 text-sm uppercase tracking-wider flex items-center gap-2">
+              <div className="bg-card p-5 rounded-2xl border border-border shadow-sm space-y-4">
+                <h3 className="font-bold text-foreground text-sm uppercase tracking-wider flex items-center gap-2">
                   <Medal className="w-4 h-4 text-amber-500" /> {t('kpi.bestPerformer')}
                 </h3>
                 {stats?.topPerformers.length === 0 ? (
-                  <p className="text-xs text-slate-400 italic">{t('kpi.noApprovedKpi')}</p>
+                  <p className="text-xs text-foreground/50 italic">{t('kpi.noApprovedKpi')}</p>
                 ) : (
                   <div className="space-y-3">
                     {stats?.topPerformers.map((p, idx) => (
-                      <div key={idx} className="flex items-center justify-between p-3 bg-slate-50 border border-slate-100 rounded-xl">
+                      <div key={idx} className="flex items-center justify-between p-3 bg-secondary border border-border rounded-xl">
                         <div className="overflow-hidden">
-                          <span className="font-bold text-slate-700 text-sm">{idx + 1}. {p.name}</span>
-                          <span className="text-[10px] font-semibold text-slate-400 uppercase block tracking-wider">{p.department}</span>
+                          <span className="font-bold text-foreground text-sm">{idx + 1}. {p.name}</span>
+                          <span className="text-[10px] font-semibold text-foreground/50 uppercase block tracking-wider">{p.department}</span>
                         </div>
                         <span className="font-black text-blue-600 text-sm shrink-0">{p.score}</span>
                       </div>
@@ -526,21 +526,21 @@ const KPIEvaluation = () => {
               </div>
 
               {/* Department averages */}
-              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-                <h3 className="font-bold text-slate-800 text-sm uppercase tracking-wider flex items-center gap-2">
+              <div className="bg-card p-5 rounded-2xl border border-border shadow-sm space-y-4">
+                <h3 className="font-bold text-foreground text-sm uppercase tracking-wider flex items-center gap-2">
                   <BarChart3 className="w-4 h-4 text-blue-600" /> {t('kpi.deptAverage')}
                 </h3>
                 {stats?.departmentAverages.length === 0 ? (
-                  <p className="text-xs text-slate-400 italic">{t('kpi.noApprovedKpi')}</p>
+                  <p className="text-xs text-foreground/50 italic">{t('kpi.noApprovedKpi')}</p>
                 ) : (
                   <div className="space-y-3">
                     {stats?.departmentAverages.map((d, idx) => (
                       <div key={idx} className="space-y-1">
-                        <div className="flex justify-between text-xs font-semibold text-slate-700">
+                        <div className="flex justify-between text-xs font-semibold text-foreground">
                           <span>{d.name}</span>
                           <span>{d.average} / 100</span>
                         </div>
-                        <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden border border-slate-200">
+                        <div className="w-full bg-secondary h-2 rounded-full overflow-hidden border border-border">
                           <div className="bg-blue-500 h-full" style={{ width: `${Math.min(d.average, 100)}%` }} />
                         </div>
                       </div>
@@ -551,9 +551,9 @@ const KPIEvaluation = () => {
             </div>
 
             {/* Main KPI list */}
-            <div className="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-3">
-                <h3 className="font-bold text-slate-800 text-sm uppercase tracking-wider flex items-center gap-2">
+            <div className="lg:col-span-2 bg-card p-5 rounded-2xl border border-border shadow-sm space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-3">
+                <h3 className="font-bold text-foreground text-sm uppercase tracking-wider flex items-center gap-2">
                   <Award className="w-4 h-4 text-blue-600" /> {t('kpi.listTitle')}
                 </h3>
                 
@@ -563,12 +563,12 @@ const KPIEvaluation = () => {
                     placeholder={t('kpi.searchPlaceholder') || "Search..."}
                     value={searchQuery}
                     onChange={e => setSearchQuery(e.target.value)}
-                    className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                    className="bg-secondary border border-border rounded-xl px-3 py-1.5 text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                   />
                   <select
                     value={deptFilter}
                     onChange={e => setDeptFilter(e.target.value)}
-                    className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                    className="bg-secondary border border-border rounded-xl px-3 py-1.5 text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                   >
                     <option value="">{t('kpi.filterAllDepts') || "Semua Departemen"}</option>
                     {departmentsList.map(dept => (
@@ -581,30 +581,30 @@ const KPIEvaluation = () => {
               {isListLoading ? (
                 <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-blue-600" /></div>
               ) : kpis.length === 0 ? (
-                <p className="text-sm text-slate-400 text-center py-12">{t('kpi.noKpiPeriod')}</p>
+                <p className="text-sm text-foreground/50 text-center py-12">{t('kpi.noKpiPeriod')}</p>
               ) : filteredKpis.length === 0 ? (
-                <p className="text-sm text-slate-400 text-center py-12">Tidak ada hasil pencarian yang cocok.</p>
+                <p className="text-sm text-foreground/50 text-center py-12">Tidak ada hasil pencarian yang cocok.</p>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-slate-100 text-slate-400 text-[10px] font-extrabold uppercase tracking-wider bg-slate-50/70">
+                      <tr className="border-b border-border text-foreground/50 text-[10px] font-extrabold uppercase tracking-wider bg-secondary/70">
                         <th className="py-3 px-4">{t('kpi.table.employee')}</th>
                         <th className="py-3 px-4">{t('kpi.table.evaluation')}</th>
                         <th className="py-3 px-4">{t('kpi.table.finalScore')}</th>
                         <th className="py-3 px-4 text-right">{t('kpi.table.status')}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-border">
                       {filteredKpis.map(kpi => (
-                        <tr key={kpi.id} className="text-sm hover:bg-slate-50/50">
+                        <tr key={kpi.id} className="text-sm hover:bg-secondary/50">
                           <td className="py-3.5 px-4">
-                            <div className="font-bold text-slate-800">{kpi.employee.name}</div>
-                            <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">{kpi.employee.employeeCode} • {kpi.employee.position}</div>
+                            <div className="font-bold text-foreground">{kpi.employee.name}</div>
+                            <div className="text-[10px] font-semibold text-foreground/50 uppercase tracking-wider mt-0.5">{kpi.employee.employeeCode} • {kpi.employee.position}</div>
                           </td>
                           <td className="py-3.5 px-4">
-                            <div className="font-semibold text-slate-600">{t('kpi.periodLabel')}: {kpi.period}</div>
-                            <div className="text-[10px] text-slate-400">{t('kpi.evaluatedByLabel')}: @{kpi.evaluatedBy}</div>
+                            <div className="font-semibold text-foreground/80">{t('kpi.periodLabel')}: {kpi.period}</div>
+                            <div className="text-[10px] text-foreground/50">{t('kpi.evaluatedByLabel')}: @{kpi.evaluatedBy}</div>
                           </td>
                           <td className="py-3.5 px-4 font-black text-blue-600 text-base">
                             {kpi.finalScore}
@@ -613,7 +613,7 @@ const KPIEvaluation = () => {
                             <div className="flex justify-end items-center gap-2">
                               <button
                                 onClick={() => exportKPIToPDF(kpi)}
-                                className="p-1.5 bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 rounded-lg text-xs font-bold transition-all cursor-pointer"
+                                className="p-1.5 bg-secondary hover:bg-border border border-border text-foreground rounded-lg text-xs font-bold transition-all cursor-pointer"
                                 title={t('kpi.printReport')}
                               >
                                 <FileText className="w-3.5 h-3.5" />
@@ -653,17 +653,17 @@ const KPIEvaluation = () => {
         </div>
       ) : (
         /* Evaluation Input form */
-        <form onSubmit={handleSaveEvaluation} className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
-          <div className="border-b border-slate-100 pb-4">
-            <h3 className="font-bold text-slate-800 text-base flex items-center gap-2">
+        <form onSubmit={handleSaveEvaluation} className="bg-card p-6 rounded-2xl border border-border shadow-sm space-y-6">
+          <div className="border-b border-border pb-4">
+            <h3 className="font-bold text-foreground text-base flex items-center gap-2">
               <Sparkles className="w-5 h-5 text-blue-600" /> {t('kpi.formTitle')}
             </h3>
-            <p className="text-xs text-slate-400">{t('kpi.formSubtitle')}</p>
+            <p className="text-xs text-foreground/50">{t('kpi.formSubtitle')}</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="space-y-1.5">
-              <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block ml-1">{t('kpi.labelEmployee')}</label>
+              <label className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider block ml-1">{t('kpi.labelEmployee')}</label>
               
               {/* Filter inputs for employee selection */}
               <div className="flex gap-2 mb-1.5">
@@ -672,12 +672,12 @@ const KPIEvaluation = () => {
                   placeholder={t('kpi.searchPlaceholder') || "Search name/NIK..."}
                   value={evalSearchQuery}
                   onChange={e => setEvalSearchQuery(e.target.value)}
-                  className="w-1/2 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                  className="w-1/2 bg-secondary border border-border rounded-xl px-2.5 py-1.5 text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                 />
                 <select
                   value={evalDeptFilter}
                   onChange={e => setEvalDeptFilter(e.target.value)}
-                  className="w-1/2 bg-slate-50 border border-slate-200 rounded-xl px-1.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                  className="w-1/2 bg-secondary border border-border rounded-xl px-1.5 py-1.5 text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                 >
                   <option value="">{t('kpi.filterAllDepts') || "Semua Dept"}</option>
                   {departmentsList.map(dept => (
@@ -689,7 +689,7 @@ const KPIEvaluation = () => {
               <select
                 value={selectedEmpId}
                 onChange={e => setSelectedEmpId(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 font-semibold"
+                className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 font-semibold"
                 required
               >
                 <option value="">
@@ -705,16 +705,16 @@ const KPIEvaluation = () => {
               </select>
             </div>
             <div className="space-y-1.5">
-              <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block ml-1">{t('kpi.labelPeriod')}</label>
+              <label className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider block ml-1">{t('kpi.labelPeriod')}</label>
               <input
                 type="text"
                 value={selectedPeriod}
                 disabled
-                className="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-500 cursor-not-allowed"
+                className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm font-bold text-foreground/70 cursor-not-allowed"
               />
             </div>
             <div className="space-y-1.5">
-              <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block ml-1">{t('kpi.labelTotalWeight')}</label>
+              <label className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider block ml-1">{t('kpi.labelTotalWeight')}</label>
               <div className={`w-full border rounded-xl px-4 py-3 text-sm font-black flex justify-between items-center ${
                 Math.abs(totalWeight - 100) < 0.01 
                   ? 'bg-emerald-50 border-emerald-200 text-emerald-700' 
@@ -728,7 +728,7 @@ const KPIEvaluation = () => {
 
           {/* Attendance Auto-Fetch Card */}
           {selectedEmpId && (
-            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all animate-in fade-in slide-in-from-top-4 duration-300">
+            <div className="bg-secondary border border-border rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all animate-in fade-in slide-in-from-top-4 duration-300">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 bg-blue-50 border border-blue-100 rounded-xl flex items-center justify-center text-blue-600 shrink-0">
                   {isFetchingAttendance ? (
@@ -738,20 +738,20 @@ const KPIEvaluation = () => {
                   )}
                 </div>
                 <div>
-                  <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider">
+                  <h4 className="text-xs font-black text-foreground uppercase tracking-wider">
                     Rangkuman Absensi Periode Ini ({selectedPeriod})
                   </h4>
                   {isFetchingAttendance ? (
-                    <p className="text-xs text-slate-400 font-medium">Menghitung kehadiran dari data log...</p>
+                    <p className="text-xs text-foreground/50 font-medium">Menghitung kehadiran dari data log...</p>
                   ) : attendanceData ? (
-                    <p className="text-xs text-slate-500 font-medium">
-                      Hadir: <span className="font-bold text-slate-700">{attendanceData.present} hari</span> | 
-                      Cuti/Izin/Sakit: <span className="font-bold text-slate-700">{attendanceData.leave} hari</span> | 
+                    <p className="text-xs text-foreground/70 font-medium">
+                      Hadir: <span className="font-bold text-foreground">{attendanceData.present} hari</span> | 
+                      Cuti/Izin/Sakit: <span className="font-bold text-foreground">{attendanceData.leave} hari</span> | 
                       Mangkir/Alpa: <span className="font-bold text-rose-600">{attendanceData.absent} hari</span>
                       {attendanceData.holiday > 0 && ` | Libur: ${attendanceData.holiday} hari`}
                     </p>
                   ) : (
-                    <p className="text-xs text-slate-400 font-medium">Tidak ada log absensi terdaftar.</p>
+                    <p className="text-xs text-foreground/50 font-medium">Tidak ada log absensi terdaftar.</p>
                   )}
                 </div>
               </div>
@@ -762,7 +762,7 @@ const KPIEvaluation = () => {
               {!isFetchingAttendance && attendanceData && attendanceData.hasData && (
                 <div className="flex items-center gap-4 shrink-0">
                   <div className="text-right">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Persentase Kehadiran (otomatis)</span>
+                    <span className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider block">Persentase Kehadiran (otomatis)</span>
                     <span className="text-lg font-black text-blue-600">{attendanceData.attendanceRate}%</span>
                   </div>
                   <button
@@ -797,7 +797,7 @@ const KPIEvaluation = () => {
           {/* KPI Rows Entry */}
           <div className="space-y-3">
             <div className="flex justify-between items-center">
-              <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider">{t('kpi.indicatorsTitle')}</h4>
+              <h4 className="text-xs font-bold text-foreground/50 uppercase tracking-wider">{t('kpi.indicatorsTitle')}</h4>
               <button 
                 type="button" 
                 onClick={handleAddRow}
@@ -807,10 +807,10 @@ const KPIEvaluation = () => {
               </button>
             </div>
 
-            <div className="border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+            <div className="border border-border rounded-2xl overflow-hidden shadow-sm">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-slate-50/70 border-b border-slate-100 text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
+                  <tr className="bg-secondary/70 border-b border-border text-[10px] font-extrabold text-foreground/50 uppercase tracking-wider">
                     <th className="py-3 px-4 w-[40%]">{t('kpi.tableHeaders.name')}</th>
                     <th className="py-3 px-4 w-[15%]">{t('kpi.tableHeaders.weight')}</th>
                     <th className="py-3 px-4 w-[15%]">{t('kpi.tableHeaders.target')}</th>
@@ -819,16 +819,16 @@ const KPIEvaluation = () => {
                     <th className="py-3 px-4 text-center"></th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-border">
                   {kpiRows.map((row, index) => (
-                    <tr key={index} className="hover:bg-slate-50/30 text-sm">
+                    <tr key={index} className="hover:bg-secondary/30 text-sm">
                       <td className="py-2.5 px-4">
                         <input
                           type="text"
                           placeholder={t('kpi.placeholders.indicatorName')}
                           value={row.kpiName}
                           onChange={e => handleRowChange(index, 'kpiName', e.target.value)}
-                          className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 text-slate-700"
+                          className="w-full bg-secondary border border-border rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 text-foreground"
                           required
                         />
                       </td>
@@ -837,7 +837,7 @@ const KPIEvaluation = () => {
                           type="number"
                           value={row.weight}
                           onChange={e => handleRowChange(index, 'weight', parseFloat(e.target.value) || 0)}
-                          className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 font-bold"
+                          className="w-full bg-secondary border border-border rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 font-bold"
                           required
                         />
                       </td>
@@ -847,7 +847,7 @@ const KPIEvaluation = () => {
                           placeholder={t('kpi.placeholders.target')}
                           value={row.target}
                           onChange={e => handleRowChange(index, 'target', e.target.value)}
-                          className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+                          className="w-full bg-secondary border border-border rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
                         />
                       </td>
                       <td className="py-2.5 px-4">
@@ -856,7 +856,7 @@ const KPIEvaluation = () => {
                           placeholder={t('kpi.placeholders.actual')}
                           value={row.actual}
                           onChange={e => handleRowChange(index, 'actual', e.target.value)}
-                          className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+                          className="w-full bg-secondary border border-border rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
                         />
                       </td>
                       <td className="py-2.5 px-4">
@@ -864,7 +864,7 @@ const KPIEvaluation = () => {
                           value={row.mode || 'manual'}
                           onChange={e => handleRowChange(index, 'mode', e.target.value)}
                           title="Cara penilaian skor"
-                          className="w-full mb-1 bg-white border border-slate-200 rounded-lg px-2 py-1 text-[10px] font-semibold text-slate-500 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
+                          className="w-full mb-1 bg-card border border-border rounded-lg px-2 py-1 text-[10px] font-semibold text-foreground/70 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
                         >
                           <option value="manual">Manual</option>
                           <option value="higher">Auto ↑ (tinggi=baik)</option>
@@ -875,7 +875,7 @@ const KPIEvaluation = () => {
                           value={row.score}
                           onChange={e => handleRowChange(index, 'score', Math.max(0, Math.min(100, parseFloat(e.target.value) || 0)))}
                           readOnly={row.mode === 'higher' || row.mode === 'lower'}
-                          className={`w-full border border-slate-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 font-bold text-blue-600 ${(row.mode === 'higher' || row.mode === 'lower') ? 'bg-slate-100 cursor-not-allowed' : 'bg-slate-50'}`}
+                          className={`w-full border border-border rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 font-bold text-blue-600 ${(row.mode === 'higher' || row.mode === 'lower') ? 'bg-secondary cursor-not-allowed' : 'bg-secondary'}`}
                           min="0"
                           max="100"
                           required
@@ -886,7 +886,7 @@ const KPIEvaluation = () => {
                           type="button"
                           onClick={() => handleRemoveRow(index)}
                           disabled={kpiRows.length === 1}
-                          className="p-1.5 text-slate-400 hover:text-red-500 disabled:opacity-30 transition-all"
+                          className="p-1.5 text-foreground/50 hover:text-red-500 disabled:opacity-30 transition-all"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -901,24 +901,24 @@ const KPIEvaluation = () => {
           {/* Dynamic weighted score review note */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
             <div className="space-y-1.5">
-              <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block ml-1">{t('kpi.feedbackLabel')}</label>
+              <label className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider block ml-1">{t('kpi.feedbackLabel')}</label>
               <textarea
                 placeholder={t('kpi.feedbackPlaceholder')}
                 value={evalReviewNote}
                 onChange={e => setEvalReviewNote(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 text-slate-700 min-h-[100px]"
+                className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 text-foreground min-h-[100px]"
               />
             </div>
 
-            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 flex flex-col justify-center items-center text-center space-y-2">
+            <div className="bg-secondary border border-border rounded-2xl p-5 flex flex-col justify-center items-center text-center space-y-2">
               <Calculator className="w-8 h-8 text-blue-600" />
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t('kpi.weightedScoreEst')}</p>
+              <p className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider">{t('kpi.weightedScoreEst')}</p>
               <p className="text-3xl font-black text-blue-600">{Math.round(calculatedFinalScore * 100) / 100}</p>
-              <p className="text-[10px] text-slate-400">{t('kpi.weightedScoreHelp')}</p>
+              <p className="text-[10px] text-foreground/50">{t('kpi.weightedScoreHelp')}</p>
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
+          <div className="flex justify-end gap-3 pt-4 border-t border-border">
             <button
               type="button"
               onClick={() => {
@@ -926,7 +926,7 @@ const KPIEvaluation = () => {
                 setEvalReviewNote('');
                 setActiveTab('dashboard');
               }}
-              className="px-5 py-2.5 border border-slate-200 rounded-xl text-slate-600 font-bold text-xs uppercase tracking-wider hover:bg-slate-50 transition-all"
+              className="px-5 py-2.5 border border-border rounded-xl text-foreground/80 font-bold text-xs uppercase tracking-wider hover:bg-secondary transition-all"
             >
               {t('kpi.cancel')}
             </button>
@@ -946,30 +946,30 @@ const KPIEvaluation = () => {
       {activeKpiId && (
         <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setActiveKpiId(null)} />
-          <div className="relative bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl border border-slate-100 space-y-4 animate-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-bold text-slate-800 text-base">
+          <div className="relative bg-card rounded-2xl p-6 max-w-md w-full shadow-2xl border border-border space-y-4 animate-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between border-b border-border pb-3">
+              <h3 className="font-bold text-foreground text-base">
                 {approvalAction === 'APPROVE' ? t('kpi.approveTitle') : t('kpi.rejectTitle')}
               </h3>
-              <button onClick={() => setActiveKpiId(null)} className="w-8 h-8 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-400 hover:text-slate-600 flex items-center justify-center border border-slate-200">
+              <button onClick={() => setActiveKpiId(null)} className="w-8 h-8 rounded-lg bg-secondary hover:bg-secondary text-foreground/50 hover:text-foreground/80 flex items-center justify-center border border-border">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="space-y-3">
-              <p className="text-xs text-slate-500 font-medium">
+              <p className="text-xs text-foreground/70 font-medium">
                 {approvalAction === 'APPROVE' ? t('kpi.approveHelp') : t('kpi.rejectHelp')}
               </p>
 
               <div className="space-y-1.5">
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                <label className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider block">
                   {t('kpi.reviewNoteLabel')} {approvalAction === 'REJECT' && <span className="text-red-500">*</span>}
                 </label>
                 <textarea
                   placeholder={approvalAction === 'APPROVE' ? t('kpi.reviewNotePlaceholder') : t('kpi.rejectNotePlaceholder')}
                   value={approvalNote}
                   onChange={e => setApprovalNote(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 text-slate-700 min-h-[100px]"
+                  className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 text-foreground min-h-[100px]"
                 />
               </div>
             </div>
@@ -977,7 +977,7 @@ const KPIEvaluation = () => {
             <div className="flex justify-end gap-2 pt-2">
               <button 
                 onClick={() => setActiveKpiId(null)}
-                className="px-4 py-2 border border-slate-200 rounded-lg text-slate-600 font-bold text-xs hover:bg-slate-50 transition-all uppercase tracking-wider"
+                className="px-4 py-2 border border-border rounded-lg text-foreground/80 font-bold text-xs hover:bg-secondary transition-all uppercase tracking-wider"
               >
                 {t('kpi.cancel')}
               </button>

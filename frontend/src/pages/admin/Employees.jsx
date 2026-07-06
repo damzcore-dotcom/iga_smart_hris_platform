@@ -5,6 +5,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { employeeAPI, settingsAPI, payrollAPI, deviceAPI, fingerprintAPI, getFileUrl } from '../../services/api';
 import * as faceapi from '@vladmandic/face-api';
 import * as XLSX from 'xlsx';
+import { writeFileWithDemo } from '../../utils/xlsxExport';
 import { 
   Search, Filter, CheckCircle2, Clock, UserPlus, FileSpreadsheet, Upload, X, Download, Save, Camera,
   ScanFace, Loader2, AlertCircle, RefreshCw, ShieldCheck, ChevronRight, ChevronUp, ChevronDown, FileText, Banknote, Printer, Fingerprint, Trash2, Users, UserMinus
@@ -367,7 +368,7 @@ const Employees = ({ isReadOnly = false }) => {
     // Style the header row
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Master_Template");
-    XLSX.writeFile(wb, "Template_Master_Karyawan.xlsx");
+    writeFileWithDemo(wb, "Template_Master_Karyawan.xlsx");
   };
 
   const handleExportToExcel = async () => {
@@ -455,7 +456,7 @@ const Employees = ({ isReadOnly = false }) => {
       const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Karyawan");
-      XLSX.writeFile(wb, "Data_Karyawan.xlsx");
+      writeFileWithDemo(wb, "Data_Karyawan.xlsx");
     } catch (err) {
       alert(`Gagal mengekspor data: ${err.message}`);
     } finally {
@@ -487,15 +488,15 @@ const Employees = ({ isReadOnly = false }) => {
       {/* 1. Page Header */}
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-6 px-1">
         <div className="space-y-1">
-          <div className="flex items-center gap-3 text-slate-500">
-            <div className="w-6 h-6 rounded-md bg-white border border-slate-200 flex items-center justify-center">
-              <ShieldCheck className="w-3 h-3 text-slate-400" />
+          <div className="flex items-center gap-3 text-foreground/70">
+            <div className="w-6 h-6 rounded-md bg-card border border-border flex items-center justify-center">
+              <ShieldCheck className="w-3 h-3 text-foreground/50" />
             </div>
             <span className="text-[10px] font-bold uppercase tracking-wider">{t('employees.adminOversight')}</span>
             <div className="w-1 h-1 rounded-full bg-slate-300" />
             <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">{t('employees.subtitle')}</span>
           </div>
-          <h1 className="text-3xl font-bold text-slate-800 tracking-tight flex items-center gap-4">
+          <h1 className="text-3xl font-bold text-foreground tracking-tight flex items-center gap-4">
             {t('employees.title')}
             <div className="px-3 py-1 rounded-lg bg-blue-50 border border-blue-100 text-blue-600 text-[10px] font-bold uppercase tracking-wider shadow-sm flex items-center gap-2">
               <div className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse" />
@@ -519,7 +520,7 @@ const Employees = ({ isReadOnly = false }) => {
           {!isReadOnly && (
             <button 
               onClick={() => setImportModalOpen(true)} 
-              className="flex items-center gap-2 bg-white hover:bg-slate-50 px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-slate-600 hover:text-slate-800 transition-all border border-slate-200 shadow-sm active:scale-95 group"
+              className="flex items-center gap-2 bg-card hover:bg-secondary px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-foreground/80 hover:text-foreground transition-all border border-border shadow-sm active:scale-95 group"
             >
               <FileSpreadsheet className="w-4 h-4 text-emerald-600 group-hover:scale-110 transition-transform" />
               {t('employees.importExcel')}
@@ -529,9 +530,9 @@ const Employees = ({ isReadOnly = false }) => {
           {!isReadOnly && (
             <button 
               onClick={handleDownloadTemplate} 
-              className="flex items-center gap-2 bg-white hover:bg-slate-50 px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-slate-600 hover:text-slate-800 transition-all border border-slate-200 shadow-sm active:scale-95 group"
+              className="flex items-center gap-2 bg-card hover:bg-secondary px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-foreground/80 hover:text-foreground transition-all border border-border shadow-sm active:scale-95 group"
             >
-              <Download className="w-4 h-4 text-slate-500 group-hover:scale-110 transition-transform" />
+              <Download className="w-4 h-4 text-foreground/70 group-hover:scale-110 transition-transform" />
               {t('employees.excelTemplate')}
             </button>
           )}
@@ -539,7 +540,7 @@ const Employees = ({ isReadOnly = false }) => {
           <button 
             onClick={handleExportToExcel}
             disabled={isExporting}
-            className="flex items-center gap-2 bg-white hover:bg-slate-50 px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-slate-600 hover:text-slate-800 transition-all border border-slate-200 shadow-sm active:scale-95 disabled:opacity-50 group"
+            className="flex items-center gap-2 bg-card hover:bg-secondary px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-foreground/80 hover:text-foreground transition-all border border-border shadow-sm active:scale-95 disabled:opacity-50 group"
           >
             {isExporting ? (
               <Loader2 className="w-4 h-4 text-blue-600 animate-spin" />
@@ -562,15 +563,15 @@ const Employees = ({ isReadOnly = false }) => {
           className={`p-5 border rounded-2xl shadow-sm flex items-center justify-between transition-all group cursor-pointer active:scale-[0.98] ${
             selectedStatsFilter === '' 
               ? 'border-blue-500 bg-blue-50/20 ring-2 ring-blue-500/20' 
-              : 'bg-white border-slate-200 hover:border-blue-300'
+              : 'bg-card border-border hover:border-blue-300'
           }`}
         >
           <div className="space-y-1.5">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t('employees.stats.totalEmp')}</span>
-            <div className="text-2xl font-bold text-slate-800 tracking-tight">
-              {allEmployees.length} <span className="text-xs text-slate-500 font-medium">{t('employees.stats.people')}</span>
+            <span className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider">{t('employees.stats.totalEmp')}</span>
+            <div className="text-2xl font-bold text-foreground tracking-tight">
+              {allEmployees.length} <span className="text-xs text-foreground/70 font-medium">{t('employees.stats.people')}</span>
             </div>
-            <p className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider">
+            <p className="text-[10px] text-foreground/70 font-semibold uppercase tracking-wider">
               {totalActiveEmployees} {t('employees.stats.activeOnLeave')}
             </p>
           </div>
@@ -590,13 +591,13 @@ const Employees = ({ isReadOnly = false }) => {
             className={`p-5 border rounded-2xl shadow-sm flex items-center justify-between transition-all group cursor-pointer active:scale-[0.98] ${
               selectedStatsFilter === 'noFingerprint' 
                 ? 'border-rose-500 bg-rose-50/20 ring-2 ring-rose-500/20' 
-                : 'bg-white border-slate-200 hover:border-rose-300'
+                : 'bg-card border-border hover:border-rose-300'
             }`}
           >
             <div className="space-y-1.5">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t('employees.stats.noFingerprint')}</span>
+              <span className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider">{t('employees.stats.noFingerprint')}</span>
               <div className="text-2xl font-bold text-rose-600 tracking-tight">
-                {withoutFingerCount} <span className="text-xs text-slate-500 font-medium">{t('employees.stats.people')}</span>
+                {withoutFingerCount} <span className="text-xs text-foreground/70 font-medium">{t('employees.stats.people')}</span>
               </div>
               <p className="text-[10px] text-rose-500 font-semibold uppercase tracking-wider">
                 {t('employees.stats.fingerprintReg')}
@@ -619,13 +620,13 @@ const Employees = ({ isReadOnly = false }) => {
             className={`p-5 border rounded-2xl shadow-sm flex items-center justify-between transition-all group cursor-pointer active:scale-[0.98] ${
               selectedStatsFilter === 'noFace' 
                 ? 'border-amber-500 bg-amber-50/20 ring-2 ring-amber-500/20' 
-                : 'bg-white border-slate-200 hover:border-amber-300'
+                : 'bg-card border-border hover:border-amber-300'
             }`}
           >
             <div className="space-y-1.5">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t('employees.stats.noFace')}</span>
+              <span className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider">{t('employees.stats.noFace')}</span>
               <div className="text-2xl font-bold text-amber-600 tracking-tight">
-                {pendingBiometricsCount} <span className="text-xs text-slate-500 font-medium">{t('employees.stats.people')}</span>
+                {pendingBiometricsCount} <span className="text-xs text-foreground/70 font-medium">{t('employees.stats.people')}</span>
               </div>
               <p className="text-[10px] text-amber-500 font-semibold uppercase tracking-wider">
                 {t('employees.stats.cctvReg')}
@@ -647,12 +648,12 @@ const Employees = ({ isReadOnly = false }) => {
             const prefix = window.location.pathname.startsWith('/director') ? '/director' : (window.location.pathname.startsWith('/manager') ? '/manager' : '/admin');
             navigate(`${prefix}/contracts`, { state: { filter: 'critical' } });
           }}
-          className="bg-white p-5 border border-slate-200 rounded-2xl shadow-sm flex items-center justify-between hover:border-orange-300 transition-all group cursor-pointer active:scale-[0.98]"
+          className="bg-card p-5 border border-border rounded-2xl shadow-sm flex items-center justify-between hover:border-orange-300 transition-all group cursor-pointer active:scale-[0.98]"
         >
           <div className="space-y-1.5">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t('employees.stats.expiringContract')}</span>
+            <span className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider">{t('employees.stats.expiringContract')}</span>
             <div className="text-2xl font-bold text-orange-600 tracking-tight">
-              {criticalAlertsCount} <span className="text-xs text-slate-500 font-medium">{t('employees.stats.people')}</span>
+              {criticalAlertsCount} <span className="text-xs text-foreground/70 font-medium">{t('employees.stats.people')}</span>
             </div>
             <p className="text-[10px] text-orange-500 font-semibold uppercase tracking-wider">
               {t('employees.stats.expires30Days')}
@@ -666,10 +667,10 @@ const Employees = ({ isReadOnly = false }) => {
 
       {/* 3. Aksi Massal & Integrasi Toolbar */}
       {!isReadOnly && (
-        <div className="bg-slate-50 border border-slate-200 p-4 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4 px-5">
+        <div className="bg-secondary border border-border p-4 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4 px-5">
           <div className="flex items-center gap-3">
             <div className="w-2.5 h-2.5 rounded-full bg-blue-600 animate-pulse" />
-            <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+            <span className="text-xs font-bold text-foreground uppercase tracking-wider">
               {t('employees.bulk.title')}
             </span>
           </div>
@@ -677,7 +678,7 @@ const Employees = ({ isReadOnly = false }) => {
           <div className="flex flex-wrap gap-2">
             <button 
               onClick={() => setQuickShiftModalOpen(true)} 
-              className="bg-white border border-slate-200 text-slate-700 hover:border-blue-300 hover:text-blue-600 font-bold py-2.5 px-4 rounded-xl flex items-center gap-2 text-xs uppercase tracking-wider shadow-sm transition-all active:scale-95 cursor-pointer group"
+              className="bg-card border border-border text-foreground hover:border-blue-300 hover:text-blue-600 font-bold py-2.5 px-4 rounded-xl flex items-center gap-2 text-xs uppercase tracking-wider shadow-sm transition-all active:scale-95 cursor-pointer group"
             >
               <RefreshCw className="w-3.5 h-3.5 text-blue-600 group-hover:scale-110 transition-transform" />
               {t('employees.bulk.changeShift')}
@@ -695,7 +696,7 @@ const Employees = ({ isReadOnly = false }) => {
                   setTimeout(() => { setPrintBulkIDCards(null); }, 1000);
                 }, 1000);
               }} 
-              className="bg-white border border-slate-200 text-slate-700 hover:border-indigo-300 hover:text-indigo-600 font-bold py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 text-xs uppercase tracking-wider shadow-sm transition-all active:scale-95 cursor-pointer group"
+              className="bg-card border border-border text-foreground hover:border-indigo-300 hover:text-indigo-600 font-bold py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 text-xs uppercase tracking-wider shadow-sm transition-all active:scale-95 cursor-pointer group"
             >
               <Printer className="w-3.5 h-3.5 text-indigo-500 group-hover:scale-110 transition-transform" /> 
               {t('employees.bulk.printId')}
@@ -703,7 +704,7 @@ const Employees = ({ isReadOnly = false }) => {
   
             <button 
               onClick={() => navigate('/admin/contracts')} 
-              className="bg-white border border-slate-200 text-slate-700 hover:border-orange-300 hover:text-orange-600 font-bold py-2.5 px-4 rounded-xl flex items-center gap-2 text-xs uppercase tracking-wider shadow-sm transition-all active:scale-95 cursor-pointer relative group"
+              className="bg-card border border-border text-foreground hover:border-orange-300 hover:text-orange-600 font-bold py-2.5 px-4 rounded-xl flex items-center gap-2 text-xs uppercase tracking-wider shadow-sm transition-all active:scale-95 cursor-pointer relative group"
             >
               <FileText className="w-3.5 h-3.5 text-orange-500 group-hover:scale-110 transition-transform" />
               {t('employees.bulk.contracts')}
@@ -716,7 +717,7 @@ const Employees = ({ isReadOnly = false }) => {
   
             <button 
               onClick={() => navigate('/admin/terminated')} 
-              className="bg-white border border-slate-200 text-slate-700 hover:border-rose-300 hover:text-rose-600 font-bold py-2.5 px-4 rounded-xl flex items-center gap-2 text-xs uppercase tracking-wider shadow-sm transition-all active:scale-95 cursor-pointer group"
+              className="bg-card border border-border text-foreground hover:border-rose-300 hover:text-rose-600 font-bold py-2.5 px-4 rounded-xl flex items-center gap-2 text-xs uppercase tracking-wider shadow-sm transition-all active:scale-95 cursor-pointer group"
             >
               <UserMinus className="w-3.5 h-3.5 text-rose-500 group-hover:scale-110 transition-transform" />
               {t('navigation.terminated')}
@@ -726,16 +727,16 @@ const Employees = ({ isReadOnly = false }) => {
       )}
 
       {/* 2. Global Filter Matrix */}
-      <div className="bg-white p-6 border border-slate-200 rounded-2xl shadow-sm mb-6">
+      <div className="bg-card p-6 border border-border rounded-2xl shadow-sm mb-6">
         <div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-6 gap-5">
           <div className="space-y-2">
-            <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider ml-1">{t('employees.filters.search')}</label>
+            <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1">{t('employees.filters.search')}</label>
             <div className="relative group">
-              <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors" />
+              <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-foreground/50 group-focus-within:text-blue-500 transition-colors" />
               <input 
                 type="text" 
                 placeholder={t('employees.filters.placeholder')} 
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-11 pr-4 py-3 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 transition-all placeholder:text-slate-400"
+                className="w-full bg-secondary border border-border rounded-xl pl-11 pr-4 py-3 text-sm font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 transition-all placeholder:text-foreground/50"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
@@ -743,86 +744,86 @@ const Employees = ({ isReadOnly = false }) => {
           </div>
 
           <div className="space-y-2">
-            <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider ml-1">{t('employees.filters.department')}</label>
+            <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1">{t('employees.filters.department')}</label>
             <div className="relative">
               <select 
                 value={deptFilter} 
                 onChange={e => { setDeptFilter(e.target.value); setSectionFilter(''); setPositionFilter(''); }} 
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 cursor-pointer appearance-none transition-all"
+                className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 cursor-pointer appearance-none transition-all"
               >
                 <option value="">{t('employees.filters.allDepts')}</option>
                 {masterOptions.departments.map(d => <option key={d.id} value={d.name}>{d.name}</option>)}
               </select>
               <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
-                <Filter className="w-4 h-4 text-slate-400" />
+                <Filter className="w-4 h-4 text-foreground/50" />
               </div>
             </div>
           </div>
 
           <div className="space-y-2">
-            <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider ml-1">{t('employees.filters.section')}</label>
+            <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1">{t('employees.filters.section')}</label>
             <div className="relative">
               <select 
                 value={sectionFilter} 
                 onChange={e => { setSectionFilter(e.target.value); setPositionFilter(''); }} 
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 cursor-pointer appearance-none transition-all"
+                className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 cursor-pointer appearance-none transition-all"
               >
                 <option value="">{t('employees.filters.allSections')}</option>
                 {masterOptions.sections.map(s => <option key={s} value={s}>{s}</option>)}
               </select>
               <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
-                <Filter className="w-4 h-4 text-slate-400" />
+                <Filter className="w-4 h-4 text-foreground/50" />
               </div>
             </div>
           </div>
 
           <div className="space-y-2">
-            <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider ml-1">{t('employees.filters.position')}</label>
+            <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1">{t('employees.filters.position')}</label>
             <div className="relative">
               <select 
                 value={positionFilter} 
                 onChange={e => setPositionFilter(e.target.value)} 
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 cursor-pointer appearance-none transition-all"
+                className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 cursor-pointer appearance-none transition-all"
               >
                 <option value="">{t('employees.filters.allPositions')}</option>
                 {masterOptions.positions.map(p => <option key={p} value={p}>{p}</option>)}
               </select>
               <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
-                <Filter className="w-4 h-4 text-slate-400" />
+                <Filter className="w-4 h-4 text-foreground/50" />
               </div>
             </div>
           </div>
 
           <div className="space-y-2">
-            <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider ml-1">{t('employees.filters.status')}</label>
+            <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1">{t('employees.filters.status')}</label>
             <div className="relative">
               <select 
                 value={empStatusFilter} 
                 onChange={e => setEmpStatusFilter(e.target.value)} 
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 cursor-pointer appearance-none transition-all"
+                className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 cursor-pointer appearance-none transition-all"
               >
                 <option value="">{t('employees.filters.allStatus')}</option>
                 {masterOptions.employmentStatuses.map(s => <option key={s} value={s}>{s}</option>)}
               </select>
               <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
-                <Filter className="w-4 h-4 text-slate-400" />
+                <Filter className="w-4 h-4 text-foreground/50" />
               </div>
             </div>
           </div>
 
           <div className="space-y-2">
-            <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider ml-1">Cabang / Lokasi</label>
+            <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1">Cabang / Lokasi</label>
             <div className="relative">
               <select 
                 value={locationFilter} 
                 onChange={e => setLocationFilter(e.target.value)} 
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 cursor-pointer appearance-none transition-all"
+                className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 cursor-pointer appearance-none transition-all"
               >
                 <option value="">Semua Cabang</option>
                 {locations.map(loc => <option key={loc.id} value={loc.id}>{loc.name}</option>)}
               </select>
               <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
-                <Filter className="w-4 h-4 text-slate-400" />
+                <Filter className="w-4 h-4 text-foreground/50" />
               </div>
             </div>
           </div>
@@ -867,19 +868,19 @@ const Employees = ({ isReadOnly = false }) => {
       {isImportModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 print:hidden">
           <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm" onClick={() => !isUploading && setImportModalOpen(false)}></div>
-          <div className="bg-white w-full max-w-xl relative z-10 overflow-hidden border border-slate-200 shadow-2xl animate-in zoom-in-95 duration-300 rounded-3xl">
-            <div className="px-8 py-6 bg-slate-50 border-b border-slate-100 flex justify-between items-center">
+          <div className="bg-card w-full max-w-xl relative z-10 overflow-hidden border border-border shadow-2xl animate-in zoom-in-95 duration-300 rounded-3xl">
+            <div className="px-8 py-6 bg-secondary border-b border-border flex justify-between items-center">
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 bg-emerald-50 rounded-xl flex items-center justify-center border border-emerald-100">
                   <FileSpreadsheet className="w-6 h-6 text-emerald-600" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-slate-800 text-xl tracking-tight">Import Data</h3>
-                  <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mt-0.5">Bulk Database Insertion</p>
+                  <h3 className="font-bold text-foreground text-xl tracking-tight">Import Data</h3>
+                  <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider mt-0.5">Bulk Database Insertion</p>
                 </div>
               </div>
               <button onClick={() => !isUploading && setImportModalOpen(false)}>
-                <X className="w-5 h-5 text-slate-400 hover:text-slate-600 transition-colors" />
+                <X className="w-5 h-5 text-foreground/50 hover:text-foreground/80 transition-colors" />
               </button>
             </div>
 
@@ -887,17 +888,17 @@ const Employees = ({ isReadOnly = false }) => {
               {!importResult && !isUploading ? (
                 <div className="space-y-6">
                   <div className="grid grid-cols-2 gap-4">
-                    <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 group hover:border-blue-200 transition-all">
+                    <div className="bg-secondary p-4 rounded-2xl border border-border group hover:border-blue-200 transition-all">
                       <div className="flex items-center gap-2 mb-2">
                         <ShieldCheck className="w-4 h-4 text-blue-600" />
-                        <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Protocol</span>
+                        <span className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">Protocol</span>
                       </div>
-                      <p className="text-xs text-slate-600 leading-relaxed font-medium">Auto collision detection active. Duplicate NIKs will be skipped.</p>
+                      <p className="text-xs text-foreground/80 leading-relaxed font-medium">Auto collision detection active. Duplicate NIKs will be skipped.</p>
                     </div>
-                    <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 group hover:border-blue-200 transition-all">
+                    <div className="bg-secondary p-4 rounded-2xl border border-border group hover:border-blue-200 transition-all">
                       <div className="flex items-center gap-2 mb-2">
                         <Download className="w-4 h-4 text-blue-600" />
-                        <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Template</span>
+                        <span className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">Template</span>
                       </div>
                       <button onClick={handleDownloadTemplate} className="text-xs text-blue-600 font-bold hover:text-blue-700 transition-colors">Download Excel Template</button>
                     </div>
@@ -905,12 +906,12 @@ const Employees = ({ isReadOnly = false }) => {
 
                   <label className="group block relative cursor-pointer">
                     <input type="file" className="hidden" accept=".xlsx, .xls, .csv" onChange={handleImport} />
-                    <div className="border-2 border-dashed border-slate-200 rounded-3xl p-12 flex flex-col items-center transition-all group-hover:border-blue-300 group-hover:bg-blue-50/50">
-                      <div className="w-16 h-16 bg-white rounded-2xl shadow-sm border border-slate-100 flex items-center justify-center mb-4 transition-all group-hover:scale-110">
-                        <Upload className="w-8 h-8 text-slate-400 group-hover:text-blue-600" />
+                    <div className="border-2 border-dashed border-border rounded-3xl p-12 flex flex-col items-center transition-all group-hover:border-blue-300 group-hover:bg-blue-50/50">
+                      <div className="w-16 h-16 bg-card rounded-2xl shadow-sm border border-border flex items-center justify-center mb-4 transition-all group-hover:scale-110">
+                        <Upload className="w-8 h-8 text-foreground/50 group-hover:text-blue-600" />
                       </div>
-                      <h4 className="font-bold text-slate-700 text-sm">Select Database File</h4>
-                      <p className="text-[10px] text-slate-400 mt-1 font-semibold uppercase tracking-wider">Supported: XLSX, XLS, CSV</p>
+                      <h4 className="font-bold text-foreground text-sm">Select Database File</h4>
+                      <p className="text-[10px] text-foreground/50 mt-1 font-semibold uppercase tracking-wider">Supported: XLSX, XLS, CSV</p>
                       
                       <div className="mt-6 px-6 py-2.5 bg-blue-50 group-hover:bg-blue-600 text-blue-600 group-hover:text-white rounded-xl text-xs font-bold transition-all">
                         Browse Files
@@ -922,17 +923,17 @@ const Employees = ({ isReadOnly = false }) => {
                 <div className="py-16 flex flex-col items-center justify-center">
                   <div className="w-full max-w-xs space-y-6 text-center">
                     <div className="relative inline-block">
-                      <div className="w-24 h-24 border-4 border-slate-100 rounded-full" />
+                      <div className="w-24 h-24 border-4 border-border rounded-full" />
                       <div className="w-24 h-24 border-4 border-blue-600 border-t-transparent rounded-full animate-spin absolute inset-0" />
                       <div className="absolute inset-0 flex items-center justify-center">
-                        <span className="text-xl font-bold text-slate-800">{uploadProgress}%</span>
+                        <span className="text-xl font-bold text-foreground">{uploadProgress}%</span>
                       </div>
                     </div>
                     <div>
-                      <h4 className="font-bold text-slate-800 text-lg">Processing Data...</h4>
-                      <p className="text-[10px] text-slate-500 mt-1 font-semibold uppercase tracking-wider">Syncing with server</p>
+                      <h4 className="font-bold text-foreground text-lg">Processing Data...</h4>
+                      <p className="text-[10px] text-foreground/70 mt-1 font-semibold uppercase tracking-wider">Syncing with server</p>
                     </div>
-                    <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                    <div className="w-full bg-secondary h-2 rounded-full overflow-hidden">
                       <div className="bg-blue-600 h-full transition-all duration-300" style={{ width: `${uploadProgress}%` }} />
                     </div>
                   </div>
@@ -944,21 +945,21 @@ const Employees = ({ isReadOnly = false }) => {
                       {importResult.success ? <CheckCircle2 className="w-6 h-6 text-emerald-600" /> : <AlertCircle className="w-6 h-6 text-rose-600" />}
                     </div>
                     <div>
-                      <h4 className="font-bold text-slate-800">Import Complete</h4>
-                      <p className="text-xs text-slate-600 mt-0.5">{importResult.message}</p>
+                      <h4 className="font-bold text-foreground">Import Complete</h4>
+                      <p className="text-xs text-foreground/80 mt-0.5">{importResult.message}</p>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-3 gap-4">
-                    <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 text-center">
-                      <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 block">Baru Ditambahkan</span>
+                    <div className="bg-secondary p-5 rounded-2xl border border-border text-center">
+                      <span className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider mb-1 block">Baru Ditambahkan</span>
                       <span className="text-3xl font-bold text-blue-600">{importResult.data?.imported || 0}</span>
                     </div>
-                    <div className="bg-slate-50 p-5 rounded-2xl border border-emerald-200 text-center">
+                    <div className="bg-secondary p-5 rounded-2xl border border-emerald-200 text-center">
                       <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider mb-1 block">Diperbarui</span>
                       <span className="text-3xl font-bold text-emerald-600">{importResult.data?.updated || 0}</span>
                     </div>
-                    <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 text-center">
+                    <div className="bg-secondary p-5 rounded-2xl border border-border text-center">
                       <span className="text-[10px] font-bold text-rose-500 uppercase tracking-wider mb-1 block">Gagal</span>
                       <span className="text-3xl font-bold text-rose-500">{importResult.data?.errors?.length || 0}</span>
                     </div>
@@ -981,16 +982,16 @@ const Employees = ({ isReadOnly = false }) => {
       {isQuickShiftModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 print:hidden">
           <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm" onClick={() => setQuickShiftModalOpen(false)}></div>
-          <div className="bg-white w-full max-w-md relative z-10 overflow-hidden animate-in zoom-in-95 duration-300 border border-slate-200 rounded-3xl shadow-2xl">
-            <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+          <div className="bg-card w-full max-w-md relative z-10 overflow-hidden animate-in zoom-in-95 duration-300 border border-border rounded-3xl shadow-2xl">
+            <div className="p-6 border-b border-border flex justify-between items-center bg-secondary">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center border border-blue-100">
                   <RefreshCw className="w-5 h-5 text-blue-600" />
                 </div>
-                <h3 className="font-bold text-slate-800 text-lg">Ubah Shift Massal</h3>
+                <h3 className="font-bold text-foreground text-lg">Ubah Shift Massal</h3>
               </div>
-              <button onClick={() => setQuickShiftModalOpen(false)} className="w-8 h-8 flex items-center justify-center hover:bg-slate-200 rounded-lg transition-all">
-                <X className="w-4 h-4 text-slate-500" />
+              <button onClick={() => setQuickShiftModalOpen(false)} className="w-8 h-8 flex items-center justify-center hover:bg-border rounded-lg transition-all">
+                <X className="w-4 h-4 text-foreground/70" />
               </button>
             </div>
             
@@ -1004,13 +1005,13 @@ const Employees = ({ isReadOnly = false }) => {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Target Departemen</label>
+                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">Target Departemen</label>
                   <div className="relative">
                     <select 
                       required
                       value={quickShiftForm.departmentId}
                       onChange={(e) => setQuickShiftForm({...quickShiftForm, departmentId: e.target.value})}
-                      className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 appearance-none cursor-pointer pr-10"
+                      className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 appearance-none cursor-pointer pr-10"
                     >
                       <option value="">Pilih Target...</option>
                       <option value="0" className="font-bold text-blue-600">-- SEMUA DEPARTEMEN --</option>
@@ -1019,19 +1020,19 @@ const Employees = ({ isReadOnly = false }) => {
                       ))}
                     </select>
                     <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                      <ChevronDown className="w-4 h-4 text-slate-400" />
+                      <ChevronDown className="w-4 h-4 text-foreground/50" />
                     </div>
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">Shift Baru</label>
+                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">Shift Baru</label>
                   <div className="relative">
                     <select 
                       required
                       value={quickShiftForm.shiftId}
                       onChange={(e) => setQuickShiftForm({...quickShiftForm, shiftId: e.target.value})}
-                      className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 appearance-none cursor-pointer pr-10"
+                      className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 appearance-none cursor-pointer pr-10"
                     >
                       <option value="">Pilih Shift...</option>
                       {shifts.map(s => (
@@ -1039,17 +1040,17 @@ const Employees = ({ isReadOnly = false }) => {
                       ))}
                     </select>
                     <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                      <ChevronDown className="w-4 h-4 text-slate-400" />
+                      <ChevronDown className="w-4 h-4 text-foreground/50" />
                     </div>
                   </div>
                 </div>
               </div>
               
-              <div className="p-6 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
+              <div className="p-6 bg-secondary border-t border-border flex justify-end gap-3">
                 <button 
                   type="button"
                   onClick={() => setQuickShiftModalOpen(false)}
-                  className="px-5 py-2.5 text-sm font-bold text-slate-500 hover:text-slate-800 hover:bg-slate-200 rounded-xl transition-all"
+                  className="px-5 py-2.5 text-sm font-bold text-foreground/70 hover:text-foreground hover:bg-border rounded-xl transition-all"
                 >
                   Batal
                 </button>
@@ -1072,7 +1073,7 @@ const Employees = ({ isReadOnly = false }) => {
 
       {/* Hidden Print Container for ID Card */}
       {printIDCardEmp && (
-        <div className="hidden print:block fixed inset-0 bg-white z-[9999]">
+        <div className="hidden print:block fixed inset-0 bg-card z-[9999]">
           <PrintableIDCard 
             employee={printIDCardEmp} 
             company={companySettings} 
@@ -1082,7 +1083,7 @@ const Employees = ({ isReadOnly = false }) => {
       )}
 
       {printBulkIDCards && (
-        <div className="hidden print:block fixed inset-0 bg-white z-[9999] bg-white">
+        <div className="hidden print:block fixed inset-0 bg-card z-[9999] bg-card">
           {Array.from({ length: Math.ceil(printBulkIDCards.length / (idCardConfig?.orientation === 'horizontal' ? 10 : 9)) }).map((_, pageIdx) => {
             const isHorizontal = idCardConfig?.orientation === 'horizontal';
             const cardsPerPage = isHorizontal ? 10 : 9;

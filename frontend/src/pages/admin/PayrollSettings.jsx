@@ -63,7 +63,7 @@ const PayrollSettings = () => {
     { id: 'matrix', label: t('payrollSettings.tabs.matrix'), icon: LayoutGrid },
     { id: 'overtime', label: t('payrollSettings.tabs.overtime'), icon: Clock },
     { id: 'assign', label: t('payrollSettings.tabs.assign'), icon: Settings2 },
-    { id: 'tax', label: 'Pajak & Iuran', icon: FileText },
+    { id: 'tax', label: t('payrollSettings.tabs.tax'), icon: FileText },
     { id: 'umk', label: t('payrollSettings.tabs.umk'), icon: FileText },
   ];
 
@@ -71,13 +71,13 @@ const PayrollSettings = () => {
     <div className="p-6 max-w-7xl mx-auto space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">{t('payrollSettings.title')}</h1>
-          <p className="text-gray-600 text-sm mt-1">{t('payrollSettings.subtitle')}</p>
+          <h1 className="text-2xl font-bold text-foreground">{t('payrollSettings.title')}</h1>
+          <p className="text-foreground/70 text-sm mt-1">{t('payrollSettings.subtitle')}</p>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex space-x-1 bg-white p-1 rounded-xl shadow-sm border border-gray-100 mb-6 overflow-x-auto">
+      <div className="flex space-x-1 bg-card p-1 rounded-xl shadow-sm border border-border mb-6 overflow-x-auto">
         {tabs.map(tab => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -88,7 +88,7 @@ const PayrollSettings = () => {
               className={`flex-1 flex items-center justify-center space-x-2 py-2.5 px-4 rounded-lg font-medium text-sm transition-all ${
                 isActive 
                   ? 'bg-blue-50 text-blue-700 shadow-sm' 
-                  : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'
+                  : 'text-foreground/60 hover:text-foreground/80 hover:bg-secondary'
               }`}
             >
               <Icon size={18} />
@@ -99,7 +99,7 @@ const PayrollSettings = () => {
       </div>
 
       {/* Content */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+      <div className="bg-card rounded-xl shadow-sm border border-border p-6">
         {loading ? (
           <div className="flex justify-center items-center h-48">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
@@ -142,12 +142,12 @@ const UmkSettingsTab = ({ config, onRefresh }) => {
 
   return (
     <div className="max-w-md">
-      <h3 className="text-lg font-semibold text-gray-800 mb-4">{t('payrollSettings.umkTab.title')}</h3>
+      <h3 className="text-lg font-semibold text-foreground mb-4">{t('payrollSettings.umkTab.title')}</h3>
       <div className="space-y-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">{t('payrollSettings.umkTab.basicSalary')}</label>
+          <label className="block text-sm font-medium text-foreground/80 mb-1">{t('payrollSettings.umkTab.basicSalary')}</label>
           <div className="relative">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 font-medium">Rp.</span>
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/60 font-medium">Rp.</span>
             <input 
               type="text" 
               value={formatCurrency(umkSalary)} 
@@ -155,7 +155,7 @@ const UmkSettingsTab = ({ config, onRefresh }) => {
               className="w-full border rounded-lg pl-10 pr-3 py-2 focus:ring-blue-500 focus:border-blue-500 font-medium text-lg" 
             />
           </div>
-          <p className="text-xs text-gray-500 mt-2">{t('payrollSettings.umkTab.desc')}</p>
+          <p className="text-xs text-foreground/60 mt-2">{t('payrollSettings.umkTab.desc')}</p>
         </div>
         <button 
           onClick={handleSave} 
@@ -216,45 +216,45 @@ const ComponentsTab = ({ data, onRefresh }) => {
   return (
     <div>
       <div className="flex justify-between items-center mb-4">
-        <h3 className="text-lg font-semibold text-gray-800">{t('payrollSettings.componentsTab.title')}</h3>
+        <h3 className="text-lg font-semibold text-foreground">{t('payrollSettings.componentsTab.title')}</h3>
         <button onClick={() => handleOpenModal()} className="bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center text-sm font-medium hover:bg-blue-700">
           <Plus size={16} className="mr-2" /> {t('payrollSettings.componentsTab.addComponent')}
         </button>
       </div>
       <div className="overflow-x-auto">
-        <table className="min-w-full divide-y divide-gray-200">
-          <thead className="bg-gray-50">
+        <table className="min-w-full divide-y divide-border">
+          <thead className="bg-secondary">
             <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">{t('payrollSettings.componentsTab.table.name')}</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">{t('payrollSettings.componentsTab.table.type')}</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">{t('payrollSettings.componentsTab.table.calculation')}</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">{t('payrollSettings.componentsTab.table.method')}</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">{t('payrollSettings.componentsTab.table.tax')}</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">{t('payrollSettings.componentsTab.table.defaultValue')}</th>
-              <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">{t('payrollSettings.componentsTab.table.actions')}</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-foreground/60 uppercase">{t('payrollSettings.componentsTab.table.name')}</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-foreground/60 uppercase">{t('payrollSettings.componentsTab.table.type')}</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-foreground/60 uppercase">{t('payrollSettings.componentsTab.table.calculation')}</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-foreground/60 uppercase">{t('payrollSettings.componentsTab.table.method')}</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-foreground/60 uppercase">{t('payrollSettings.componentsTab.table.tax')}</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-foreground/60 uppercase">{t('payrollSettings.componentsTab.table.defaultValue')}</th>
+              <th className="px-6 py-3 text-right text-xs font-medium text-foreground/60 uppercase">{t('payrollSettings.componentsTab.table.actions')}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-200">
+          <tbody className="divide-y divide-border">
             {data.length === 0 ? (
-              <tr><td colSpan="7" className="px-6 py-4 text-center text-gray-500">{t('payrollSettings.componentsTab.table.noComponents')}</td></tr>
+              <tr><td colSpan="7" className="px-6 py-4 text-center text-foreground/60">{t('payrollSettings.componentsTab.table.noComponents')}</td></tr>
             ) : data.map(item => (
-              <tr key={item.id} className="hover:bg-gray-50 transition-colors">
-                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{item.name}</td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+              <tr key={item.id} className="hover:bg-secondary transition-colors">
+                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-foreground">{item.name}</td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground/60">
                   <span className={`px-2 py-1 rounded-full text-xs font-medium ${item.type === 'ALLOWANCE' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
                     {item.type === 'ALLOWANCE' ? t('payrollSettings.componentsTab.table.allowance') : t('payrollSettings.componentsTab.table.deduction')}
                   </span>
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{item.isFixed ? t('payrollSettings.componentsTab.table.fixed') : t('payrollSettings.componentsTab.table.percentage')}</td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground/60">{item.isFixed ? t('payrollSettings.componentsTab.table.fixed') : t('payrollSettings.componentsTab.table.percentage')}</td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground/60">
                   <span className={`px-2 py-1 rounded-full text-xs font-medium ${item.calculationType === 'PER_ATTENDANCE' ? 'bg-amber-100 text-amber-800' : item.calculationType === 'CONDITIONAL' ? 'bg-purple-100 text-purple-800' : 'bg-blue-100 text-blue-800'}`}>
                     {item.calculationType === 'PER_ATTENDANCE' ? t('payrollSettings.componentsTab.table.perAttendance') : item.calculationType === 'CONDITIONAL' ? t('payrollSettings.componentsTab.table.conditional') : t('payrollSettings.componentsTab.table.fixedMonthly')}
                   </span>
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground/60">
                   {item.isTaxable ? <span className="text-red-600 font-medium">{t('payrollSettings.componentsTab.table.taxable')}</span> : <span className="text-green-600">{t('payrollSettings.componentsTab.table.nonTaxable')}</span>}
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground/60">
                   {item.isFixed ? `Rp ${item.defaultValue.toLocaleString('id-ID')}` : `${item.defaultValue}%`}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
@@ -269,39 +269,39 @@ const ComponentsTab = ({ data, onRefresh }) => {
 
       {modalOpen && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl p-6 w-full max-w-md">
+          <div className="bg-card rounded-xl p-6 w-full max-w-md">
             <h2 className="text-xl font-bold mb-4">{editingItem ? t('payrollSettings.componentsTab.editComponent') : t('payrollSettings.componentsTab.addComponent')}</h2>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">{t('payrollSettings.componentsTab.form.name')}</label>
+                <label className="block text-sm font-medium text-foreground/80 mb-1">{t('payrollSettings.componentsTab.form.name')}</label>
                 <input type="text" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} className="w-full border rounded-lg px-3 py-2" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">{t('payrollSettings.componentsTab.form.type')}</label>
+                <label className="block text-sm font-medium text-foreground/80 mb-1">{t('payrollSettings.componentsTab.form.type')}</label>
                 <select value={formData.type} onChange={e => setFormData({...formData, type: e.target.value})} className="w-full border rounded-lg px-3 py-2">
                   <option value="ALLOWANCE">{t('payrollSettings.componentsTab.table.allowance')}</option>
                   <option value="DEDUCTION">{t('payrollSettings.componentsTab.table.deduction')}</option>
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">{t('payrollSettings.componentsTab.form.calculation')}</label>
+                <label className="block text-sm font-medium text-foreground/80 mb-1">{t('payrollSettings.componentsTab.form.calculation')}</label>
                 <select value={formData.isFixed ? 'true' : 'false'} onChange={e => setFormData({...formData, isFixed: e.target.value === 'true'})} className="w-full border rounded-lg px-3 py-2">
                   <option value="true">{t('payrollSettings.componentsTab.form.fixedRp')}</option>
                   <option value="false">{t('payrollSettings.componentsTab.form.percent')}</option>
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">{t('payrollSettings.componentsTab.form.defaultValue')}</label>
+                <label className="block text-sm font-medium text-foreground/80 mb-1">{t('payrollSettings.componentsTab.form.defaultValue')}</label>
                 <input type="number" value={formData.defaultValue} onChange={e => setFormData({...formData, defaultValue: parseFloat(e.target.value) || 0})} className="w-full border rounded-lg px-3 py-2" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">{t('payrollSettings.componentsTab.form.method')}</label>
+                <label className="block text-sm font-medium text-foreground/80 mb-1">{t('payrollSettings.componentsTab.form.method')}</label>
                 <select value={formData.calculationType} onChange={e => setFormData({...formData, calculationType: e.target.value})} className="w-full border rounded-lg px-3 py-2">
                   <option value="FIXED_MONTHLY">{t('payrollSettings.componentsTab.table.fixedMonthly')}</option>
                   <option value="PER_ATTENDANCE">{t('payrollSettings.componentsTab.table.perAttendance')}</option>
                   <option value="CONDITIONAL">{t('payrollSettings.componentsTab.table.conditional')}</option>
                 </select>
-                <p className="text-xs text-gray-400 mt-1">
+                <p className="text-xs text-foreground/50 mt-1">
                   {formData.calculationType === 'PER_ATTENDANCE' ? t('payrollSettings.componentsTab.form.perAttendanceDesc') : 
                    formData.calculationType === 'CONDITIONAL' ? t('payrollSettings.componentsTab.form.conditionalDesc') :
                    t('payrollSettings.componentsTab.form.fixedMonthlyDesc')}
@@ -309,11 +309,11 @@ const ComponentsTab = ({ data, onRefresh }) => {
               </div>
               <div className="flex items-center gap-3">
                 <input type="checkbox" id="isTaxable" checked={formData.isTaxable} onChange={e => setFormData({...formData, isTaxable: e.target.checked})} className="rounded" />
-                <label htmlFor="isTaxable" className="text-sm font-medium text-gray-700">{t('payrollSettings.componentsTab.form.taxable')}</label>
+                <label htmlFor="isTaxable" className="text-sm font-medium text-foreground/80">{t('payrollSettings.componentsTab.form.taxable')}</label>
               </div>
             </div>
             <div className="flex justify-end gap-3 mt-6">
-              <button onClick={() => setModalOpen(false)} className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg">{t('payrollSettings.componentsTab.form.cancel')}</button>
+              <button onClick={() => setModalOpen(false)} className="px-4 py-2 text-foreground/70 hover:bg-secondary rounded-lg">{t('payrollSettings.componentsTab.form.cancel')}</button>
               <button onClick={handleSave} className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">{t('payrollSettings.componentsTab.form.save')}</button>
             </div>
           </div>
@@ -324,55 +324,56 @@ const ComponentsTab = ({ data, onRefresh }) => {
 };
 
 const TaxBpjsTab = ({ config, onRefresh }) => {
+  const { t } = useTranslation();
   const save = async (patch) => {
     try { await payrollAPI.updateConfig(patch); onRefresh(); }
-    catch { alert('Gagal menyimpan pengaturan.'); }
+    catch { alert(t('payrollSettings.taxTab.alerts.saveError')); }
   };
   const NumField = ({ label, k, def, hint }) => (
     <div>
-      <label className="block text-[11px] font-semibold text-slate-500 mb-1">{label}</label>
-      <input type="number" defaultValue={config[k] ?? def} onBlur={e => save({ [k]: e.target.value })} className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm bg-white" />
-      {hint && <p className="text-[10px] text-slate-400 mt-1">{hint}</p>}
+      <label className="block text-[11px] font-semibold text-foreground/70 mb-1">{label}</label>
+      <input type="number" defaultValue={config[k] ?? def} onBlur={e => save({ [k]: e.target.value })} className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-card" />
+      {hint && <p className="text-[10px] text-foreground/50 mt-1">{hint}</p>}
     </div>
   );
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="text-lg font-semibold text-gray-800">Pajak (PPh 21) & Iuran BPJS</h3>
-        <p className="text-sm text-gray-500">Nilai regulasi bisa berubah tiap tahun — sesuaikan di sini agar perhitungan tetap akurat.</p>
+        <h3 className="text-lg font-semibold text-foreground">{t('payrollSettings.taxTab.title')}</h3>
+        <p className="text-sm text-foreground/60">{t('payrollSettings.taxTab.subtitle')}</p>
       </div>
 
-      <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl">
+      <div className="p-4 bg-secondary border border-border rounded-xl">
         <div className="flex items-center justify-between mb-3">
-          <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">PPh 21</p>
+          <p className="text-xs font-bold text-foreground/70 uppercase tracking-wider">{t('payrollSettings.taxTab.pph21Label')}</p>
           <button
             onClick={() => save({ pph21Enabled: config.pph21Enabled === 'false' ? 'true' : 'false' })}
-            className={`px-3 py-1.5 rounded-md text-xs font-bold ${config.pph21Enabled !== 'false' ? 'bg-green-100 text-green-800 hover:bg-green-200' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}`}
+            className={`px-3 py-1.5 rounded-md text-xs font-bold ${config.pph21Enabled !== 'false' ? 'bg-green-100 text-green-800 hover:bg-green-200' : 'bg-border text-foreground/80 hover:bg-gray-300'}`}
           >
-            {config.pph21Enabled !== 'false' ? 'Aktif (dipotong)' : 'Nonaktif'}
+            {config.pph21Enabled !== 'false' ? t('payrollSettings.taxTab.pph21Active') : t('payrollSettings.taxTab.pph21Inactive')}
           </button>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <NumField label="Tarif biaya jabatan (0.05 = 5%)" k="biayaJabatanRate" def="0.05" />
-          <NumField label="Maks. biaya jabatan / bulan (Rp)" k="biayaJabatanMaxMonthly" def="500000" />
+          <NumField label={t('payrollSettings.taxTab.positionExpenseRate')} k="biayaJabatanRate" def="0.05" />
+          <NumField label={t('payrollSettings.taxTab.positionExpenseMax')} k="biayaJabatanMaxMonthly" def="500000" />
         </div>
-        <p className="text-[10px] text-slate-400 mt-2">Metode saat ini: progresif disetahunkan (PTKP & tarif UU HPP 2022). Metode TER bulanan (2024) dapat ditambahkan terpisah bila diperlukan.</p>
+        <p className="text-[10px] text-foreground/50 mt-2">{t('payrollSettings.taxTab.pph21Note')}</p>
       </div>
 
-      <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl">
-        <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Iuran BPJS</p>
+      <div className="p-4 bg-secondary border border-border rounded-xl">
+        <p className="text-xs font-bold text-foreground/70 uppercase tracking-wider mb-3">{t('payrollSettings.taxTab.bpjsLabel')}</p>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <div>
-            <label className="block text-[11px] font-semibold text-slate-500 mb-1">Penerapan BPJS</label>
-            <select value={config.bpjsApplyMode || 'BY_NUMBER'} onChange={e => save({ bpjsApplyMode: e.target.value })} className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm bg-white">
-              <option value="BY_NUMBER">Hanya yang punya nomor kartu</option>
-              <option value="ALL">Semua karyawan</option>
+            <label className="block text-[11px] font-semibold text-foreground/70 mb-1">{t('payrollSettings.taxTab.bpjsApplyMode')}</label>
+            <select value={config.bpjsApplyMode || 'BY_NUMBER'} onChange={e => save({ bpjsApplyMode: e.target.value })} className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-card">
+              <option value="BY_NUMBER">{t('payrollSettings.taxTab.bpjsByNumber')}</option>
+              <option value="ALL">{t('payrollSettings.taxTab.bpjsAll')}</option>
             </select>
           </div>
-          <NumField label="Batas gaji BPJS Kesehatan (Rp)" k="bpjsKesMaxSalary" def="12000000" />
-          <NumField label="Batas gaji JP (Rp)" k="jpMaxSalary" def="10022900" />
+          <NumField label={t('payrollSettings.taxTab.bpjsKesMaxSalary')} k="bpjsKesMaxSalary" def="12000000" />
+          <NumField label={t('payrollSettings.taxTab.jpMaxSalary')} k="jpMaxSalary" def="10022900" />
         </div>
-        <p className="text-[10px] text-slate-400 mt-2">Tarif: Kes 1%/4%, JHT 2%/3,7%, JP 1%/2%, JKK 0,24%, JKM 0,3%.</p>
+        <p className="text-[10px] text-foreground/50 mt-2">{t('payrollSettings.taxTab.bpjsRateNote')}</p>
       </div>
     </div>
   );
@@ -432,54 +433,54 @@ const OvertimeTab = ({ data, onRefresh, config, globalSettings }) => {
 
   const saveConfig = async (patch) => {
     try { await payrollAPI.updateConfig(patch); onRefresh(); }
-    catch { alert('Gagal menyimpan pengaturan.'); }
+    catch { alert(t('payrollSettings.overtimeTab.alerts.configSaveError')); }
   };
 
   return (
     <div>
       {/* Pengaturan cara perhitungan lembur */}
-      <div className="mb-6 p-4 bg-slate-50 border border-slate-200 rounded-xl">
-        <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Cara Perhitungan Lembur</p>
+      <div className="mb-6 p-4 bg-secondary border border-border rounded-xl">
+        <p className="text-xs font-bold text-foreground/70 uppercase tracking-wider mb-3">{t('payrollSettings.overtimeTab.calculationTitle')}</p>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
-            <label className="block text-[11px] font-semibold text-slate-500 mb-1">Mode</label>
-            <select value={config.overtimeMode || 'AUTO'} onChange={e => saveConfig({ overtimeMode: e.target.value })} className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm bg-white">
-              <option value="AUTO">Otomatis (dari jam pulang)</option>
-              <option value="MANUAL">Manual (input SPL)</option>
+            <label className="block text-[11px] font-semibold text-foreground/70 mb-1">{t('payrollSettings.overtimeTab.modeLabel')}</label>
+            <select value={config.overtimeMode || 'AUTO'} onChange={e => saveConfig({ overtimeMode: e.target.value })} className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-card">
+              <option value="AUTO">{t('payrollSettings.overtimeTab.modeAuto')}</option>
+              <option value="MANUAL">{t('payrollSettings.overtimeTab.modeManual')}</option>
             </select>
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-slate-500 mb-1">Tarif per jenis hari</label>
-            <select value={config.overtimeFlatMode === 'true' ? 'FLAT' : 'DAYTYPE'} onChange={e => saveConfig({ overtimeFlatMode: e.target.value === 'FLAT' ? 'true' : 'false' })} className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm bg-white">
-              <option value="DAYTYPE">Beda per jenis hari (ikut aturan di bawah)</option>
-              <option value="FLAT">Samaratakan (satu multiplier)</option>
+            <label className="block text-[11px] font-semibold text-foreground/70 mb-1">{t('payrollSettings.overtimeTab.ratePerDayType')}</label>
+            <select value={config.overtimeFlatMode === 'true' ? 'FLAT' : 'DAYTYPE'} onChange={e => saveConfig({ overtimeFlatMode: e.target.value === 'FLAT' ? 'true' : 'false' })} className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-card">
+              <option value="DAYTYPE">{t('payrollSettings.overtimeTab.rateDayType')}</option>
+              <option value="FLAT">{t('payrollSettings.overtimeTab.rateFlat')}</option>
             </select>
           </div>
           {config.overtimeFlatMode === 'true' && (
             <div>
-              <label className="block text-[11px] font-semibold text-slate-500 mb-1">Multiplier samarata</label>
-              <input type="number" step="0.1" defaultValue={config.overtimeFlatMultiplier || '1.5'} onBlur={e => saveConfig({ overtimeFlatMultiplier: e.target.value })} className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm bg-white" />
+              <label className="block text-[11px] font-semibold text-foreground/70 mb-1">{t('payrollSettings.overtimeTab.flatMultiplier')}</label>
+              <input type="number" step="0.1" defaultValue={config.overtimeFlatMultiplier || '1.5'} onBlur={e => saveConfig({ overtimeFlatMultiplier: e.target.value })} className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-card" />
             </div>
           )}
           <div>
-            <label className="block text-[11px] font-semibold text-slate-500 mb-1">Pembagi jam (default 173)</label>
-            <input type="number" defaultValue={config.overtimeHourlyDivisor || '173'} onBlur={e => saveConfig({ overtimeHourlyDivisor: e.target.value })} className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm bg-white" />
+            <label className="block text-[11px] font-semibold text-foreground/70 mb-1">{t('payrollSettings.overtimeTab.hourlyDivisor')}</label>
+            <input type="number" defaultValue={config.overtimeHourlyDivisor || '173'} onBlur={e => saveConfig({ overtimeHourlyDivisor: e.target.value })} className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-card" />
           </div>
         </div>
-        <p className="text-[10px] text-slate-400 mt-2">Mode "Beda per jenis hari" memakai aturan tarif (WORKDAY/WEEKEND/HOLIDAY) di tabel bawah — bisa diisi sesuai aturan pemerintah atau regulasi perusahaan Anda.</p>
+        <p className="text-[10px] text-foreground/50 mt-2">{t('payrollSettings.overtimeTab.calculationNote')}</p>
       </div>
 
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h3 className="text-lg font-semibold text-gray-800">{t('payrollSettings.overtimeTab.title')}</h3>
-          <p className="text-sm text-gray-500">{t('payrollSettings.overtimeTab.subtitle')}</p>
+          <h3 className="text-lg font-semibold text-foreground">{t('payrollSettings.overtimeTab.title')}</h3>
+          <p className="text-sm text-foreground/60">{t('payrollSettings.overtimeTab.subtitle')}</p>
         </div>
         <div className="flex items-center space-x-4">
           <div className="flex items-center space-x-2">
-            <span className="text-sm text-gray-600">{t('payrollSettings.overtimeTab.status')}</span>
+            <span className="text-sm text-foreground/70">{t('payrollSettings.overtimeTab.status')}</span>
             <button 
               onClick={handleToggleOvertime}
-              className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${config.overtimeEnabled === 'true' ? 'bg-green-100 text-green-800 hover:bg-green-200' : 'bg-gray-200 text-gray-800 hover:bg-gray-300'}`}
+              className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${config.overtimeEnabled === 'true' ? 'bg-green-100 text-green-800 hover:bg-green-200' : 'bg-border text-foreground hover:bg-gray-300'}`}
             >
               {config.overtimeEnabled === 'true' ? t('payrollSettings.overtimeTab.active') : t('payrollSettings.overtimeTab.inactive')}
             </button>
@@ -491,27 +492,27 @@ const OvertimeTab = ({ data, onRefresh, config, globalSettings }) => {
       </div>
       
       <div className="overflow-x-auto">
-        <table className="min-w-full divide-y divide-gray-200">
-          <thead className="bg-gray-50">
+        <table className="min-w-full divide-y divide-border">
+          <thead className="bg-secondary">
             <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">{t('payrollSettings.overtimeTab.table.dayType')}</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">{t('payrollSettings.overtimeTab.table.name')}</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">{t('payrollSettings.overtimeTab.table.hour')}</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">{t('payrollSettings.overtimeTab.table.multiplier')}</th>
-              <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">{t('payrollSettings.overtimeTab.table.actions')}</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-foreground/60 uppercase">{t('payrollSettings.overtimeTab.table.dayType')}</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-foreground/60 uppercase">{t('payrollSettings.overtimeTab.table.name')}</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-foreground/60 uppercase">{t('payrollSettings.overtimeTab.table.hour')}</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-foreground/60 uppercase">{t('payrollSettings.overtimeTab.table.multiplier')}</th>
+              <th className="px-6 py-3 text-right text-xs font-medium text-foreground/60 uppercase">{t('payrollSettings.overtimeTab.table.actions')}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-200">
+          <tbody className="divide-y divide-border">
             {data.length === 0 ? (
-              <tr><td colSpan="5" className="px-6 py-4 text-center text-gray-500">{t('payrollSettings.overtimeTab.table.noRules')}</td></tr>
+              <tr><td colSpan="5" className="px-6 py-4 text-center text-foreground/60">{t('payrollSettings.overtimeTab.table.noRules')}</td></tr>
             ) : data.map(item => (
-              <tr key={item.id} className="hover:bg-gray-50 transition-colors">
-                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+              <tr key={item.id} className="hover:bg-secondary transition-colors">
+                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-foreground">
                   {item.dayType === 'WORKDAY' ? t('payrollSettings.overtimeTab.table.workday') : item.dayType === 'WEEKEND' ? t('payrollSettings.overtimeTab.table.weekend') : t('payrollSettings.overtimeTab.table.holiday')}
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{item.name}</td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{t('payrollSettings.overtimeTab.table.hourFromTo', { from: item.hourFrom, to: item.hourTo })}</td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{item.multiplier}x</td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground/60">{item.name}</td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground/60">{t('payrollSettings.overtimeTab.table.hourFromTo', { from: item.hourFrom, to: item.hourTo })}</td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground/60">{item.multiplier}x</td>
                 <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                   <button onClick={() => handleOpenModal(item)} className="text-blue-600 hover:text-blue-900 mr-3 p-1"><Edit size={16} /></button>
                   <button onClick={() => handleDelete(item.id)} className="text-red-600 hover:text-red-900 p-1"><Trash2 size={16} /></button>
@@ -524,15 +525,15 @@ const OvertimeTab = ({ data, onRefresh, config, globalSettings }) => {
 
       {modalOpen && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl p-6 w-full max-w-md">
+          <div className="bg-card rounded-xl p-6 w-full max-w-md">
             <h2 className="text-xl font-bold mb-4">{editingItem ? t('payrollSettings.overtimeTab.editRule') : t('payrollSettings.overtimeTab.addRule')}</h2>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">{t('payrollSettings.overtimeTab.form.name')}</label>
+                <label className="block text-sm font-medium text-foreground/80 mb-1">{t('payrollSettings.overtimeTab.form.name')}</label>
                 <input type="text" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} className="w-full border rounded-lg px-3 py-2" placeholder={t('payrollSettings.overtimeTab.form.namePlaceholder')} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">{t('payrollSettings.overtimeTab.form.dayType')}</label>
+                <label className="block text-sm font-medium text-foreground/80 mb-1">{t('payrollSettings.overtimeTab.form.dayType')}</label>
                 <select value={formData.dayType} onChange={e => setFormData({...formData, dayType: e.target.value})} className="w-full border rounded-lg px-3 py-2">
                   <option value="WORKDAY">
                     {t('payrollSettings.overtimeTab.form.regularWorkday')} ({(() => {
@@ -553,21 +554,21 @@ const OvertimeTab = ({ data, onRefresh, config, globalSettings }) => {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('payrollSettings.overtimeTab.form.fromHour')}</label>
+                  <label className="block text-sm font-medium text-foreground/80 mb-1">{t('payrollSettings.overtimeTab.form.fromHour')}</label>
                   <input type="number" step="0.5" value={formData.hourFrom} onChange={e => setFormData({...formData, hourFrom: parseFloat(e.target.value) || 0})} className="w-full border rounded-lg px-3 py-2" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('payrollSettings.overtimeTab.form.toHour')}</label>
+                  <label className="block text-sm font-medium text-foreground/80 mb-1">{t('payrollSettings.overtimeTab.form.toHour')}</label>
                   <input type="number" step="0.5" value={formData.hourTo} onChange={e => setFormData({...formData, hourTo: parseFloat(e.target.value) || 0})} className="w-full border rounded-lg px-3 py-2" />
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">{t('payrollSettings.overtimeTab.form.multiplier')}</label>
+                <label className="block text-sm font-medium text-foreground/80 mb-1">{t('payrollSettings.overtimeTab.form.multiplier')}</label>
                 <input type="number" step="0.5" value={formData.multiplier} onChange={e => setFormData({...formData, multiplier: parseFloat(e.target.value) || 0})} className="w-full border rounded-lg px-3 py-2" placeholder={t('payrollSettings.overtimeTab.form.multiplierPlaceholder')} />
               </div>
             </div>
             <div className="flex justify-end gap-3 mt-6">
-              <button onClick={() => setModalOpen(false)} className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg">{t('payrollSettings.overtimeTab.form.cancel')}</button>
+              <button onClick={() => setModalOpen(false)} className="px-4 py-2 text-foreground/70 hover:bg-secondary rounded-lg">{t('payrollSettings.overtimeTab.form.cancel')}</button>
               <button onClick={handleSave} className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">{t('payrollSettings.overtimeTab.form.save')}</button>
             </div>
           </div>
@@ -686,7 +687,7 @@ const AssignSalaryTab = ({ data, components, onRefresh, config }) => {
     <div>
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-4">
         <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-          <h3 className="text-lg font-semibold text-gray-800">{t('payrollSettings.assignTab.title')}</h3>
+          <h3 className="text-lg font-semibold text-foreground">{t('payrollSettings.assignTab.title')}</h3>
           <button 
             onClick={() => setIsSyncGajiOpen(true)} 
             className="flex items-center gap-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold py-1.5 px-3.5 rounded-xl text-xs uppercase tracking-wider border border-emerald-200 hover:border-emerald-300 shadow-sm transition-all active:scale-95 group cursor-pointer"
@@ -715,32 +716,32 @@ const AssignSalaryTab = ({ data, components, onRefresh, config }) => {
       </div>
 
       <div className="overflow-x-auto">
-        <table className="min-w-full divide-y divide-gray-200">
-          <thead className="bg-gray-50">
+        <table className="min-w-full divide-y divide-border">
+          <thead className="bg-secondary">
             <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">{t('payrollSettings.assignTab.table.nik')}</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">{t('payrollSettings.assignTab.table.name')}</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">{t('payrollSettings.assignTab.table.dept')}</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">{t('payrollSettings.assignTab.table.category')}</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">{t('payrollSettings.assignTab.table.baseSalary')}</th>
-              <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">{t('payrollSettings.assignTab.table.actions')}</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-foreground/60 uppercase">{t('payrollSettings.assignTab.table.nik')}</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-foreground/60 uppercase">{t('payrollSettings.assignTab.table.name')}</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-foreground/60 uppercase">{t('payrollSettings.assignTab.table.dept')}</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-foreground/60 uppercase">{t('payrollSettings.assignTab.table.category')}</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-foreground/60 uppercase">{t('payrollSettings.assignTab.table.baseSalary')}</th>
+              <th className="px-6 py-3 text-right text-xs font-medium text-foreground/60 uppercase">{t('payrollSettings.assignTab.table.actions')}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-200">
+          <tbody className="divide-y divide-border">
             {filteredData.length === 0 ? (
-              <tr><td colSpan="6" className="px-6 py-4 text-center text-gray-500">{t('payrollSettings.assignTab.table.noData')}</td></tr>
+              <tr><td colSpan="6" className="px-6 py-4 text-center text-foreground/60">{t('payrollSettings.assignTab.table.noData')}</td></tr>
             ) : filteredData.map(emp => (
-              <tr key={emp.id} className="hover:bg-gray-50 transition-colors">
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{emp.employeeCode}</td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{emp.name}</td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{emp.dept}</td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+              <tr key={emp.id} className="hover:bg-secondary transition-colors">
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground">{emp.employeeCode}</td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-foreground">{emp.name}</td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground/60">{emp.dept}</td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground/60">
                   <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs font-medium mr-2">
                     {emp.salaryCategory}
                   </span>
                   {emp.salary?.salaryType || '-'}
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground/60">
                   Rp {emp.salary?.salaryType === 'DAILY' 
                     ? formatCurrency(emp.salary?.dailyRate || 0)
                     : formatCurrency(emp.salary?.baseSalary || 0)}
@@ -760,7 +761,7 @@ const AssignSalaryTab = ({ data, components, onRefresh, config }) => {
           onClick={() => setModalOpen(false)}
         >
           <div 
-            className="bg-white rounded-xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl"
+            className="bg-card rounded-xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl"
             onClick={e => e.stopPropagation()}
           >
             <h2 className="text-xl font-bold mb-4">{t('payrollSettings.assignTab.modal.title', { name: selectedEmp.name })}</h2>
@@ -768,25 +769,25 @@ const AssignSalaryTab = ({ data, components, onRefresh, config }) => {
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('payrollSettings.assignTab.modal.empStatus')}</label>
-                  <div className="w-full bg-gray-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-600 font-semibold">
+                  <label className="block text-sm font-medium text-foreground/80 mb-1">{t('payrollSettings.assignTab.modal.empStatus')}</label>
+                  <div className="w-full bg-secondary border border-border rounded-lg px-3 py-2 text-sm text-foreground/80 font-semibold">
                     {formData.employmentType === 'TETAP' ? t('payrollSettings.assignTab.modal.permanent') : 
                      formData.employmentType === 'KONTRAK' ? t('payrollSettings.assignTab.modal.contract') : 
                      t('payrollSettings.assignTab.modal.dailyWorker')}
                   </div>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('payrollSettings.assignTab.modal.paymentType')}</label>
-                  <div className="w-full bg-gray-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-600 font-semibold">
+                  <label className="block text-sm font-medium text-foreground/80 mb-1">{t('payrollSettings.assignTab.modal.paymentType')}</label>
+                  <div className="w-full bg-secondary border border-border rounded-lg px-3 py-2 text-sm text-foreground/80 font-semibold">
                     {formData.salaryType === 'MONTHLY' ? t('payrollSettings.assignTab.modal.monthlyType') : t('payrollSettings.assignTab.modal.dailyType')}
                   </div>
                 </div>
               </div>
               {formData.salaryType === 'MONTHLY' ? (
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('payrollSettings.assignTab.modal.baseMonthly')}</label>
+                  <label className="block text-sm font-medium text-foreground/80 mb-1">{t('payrollSettings.assignTab.modal.baseMonthly')}</label>
                   <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 font-medium">Rp.</span>
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/60 font-medium">Rp.</span>
                     <input 
                       type="text" 
                       value={formatCurrency(formData.baseSalary)} 
@@ -797,9 +798,9 @@ const AssignSalaryTab = ({ data, components, onRefresh, config }) => {
                 </div>
               ) : (
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('payrollSettings.assignTab.modal.baseDaily')}</label>
+                  <label className="block text-sm font-medium text-foreground/80 mb-1">{t('payrollSettings.assignTab.modal.baseDaily')}</label>
                   <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 font-medium">Rp.</span>
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/60 font-medium">Rp.</span>
                     <input 
                       type="text" 
                       value={formatCurrency(formData.dailyRate)} 
@@ -813,13 +814,13 @@ const AssignSalaryTab = ({ data, components, onRefresh, config }) => {
               {/* Tunjangan / Allowances */}
               {formData.components && formData.components.length > 0 && (
                 <div className="pt-4 border-t mt-4">
-                  <h4 className="font-medium text-gray-800 mb-3">{t('payrollSettings.assignTab.modal.allowances')}</h4>
+                  <h4 className="font-medium text-foreground mb-3">{t('payrollSettings.assignTab.modal.allowances')}</h4>
                   <div className="space-y-3">
                     {formData.components.map((comp) => (
                       <div key={comp.componentId}>
-                        <label className="block text-sm text-gray-600 mb-1">{comp.name}</label>
+                        <label className="block text-sm text-foreground/70 mb-1">{comp.name}</label>
                         <div className="relative">
-                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 font-medium">Rp.</span>
+                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/60 font-medium">Rp.</span>
                           <input 
                             type="text" 
                             value={formatCurrency(comp.value)} 
@@ -835,14 +836,14 @@ const AssignSalaryTab = ({ data, components, onRefresh, config }) => {
 
               {formData.employmentType === 'KONTRAK' && (
                 <div className="pt-4 border-t">
-                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('payrollSettings.assignTab.modal.contractEnd')}</label>
+                  <label className="block text-sm font-medium text-foreground/80 mb-1">{t('payrollSettings.assignTab.modal.contractEnd')}</label>
                   <input type="date" value={formData.contractEnd} onChange={e => setFormData({...formData, contractEnd: e.target.value})} className="w-full border rounded-lg px-3 py-2 focus:ring-blue-500 focus:border-blue-500" />
                 </div>
               )}
             </div>
 
             <div className="flex justify-end gap-3 mt-8 pt-4 border-t">
-              <button onClick={() => setModalOpen(false)} className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg">{t('payrollSettings.assignTab.modal.cancel')}</button>
+              <button onClick={() => setModalOpen(false)} className="px-4 py-2 text-foreground/70 hover:bg-secondary rounded-lg">{t('payrollSettings.assignTab.modal.cancel')}</button>
               <button onClick={handleSave} className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium shadow-sm">{t('payrollSettings.assignTab.modal.save')}</button>
             </div>
           </div>
@@ -942,34 +943,34 @@ const SyncGajiNormalModal = ({ onClose, onDone }) => {
   return (
     <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
       <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={onClose}></div>
-      <div className="bg-white rounded-2xl w-full max-w-2xl relative z-10 flex flex-col max-h-[90vh] shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+      <div className="bg-card rounded-2xl w-full max-w-2xl relative z-10 flex flex-col max-h-[90vh] shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
         
         {/* Header */}
-        <div className="p-6 border-b border-slate-100 bg-emerald-50/30 flex justify-between items-center">
+        <div className="p-6 border-b border-border bg-emerald-50/30 flex justify-between items-center">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 bg-emerald-100 rounded-xl flex items-center justify-center border border-emerald-200">
               <Banknote className="w-6 h-6 text-emerald-600" />
             </div>
             <div>
-              <h3 className="font-bold text-slate-800 text-xl">{t('payrollSettings.syncModal.title')}</h3>
-              <p className="text-xs text-slate-500 mt-1">{t('payrollSettings.syncModal.subtitle')}</p>
+              <h3 className="font-bold text-foreground text-xl">{t('payrollSettings.syncModal.title')}</h3>
+              <p className="text-xs text-foreground/70 mt-1">{t('payrollSettings.syncModal.subtitle')}</p>
             </div>
           </div>
-          <button onClick={onClose} className="w-10 h-10 flex items-center justify-center hover:bg-slate-100 rounded-xl transition-all">
-            <X className="w-5 h-5 text-slate-500" />
+          <button onClick={onClose} className="w-10 h-10 flex items-center justify-center hover:bg-secondary rounded-xl transition-all">
+            <X className="w-5 h-5 text-foreground/70" />
           </button>
         </div>
 
         {/* Body */}
         <div className="p-6 flex-1 overflow-y-auto">
           <div className="mb-6">
-            <label className="block text-sm font-semibold text-slate-700 mb-2">{t('payrollSettings.syncModal.step1')}</label>
+            <label className="block text-sm font-semibold text-foreground mb-2">{t('payrollSettings.syncModal.step1')}</label>
             <div className="relative">
               <select
                 value={selectedDept}
                 onChange={e => setSelectedDept(e.target.value)}
                 disabled={deptLoading}
-                className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all appearance-none cursor-pointer pr-10"
+                className="w-full border border-border rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all appearance-none cursor-pointer pr-10"
               >
                 <option value="">{deptLoading ? t('payrollSettings.syncModal.loadingDepts') : t('payrollSettings.syncModal.selectDept')}</option>
                 {departments.map(d => (
@@ -977,7 +978,7 @@ const SyncGajiNormalModal = ({ onClose, onDone }) => {
                 ))}
               </select>
               <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                <ChevronDown className="w-4 h-4 text-slate-400" />
+                <ChevronDown className="w-4 h-4 text-foreground/50" />
               </div>
             </div>
           </div>
@@ -985,46 +986,46 @@ const SyncGajiNormalModal = ({ onClose, onDone }) => {
           {selectedDept && (
             <div>
               <div className="flex justify-between items-center mb-3">
-                <label className="block text-sm font-semibold text-slate-700">{t('payrollSettings.syncModal.step2', { count: selectedIds.length, total: employees.length })}</label>
+                <label className="block text-sm font-semibold text-foreground">{t('payrollSettings.syncModal.step2', { count: selectedIds.length, total: employees.length })}</label>
               </div>
               
-              <div className="border border-slate-200 rounded-xl overflow-hidden">
+              <div className="border border-border rounded-xl overflow-hidden">
                 {loading ? (
-                  <div className="p-8 flex flex-col items-center text-slate-400">
+                  <div className="p-8 flex flex-col items-center text-foreground/50">
                     <Loader2 className="w-8 h-8 animate-spin text-emerald-500 mb-2" />
                     <span className="text-sm">{t('payrollSettings.syncModal.loadingEmployees')}</span>
                   </div>
                 ) : employees.length === 0 ? (
-                  <div className="p-8 text-center text-slate-500 text-sm">
+                  <div className="p-8 text-center text-foreground/70 text-sm">
                     {t('payrollSettings.syncModal.noEmployees')}
                   </div>
                 ) : (
                   <>
-                    <div className="bg-slate-50 p-3 border-b border-slate-200 flex items-center gap-3">
+                    <div className="bg-secondary p-3 border-b border-border flex items-center gap-3">
                       <input 
                         type="checkbox" 
                         id="syncSelectAll"
                         checked={selectedIds.length === employees.length && employees.length > 0}
                         onChange={handleToggleSelectAll}
-                        className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                        className="w-4 h-4 rounded border-border text-emerald-600 focus:ring-emerald-500 cursor-pointer"
                       />
-                      <label htmlFor="syncSelectAll" className="text-sm font-bold text-slate-700 cursor-pointer select-none">{t('payrollSettings.syncModal.selectAll')}</label>
+                      <label htmlFor="syncSelectAll" className="text-sm font-bold text-foreground cursor-pointer select-none">{t('payrollSettings.syncModal.selectAll')}</label>
                     </div>
-                    <div className="max-h-64 overflow-y-auto divide-y divide-slate-100">
+                    <div className="max-h-64 overflow-y-auto divide-y divide-border">
                       {employees.map(emp => (
-                        <label key={emp.dbId} className="flex items-center gap-4 p-3 hover:bg-slate-50 cursor-pointer transition-colors select-none">
+                        <label key={emp.dbId} className="flex items-center gap-4 p-3 hover:bg-secondary cursor-pointer transition-colors select-none">
                           <input 
                             type="checkbox" 
                             checked={selectedIds.includes(emp.dbId)}
                             onChange={() => handleToggleEmployee(emp.dbId)}
-                            className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                            className="w-4 h-4 rounded border-border text-emerald-600 focus:ring-emerald-500 cursor-pointer"
                           />
                           <div>
-                            <p className="text-sm font-semibold text-slate-800">{emp.name}</p>
-                            <p className="text-xs text-slate-500">{(emp.employeeCode || emp.id)} • {emp.position || 'No Position'}</p>
+                            <p className="text-sm font-semibold text-foreground">{emp.name}</p>
+                            <p className="text-xs text-foreground/70">{(emp.employeeCode || emp.id)} • {emp.position || 'No Position'}</p>
                           </div>
                           <div className="ml-auto">
-                            <span className="px-2 py-1 bg-slate-100 text-slate-600 text-[10px] font-bold rounded-md uppercase">
+                            <span className="px-2 py-1 bg-secondary text-foreground/80 text-[10px] font-bold rounded-md uppercase">
                               {emp.salaryCategory || 'BLM DISET'}
                             </span>
                           </div>
@@ -1039,8 +1040,8 @@ const SyncGajiNormalModal = ({ onClose, onDone }) => {
         </div>
 
         {/* Footer */}
-        <div className="p-6 border-t border-slate-100 bg-slate-50 flex justify-end gap-3">
-          <button onClick={onClose} className="px-5 py-2.5 rounded-xl font-semibold text-slate-600 hover:bg-slate-200 transition-all text-sm cursor-pointer">
+        <div className="p-6 border-t border-border bg-secondary flex justify-end gap-3">
+          <button onClick={onClose} className="px-5 py-2.5 rounded-xl font-semibold text-foreground/80 hover:bg-border transition-all text-sm cursor-pointer">
             {t('payrollSettings.syncModal.cancel')}
           </button>
           <button 
@@ -1071,7 +1072,7 @@ const AllowanceMatrixTab = ({ data, onRefresh }) => {
     }
   }, [data]);
 
-  if (!data) return <div className="text-center text-gray-500 py-8">{t('payrollSettings.matrixTab.saving')}</div>;
+  if (!data) return <div className="text-center text-foreground/60 py-8">{t('payrollSettings.matrixTab.saving')}</div>;
 
   const { positions, components } = data;
 
@@ -1115,8 +1116,8 @@ const AllowanceMatrixTab = ({ data, onRefresh }) => {
     return (
       <div className="text-center py-12">
         <AlertCircle className="mx-auto mb-3 text-amber-500" size={36} />
-        <h3 className="text-lg font-semibold text-gray-700 mb-2">{t('payrollSettings.matrixTab.empty.title')}</h3>
-        <p className="text-sm text-gray-500 max-w-md mx-auto">
+        <h3 className="text-lg font-semibold text-foreground/80 mb-2">{t('payrollSettings.matrixTab.empty.title')}</h3>
+        <p className="text-sm text-foreground/60 max-w-md mx-auto">
           {positions.length === 0 
             ? t('payrollSettings.matrixTab.empty.noPositions') 
             : t('payrollSettings.matrixTab.empty.noAllowances')}
@@ -1129,8 +1130,8 @@ const AllowanceMatrixTab = ({ data, onRefresh }) => {
     <div>
       <div className="flex justify-between items-center mb-4">
         <div>
-          <h3 className="text-lg font-semibold text-gray-800">{t('payrollSettings.matrixTab.title')}</h3>
-          <p className="text-sm text-gray-500 mt-1">
+          <h3 className="text-lg font-semibold text-foreground">{t('payrollSettings.matrixTab.title')}</h3>
+          <p className="text-sm text-foreground/60 mt-1">
             {t('payrollSettings.matrixTab.subtitle')}
           </p>
         </div>
@@ -1140,7 +1141,7 @@ const AllowanceMatrixTab = ({ data, onRefresh }) => {
           className={`flex items-center gap-2 px-5 py-2 rounded-lg font-medium text-sm shadow-sm transition-all ${
             dirty 
               ? 'bg-blue-600 text-white hover:bg-blue-700' 
-              : 'bg-gray-100 text-gray-400 cursor-not-allowed'
+              : 'bg-secondary text-foreground/50 cursor-not-allowed'
           }`}
         >
           <Save size={16} />
@@ -1149,37 +1150,37 @@ const AllowanceMatrixTab = ({ data, onRefresh }) => {
       </div>
 
       <div className="overflow-x-auto border rounded-xl">
-        <table className="min-w-full divide-y divide-gray-200">
-          <thead className="bg-gray-50 sticky top-0 z-10">
+        <table className="min-w-full divide-y divide-border">
+          <thead className="bg-secondary sticky top-0 z-10">
             <tr>
-              <th className="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase sticky left-0 bg-gray-50 z-20 min-w-[160px] border-r">
+              <th className="px-4 py-3 text-left text-xs font-bold text-foreground/70 uppercase sticky left-0 bg-secondary z-20 min-w-[160px] border-r">
                 {t('payrollSettings.matrixTab.position')}
               </th>
               {components.map(comp => (
-                <th key={comp.id} className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase min-w-[180px]">
+                <th key={comp.id} className="px-4 py-3 text-center text-xs font-medium text-foreground/60 uppercase min-w-[180px]">
                   <div>{comp.name}</div>
-                  <div className="text-[10px] font-normal text-gray-400 mt-0.5">
+                  <div className="text-[10px] font-normal text-foreground/50 mt-0.5">
                     {comp.calculationType === 'PER_ATTENDANCE' ? `(${t('payrollSettings.componentsTab.table.perAttendance')})` : comp.calculationType === 'CONDITIONAL' ? `(${t('payrollSettings.componentsTab.table.conditional')})` : `(${t('payrollSettings.componentsTab.table.fixedMonthly')})`}
                   </div>
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100">
+          <tbody className="divide-y divide-border">
             {positions.map((pos, idx) => (
-              <tr key={pos} className={idx % 2 === 0 ? 'bg-white' : 'bg-gray-50/50'}>
-                <td className="px-4 py-2 text-sm font-semibold text-gray-800 sticky left-0 bg-inherit z-10 border-r whitespace-nowrap">
+              <tr key={pos} className={idx % 2 === 0 ? 'bg-card' : 'bg-secondary/50'}>
+                <td className="px-4 py-2 text-sm font-semibold text-foreground sticky left-0 bg-inherit z-10 border-r whitespace-nowrap">
                   {pos}
                 </td>
                 {components.map(comp => (
                   <td key={comp.id} className="px-2 py-1 text-center">
                     <div className="relative">
-                      <span className="absolute left-2 top-1/2 -translate-y-1/2 text-gray-400 text-xs">Rp</span>
+                      <span className="absolute left-2 top-1/2 -translate-y-1/2 text-foreground/50 text-xs">Rp</span>
                       <input
                         type="text"
                         value={formatCurrency(matrixValues[pos]?.[comp.id] || 0)}
                         onChange={e => handleValueChange(pos, comp.id, e.target.value)}
-                        className="w-full border border-gray-200 rounded-md pl-7 pr-2 py-1.5 text-sm text-right focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                        className="w-full border border-border rounded-md pl-7 pr-2 py-1.5 text-sm text-right focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all"
                       />
                     </div>
                   </td>

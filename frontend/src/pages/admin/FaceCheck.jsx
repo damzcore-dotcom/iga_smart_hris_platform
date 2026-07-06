@@ -155,15 +155,15 @@ const AdminFaceCheck = () => {
     <div className="space-y-8 pb-12 max-w-6xl mx-auto animate-in fade-in duration-500">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 px-1">
         <div className="space-y-1">
-          <div className="flex items-center gap-3 text-slate-500">
-            <div className="w-6 h-6 rounded-md bg-white border border-slate-200 flex items-center justify-center">
-              <ScanFace className="w-3 h-3 text-slate-400" />
+          <div className="flex items-center gap-3 text-foreground/70">
+            <div className="w-6 h-6 rounded-md bg-card border border-border flex items-center justify-center">
+              <ScanFace className="w-3 h-3 text-foreground/50" />
             </div>
             <span className="text-[10px] font-bold uppercase tracking-wider">{t('faceCheck.subtitle')}</span>
             <div className="w-1 h-1 rounded-full bg-slate-300" />
             <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">{t('faceCheck.biometricDiagnostic')}</span>
           </div>
-          <h1 className="text-3xl font-bold text-slate-800 tracking-tight flex items-center gap-4">
+          <h1 className="text-3xl font-bold text-foreground tracking-tight flex items-center gap-4">
             {t('faceCheck.title')}
             <div className="px-3 py-1 rounded-lg bg-blue-50 border border-blue-100 text-blue-600 text-[10px] font-bold uppercase tracking-widest flex items-center gap-2">
               <div className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
@@ -174,25 +174,25 @@ const AdminFaceCheck = () => {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex items-center gap-5">
+        <div className="bg-card p-6 rounded-3xl border border-border shadow-sm flex items-center gap-5">
           <div className="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center shrink-0 border border-blue-100 shadow-sm">
             <Clock className="w-6 h-6 text-blue-600" />
           </div>
           <div>
-            <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-1">{t('faceCheck.clockSync')}</p>
-            <p className="text-2xl font-bold text-slate-800 tracking-tight">
+            <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider mb-1">{t('faceCheck.clockSync')}</p>
+            <p className="text-2xl font-bold text-foreground tracking-tight">
               {currentTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
             </p>
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex items-center gap-5">
+        <div className="bg-card p-6 rounded-3xl border border-border shadow-sm flex items-center gap-5">
           <div className="w-12 h-12 bg-emerald-50 rounded-xl flex items-center justify-center shrink-0 border border-emerald-100 shadow-sm">
             <MapPin className="w-6 h-6 text-emerald-600" />
           </div>
           <div>
-            <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-1">{t('faceCheck.geospatialFix')}</p>
-            <p className="text-lg font-bold text-slate-800 tracking-tight">
+            <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider mb-1">{t('faceCheck.geospatialFix')}</p>
+            <p className="text-lg font-bold text-foreground tracking-tight">
               {coords ? `${coords.lat.toFixed(6)}, ${coords.lng.toFixed(6)}` : t('faceCheck.gpsUplink')}
             </p>
             {coords && (
@@ -203,8 +203,8 @@ const AdminFaceCheck = () => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2 bg-white p-2 rounded-[2.5rem] overflow-hidden shadow-sm border border-slate-200">
-          <div className="relative aspect-video rounded-[2rem] overflow-hidden bg-slate-100 shadow-inner">
+        <div className="lg:col-span-2 bg-card p-2 rounded-[2.5rem] overflow-hidden shadow-sm border border-border">
+          <div className="relative aspect-video rounded-[2rem] overflow-hidden bg-secondary shadow-inner">
             <div className={`absolute inset-0 z-20 pointer-events-none transition-colors duration-500 ${
               scanStatus === 'success' ? 'bg-emerald-500/10' :
               scanStatus === 'error' ? 'bg-rose-500/10' :
@@ -213,7 +213,7 @@ const AdminFaceCheck = () => {
               'bg-blue-500/5'
             }`} />
             {!modelsLoaded ? (
-              <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-500 gap-4">
+              <div className="absolute inset-0 flex flex-col items-center justify-center text-foreground/70 gap-4">
                 <Loader2 className="w-10 h-10 animate-spin text-blue-600" />
                 <p className="text-xs font-bold uppercase tracking-wider">{t('faceCheck.initializingAi')}</p>
               </div>
@@ -251,7 +251,7 @@ const AdminFaceCheck = () => {
             
             {scanStatus === 'ready' && faceGuideStatus === 'detected' && stableCountRef.current > 0 && (
                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center pointer-events-none z-30">
-                 <div className="text-emerald-400 font-bold tracking-widest text-lg drop-shadow-md bg-white/10 px-4 py-1 rounded-full backdrop-blur-sm border border-emerald-400/30">
+                 <div className="text-emerald-400 font-bold tracking-widest text-lg drop-shadow-md bg-card/10 px-4 py-1 rounded-full backdrop-blur-sm border border-emerald-400/30">
                    AUTO-CAPTURE: {stableCountRef.current}/5
                  </div>
                </div>
@@ -260,16 +260,16 @@ const AdminFaceCheck = () => {
         </div>
 
         <div className="space-y-6 flex flex-col justify-center">
-          <div className="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm">
-            <h3 className="font-bold text-slate-800 text-sm uppercase tracking-tight mb-6 flex items-center gap-3">
-              <Settings className="w-4 h-4 text-slate-400" />
+          <div className="bg-card p-8 rounded-3xl border border-border shadow-sm">
+            <h3 className="font-bold text-foreground text-sm uppercase tracking-tight mb-6 flex items-center gap-3">
+              <Settings className="w-4 h-4 text-foreground/50" />
               {t('faceCheck.diagnosticPanel')}
             </h3>
             
             <div className="space-y-5">
               <div className={`p-5 rounded-2xl border flex items-center gap-3 transition-all duration-300 ${
                 scanStatus === 'success' ? 'bg-emerald-50 border-emerald-100 text-emerald-600 shadow-sm' :
-                scanStatus === 'error' ? 'bg-rose-50 border-rose-100 text-rose-600 shadow-sm' : 'bg-slate-50 border-slate-200 text-slate-600'
+                scanStatus === 'error' ? 'bg-rose-50 border-rose-100 text-rose-600 shadow-sm' : 'bg-secondary border-border text-foreground/80'
               }`}>
                 {scanStatus === 'success' ? <CheckCircle2 className="w-5 h-5" /> :
                  scanStatus === 'error' ? <AlertCircle className="w-5 h-5" /> : <ScanFace className="w-5 h-5 text-blue-500" />}
@@ -312,12 +312,12 @@ const AdminFaceCheck = () => {
             </div>
           </div>
 
-          <div className="bg-slate-50 p-8 rounded-3xl border border-slate-200">
-            <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-3 flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-slate-400" />
+          <div className="bg-secondary p-8 rounded-3xl border border-border">
+            <h4 className="text-xs font-bold text-foreground uppercase tracking-wider mb-3 flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-foreground/50" />
               {t('faceCheck.sensorSpecs')}
             </h4>
-            <p className="text-[10px] text-slate-500 leading-relaxed font-bold uppercase tracking-widest" dangerouslySetInnerHTML={{ __html: t('faceCheck.specsText') }} />
+            <p className="text-[10px] text-foreground/70 leading-relaxed font-bold uppercase tracking-widest" dangerouslySetInnerHTML={{ __html: t('faceCheck.specsText') }} />
           </div>
         </div>
       </div>

@@ -19,7 +19,7 @@ export const AppLogo = ({ className = "w-full h-full" }) => {
   }, []);
 
   if (logoUrl) {
-    return <img src={logoUrl} alt="App Logo" className={`object-contain ${className}`} />;
+    return <img src={logoUrl} alt="App Logo" className={`object-contain app-logo-img ${className}`} />;
   }
 
   return <DefaultLogo className={className} color={themeColor} name={companyName} />;

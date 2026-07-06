@@ -140,14 +140,14 @@ const PenaltySettings = ({ formData, handleInputChange, permissions }) => {
   return (
     <div className="space-y-10">
       {/* Tab Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-slate-100 pb-6 gap-4">
+      <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-border pb-6 gap-4">
         <div className="flex items-center gap-4">
           <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600 shadow-sm">
             <Scale className="w-6 h-6" />
           </div>
           <div>
-            <h3 className="text-xl font-bold text-slate-800 tracking-tight">{t('settingsPage.penaltySettings.title')}</h3>
-            <p className="text-xs text-slate-500 font-medium mt-1">{t('settingsPage.penaltySettings.subtitle')}</p>
+            <h3 className="text-xl font-bold text-foreground tracking-tight">{t('settingsPage.penaltySettings.title')}</h3>
+            <p className="text-xs text-foreground/70 font-medium mt-1">{t('settingsPage.penaltySettings.subtitle')}</p>
           </div>
         </div>
       </div>
@@ -157,13 +157,13 @@ const PenaltySettings = ({ formData, handleInputChange, permissions }) => {
         <div className="xl:col-span-2 space-y-6">
           
           {/* Lateness Rounding Card */}
-          <div className="bg-slate-50/50 p-6 rounded-2xl border border-slate-200/60 space-y-4">
+          <div className="bg-secondary/50 p-6 rounded-2xl border border-border/60 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <Clock className="w-5 h-5 text-blue-600" />
                 <div>
-                  <h4 className="text-sm font-bold text-slate-800">{t('settingsPage.penaltySettings.roundingTitle')}</h4>
-                  <p className="text-[11px] text-slate-500 mt-0.5">{t('settingsPage.penaltySettings.roundingDesc')}</p>
+                  <h4 className="text-sm font-bold text-foreground">{t('settingsPage.penaltySettings.roundingTitle')}</h4>
+                  <p className="text-[11px] text-foreground/70 mt-0.5">{t('settingsPage.penaltySettings.roundingDesc')}</p>
                 </div>
               </div>
               <button
@@ -175,7 +175,7 @@ const PenaltySettings = ({ formData, handleInputChange, permissions }) => {
                 {lateRoundingEnabled ? (
                   <ToggleRight className="w-12 h-12" />
                 ) : (
-                  <ToggleLeft className="w-12 h-12 text-slate-400" />
+                  <ToggleLeft className="w-12 h-12 text-foreground/50" />
                 )}
               </button>
             </div>
@@ -183,13 +183,13 @@ const PenaltySettings = ({ formData, handleInputChange, permissions }) => {
             {lateRoundingEnabled && (
               <div className="pt-2 grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">{t('settingsPage.penaltySettings.roundingInterval')}</label>
+                  <label className="text-[11px] font-bold text-foreground/80 uppercase tracking-wider">{t('settingsPage.penaltySettings.roundingInterval')}</label>
                   <input
                     type="number"
                     disabled={!canUpdate}
                     value={lateRoundingInterval}
                     onChange={(e) => handleInputChange('lateRoundingInterval', e.target.value)}
-                    className="w-full bg-white border border-slate-250 px-4 py-3 rounded-xl text-xs font-semibold focus:outline-none focus:border-blue-500"
+                    className="w-full bg-card border border-border px-4 py-3 rounded-xl text-xs font-semibold focus:outline-none focus:border-blue-500"
                     placeholder="30"
                   />
                 </div>
@@ -198,13 +198,13 @@ const PenaltySettings = ({ formData, handleInputChange, permissions }) => {
           </div>
 
           {/* Rule 1 Card */}
-          <div className="bg-slate-50/50 p-6 rounded-2xl border border-slate-200/60 space-y-4">
+          <div className="bg-secondary/50 p-6 rounded-2xl border border-border/60 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <AlertCircle className="w-5 h-5 text-rose-600" />
                 <div>
-                  <h4 className="text-sm font-bold text-slate-800">{t('settingsPage.penaltySettings.rule1Title')}</h4>
-                  <p className="text-[11px] text-slate-500 mt-0.5">{t('settingsPage.penaltySettings.rule1Desc')}</p>
+                  <h4 className="text-sm font-bold text-foreground">{t('settingsPage.penaltySettings.rule1Title')}</h4>
+                  <p className="text-[11px] text-foreground/70 mt-0.5">{t('settingsPage.penaltySettings.rule1Desc')}</p>
                 </div>
               </div>
               <button
@@ -216,7 +216,7 @@ const PenaltySettings = ({ formData, handleInputChange, permissions }) => {
                 {rule1Enabled ? (
                   <ToggleRight className="w-12 h-12 text-rose-600" />
                 ) : (
-                  <ToggleLeft className="w-12 h-12 text-slate-400" />
+                  <ToggleLeft className="w-12 h-12 text-foreground/50" />
                 )}
               </button>
             </div>
@@ -224,25 +224,25 @@ const PenaltySettings = ({ formData, handleInputChange, permissions }) => {
             {rule1Enabled && (
               <div className="pt-2 grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">{t('settingsPage.penaltySettings.rule1Status')}</label>
+                  <label className="text-[11px] font-bold text-foreground/80 uppercase tracking-wider">{t('settingsPage.penaltySettings.rule1Status')}</label>
                   <select
                     disabled={!canUpdate}
                     value={rule1Status}
                     onChange={(e) => handleInputChange('penaltyRule1Status', e.target.value)}
-                    className="w-full bg-white border border-slate-250 px-4 py-3 rounded-xl text-xs font-semibold focus:outline-none focus:border-blue-500"
+                    className="w-full bg-card border border-border px-4 py-3 rounded-xl text-xs font-semibold focus:outline-none focus:border-blue-500"
                   >
                     <option value="MANGKIR">{t('settingsPage.penaltySettings.rule1OptionMangkir')}</option>
                     <option value="ABSENT">{t('settingsPage.penaltySettings.rule1OptionAbsent')}</option>
                   </select>
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">{t('settingsPage.penaltySettings.rule1Minutes')}</label>
+                  <label className="text-[11px] font-bold text-foreground/80 uppercase tracking-wider">{t('settingsPage.penaltySettings.rule1Minutes')}</label>
                   <input
                     type="number"
                     disabled={!canUpdate}
                     value={rule1Minutes}
                     onChange={(e) => handleInputChange('penaltyRule1Minutes', e.target.value)}
-                    className="w-full bg-white border border-slate-250 px-4 py-3 rounded-xl text-xs font-semibold focus:outline-none focus:border-blue-500"
+                    className="w-full bg-card border border-border px-4 py-3 rounded-xl text-xs font-semibold focus:outline-none focus:border-blue-500"
                     placeholder="30"
                   />
                 </div>
@@ -251,13 +251,13 @@ const PenaltySettings = ({ formData, handleInputChange, permissions }) => {
           </div>
 
           {/* Rule 2 Card */}
-          <div className="bg-slate-50/50 p-6 rounded-2xl border border-slate-200/60 space-y-4">
+          <div className="bg-secondary/50 p-6 rounded-2xl border border-border/60 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <CheckCircle className="w-5 h-5 text-emerald-600" />
                 <div>
-                  <h4 className="text-sm font-bold text-slate-800">{t('settingsPage.penaltySettings.rule2Title')}</h4>
-                  <p className="text-[11px] text-slate-500 mt-0.5">{t('settingsPage.penaltySettings.rule2Desc')}</p>
+                  <h4 className="text-sm font-bold text-foreground">{t('settingsPage.penaltySettings.rule2Title')}</h4>
+                  <p className="text-[11px] text-foreground/70 mt-0.5">{t('settingsPage.penaltySettings.rule2Desc')}</p>
                 </div>
               </div>
             </div>
@@ -271,8 +271,8 @@ const PenaltySettings = ({ formData, handleInputChange, permissions }) => {
 
             <div className="flex items-center justify-between pt-2">
               <div className="space-y-0.5">
-                <label className="text-xs font-bold text-slate-700">{t('settingsPage.penaltySettings.rule2AddPenalty')}</label>
-                <p className="text-[10px] text-slate-500 font-medium">{t('settingsPage.penaltySettings.rule2AddPenaltyDesc')}</p>
+                <label className="text-xs font-bold text-foreground">{t('settingsPage.penaltySettings.rule2AddPenalty')}</label>
+                <p className="text-[10px] text-foreground/70 font-medium">{t('settingsPage.penaltySettings.rule2AddPenaltyDesc')}</p>
               </div>
               <button
                 type="button"
@@ -283,7 +283,7 @@ const PenaltySettings = ({ formData, handleInputChange, permissions }) => {
                 {rule2AddPenalty ? (
                   <ToggleRight className="w-10 h-10" />
                 ) : (
-                  <ToggleLeft className="w-10 h-10 text-slate-400" />
+                  <ToggleLeft className="w-10 h-10 text-foreground/50" />
                 )}
               </button>
             </div>
@@ -291,13 +291,13 @@ const PenaltySettings = ({ formData, handleInputChange, permissions }) => {
             {rule2AddPenalty && (
               <div className="pt-2 grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in duration-300">
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">{t('settingsPage.penaltySettings.rule2ExtraMinutes')}</label>
+                  <label className="text-[11px] font-bold text-foreground/80 uppercase tracking-wider">{t('settingsPage.penaltySettings.rule2ExtraMinutes')}</label>
                   <input
                     type="number"
                     disabled={!canUpdate}
                     value={rule2ExtraMinutes}
                     onChange={(e) => handleInputChange('penaltyRule2ExtraMinutes', e.target.value)}
-                    className="w-full bg-white border border-slate-250 px-4 py-3 rounded-xl text-xs font-semibold focus:outline-none focus:border-blue-500"
+                    className="w-full bg-card border border-border px-4 py-3 rounded-xl text-xs font-semibold focus:outline-none focus:border-blue-500"
                     placeholder="0"
                   />
                 </div>
@@ -306,13 +306,13 @@ const PenaltySettings = ({ formData, handleInputChange, permissions }) => {
           </div>
 
           {/* Rule 3 Card */}
-          <div className="bg-slate-50/50 p-6 rounded-2xl border border-slate-200/60 space-y-4">
+          <div className="bg-secondary/50 p-6 rounded-2xl border border-border/60 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <AlertCircle className="w-5 h-5 text-orange-600" />
                 <div>
-                  <h4 className="text-sm font-bold text-slate-800">{t('settingsPage.penaltySettings.rule3Title')}</h4>
-                  <p className="text-[11px] text-slate-500 mt-0.5">{t('settingsPage.penaltySettings.rule3Desc')}</p>
+                  <h4 className="text-sm font-bold text-foreground">{t('settingsPage.penaltySettings.rule3Title')}</h4>
+                  <p className="text-[11px] text-foreground/70 mt-0.5">{t('settingsPage.penaltySettings.rule3Desc')}</p>
                 </div>
               </div>
               <button
@@ -324,7 +324,7 @@ const PenaltySettings = ({ formData, handleInputChange, permissions }) => {
                 {rule3Enabled ? (
                   <ToggleRight className="w-12 h-12 text-orange-600" />
                 ) : (
-                  <ToggleLeft className="w-12 h-12 text-slate-400" />
+                  <ToggleLeft className="w-12 h-12 text-foreground/50" />
                 )}
               </button>
             </div>
@@ -332,25 +332,25 @@ const PenaltySettings = ({ formData, handleInputChange, permissions }) => {
             {rule3Enabled && (
               <div className="pt-2 grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">{t('settingsPage.penaltySettings.rule1Status')}</label>
+                  <label className="text-[11px] font-bold text-foreground/80 uppercase tracking-wider">{t('settingsPage.penaltySettings.rule1Status')}</label>
                   <select
                     disabled={!canUpdate}
                     value={rule3Status}
                     onChange={(e) => handleInputChange('penaltyRule3Status', e.target.value)}
-                    className="w-full bg-white border border-slate-250 px-4 py-3 rounded-xl text-xs font-semibold focus:outline-none focus:border-blue-500"
+                    className="w-full bg-card border border-border px-4 py-3 rounded-xl text-xs font-semibold focus:outline-none focus:border-blue-500"
                   >
                     <option value="MANGKIR">{t('settingsPage.penaltySettings.rule1OptionMangkir')}</option>
                     <option value="ABSENT">{t('settingsPage.penaltySettings.rule1OptionAbsent')}</option>
                   </select>
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">{t('settingsPage.penaltySettings.rule1Minutes')}</label>
+                  <label className="text-[11px] font-bold text-foreground/80 uppercase tracking-wider">{t('settingsPage.penaltySettings.rule1Minutes')}</label>
                   <input
                     type="number"
                     disabled={!canUpdate}
                     value={rule3Minutes}
                     onChange={(e) => handleInputChange('penaltyRule3Minutes', e.target.value)}
-                    className="w-full bg-white border border-slate-250 px-4 py-3 rounded-xl text-xs font-semibold focus:outline-none focus:border-blue-500"
+                    className="w-full bg-card border border-border px-4 py-3 rounded-xl text-xs font-semibold focus:outline-none focus:border-blue-500"
                     placeholder="30"
                   />
                 </div>
@@ -362,11 +362,11 @@ const PenaltySettings = ({ formData, handleInputChange, permissions }) => {
 
         {/* Simulator Column */}
         <div className="space-y-6">
-          <div className="bg-gradient-to-br from-blue-50 via-white to-blue-50/30 text-slate-800 p-6 md:p-8 rounded-3xl border border-blue-100 shadow-lg space-y-6">
+          <div className="bg-gradient-to-br from-blue-50 via-white to-blue-50/30 text-foreground p-6 md:p-8 rounded-3xl border border-blue-100 shadow-lg space-y-6">
             <div className="flex items-center gap-3">
               <Calculator className="w-6 h-6 text-blue-600 animate-pulse" />
               <div>
-                <h4 className="text-md font-extrabold tracking-tight text-slate-850">{t('settingsPage.penaltySettings.simTitle')}</h4>
+                <h4 className="text-md font-extrabold tracking-tight text-foreground">{t('settingsPage.penaltySettings.simTitle')}</h4>
                 <p className="text-[10px] text-blue-600 font-extrabold uppercase tracking-wider mt-0.5">{t('settingsPage.penaltySettings.simSub')}</p>
               </div>
             </div>
@@ -375,55 +375,55 @@ const PenaltySettings = ({ formData, handleInputChange, permissions }) => {
               
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-[9px] font-bold text-slate-500 uppercase tracking-wider">{t('settingsPage.penaltySettings.simShiftStart')}</label>
+                  <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider">{t('settingsPage.penaltySettings.simShiftStart')}</label>
                   <input
                     type="time"
                     value={simShiftStart}
                     onChange={(e) => setSimShiftStart(e.target.value)}
-                    className="w-full bg-white border border-slate-200 px-3 py-2 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-all shadow-sm"
+                    className="w-full bg-card border border-border px-3 py-2 rounded-xl text-xs font-bold text-foreground focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-all shadow-sm"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[9px] font-bold text-slate-500 uppercase tracking-wider">{t('settingsPage.penaltySettings.simShiftEnd')}</label>
+                  <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider">{t('settingsPage.penaltySettings.simShiftEnd')}</label>
                   <input
                     type="time"
                     value={simShiftEnd}
                     onChange={(e) => setSimShiftEnd(e.target.value)}
-                    className="w-full bg-white border border-slate-200 px-3 py-2 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-all shadow-sm"
+                    className="w-full bg-card border border-border px-3 py-2 rounded-xl text-xs font-bold text-foreground focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-all shadow-sm"
                   />
                 </div>
               </div>
 
               <div className="space-y-1">
-                <label className="text-[9px] font-bold text-slate-500 uppercase tracking-wider">{t('settingsPage.penaltySettings.simGrace')}</label>
+                <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider">{t('settingsPage.penaltySettings.simGrace')}</label>
                 <input
                   type="number"
                   value={simGrace}
                   onChange={(e) => setSimGrace(e.target.value)}
-                  className="w-full bg-white border border-slate-200 px-3 py-2 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-all shadow-sm"
+                  className="w-full bg-card border border-border px-3 py-2 rounded-xl text-xs font-bold text-foreground focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-all shadow-sm"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3 pt-2">
                 <div className="space-y-1">
-                  <label className="text-[9px] font-bold text-slate-500 uppercase tracking-wider">{t('settingsPage.penaltySettings.simIn')}</label>
+                  <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider">{t('settingsPage.penaltySettings.simIn')}</label>
                   <input
                     type="time"
                     value={simIn}
                     onChange={(e) => setSimIn(e.target.value)}
-                    className="w-full bg-white border border-slate-200 px-3 py-2 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-all shadow-sm"
+                    className="w-full bg-card border border-border px-3 py-2 rounded-xl text-xs font-bold text-foreground focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-all shadow-sm"
                   />
                   {simIn && (
                     <button onClick={() => setSimIn('')} className="text-[10px] text-rose-500 font-bold hover:underline transition-all block mt-1">{t('settingsPage.penaltySettings.simClear')}</button>
                   )}
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[9px] font-bold text-slate-500 uppercase tracking-wider">{t('settingsPage.penaltySettings.simOut')}</label>
+                  <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider">{t('settingsPage.penaltySettings.simOut')}</label>
                   <input
                     type="time"
                     value={simOut}
                     onChange={(e) => setSimOut(e.target.value)}
-                    className="w-full bg-white border border-slate-200 px-3 py-2 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-all shadow-sm"
+                    className="w-full bg-card border border-border px-3 py-2 rounded-xl text-xs font-bold text-foreground focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-all shadow-sm"
                   />
                   {simOut && (
                     <button onClick={() => setSimOut('')} className="text-[10px] text-rose-500 font-bold hover:underline transition-all block mt-1">{t('settingsPage.penaltySettings.simClear')}</button>
@@ -436,7 +436,7 @@ const PenaltySettings = ({ formData, handleInputChange, permissions }) => {
             {/* Results Block */}
             <div className="bg-blue-50/60 border border-blue-100 p-5 rounded-2xl space-y-4">
               <div className="flex justify-between items-center">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-550">{t('settingsPage.penaltySettings.simResultStatus')}</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-foreground/60">{t('settingsPage.penaltySettings.simResultStatus')}</span>
                 <span className={`px-3 py-1 rounded-xl text-[10px] font-extrabold uppercase tracking-wider shadow-sm transition-all duration-300 ${
                   simResult.finalStatus === 'PRESENT' ? 'bg-emerald-500 text-white' :
                   simResult.finalStatus === 'LATE' ? 'bg-amber-500 text-white' :
@@ -452,16 +452,16 @@ const PenaltySettings = ({ formData, handleInputChange, permissions }) => {
 
               <div className="grid grid-cols-2 gap-4 border-t border-blue-100 pt-4">
                 <div>
-                  <p className="text-[9px] font-bold text-slate-500 uppercase tracking-wider">{t('settingsPage.penaltySettings.simResultLate')}</p>
-                  <p className="text-xl font-black text-slate-800 mt-1">{simResult.lateMinutes} <span className="text-xs font-bold text-slate-450">{t('settingsPage.penaltySettings.simResultUnit')}</span></p>
+                  <p className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider">{t('settingsPage.penaltySettings.simResultLate')}</p>
+                  <p className="text-xl font-black text-foreground mt-1">{simResult.lateMinutes} <span className="text-xs font-bold text-foreground/50">{t('settingsPage.penaltySettings.simResultUnit')}</span></p>
                 </div>
                 <div>
-                  <p className="text-[9px] font-bold text-slate-500 uppercase tracking-wider">{t('settingsPage.penaltySettings.simResultPenalty')}</p>
-                  <p className="text-xl font-black text-rose-500 mt-1">{simResult.penaltyMinutes} <span className="text-xs font-bold text-slate-450">{t('settingsPage.penaltySettings.simResultUnit')}</span></p>
+                  <p className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider">{t('settingsPage.penaltySettings.simResultPenalty')}</p>
+                  <p className="text-xl font-black text-rose-500 mt-1">{simResult.penaltyMinutes} <span className="text-xs font-bold text-foreground/50">{t('settingsPage.penaltySettings.simResultUnit')}</span></p>
                 </div>
               </div>
 
-              <div className="border-t border-blue-100 pt-4 text-[10px] text-slate-600 leading-relaxed font-semibold italic">
+              <div className="border-t border-blue-100 pt-4 text-[10px] text-foreground/80 leading-relaxed font-semibold italic">
                 {simResult.notes}
               </div>
             </div>

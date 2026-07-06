@@ -55,7 +55,7 @@ async def lifespan(app: FastAPI):
 
     # Initialize components
     bridge = BridgeClient(
-        base_url=os.getenv("SMART_ATTENDANCE_URL", "http://localhost:5000"),
+        base_url=os.getenv("SMART_ATTENDANCE_URL", "http://localhost:5050"),
         api_key=os.getenv("BRIDGE_API_KEY", "")
     )
     cache = EmbeddingCache(redis_url=os.getenv("REDIS_URL", "redis://localhost:6379"))
@@ -321,15 +321,23 @@ async def enroll_face(employee_id: int, file: UploadFile = File(...)):
 
     face = faces[0]
 
-    # Check quality
-    quality_result = face_quality_checker.check(face["region"], face["det_score"], face.get("kps"))
+    # Check quality — check_pose=False: enrollment sengaja mengambil pose menoleh
+    # (kiri/kanan/atas/bawah), jadi gate sudut wajah dilewati agar tidak selalu gagal.
+    # Cek ukuran/ketajaman/kecerahan/skor deteksi tetap berlaku.
+    quality_result = face_quality_checker.check(face["region"], face["det_score"], face.get("kps"), check_pose=False)
     if not quality_result["passed"]:
         raise HTTPException(status_code=400, detail=f"Kualitas foto kurang baik: {quality_result['reason']}")
 
-    # Check liveness
-    liveness_result = liveness_detector.check(face["region"])
-    if liveness_result.get("is_real") is False:
-        raise HTTPException(status_code=403, detail="Liveness spoofing terdeteksi (Wajah palsu/foto tidak diizinkan)")
+    # Check liveness — hanya diberlakukan bila model anti-spoof ML tersedia (andal).
+    # Fallback heuristik sering salah-tolak wajah asli di webcam; karena enrollment
+    # diawasi admin & karyawan hadir langsung, heuristik dilewati di sini.
+    # Pipeline presensi live tetap memakai liveness penuh (check/check_v2 di worker).
+    if liveness_detector.model is not None:
+        liveness_result = liveness_detector.check(face["region"])
+        if liveness_result.get("is_real") is False:
+            raise HTTPException(status_code=403, detail="Liveness spoofing terdeteksi (Wajah palsu/foto tidak diizinkan)")
+    else:
+        liveness_result = {"is_real": True, "verdict": "SKIP_ENROLL", "confidence": 1.0}
 
     # Extract embedding
     embedding = face_recognizer.get_embedding(face["aligned"])
@@ -344,6 +352,55 @@ async def enroll_face(employee_id: int, file: UploadFile = File(...)):
         "liveness": liveness_result,
         "face_quality": float(face.get("det_score", 0))
     }
+
+
+# ── Enroll: Cek duplikat wajah antar karyawan sebelum menyimpan ──────────
+@app.post("/enroll/check-duplicate")
+async def check_duplicate_face(payload: dict):
+    """
+    Bandingkan embedding kandidat dengan wajah karyawan LAIN yang sudah terdaftar,
+    untuk mencegah 1 wajah didaftarkan ke 2 karyawan berbeda sekaligus menandai
+    look-alike (mis. kembar). Karyawan yang sedang didaftarkan dikecualikan
+    (mendukung enroll ulang). Body: { "employee_id": int, "embeddings": [[...], ...] }
+    """
+    import numpy as np
+    employee_id = payload.get("employee_id")
+    embeddings = payload.get("embeddings") or []
+    if not embeddings:
+        return {"is_duplicate": False, "similarity": 0.0}
+
+    db_matrix, ids = recorder.cache.get_matrix()
+    if db_matrix is None or not ids:
+        return {"is_duplicate": False, "similarity": 0.0}
+
+    threshold = float(os.getenv("ENROLL_DUPLICATE_THRESHOLD", "0.75"))
+    exclude = str(employee_id) if employee_id is not None else None
+
+    best_sim = 0.0
+    best_other_id = None
+    for emb in embeddings:
+        arr = np.array(emb, dtype=np.float32)
+        norm = np.linalg.norm(arr)
+        if norm > 0:
+            arr = arr / norm
+        sims = db_matrix @ arr
+        for i, s in enumerate(sims):
+            if exclude is not None and ids[i] == exclude:
+                continue
+            if s > best_sim:
+                best_sim = float(s)
+                best_other_id = ids[i]
+
+    if best_other_id is not None and best_sim >= threshold:
+        name = await recorder.cache.get_name(str(best_other_id))
+        return {
+            "is_duplicate": True,
+            "matched_employee_id": int(best_other_id),
+            "matched_name": name or f"Employee {best_other_id}",
+            "similarity": round(best_sim, 4),
+            "threshold": threshold
+        }
+    return {"is_duplicate": False, "similarity": round(best_sim, 4), "threshold": threshold}
 
 
 # ── Recognize: Match a face against all embeddings ───────────────────────
@@ -375,9 +432,10 @@ async def recognize_face(file: UploadFile = File(...)):
     db_matrix, ids = recorder.cache.get_matrix()
     env_thresh = os.getenv("MIN_RECOGNITION_SCORE")
     threshold = float(env_thresh) if env_thresh else None
-    
+    ambiguity_margin = float(os.getenv("MATCH_AMBIGUITY_MARGIN", "0.05"))
+
     if db_matrix is not None:
-        match = face_recognizer.match(embedding, db_matrix=db_matrix, ids=ids, threshold=threshold)
+        match = face_recognizer.match(embedding, db_matrix=db_matrix, ids=ids, threshold=threshold, margin=ambiguity_margin)
     else:
         match = None
 
@@ -386,7 +444,10 @@ async def recognize_face(file: UploadFile = File(...)):
             "success": True,
             "matched": True,
             "employee_id": match["employee_id"],
-            "similarity": match["similarity"]
+            "similarity": match["similarity"],
+            "ambiguous": match.get("ambiguous", False),
+            "runner_up_id": match.get("runner_up_id"),
+            "runner_up_similarity": match.get("runner_up_similarity")
         }
     else:
         return {
@@ -504,6 +565,7 @@ async def camera_worker(cam_id: str, detector, recognizer, liveness, recorder):
             env_thresh = os.getenv("MIN_RECOGNITION_SCORE")
             threshold = float(env_thresh) if env_thresh else None
             liveness_enabled = os.getenv("LIVENESS_ENABLED", "false").lower() == "true"
+            ambiguity_margin = float(os.getenv("MATCH_AMBIGUITY_MARGIN", "0.05"))
 
             # Handle ROI (Region of Interest / Detection Zone)
             cam_roi = rois_config.get(cam_id, {}).get("roi")
@@ -571,17 +633,34 @@ async def camera_worker(cam_id: str, detector, recognizer, liveness, recorder):
                         # Match against database (vectorized)
                         db_matrix, ids = recorder.cache.get_matrix()
                         if db_matrix is not None:
-                            match = recognizer.match(embedding, db_matrix=db_matrix, ids=ids, threshold=threshold)
+                            match = recognizer.match(embedding, db_matrix=db_matrix, ids=ids, threshold=threshold, margin=ambiguity_margin)
                         else:
                             match = None
 
-                        if match:
+                        if match and match.get("ambiguous"):
+                            # Dua karyawan (mis. kembar) sama-sama cocok & selisih tipis.
+                            # JANGAN auto-absen — alihkan ke verifikasi manual agar tidak salah orang.
+                            emp_id = match["employee_id"]
+                            runner = match.get("runner_up_id")
+                            name = "AMBIGU - Verifikasi Manual"
+                            color = (0, 165, 255)  # BGR: Orange for ambiguous
+                            ai_metrics["total_faces_unknown"] += 1
+                            print(f"[{cam_id}] ⚠ Match AMBIGU: emp {emp_id} (sim={match['similarity']}) vs emp {runner} (sim={match.get('runner_up_similarity')}) — dilewati, verifikasi manual.")
+                            bbox = face["bbox"]
+                            face["bbox"] = [bbox[0] + x1, bbox[1] + y1, bbox[2] + x1, bbox[3] + y1]
+                            active_detections.append({
+                                "bbox": face["bbox"],
+                                "color": color,
+                                "name": name,
+                                "timestamp": time.time()
+                            })
+                        elif match:
                             emp_id = match["employee_id"]
                             db_name = await recorder.cache.get_name(str(emp_id))
                             name = db_name if db_name else f"Employee {emp_id}"
                             color = (0, 255, 0)  # BGR: Green for match
                             ai_metrics["total_faces_recognized"] += 1
-                            
+
                             await recorder.record(
                                 employee_id=str(emp_id),
                                 camera_id=cam_id,

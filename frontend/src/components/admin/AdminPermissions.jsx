@@ -163,15 +163,15 @@ const AdminPermissions = () => {
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
-      <div className="bg-white p-8 border border-slate-200 rounded-3xl shadow-sm">
+      <div className="bg-card p-8 border border-border rounded-3xl shadow-sm">
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-6 mb-8">
           <div className="flex items-center gap-5">
             <div className="w-12 h-12 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shadow-sm">
               <Shield className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="text-xl font-bold text-slate-800 tracking-tight">{t('settingsPage.permissions.title')}</h3>
-              <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mt-0.5">{t('settingsPage.permissions.subtitle')}</p>
+              <h3 className="text-xl font-bold text-foreground tracking-tight">{t('settingsPage.permissions.title')}</h3>
+              <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider mt-0.5">{t('settingsPage.permissions.subtitle')}</p>
             </div>
           </div>
           
@@ -179,7 +179,7 @@ const AdminPermissions = () => {
             <select
               value={selectedAdminId}
               onChange={(e) => handleSelectAdmin(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-1 focus:border-blue-500 focus:ring-blue-500 transition-all appearance-none cursor-pointer shadow-sm"
+              className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:border-blue-500 focus:ring-blue-500 transition-all appearance-none cursor-pointer shadow-sm"
             >
               <option value="">{t('settingsPage.permissions.selectPlaceholder')}</option>
               {admins.map(admin => (
@@ -196,32 +196,32 @@ const AdminPermissions = () => {
             {isLoadingPerms ? (
               <div className="flex flex-col items-center justify-center py-16 gap-4">
                 <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
-                <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">{t('settingsPage.permissions.loadingPermissions')}</p>
+                <p className="text-xs font-bold text-foreground/70 uppercase tracking-wider">{t('settingsPage.permissions.loadingPermissions')}</p>
               </div>
             ) : (
-              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse whitespace-nowrap">
                   <thead>
-                    <tr className="bg-slate-50 border-b border-slate-200">
-                      <th className="px-6 py-4 text-[10px] font-bold text-slate-500 uppercase tracking-wider">{t('settingsPage.permissions.thModule')}</th>
-                      <th className="px-6 py-4 text-[10px] font-bold text-slate-500 uppercase tracking-wider text-center w-32">{t('settingsPage.permissions.thRead')}</th>
-                      <th className="px-6 py-4 text-[10px] font-bold text-slate-500 uppercase tracking-wider text-center w-32">{t('settingsPage.permissions.thCreate')}</th>
-                      <th className="px-6 py-4 text-[10px] font-bold text-slate-500 uppercase tracking-wider text-center w-32">{t('settingsPage.permissions.thUpdate')}</th>
-                      <th className="px-6 py-4 text-[10px] font-bold text-slate-500 uppercase tracking-wider text-center w-32">{t('settingsPage.permissions.thDelete')}</th>
+                    <tr className="bg-secondary border-b border-border">
+                      <th className="px-6 py-4 text-[10px] font-bold text-foreground/70 uppercase tracking-wider">{t('settingsPage.permissions.thModule')}</th>
+                      <th className="px-6 py-4 text-[10px] font-bold text-foreground/70 uppercase tracking-wider text-center w-32">{t('settingsPage.permissions.thRead')}</th>
+                      <th className="px-6 py-4 text-[10px] font-bold text-foreground/70 uppercase tracking-wider text-center w-32">{t('settingsPage.permissions.thCreate')}</th>
+                      <th className="px-6 py-4 text-[10px] font-bold text-foreground/70 uppercase tracking-wider text-center w-32">{t('settingsPage.permissions.thUpdate')}</th>
+                      <th className="px-6 py-4 text-[10px] font-bold text-foreground/70 uppercase tracking-wider text-center w-32">{t('settingsPage.permissions.thDelete')}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-border">
                     {Object.keys(permissions).map((menuKey) => {
                       const isSubSettings = menuKey.startsWith('settings-');
                       const displayLabel = getMenuLabel(menuKey);
 
                       return (
-                        <tr key={menuKey} className="hover:bg-slate-50/50 transition-colors group">
+                        <tr key={menuKey} className="hover:bg-secondary/50 transition-colors group">
                           <td className={`px-6 py-4 tracking-tight group-hover:text-blue-600 transition-colors ${
                             isSubSettings 
-                              ? 'pl-12 text-slate-400 font-semibold italic text-xs' 
-                              : 'font-bold text-slate-700 capitalize text-sm'
+                              ? 'pl-12 text-foreground/50 font-semibold italic text-xs' 
+                              : 'font-bold text-foreground capitalize text-sm'
                           }`}>
                             {displayLabel}
                           </td>
@@ -232,7 +232,7 @@ const AdminPermissions = () => {
                               className={`w-10 h-10 rounded-xl flex items-center justify-center mx-auto transition-all duration-300 ${
                                 permissions[menuKey][action] 
                                   ? 'bg-emerald-50 text-emerald-600 border border-emerald-200 shadow-sm' 
-                                  : 'bg-white text-slate-300 hover:text-slate-500 hover:bg-slate-50 border border-slate-200'
+                                  : 'bg-card text-foreground/40 hover:text-foreground/70 hover:bg-secondary border border-border'
                               }`}
                             >
                               {permissions[menuKey][action] ? <Check className="w-5 h-5" /> : <XIcon className="w-4 h-4" />}
@@ -248,7 +248,7 @@ const AdminPermissions = () => {
             </div>
             )}
             
-            <div className="flex justify-end pt-2 border-t border-slate-100">
+            <div className="flex justify-end pt-2 border-t border-border">
               <button
                 onClick={handleSave}
                 disabled={updatePermMutation.isPending}
@@ -260,9 +260,9 @@ const AdminPermissions = () => {
             </div>
           </div>
         ) : (
-          <div className="py-20 text-center border-2 border-dashed border-slate-200 rounded-3xl bg-slate-50">
-            <Shield className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-            <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">{t('settingsPage.permissions.emptyState')}</p>
+          <div className="py-20 text-center border-2 border-dashed border-border rounded-3xl bg-secondary">
+            <Shield className="w-12 h-12 text-foreground/40 mx-auto mb-4" />
+            <p className="text-xs font-bold text-foreground/70 uppercase tracking-wider">{t('settingsPage.permissions.emptyState')}</p>
           </div>
         )}
       </div>

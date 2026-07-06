@@ -1,93 +1,414 @@
 @import "tailwindcss";
 
-/* Porcelain theme — accent terracotta. Utilitas blue-* & indigo-* dipetakan ke ramp
-   terracotta agar warna aksen di semua halaman ikut tema secara otomatis. */
+:root, [data-theme="warm"] {
+  /* Warm Rust (Default) */
+  --sys-primary: #C0532B;
+  --sys-primary-hover: #A8481F;
+  --sys-primary-light: #F4E4DB;
+  
+  --sys-bg: #F6F3EC;
+  --sys-card: #FFFFFF;
+  --sys-text: #1e293b;
+  --sys-border: #ECE6DA;
+
+  /* Geometry & Shadows */
+  --sys-radius-base: 0.5rem;
+  --sys-radius-lg: 0.75rem;
+  --sys-radius-xl: 1rem;
+  --sys-radius-2xl: 1.5rem;
+  --sys-radius-3xl: 2rem;
+  --sys-shadow-sm: 0 1px 2px 0 rgb(110 46 19 / 0.05);
+  --sys-shadow-md: 0 4px 6px -1px rgb(110 46 19 / 0.1), 0 2px 4px -2px rgb(110 46 19 / 0.1);
+  --sys-shadow-lg: 0 10px 15px -3px rgb(110 46 19 / 0.1), 0 4px 6px -4px rgb(110 46 19 / 0.1);
+  --sys-shadow-xl: 0 20px 25px -5px rgb(110 46 19 / 0.1), 0 8px 10px -6px rgb(110 46 19 / 0.1);
+
+  /* Layout Architecture (Standard) */
+  --sys-main-bg: transparent;
+  --sys-main-radius: 0px;
+  --sys-main-margin: 0px;
+  --sys-main-shadow: none;
+  --sys-sidebar-active-bg: var(--sys-primary);
+  --sys-sidebar-active-text: #FFFFFF;
+  --sys-sidebar-active-shadow: 0 4px 6px -1px rgb(110 46 19 / 0.2);
+
+  /* Map standard blue & indigo to warm ramp */
+  --color-b-50: #FAF0EA;
+  --color-b-100: #F4E4DB;
+  --color-b-200: #ECCBBA;
+  --color-b-300: #E0B9A6;
+  --color-b-400: #D08A66;
+  --color-b-500: #C66A3C;
+  --color-b-600: #C0532B;
+  --color-b-700: #A8481F;
+  --color-b-800: #8A3A18;
+  --color-b-900: #6E2E13;
+  --color-b-950: #4A1E0C;
+}
+
+[data-theme="clean"] {
+  /* Clean Minimalist */
+  --sys-primary: #2563EB;
+  --sys-primary-hover: #1D4ED8;
+  --sys-primary-light: #DBEAFE;
+
+  --sys-bg: #F8FAFC;
+  --sys-card: #FFFFFF;
+  --sys-text: #0f172a;
+  --sys-border: #CBD5E1;
+
+  /* Geometry & Shadows */
+  --sys-radius-base: 0.25rem;
+  --sys-radius-lg: 0.25rem;
+  --sys-radius-xl: 0.25rem;
+  --sys-radius-2xl: 0.375rem;
+  --sys-radius-3xl: 0.5rem;
+  --sys-shadow-sm: 0 0 0 0 transparent;
+  --sys-shadow-md: 0 0 0 0 transparent;
+  --sys-shadow-lg: 0 4px 6px -1px rgb(0 0 0 / 0.05);
+  --sys-shadow-xl: 0 10px 15px -3px rgb(0 0 0 / 0.05);
+
+  /* Layout Architecture (Standard) */
+  --sys-main-bg: transparent;
+  --sys-main-radius: 0px;
+  --sys-main-margin: 0px;
+  --sys-main-shadow: none;
+  --sys-sidebar-active-bg: var(--sys-primary);
+  --sys-sidebar-active-text: #FFFFFF;
+  --sys-sidebar-active-shadow: none;
+
+  /* Standard Blue */
+  --color-b-50: #EFF6FF;
+  --color-b-100: #DBEAFE;
+  --color-b-200: #BFDBFE;
+  --color-b-300: #93C5FD;
+  --color-b-400: #60A5FA;
+  --color-b-500: #3B82F6;
+  --color-b-600: #2563EB;
+  --color-b-700: #1D4ED8;
+  --color-b-800: #1E40AF;
+  --color-b-900: #1E3A8A;
+  --color-b-950: #172554;
+}
+
+[data-theme="ocean"] {
+  /* Ocean Teal */
+  --sys-primary: #0D9488;
+  --sys-primary-hover: #0F766E;
+  --sys-primary-light: #CCFBF1;
+
+  --sys-bg: #F0FDFA;
+  --sys-card: #FFFFFF;
+  --sys-text: #0f172a;
+  --sys-border: #F0FDFA;
+
+  /* Geometry & Shadows */
+  --sys-radius-base: 0.75rem;
+  --sys-radius-lg: 1rem;
+  --sys-radius-xl: 1.5rem;
+  --sys-radius-2xl: 2rem;
+  --sys-radius-3xl: 2.5rem;
+  --sys-shadow-sm: 0 1px 3px 0 rgb(13 148 136 / 0.1), 0 1px 2px -1px rgb(13 148 136 / 0.1);
+  --sys-shadow-md: 0 4px 6px -1px rgb(13 148 136 / 0.15), 0 2px 4px -2px rgb(13 148 136 / 0.1);
+  --sys-shadow-lg: 0 10px 15px -3px rgb(13 148 136 / 0.15), 0 4px 6px -4px rgb(13 148 136 / 0.1);
+  --sys-shadow-xl: 0 20px 25px -5px rgb(13 148 136 / 0.15), 0 8px 10px -6px rgb(13 148 136 / 0.1);
+
+  /* Layout Architecture (Standard) */
+  --sys-main-bg: transparent;
+  --sys-main-radius: 0px;
+  --sys-main-margin: 0px;
+  --sys-main-shadow: none;
+  --sys-sidebar-active-bg: var(--sys-primary);
+  --sys-sidebar-active-text: #FFFFFF;
+  --sys-sidebar-active-shadow: 0 4px 6px -1px rgb(13 148 136 / 0.3);
+
+  /* Teal */
+  --color-b-50: #F0FDFA;
+  --color-b-100: #CCFBF1;
+  --color-b-200: #99F6E4;
+  --color-b-300: #5EEAD4;
+  --color-b-400: #2DD4BF;
+  --color-b-500: #14B8A6;
+  --color-b-600: #0D9488;
+  --color-b-700: #0F766E;
+  --color-b-800: #115E59;
+  --color-b-900: #134E4A;
+  --color-b-950: #042F2E;
+}
+
+[data-theme="midnight"] {
+  /* Midnight Indigo (Dark) */
+  --sys-primary: #6366F1;
+  --sys-primary-hover: #4F46E5;
+  --sys-primary-light: #3730A3;
+
+  --sys-bg: #0F172A;
+  --sys-card: #1E293B;
+  --sys-text: #F8FAFC;
+  --sys-border: #334155;
+
+  /* Geometry & Shadows */
+  --sys-radius-base: 0.5rem;
+  --sys-radius-lg: 0.5rem;
+  --sys-radius-xl: 0.75rem;
+  --sys-radius-2xl: 1rem;
+  --sys-radius-3xl: 1.5rem;
+  --sys-shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.4);
+  --sys-shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.4), 0 2px 4px -2px rgb(0 0 0 / 0.4);
+  --sys-shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.5), 0 4px 6px -4px rgb(0 0 0 / 0.5);
+  --sys-shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.6), 0 8px 10px -6px rgb(0 0 0 / 0.6);
+
+  /* Layout Architecture (Standard) */
+  --sys-main-bg: transparent;
+  --sys-main-radius: 0px;
+  --sys-main-margin: 0px;
+  --sys-main-shadow: none;
+  --sys-sidebar-active-bg: var(--sys-primary);
+  --sys-sidebar-active-text: #FFFFFF;
+  --sys-sidebar-active-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.5);
+
+  /* Indigo */
+  --color-b-50: #EEF2FF;
+  --color-b-100: #E0E7FF;
+  --color-b-200: #C7D2FE;
+  --color-b-300: #A5B4FC;
+  --color-b-400: #818CF8;
+  --color-b-500: #6366F1;
+  --color-b-600: #4F46E5;
+  --color-b-700: #4338CA;
+  --color-b-800: #3730A3;
+  --color-b-900: #312E81;
+  --color-b-950: #1E1B4B;
+}
+
+[data-theme="meridian-light"] {
+  /* Meridian Light */
+  --sys-primary: #2563EB;
+  --sys-primary-hover: #1D4ED8;
+  --sys-primary-light: #DBEAFE;
+
+  --sys-bg: #E8EEF2; /* Soft grey blue outer background */
+  --sys-card: #FFFFFF;
+  --sys-text: #1e293b;
+  --sys-border: #E2E8F0;
+
+  /* Geometry & Shadows */
+  --sys-radius-base: 0.5rem;
+  --sys-radius-lg: 0.75rem;
+  --sys-radius-xl: 1rem;
+  --sys-radius-2xl: 1.5rem;
+  --sys-radius-3xl: 2rem;
+  --sys-shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.03);
+  --sys-shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.03);
+  --sys-shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.05), 0 4px 6px -4px rgb(0 0 0 / 0.03);
+  --sys-shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.05), 0 8px 10px -6px rgb(0 0 0 / 0.03);
+
+  /* Layout Architecture (Floating Panel) */
+  --sys-main-bg: #FFFFFF;
+  --sys-main-radius: 1.5rem;
+  --sys-main-margin: 0.5rem 0.5rem 0.5rem 0; /* space on right side */
+  --sys-main-shadow: 0 4px 20px rgb(0 0 0 / 0.03);
+  --sys-sidebar-active-bg: #FFFFFF;
+  --sys-sidebar-active-text: var(--sys-primary);
+  --sys-sidebar-active-shadow: 0 1px 3px rgb(0 0 0 / 0.05);
+
+  /* Standard Blue */
+  --color-b-50: #EFF6FF;
+  --color-b-100: #DBEAFE;
+  --color-b-200: #BFDBFE;
+  --color-b-300: #93C5FD;
+  --color-b-400: #60A5FA;
+  --color-b-500: #3B82F6;
+  --color-b-600: #2563EB;
+  --color-b-700: #1D4ED8;
+  --color-b-800: #1E40AF;
+  --color-b-900: #1E3A8A;
+  --color-b-950: #172554;
+}
+
+[data-theme="meridian-dark"] {
+  /* Meridian Dark */
+  --sys-primary: #2563EB;
+  --sys-primary-hover: #1D4ED8;
+  --sys-primary-light: #1E3A8A;
+
+  --sys-bg: #111111; /* Pitch black outer background */
+  --sys-card: #27272A; /* Slightly lighter inner cards */
+  --sys-text: #F8FAFC;
+  --sys-border: #3F3F46;
+
+  /* Geometry & Shadows */
+  --sys-radius-base: 0.5rem;
+  --sys-radius-lg: 0.75rem;
+  --sys-radius-xl: 1rem;
+  --sys-radius-2xl: 1.5rem;
+  --sys-radius-3xl: 2rem;
+  --sys-shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.3);
+  --sys-shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.3), 0 2px 4px -2px rgb(0 0 0 / 0.3);
+  --sys-shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.4), 0 4px 6px -4px rgb(0 0 0 / 0.4);
+  --sys-shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.5), 0 8px 10px -6px rgb(0 0 0 / 0.5);
+
+  /* Layout Architecture (Floating Panel) */
+  --sys-main-bg: #18181B; /* Main content panel background (zinc-900) */
+  --sys-main-radius: 1.5rem;
+  --sys-main-margin: 0.5rem 0.5rem 0.5rem 0;
+  --sys-main-shadow: 0 10px 30px rgb(0 0 0 / 0.5);
+  --sys-sidebar-active-bg: #27272A; /* zinc-800 */
+  --sys-sidebar-active-text: var(--sys-primary);
+  --sys-sidebar-active-shadow: 0 2px 5px rgb(0 0 0 / 0.2);
+
+  /* Standard Blue */
+  --color-b-50: #EFF6FF;
+  --color-b-100: #DBEAFE;
+  --color-b-200: #BFDBFE;
+  --color-b-300: #93C5FD;
+  --color-b-400: #60A5FA;
+  --color-b-500: #3B82F6;
+  --color-b-600: #2563EB;
+  --color-b-700: #1D4ED8;
+  --color-b-800: #1E40AF;
+  --color-b-900: #1E3A8A;
+  --color-b-950: #172554;
+}
+
 @theme {
-  --color-primary: #C0532B;
-  --color-primary-dark: #A8481F;
-  --color-primary-light: #C66A3C;
-  --color-secondary: #F6F3EC;
+  --color-primary: var(--sys-primary);
+  --color-primary-dark: var(--sys-primary-hover);
+  --color-primary-light: var(--sys-primary-light);
+  --color-secondary: var(--sys-bg);
+  --color-card: var(--sys-card);
+  --color-border: var(--sys-border);
+  --color-foreground: var(--sys-text);
 
-  --color-blue-50: #FAF0EA;
-  --color-blue-100: #F4E4DB;
-  --color-blue-200: #ECCBBA;
-  --color-blue-300: #E0B9A6;
-  --color-blue-400: #D08A66;
-  --color-blue-500: #C66A3C;
-  --color-blue-600: #C0532B;
-  --color-blue-700: #A8481F;
-  --color-blue-800: #8A3A18;
-  --color-blue-900: #6E2E13;
-  --color-blue-950: #4A1E0C;
+  --radius-md: var(--sys-radius-base);
+  --radius-lg: var(--sys-radius-lg);
+  --radius-xl: var(--sys-radius-xl);
+  --radius-2xl: var(--sys-radius-2xl);
+  --radius-3xl: var(--sys-radius-3xl);
 
-  --color-indigo-50: #FAF0EA;
-  --color-indigo-100: #F4E4DB;
-  --color-indigo-200: #ECCBBA;
-  --color-indigo-300: #E0B9A6;
-  --color-indigo-400: #D08A66;
-  --color-indigo-500: #C66A3C;
-  --color-indigo-600: #C0532B;
-  --color-indigo-700: #A8481F;
-  --color-indigo-800: #8A3A18;
-  --color-indigo-900: #6E2E13;
-  --color-indigo-950: #4A1E0C;
+  --shadow-sm: var(--sys-shadow-sm);
+  --shadow-md: var(--sys-shadow-md);
+  --shadow-lg: var(--sys-shadow-lg);
+  --shadow-xl: var(--sys-shadow-xl);
+  --shadow: var(--sys-shadow-md);
+
+  --color-blue-50: var(--color-b-50);
+  --color-blue-100: var(--color-b-100);
+  --color-blue-200: var(--color-b-200);
+  --color-blue-300: var(--color-b-300);
+  --color-blue-400: var(--color-b-400);
+  --color-blue-500: var(--color-b-500);
+  --color-blue-600: var(--color-b-600);
+  --color-blue-700: var(--color-b-700);
+  --color-blue-800: var(--color-b-800);
+  --color-blue-900: var(--color-b-900);
+  --color-blue-950: var(--color-b-950);
+
+  --color-indigo-50: var(--color-b-50);
+  --color-indigo-100: var(--color-b-100);
+  --color-indigo-200: var(--color-b-200);
+  --color-indigo-300: var(--color-b-300);
+  --color-indigo-400: var(--color-b-400);
+  --color-indigo-500: var(--color-b-500);
+  --color-indigo-600: var(--color-b-600);
+  --color-indigo-700: var(--color-b-700);
+  --color-indigo-800: var(--color-b-800);
+  --color-indigo-900: var(--color-b-900);
+  --color-indigo-950: var(--color-b-950);
 
   --font-sans: "Inter", "Outfit", system-ui, -apple-system, sans-serif;
 }
 
 @layer base {
   body {
-    @apply bg-[#F6F3EC] text-slate-800 antialiased selection:bg-[#C0532B]/15 selection:text-[#6E2E13];
+    background-color: var(--sys-bg);
+    color: var(--sys-text);
+    @apply antialiased;
+  }
+  
+  ::selection {
+    background-color: var(--sys-primary);
+    color: #ffffff;
   }
 }
 
 @layer components {
+  /* Floating Architecture Panel */
+  .main-panel {
+    background-color: var(--sys-main-bg, transparent);
+    border-radius: var(--sys-main-radius, 0px);
+    margin: var(--sys-main-margin, 0px);
+    box-shadow: var(--sys-main-shadow, none);
+    @apply transition-all duration-300;
+  }
+
+  .sidebar-item-active {
+    background-color: var(--sys-sidebar-active-bg) !important;
+    color: var(--sys-sidebar-active-text) !important;
+    box-shadow: var(--sys-sidebar-active-shadow, none) !important;
+  }
+
   .btn-primary {
-    @apply bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-2xl font-bold text-sm tracking-wide transition-all duration-300 shadow-lg shadow-blue-600/20 active:scale-95;
+    @apply bg-primary hover:bg-primary-dark text-white px-6 py-3 rounded-2xl font-bold text-sm tracking-wide transition-all duration-300 shadow-lg shadow-primary/20 active:scale-95;
   }
 
   .btn-professional {
-    @apply relative overflow-hidden bg-gradient-to-br from-blue-600 to-blue-700 text-white px-8 py-4 rounded-2xl font-bold text-sm tracking-wide transition-all duration-300 shadow-xl shadow-blue-600/25 hover:shadow-blue-500/40 hover:-translate-y-0.5 active:scale-95;
+    @apply relative overflow-hidden bg-gradient-to-br from-primary to-primary-dark text-white px-8 py-4 rounded-2xl font-bold text-sm tracking-wide transition-all duration-300 shadow-xl shadow-primary/25 hover:shadow-primary/40 hover:-translate-y-0.5 active:scale-95;
   }
 
   .card {
-    @apply bg-white rounded-2xl border border-[#ECE6DA] shadow-sm hover:shadow-md overflow-hidden transition-all duration-300;
+    background-color: var(--sys-card);
+    border-color: var(--sys-border);
+    @apply rounded-xl border shadow-sm hover:shadow-md overflow-hidden transition-all duration-300;
   }
 
   .dark-card {
-    @apply bg-white rounded-2xl border border-[#ECE6DA] shadow-sm hover:shadow-md transition-all duration-300;
+    background-color: var(--sys-card);
+    border-color: var(--sys-border);
+    @apply rounded-xl border shadow-sm hover:shadow-md transition-all duration-300;
   }
 
   .glass {
-    @apply bg-white/80 backdrop-blur-xl border border-[#ECE6DA]/60 shadow-sm;
+    @apply bg-card/80 backdrop-blur-xl border border-border/60 shadow-sm;
   }
 
   .executive-bg {
-    @apply fixed inset-0 -z-10 bg-[#F6F3EC];
+    background-color: var(--sys-bg);
+    @apply fixed inset-0 -z-10;
   }
 }
 
-/* Petakan latar lawas (#f7f8fc) ke ivory tema di seluruh aplikasi */
-.bg-\[\#f7f8fc\] { background-color: #F6F3EC !important; }
+/* Backward compatibility for hardcoded ivory background mapping */
+.bg-[#f7f8fc] { background-color: var(--sys-bg) !important; }
+.bg-[#F6F3EC] { background-color: var(--sys-bg) !important; }
+.border-[#ECE6DA] { border-color: var(--sys-border) !important; }
 
-/* Warm scrollbar */
+/* Dark themes: brighten dark/monochrome uploaded logos so they stay visible
+   on dark sidebars. brightness(0) invert(1) renders the logo as a crisp white
+   silhouette; transition keeps theme switching smooth. */
+.app-logo-img { transition: filter 0.3s ease; }
+[data-theme="midnight"] .app-logo-img,
+[data-theme="meridian-dark"] .app-logo-img {
+  filter: brightness(0) invert(1);
+}
+
+/* Scrollbar styling uses theme variables */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #F1ECE2;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #D8CFC0;
+  background: var(--sys-border);
   border-radius: 20px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #C0B6A4;
+  background: var(--sys-primary-light);
 }
 * {
   scrollbar-width: thin;
-  scrollbar-color: #D8CFC0 #F1ECE2;
+  scrollbar-color: var(--sys-border) transparent;
 }
 
 /* Floating Save Bar dynamic sidebar spacing */
@@ -95,10 +416,10 @@
   transition: left 0.3s ease-in-out;
 }
 .sidebar-open .floating-save-bar {
-  left: 256px !important; /* matches aside w-64 */
+  left: 256px !important;
 }
 .sidebar-collapsed .floating-save-bar {
-  left: 80px !important; /* matches aside w-20 */
+  left: 80px !important;
 }
 @media (max-width: 1023.98px) {
   .floating-save-bar {

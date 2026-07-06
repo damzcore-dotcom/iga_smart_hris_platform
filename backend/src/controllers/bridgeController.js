@@ -2,6 +2,8 @@ const prisma = require('../prismaClient');
 const { deleteMinioObject } = require('../utils/minioHelper');
 const { recordAuditLog } = require('./auditLogController');
 const { handleControllerError } = require('../middleware/validate');
+const { parseUTCDate } = require('../utils/dateHelper');
+const { calculateLateness, parsePenaltySettings } = require('../utils/lateCalculator');
 const crypto = require('crypto');
 
 // Cache timeout for attendance sync preview
@@ -75,8 +77,12 @@ const postCheckin = async (req, res) => {
   try {
     const { employeeId, date, timestamp, cameraId, similarity, photoUrl, status, source, notes } = req.body;
 
-    const attendanceDate = new Date(date);
-    attendanceDate.setHours(0, 0, 0, 0);
+    // "date" datang sebagai string "YYYY-MM-DD" dari AI Engine (kalender lokal Jakarta).
+    // new Date("YYYY-MM-DD") diparse sebagai UTC-midnight lalu setHours() memakai TZ proses
+    // (Asia/Jakarta, UTC+7) — hasilnya mundur ke hari sebelumnya (mis. jam 17:00 UTC hari
+    // sebelumnya) dan tersimpan di kolom @db.Date dengan tanggal yang SALAH (H-1).
+    // parseUTCDate mem-parse komponen Y/M/D secara langsung, jadi selalu benar.
+    const attendanceDate = parseUTCDate(date);
 
     const camera = await prisma.camera.findUnique({
       where: { id: cameraId }
@@ -140,8 +146,17 @@ const postCheckin = async (req, res) => {
     }
 
     let lateMinutes = 0;
-    if (status === 'LATE' && isCheckInPeriod && shiftStartMin) {
-      lateMinutes = Math.max(0, m - shiftStartMin);
+    let lateStatus = status === 'LATE' ? 'LATE' : 'PRESENT';
+    if (isCheckInPeriod && activeShift) {
+      const settingsList = await prisma.settings.findMany();
+      const { roundingConfig } = parsePenaltySettings(settingsList);
+      const gracePeriod = activeShift.gracePeriod ?? 15;
+      const shiftStart = activeShift.startTime || '08:00';
+      const shiftEnd = activeShift.endTime || '17:00';
+      
+      const calc = calculateLateness(eventTime, shiftStart, gracePeriod, shiftEnd, roundingConfig);
+      lateMinutes = calc.lateMinutes;
+      lateStatus = calc.status;
     }
 
     const existing = await prisma.attendance.findUnique({
@@ -158,7 +173,7 @@ const postCheckin = async (req, res) => {
             employeeId,
             date: attendanceDate,
             checkIn: eventTime,
-            status: status === 'LATE' ? 'LATE' : 'PRESENT',
+            status: lateStatus,
             lateMinutes,
             mode: 'Face CCTV',
             source: source || 'face_cctv',
@@ -180,7 +195,7 @@ const postCheckin = async (req, res) => {
       
       if (!existing.checkIn && isCheckInPeriod && isCameraIn) {
         updateData.checkIn = eventTime;
-        updateData.status = status === 'LATE' ? 'LATE' : 'PRESENT';
+        updateData.status = lateStatus;
         updateData.lateMinutes = lateMinutes;
         updateData.checkinPhotoUrl = photoUrl;
         updateData.checkinSimilarity = similarity;
@@ -489,6 +504,9 @@ const postCameras = async (req, res) => {
     });
     res.json({ success: true, data: camera });
   } catch (err) {
+    if (err.code === 'P2002') {
+      return res.status(409).json({ success: false, message: `Camera ID "${req.body.id}" sudah digunakan. Silakan gunakan ID lain.` });
+    }
     handleControllerError(res, err, 'bridgeController.postCameras');
   }
 };

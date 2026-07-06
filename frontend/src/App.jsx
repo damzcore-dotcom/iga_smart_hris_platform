@@ -2,35 +2,6 @@ import React, { Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import * as XLSX from 'xlsx';
-
-// Hook XLSX.writeFile to inject DEMO sheet
-if (import.meta.env.VITE_DEMO_MODE === 'true') {
-  try {
-    const originalWriteFile = XLSX.writeFile;
-    XLSX.writeFile = function (wb, filename, opts) {
-      if (wb && wb.SheetNames && wb.Sheets) {
-        const ws = XLSX.utils.aoa_to_sheet([
-          ['🔶 SMART ATTENDANCE PRO — DEMO VERSION'],
-          [],
-          ['Status:', 'VERSI DEMO / TRIAL'],
-          ['Hubungi:', '082124130065 (WhatsApp)'],
-          ['Pemberitahuan:', 'Dilarang menggunakan data ini untuk keperluan produksi.'],
-          [],
-          ['⚠️ Silakan klik tab/sheet berikutnya di bagian bawah untuk melihat data.']
-        ]);
-        ws['!cols'] = [{ wch: 20 }, { wch: 50 }];
-        if (!wb.SheetNames.includes('DEMO_NOTICE')) {
-          wb.SheetNames.unshift('DEMO_NOTICE');
-          wb.Sheets['DEMO_NOTICE'] = ws;
-        }
-      }
-      return originalWriteFile.call(this, wb, filename, opts);
-    };
-  } catch (err) {
-    console.error('Failed to hook XLSX.writeFile:', err);
-  }
-}
 import AdminLayout from './components/layout/AdminLayout';
 import EmployeeLayout from './components/layout/EmployeeLayout';
 import ManagerLayout from './components/layout/ManagerLayout';
@@ -90,6 +61,7 @@ const KPIEvaluation = React.lazy(() => import('./pages/manager/KPIEvaluation'));
 
 import { usePermission } from './hooks/usePermission';
 import { authAPI } from './services/api';
+import { ThemeProvider } from './contexts/ThemeContext';
 
 const queryClient = new QueryClient();
 
@@ -183,7 +155,7 @@ function App() {
 
   React.useEffect(() => {
     if (isDemoMode) {
-      fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api/settings/public`)
+      fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5050'}/api/settings/public`)
         .then(r => r.json())
         .then(data => {
           if (data?.data?.demoExpiry) setDemoExpiry(data.data.demoExpiry);
@@ -194,9 +166,10 @@ function App() {
 
   return (
     <ErrorBoundary>
-      <QueryClientProvider client={queryClient}>
-        <Router>
-          {isDemoMode && <DemoBanner expiry={demoExpiry} />}
+      <ThemeProvider>
+        <QueryClientProvider client={queryClient}>
+          <Router>
+            {isDemoMode && <DemoBanner expiry={demoExpiry} />}
           {isDemoMode && <DemoWatermark />}
           <div style={{ paddingTop: isDemoMode ? '36px' : '0', minHeight: '100vh' }}>
             <Suspense fallback={<div className="h-screen flex items-center justify-center bg-[#f7f8fc]"><Loader2 className="animate-spin text-blue-600 w-10 h-10" /></div>}>
@@ -286,6 +259,7 @@ function App() {
           </div>
         </Router>
       </QueryClientProvider>
+      </ThemeProvider>
     </ErrorBoundary>
   );
 }

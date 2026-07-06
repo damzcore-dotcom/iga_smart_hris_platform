@@ -87,9 +87,75 @@ console.log('');
       // Create empty models directory for layout structure
       fs.mkdirSync(path.join(releaseDir, 'ai_bridge', 'models'), { recursive: true });
     }
-    if (fs.existsSync(path.join(rootDir, 'docker-compose.yml'))) {
-      fs.copyFileSync(path.join(rootDir, 'docker-compose.yml'), path.join(releaseDir, 'docker-compose.yml'));
-    }
+    // docker-compose KHUSUS KLIEN — hanya AI Engine, Redis, MinIO.
+    // (Backend & Frontend berjalan di host lewat START_APP.bat, bukan Docker,
+    //  jadi service build ./backend & ./frontend sengaja TIDAK disertakan agar
+    //  `docker compose up` tidak gagal karena tak ada Dockerfile di paket rilis.)
+    const clientCompose = `# Smart Attendance Pro — AI CCTV Stack (client)
+# Dijalankan oleh START_AI_ENGINE.bat. Variabel dibaca dari file .env di folder ini
+# (dibuat oleh setup-client.js). INTERNAL_BRIDGE_KEY harus sama dengan backend/.env.
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: sa_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+
+  minio:
+    image: minio/minio:latest
+    container_name: sa_minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: \${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: \${MINIO_SECRET_KEY:-minioadmin123}
+    volumes:
+      - minio_data:/data
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    restart: unless-stopped
+
+  ai-engine:
+    build: ./ai_bridge
+    container_name: sa_ai_engine
+    ports:
+      - "8002:8001"
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - SMART_ATTENDANCE_URL=http://host.docker.internal:5050
+      - BRIDGE_API_KEY=\${INTERNAL_BRIDGE_KEY}
+      - AI_DEVICE=\${AI_DEVICE:-cpu}
+      - MIN_RECOGNITION_SCORE=\${MIN_RECOGNITION_SCORE}
+      - MINIO_ENDPOINT=minio
+      - MINIO_PORT=9000
+      - MINIO_ACCESS_KEY=\${MINIO_ACCESS_KEY:-minioadmin}
+      - MINIO_SECRET_KEY=\${MINIO_SECRET_KEY:-minioadmin123}
+      - CAMERA_CONFIG=/app/config/cameras.yaml
+      - OPENCV_FFMPEG_CAPTURE_OPTIONS=rtsp_transport;tcp|stimeout;5000000
+      - PYTHONUNBUFFERED=1
+      - LIVENESS_ENABLED=\${LIVENESS_ENABLED:-false}
+      - TZ=Asia/Jakarta
+      - DETECTION_SIZE=960,960
+      - FRAME_SKIP=10
+    volumes:
+      - ./ai_bridge/models:/app/models
+      - ./ai_bridge/config:/app/config
+    depends_on:
+      - redis
+      - minio
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+volumes:
+  redis_data:
+  minio_data:
+`;
+    fs.writeFileSync(path.join(releaseDir, 'docker-compose.yml'), clientCompose);
 
     console.log('   ✅ Semua file berhasil dikemas');
 
@@ -196,16 +262,21 @@ if %errorlevel% neq 0 (
   exit /b
 )
 
-echo [✓] Docker terdeteksi. Menyalakan AI Face Recognition Engine...
+REM Deteksi Docker Compose v2 (docker compose) atau v1 (docker-compose)
+set "DC=docker compose"
+docker compose version >nul 2>&1
+if %errorlevel% neq 0 set "DC=docker-compose"
+
+echo [OK] Docker terdeteksi. Menyalakan AI Face Recognition Engine...
 echo     (Redis, MinIO, dan AI Engine akan berjalan di latar belakang)
 echo.
 
-docker-compose up -d --build ai-engine redis minio
+%DC% up -d --build ai-engine redis minio
 
 echo.
 echo ===================================================
 echo   AI Face Recognition Engine berhasil dinyalakan!
-echo   - AI Service   : http://localhost:8001/health
+echo   - AI Service   : http://localhost:8002/health
 echo   - MinIO Console: http://localhost:9001 (user: minioadmin / pass: minioadmin123)
 echo ===================================================
 echo.
@@ -224,7 +295,10 @@ echo ===================================================
 echo.
 echo Menghentikan semua kontainer AI Face Recognition...
 echo.
-docker-compose down
+set "DC=docker compose"
+docker compose version >nul 2>&1
+if %errorlevel% neq 0 set "DC=docker-compose"
+%DC% down
 echo.
 echo ===================================================
 echo   AI Face Recognition Engine berhasil dimatikan.

@@ -62,12 +62,12 @@ const AttendanceSummary = ({
       {/* Visual Analytics Widget Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Widget 1: Attendance Rate Gauge */}
-        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between gap-6 hover:shadow-md transition-all">
+        <div className="bg-card p-6 rounded-2xl border border-border shadow-sm flex items-center justify-between gap-6 hover:shadow-md transition-all">
           <div className="space-y-2">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
+            <span className="text-[10px] font-bold text-foreground/50 uppercase tracking-widest block">
               {t('attendancePage.attendanceRate')}
             </span>
-            <p className="text-3xl font-black text-slate-800 tracking-tight mt-1">
+            <p className="text-3xl font-black text-foreground tracking-tight mt-1">
               {attendanceRatePct === null ? '—' : `${attendanceRatePct}%`}
             </p>
             <span className="text-[9px] font-bold text-emerald-600 uppercase flex items-center gap-1.5 mt-1">
@@ -99,12 +99,12 @@ const AttendanceSummary = ({
         </div>
 
         {/* Widget 2: Lateness Rate Gauge */}
-        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between gap-6 hover:shadow-md transition-all">
+        <div className="bg-card p-6 rounded-2xl border border-border shadow-sm flex items-center justify-between gap-6 hover:shadow-md transition-all">
           <div className="space-y-2">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
+            <span className="text-[10px] font-bold text-foreground/50 uppercase tracking-widest block">
               {t('attendancePage.lateRatio')}
             </span>
-            <p className="text-3xl font-black text-slate-800 tracking-tight mt-1">
+            <p className="text-3xl font-black text-foreground tracking-tight mt-1">
               {(() => {
                 const totalLateDays = (displaySummary.telat || 0);
                 const totalDays = (displaySummary.total || 0);
@@ -147,13 +147,13 @@ const AttendanceSummary = ({
         <div className={`p-6 rounded-2xl border flex items-center justify-between gap-6 hover:shadow-md transition-all ${
           calculatedAnomalyCount > 0 
             ? 'bg-amber-50/50 border-amber-200 animate-pulse' 
-            : 'bg-white border-slate-200'
+            : 'bg-card border-border'
         }`}>
           <div className="space-y-2">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
+            <span className="text-[10px] font-bold text-foreground/50 uppercase tracking-widest block">
               {t('attendancePage.anomalies')}
             </span>
-            <p className="text-3xl font-black text-slate-800 tracking-tight mt-1">
+            <p className="text-3xl font-black text-foreground tracking-tight mt-1">
               {calculatedAnomalyCount} {t('attendancePage.records', { count: calculatedAnomalyCount })}
             </p>
             {calculatedAnomalyCount > 0 ? (
@@ -172,7 +172,7 @@ const AttendanceSummary = ({
           <div className={`w-14 h-14 rounded-2xl flex items-center justify-center border transition-colors ${
             calculatedAnomalyCount > 0
               ? 'bg-amber-100 border-amber-200 text-amber-600'
-              : 'bg-slate-50 border-slate-100 text-slate-400'
+              : 'bg-secondary border-border text-foreground/50'
           }`}>
             <ShieldAlert className="w-7 h-7" />
           </div>
@@ -203,10 +203,10 @@ const AttendanceSummary = ({
             <div 
               key={item.key} 
               onClick={() => handleCardClick(item.key)}
-              className={`bg-white p-4 rounded-2xl border shadow-sm flex flex-col gap-3 hover:shadow-md hover:border-blue-300 hover:-translate-y-0.5 cursor-pointer active:scale-95 transition-all duration-200 group ${
+              className={`bg-card p-4 rounded-2xl border shadow-sm flex flex-col gap-3 hover:shadow-md hover:border-blue-300 hover:-translate-y-0.5 cursor-pointer active:scale-95 transition-all duration-200 group ${
                 isActive 
                   ? 'ring-2 ring-blue-500/50 border-blue-400 bg-blue-50/10' 
-                  : 'border-slate-200'
+                  : 'border-border'
               }`}
             >
               <div className="flex justify-between items-start">
@@ -218,11 +218,11 @@ const AttendanceSummary = ({
                 )}
               </div>
               <div>
-                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">{item.label}</p>
-                <p className="text-lg font-bold text-slate-800 leading-tight">{item.value}</p>
+                <p className="text-[9px] font-bold text-foreground/50 uppercase tracking-widest mb-1">{item.label}</p>
+                <p className="text-lg font-bold text-foreground leading-tight">{item.value}</p>
               </div>
               <div className="pt-2 border-t border-slate-50">
-                <p className="text-[8px] font-bold text-slate-400 uppercase tracking-wider">{item.desc}</p>
+                <p className="text-[8px] font-bold text-foreground/50 uppercase tracking-wider">{item.desc}</p>
               </div>
             </div>
           );
@@ -232,26 +232,26 @@ const AttendanceSummary = ({
       {/* Individual Search Summary Card */}
       {appliedFilters.search && displaySummary.uniqueEmployeeCount === 1 && displaySummary.totalLate > 0 && (
         <div className="bg-gradient-to-r from-rose-500 to-orange-600 rounded-2xl p-0.5 shadow-lg shadow-rose-100 animate-in slide-in-from-top-4 duration-500">
-          <div className="bg-white rounded-[14px] p-6 flex items-center justify-between gap-6">
+          <div className="bg-card rounded-[14px] p-6 flex items-center justify-between gap-6">
             <div className="flex items-center gap-6">
               <div className="w-16 h-16 rounded-2xl bg-rose-50 flex items-center justify-center border border-rose-100 shadow-inner shrink-0 group-hover:rotate-6 transition-transform">
                 <Clock className="w-8 h-8 text-rose-600 animate-pulse" />
               </div>
               <div>
-                <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                <h3 className="text-[10px] font-bold text-foreground/50 uppercase tracking-widest">
                   {t('attendancePage.personalLate')}
                 </h3>
-                <p className="text-3xl font-black text-slate-800 tracking-tight mt-1">
+                <p className="text-3xl font-black text-foreground tracking-tight mt-1">
                   {formatDuration(displaySummary.totalLate, i18n.language)}
                 </p>
               </div>
             </div>
-            <div className="hidden lg:block h-16 w-px bg-slate-100" />
+            <div className="hidden lg:block h-16 w-px bg-secondary" />
             <div className="hidden lg:flex flex-col items-end text-right">
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">
+              <p className="text-[10px] font-bold text-foreground/50 uppercase tracking-widest mb-1">
                 {t('attendancePage.employeeProfile')}
               </p>
-              <p className="text-2xl font-black text-slate-800 uppercase">
+              <p className="text-2xl font-black text-foreground uppercase">
                 {employeeName || (dataList[0] && dataList[0].name) || '—'}
               </p>
             </div>

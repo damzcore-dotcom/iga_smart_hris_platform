@@ -432,15 +432,15 @@ const DeviceSettings = () => {
     <div className="space-y-8 pb-12 animate-in fade-in duration-500">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 px-1">
         <div className="space-y-1">
-          <div className="flex items-center gap-3 text-slate-500">
-            <div className="w-6 h-6 rounded-md bg-white border border-slate-200 flex items-center justify-center">
-              <MonitorSmartphone className="w-3 h-3 text-slate-400" />
+          <div className="flex items-center gap-3 text-foreground/70">
+            <div className="w-6 h-6 rounded-md bg-card border border-border flex items-center justify-center">
+              <MonitorSmartphone className="w-3 h-3 text-foreground/50" />
             </div>
             <span className="text-[10px] font-bold uppercase tracking-wider">{t('deviceSettings.hardwareIntegration')}</span>
             <div className="w-1 h-1 rounded-full bg-slate-300" />
             <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">{t('deviceSettings.machineSettings')}</span>
           </div>
-          <h1 className="text-3xl font-bold text-slate-800 tracking-tight flex items-center gap-4">
+          <h1 className="text-3xl font-bold text-foreground tracking-tight flex items-center gap-4">
             {t('deviceSettings.attendanceMachineManagement')}
             <div className="px-3 py-1 rounded-lg bg-blue-50 border border-blue-100 text-blue-600 text-[10px] font-bold uppercase tracking-widest flex items-center gap-2">
               <div className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
@@ -453,54 +453,54 @@ const DeviceSettings = () => {
       <div className="flex flex-col lg:flex-row gap-8">
         {/* Form Tambah / Edit */}
         <div className="w-full lg:w-1/3 shrink-0 space-y-6">
-          <div className="bg-white p-8 rounded-3xl shadow-sm border border-slate-200">
+          <div className="bg-card p-8 rounded-3xl shadow-sm border border-border">
             {editingDevice ? (
               <>
-                <h3 className="font-bold text-slate-800 mb-6 uppercase tracking-tight flex items-center justify-between">
+                <h3 className="font-bold text-foreground mb-6 uppercase tracking-tight flex items-center justify-between">
                   <span>{t('deviceSettings.editMachine')}</span>
                   <button 
                     onClick={() => setEditingDevice(null)}
-                    className="text-xs text-slate-400 hover:text-slate-600 font-semibold"
+                    className="text-xs text-foreground/50 hover:text-foreground/80 font-semibold"
                   >
                     {t('common.cancel')}
                   </button>
                 </h3>
                 <form onSubmit={handleEditSubmit} className="space-y-5">
                   <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">{t('deviceSettings.machineName')}</label>
+                    <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('deviceSettings.machineName')}</label>
                     <input 
                       required 
                       value={editingDevice.name} 
                       onChange={e => setEditingDevice({...editingDevice, name: e.target.value})} 
                       placeholder="Lobi Utama" 
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm placeholder:text-slate-400"
+                      className="w-full bg-secondary border border-border rounded-xl px-4 py-3.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm placeholder:text-foreground/50"
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">{t('deviceSettings.ipAddress')}</label>
+                    <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('deviceSettings.ipAddress')}</label>
                     <input 
                       required 
                       value={editingDevice.ipAddress} 
                       onChange={e => setEditingDevice({...editingDevice, ipAddress: e.target.value})} 
                       placeholder="192.168.1.201" 
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm placeholder:text-slate-400"
+                      className="w-full bg-secondary border border-border rounded-xl px-4 py-3.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm placeholder:text-foreground/50"
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">{t('deviceSettings.portDefault')}</label>
+                    <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('deviceSettings.portDefault')}</label>
                     <input 
                       type="number" 
                       required 
                       value={editingDevice.port} 
                       onChange={e => setEditingDevice({...editingDevice, port: parseInt(e.target.value) || 0})} 
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm placeholder:text-slate-400"
+                      className="w-full bg-secondary border border-border rounded-xl px-4 py-3.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm placeholder:text-foreground/50"
                     />
                   </div>
                   <div className="flex gap-3">
                     <button 
                       type="button" 
                       onClick={() => setEditingDevice(null)}
-                      className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold py-4 rounded-xl flex items-center justify-center text-xs uppercase tracking-wider transition-all"
+                      className="flex-1 bg-secondary hover:bg-border text-foreground/80 font-bold py-4 rounded-xl flex items-center justify-center text-xs uppercase tracking-wider transition-all"
                     >
                       {t('common.cancel')}
                     </button>
@@ -516,36 +516,36 @@ const DeviceSettings = () => {
               </>
             ) : (
               <>
-                <h3 className="font-bold text-slate-800 mb-6 uppercase tracking-tight">{t('deviceSettings.registerNewMachine')}</h3>
+                <h3 className="font-bold text-foreground mb-6 uppercase tracking-tight">{t('deviceSettings.registerNewMachine')}</h3>
                 <form onSubmit={handleAdd} className="space-y-5">
                   <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">{t('deviceSettings.machineName')}</label>
+                    <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('deviceSettings.machineName')}</label>
                     <input 
                       required 
                       value={newDevice.name} 
                       onChange={e => setNewDevice({...newDevice, name: e.target.value})} 
                       placeholder="Lobi Utama" 
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm placeholder:text-slate-400"
+                      className="w-full bg-secondary border border-border rounded-xl px-4 py-3.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm placeholder:text-foreground/50"
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">{t('deviceSettings.ipAddress')}</label>
+                    <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('deviceSettings.ipAddress')}</label>
                     <input 
                       required 
                       value={newDevice.ipAddress} 
                       onChange={e => setNewDevice({...newDevice, ipAddress: e.target.value})} 
                       placeholder="192.168.1.201" 
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm placeholder:text-slate-400"
+                      className="w-full bg-secondary border border-border rounded-xl px-4 py-3.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm placeholder:text-foreground/50"
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">{t('deviceSettings.portDefault')}</label>
+                    <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('deviceSettings.portDefault')}</label>
                     <input 
                       type="number" 
                       required 
                       value={newDevice.port} 
                       onChange={e => setNewDevice({...newDevice, port: parseInt(e.target.value) || 0})} 
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm placeholder:text-slate-400"
+                      className="w-full bg-secondary border border-border rounded-xl px-4 py-3.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm placeholder:text-foreground/50"
                     />
                   </div>
                   <button type="submit" className="w-full bg-blue-600 text-white font-bold py-4 rounded-xl shadow-sm flex items-center justify-center gap-2 hover:bg-blue-700 transition-all active:scale-95 text-xs uppercase tracking-wider mt-2">
@@ -558,8 +558,8 @@ const DeviceSettings = () => {
           </div>
 
           {/* Log Aktivitas Mesin Card */}
-          <div className="bg-white p-8 rounded-3xl shadow-sm border border-slate-200">
-            <h3 className="font-bold text-slate-800 mb-6 uppercase tracking-tight flex items-center justify-between">
+          <div className="bg-card p-8 rounded-3xl shadow-sm border border-border">
+            <h3 className="font-bold text-foreground mb-6 uppercase tracking-tight flex items-center justify-between">
               <span>{t('deviceSettings.activityLog')}</span>
               <button 
                 type="button"
@@ -572,11 +572,11 @@ const DeviceSettings = () => {
             </h3>
             
             {loadingLogs ? (
-              <div className="py-12 text-center text-slate-400 font-semibold text-xs uppercase tracking-wider animate-pulse">
+              <div className="py-12 text-center text-foreground/50 font-semibold text-xs uppercase tracking-wider animate-pulse">
                 {t('deviceSettings.loadingLogs')}
               </div>
             ) : syncLogs.length === 0 ? (
-              <div className="py-12 text-center text-slate-400 font-semibold text-xs uppercase tracking-wider border-2 border-dashed border-slate-100 rounded-2xl">
+              <div className="py-12 text-center text-foreground/50 font-semibold text-xs uppercase tracking-wider border-2 border-dashed border-border rounded-2xl">
                 {t('deviceSettings.noActivity')}
               </div>
             ) : (
@@ -590,7 +590,7 @@ const DeviceSettings = () => {
                   const dateStr = logDate.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit' });
 
                   return (
-                    <div key={log.id} className="p-3.5 rounded-2xl border border-slate-100 bg-slate-50/50 hover:bg-slate-50 transition-all flex items-start justify-between gap-3 text-xs">
+                    <div key={log.id} className="p-3.5 rounded-2xl border border-border bg-secondary/50 hover:bg-secondary transition-all flex items-start justify-between gap-3 text-xs">
                       <div className="min-w-0 space-y-1">
                         <div className="flex items-center gap-1.5">
                           <span className={`px-2 py-0.5 rounded text-[9px] font-extrabold uppercase tracking-wider ${
@@ -602,18 +602,18 @@ const DeviceSettings = () => {
                           }`}>
                             {isSync ? 'Tarik Absen' : 'Koneksi'}
                           </span>
-                          <span className="font-bold text-slate-700 truncate">
+                          <span className="font-bold text-foreground truncate">
                             {log.details.device || log.details.name || 'Mesin'}
                           </span>
                         </div>
-                        <p className="text-slate-500 font-medium">
+                        <p className="text-foreground/70 font-medium">
                           {isSync 
                             ? `Berhasil memperbarui ${log.details.recordsSaved || 0} record.`
                             : log.details.message || (isSuccess ? 'Koneksi Sukses' : 'Koneksi Gagal')
                           }
                         </p>
-                        <div className="text-[10px] text-slate-400 font-medium flex items-center gap-2">
-                          <span>Oleh: <strong className="text-slate-500">{log.username}</strong></span>
+                        <div className="text-[10px] text-foreground/50 font-medium flex items-center gap-2">
+                          <span>Oleh: <strong className="text-foreground/70">{log.username}</strong></span>
                           <span>•</span>
                           <span>{dateStr} {timeStr}</span>
                         </div>
@@ -628,17 +628,17 @@ const DeviceSettings = () => {
 
         {/* Daftar Mesin */}
         <div className="flex-1">
-          <div className="bg-white p-8 rounded-3xl shadow-sm border border-slate-200">
-            <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 mb-6 pb-4 border-b border-slate-100">
-              <h3 className="font-bold text-slate-800 uppercase tracking-tight">{t('deviceSettings.machineList')}</h3>
-              <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+          <div className="bg-card p-8 rounded-3xl shadow-sm border border-border">
+            <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 mb-6 pb-4 border-b border-border">
+              <h3 className="font-bold text-foreground uppercase tracking-tight">{t('deviceSettings.machineList')}</h3>
+              <div className="flex items-center gap-1 bg-secondary p-1 rounded-xl">
                 <button
                   type="button"
                   onClick={() => setViewMode('card')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                     viewMode === 'card'
-                      ? 'bg-white text-slate-800 shadow-sm'
-                      : 'text-slate-500 hover:text-slate-800'
+                      ? 'bg-card text-foreground shadow-sm'
+                      : 'text-foreground/70 hover:text-foreground'
                   }`}
                 >
                   {t('deviceSettings.cardView')}
@@ -648,8 +648,8 @@ const DeviceSettings = () => {
                   onClick={() => setViewMode('list')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                     viewMode === 'list'
-                      ? 'bg-white text-slate-800 shadow-sm'
-                      : 'text-slate-500 hover:text-slate-800'
+                      ? 'bg-card text-foreground shadow-sm'
+                      : 'text-foreground/70 hover:text-foreground'
                   }`}
                 >
                   {t('deviceSettings.tableView')}
@@ -658,31 +658,31 @@ const DeviceSettings = () => {
             </div>
 
             {viewMode === 'list' && devices.length > 0 && (
-              <div className="flex flex-col sm:flex-row gap-3 items-center bg-slate-50 p-4 rounded-2xl border border-slate-200 mb-6 text-xs font-bold">
-                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider whitespace-nowrap">{t('deviceSettings.pullRangeGlobal')}</span>
+              <div className="flex flex-col sm:flex-row gap-3 items-center bg-secondary p-4 rounded-2xl border border-border mb-6 text-xs font-bold">
+                <span className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider whitespace-nowrap">{t('deviceSettings.pullRangeGlobal')}</span>
                 <div className="flex items-center gap-2 w-full sm:w-auto">
                   <input 
                     type="date"
                     value={syncDates.startDate}
                     onChange={(e) => setSyncDates({...syncDates, startDate: e.target.value})}
-                    className="w-full sm:w-auto bg-white border border-slate-200 rounded-lg px-3 py-2 font-bold text-slate-700 outline-none focus:border-blue-500"
+                    className="w-full sm:w-auto bg-card border border-border rounded-lg px-3 py-2 font-bold text-foreground outline-none focus:border-blue-500"
                   />
-                  <span className="text-[10px] font-bold text-slate-400">S/D</span>
+                  <span className="text-[10px] font-bold text-foreground/50">S/D</span>
                   <input 
                     type="date"
                     value={syncDates.endDate}
                     onChange={(e) => setSyncDates({...syncDates, endDate: e.target.value})}
-                    className="w-full sm:w-auto bg-white border border-slate-200 rounded-lg px-3 py-2 font-bold text-slate-700 outline-none focus:border-blue-500"
+                    className="w-full sm:w-auto bg-card border border-border rounded-lg px-3 py-2 font-bold text-foreground outline-none focus:border-blue-500"
                   />
                 </div>
               </div>
             )}
 
             {devices.length > 0 && (
-              <div className="bg-slate-50 border border-slate-200 p-4 rounded-2xl mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 animate-in fade-in slide-in-from-top-2 duration-300">
+              <div className="bg-secondary border border-border p-4 rounded-2xl mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 animate-in fade-in slide-in-from-top-2 duration-300">
                 <div className="flex items-center gap-3">
                   <div className="w-2.5 h-2.5 rounded-full bg-blue-600 animate-pulse" />
-                  <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                  <span className="text-xs font-bold text-foreground uppercase tracking-wider">
                     {t('deviceSettings.bulkAction')} ({selectedDeviceIds.length} {t('deviceSettings.of')} {devices.length} {t('deviceSettings.machinesSelected')})
                   </span>
                 </div>
@@ -691,7 +691,7 @@ const DeviceSettings = () => {
                   <button 
                     onClick={() => runBulkAction('test')}
                     disabled={selectedDeviceIds.length === 0}
-                    className="bg-white border border-slate-200 text-blue-600 hover:border-blue-300 font-bold py-2.5 px-4 rounded-xl flex items-center gap-2 text-xs uppercase tracking-wider shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                    className="bg-card border border-border text-blue-600 hover:border-blue-300 font-bold py-2.5 px-4 rounded-xl flex items-center gap-2 text-xs uppercase tracking-wider shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                   >
                     <Wifi className="w-3.5 h-3.5" />
                     {t('deviceSettings.testConnection')}
@@ -700,7 +700,7 @@ const DeviceSettings = () => {
                   <button 
                     onClick={() => runBulkAction('sync-users')}
                     disabled={selectedDeviceIds.length === 0}
-                    className="bg-white border border-slate-200 text-slate-700 hover:border-slate-300 font-bold py-2.5 px-4 rounded-xl flex items-center gap-2 text-xs uppercase tracking-wider shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                    className="bg-card border border-border text-foreground hover:border-border font-bold py-2.5 px-4 rounded-xl flex items-center gap-2 text-xs uppercase tracking-wider shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                   >
                     <Users className="w-3.5 h-3.5" />
                     {t('deviceSettings.syncUsers')}
@@ -723,16 +723,16 @@ const DeviceSettings = () => {
                 <RefreshCw className="w-8 h-8 animate-spin text-blue-600" />
               </div>
             ) : devices.length === 0 ? (
-              <div className="text-center py-20 bg-slate-50 border border-slate-100 rounded-2xl flex flex-col items-center gap-4">
-                <div className="w-16 h-16 bg-white rounded-2xl border border-slate-200 flex items-center justify-center">
-                  <MonitorSmartphone className="w-8 h-8 text-slate-300" />
+              <div className="text-center py-20 bg-secondary border border-border rounded-2xl flex flex-col items-center gap-4">
+                <div className="w-16 h-16 bg-card rounded-2xl border border-border flex items-center justify-center">
+                  <MonitorSmartphone className="w-8 h-8 text-foreground/40" />
                 </div>
-                <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">{t('deviceSettings.noRegisteredDevices')}</p>
+                <p className="text-xs font-bold text-foreground/70 uppercase tracking-wider">{t('deviceSettings.noRegisteredDevices')}</p>
               </div>
             ) : viewMode === 'card' ? (
               <div className="space-y-5">
                 {devices.map(device => (
-                  <div key={device.id} className="p-6 border border-slate-200 rounded-2xl hover:border-blue-300 hover:shadow-sm transition-all bg-white group">
+                  <div key={device.id} className="p-6 border border-border rounded-2xl hover:border-blue-300 hover:shadow-sm transition-all bg-card group">
                     <div className="flex flex-col sm:flex-row justify-between sm:items-start gap-4 mb-6">
                       <div className="flex items-start gap-4">
                         <div className="flex items-center gap-3 shrink-0">
@@ -740,27 +740,27 @@ const DeviceSettings = () => {
                             type="checkbox" 
                             checked={selectedDeviceIds.includes(device.id)}
                             onChange={() => toggleDeviceSelection(device.id)}
-                            className="w-4.5 h-4.5 text-blue-600 rounded border-slate-300 focus:ring-blue-500 cursor-pointer shadow-sm shrink-0"
+                            className="w-4.5 h-4.5 text-blue-600 rounded border-border focus:ring-blue-500 cursor-pointer shadow-sm shrink-0"
                           />
-                          <div className="w-12 h-12 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-center shrink-0">
-                            <MonitorSmartphone className="w-6 h-6 text-slate-400 group-hover:text-blue-600 transition-colors" />
+                          <div className="w-12 h-12 bg-secondary border border-border rounded-xl flex items-center justify-center shrink-0">
+                            <MonitorSmartphone className="w-6 h-6 text-foreground/50 group-hover:text-blue-600 transition-colors" />
                           </div>
                         </div>
                         <div>
-                          <h4 className="font-bold text-slate-800 flex items-center gap-3 text-lg">
+                          <h4 className="font-bold text-foreground flex items-center gap-3 text-lg">
                             {device.name}
-                            <span className={`text-[9px] px-2.5 py-1 rounded-md font-bold uppercase tracking-wider ${device.status === 'ONLINE' ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' : 'bg-slate-100 text-slate-500 border border-slate-200'}`}>
+                            <span className={`text-[9px] px-2.5 py-1 rounded-md font-bold uppercase tracking-wider ${device.status === 'ONLINE' ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' : 'bg-secondary text-foreground/70 border border-border'}`}>
                               {device.status}
                             </span>
                           </h4>
-                          <p className="text-xs font-semibold text-slate-500 flex items-center gap-1.5 mt-2 uppercase tracking-wider">
+                          <p className="text-xs font-semibold text-foreground/70 flex items-center gap-1.5 mt-2 uppercase tracking-wider">
                             <Wifi className="w-3.5 h-3.5" />
                             {device.ipAddress}:{device.port}
                           </p>
-                          <p className="text-[10px] font-bold text-slate-400 mt-1 uppercase tracking-wider">
+                          <p className="text-[10px] font-bold text-foreground/50 mt-1 uppercase tracking-wider">
                             {t('deviceSettings.lastSync')} {device.lastSync ? new Date(device.lastSync).toLocaleString('id-ID', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) : t('deviceSettings.neverSynced')}
                           </p>
-                          <div className="flex items-center gap-3 mt-3 p-2 bg-slate-50 border border-slate-200 rounded-xl">
+                          <div className="flex items-center gap-3 mt-3 p-2 bg-secondary border border-border rounded-xl">
                             <label className="flex items-center gap-2 cursor-pointer">
                               <input 
                                 type="checkbox" 
@@ -768,16 +768,16 @@ const DeviceSettings = () => {
                                 onChange={(e) => handleUpdate(device.id, { ...device, autoSyncEnabled: e.target.checked })}
                                 className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500 cursor-pointer"
                               />
-                              <span className="text-[10px] font-bold text-slate-600 uppercase tracking-widest">{t('deviceSettings.autoSync')}</span>
+                              <span className="text-[10px] font-bold text-foreground/80 uppercase tracking-widest">{t('deviceSettings.autoSync')}</span>
                             </label>
                             {device.autoSyncEnabled && (
-                              <div className="flex items-center gap-2 border-l border-slate-200 pl-3">
-                                <Clock className="w-3.5 h-3.5 text-slate-400" />
+                              <div className="flex items-center gap-2 border-l border-border pl-3">
+                                <Clock className="w-3.5 h-3.5 text-foreground/50" />
                                 <input 
                                   type="time" 
                                   value={device.autoSyncTime || ''}
                                   onChange={(e) => handleUpdate(device.id, { ...device, autoSyncTime: e.target.value })}
-                                  className="bg-white border border-slate-200 rounded-md px-2 py-1 text-xs font-bold text-slate-700 outline-none focus:border-blue-500"
+                                  className="bg-card border border-border rounded-md px-2 py-1 text-xs font-bold text-foreground outline-none focus:border-blue-500"
                                 />
                               </div>
                             )}
@@ -796,7 +796,7 @@ const DeviceSettings = () => {
                         </button>
                         <button 
                           onClick={() => setEditingDevice({ ...device })}
-                          className="p-3 text-slate-600 bg-slate-50 hover:bg-slate-100 rounded-xl flex items-center justify-center transition-colors border border-slate-200"
+                          className="p-3 text-foreground/80 bg-secondary hover:bg-secondary rounded-xl flex items-center justify-center transition-colors border border-border"
                           title={t('deviceSettings.editMachine')}
                         >
                           <Pencil className="w-4 h-4" />
@@ -812,22 +812,22 @@ const DeviceSettings = () => {
                     </div>
                     
                     {/* Aksi Sinkronisasi */}
-                    <div className="pt-5 border-t border-slate-100 space-y-4">
+                    <div className="pt-5 border-t border-border space-y-4">
                       {/* Date Filter */}
-                      <div className="flex flex-col sm:flex-row gap-3 items-center bg-slate-50 p-3 rounded-xl border border-slate-200">
-                        <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider whitespace-nowrap">{t('deviceSettings.pullData')}</span>
+                      <div className="flex flex-col sm:flex-row gap-3 items-center bg-secondary p-3 rounded-xl border border-border">
+                        <span className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider whitespace-nowrap">{t('deviceSettings.pullData')}</span>
                         <input 
                           type="date"
                           value={syncDates.startDate}
                           onChange={(e) => setSyncDates({...syncDates, startDate: e.target.value})}
-                          className="w-full text-xs bg-white border border-slate-200 rounded-lg px-3 py-2 font-bold text-slate-700 outline-none focus:border-blue-500"
+                          className="w-full text-xs bg-card border border-border rounded-lg px-3 py-2 font-bold text-foreground outline-none focus:border-blue-500"
                         />
-                        <span className="text-[10px] font-bold text-slate-400">S/D</span>
+                        <span className="text-[10px] font-bold text-foreground/50">S/D</span>
                         <input 
                           type="date"
                           value={syncDates.endDate}
                           onChange={(e) => setSyncDates({...syncDates, endDate: e.target.value})}
-                          className="w-full text-xs bg-white border border-slate-200 rounded-lg px-3 py-2 font-bold text-slate-700 outline-none focus:border-blue-500"
+                          className="w-full text-xs bg-card border border-border rounded-lg px-3 py-2 font-bold text-foreground outline-none focus:border-blue-500"
                         />
                       </div>
                       
@@ -835,7 +835,7 @@ const DeviceSettings = () => {
                       <button 
                         onClick={() => syncUsers(device.id)}
                         disabled={syncing !== null}
-                        className="flex-1 bg-white border border-slate-200 text-slate-600 hover:border-blue-300 hover:text-blue-600 font-bold py-3 px-4 rounded-xl flex items-center justify-center gap-2 text-xs uppercase tracking-wider transition-all shadow-sm disabled:opacity-50 cursor-pointer"
+                        className="flex-1 bg-card border border-border text-foreground/80 hover:border-blue-300 hover:text-blue-600 font-bold py-3 px-4 rounded-xl flex items-center justify-center gap-2 text-xs uppercase tracking-wider transition-all shadow-sm disabled:opacity-50 cursor-pointer"
                       >
                         {syncing === 'users-' + device.id ? (
                           <RefreshCw className="w-4 h-4 animate-spin" />
@@ -876,16 +876,16 @@ const DeviceSettings = () => {
                 ))}
               </div>
             ) : (
-              <div className="border border-slate-200 rounded-2xl overflow-hidden overflow-x-auto shadow-sm bg-white">
+              <div className="border border-border rounded-2xl overflow-hidden overflow-x-auto shadow-sm bg-card">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-slate-50 border-b border-slate-200 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                    <tr className="bg-secondary border-b border-border text-[10px] font-bold text-foreground/70 uppercase tracking-wider">
                       <th className="px-5 py-4 w-12 text-center">
                         <input 
                           type="checkbox"
                           checked={devices.length > 0 && selectedDeviceIds.length === devices.length}
                           onChange={toggleAllDevices}
-                          className="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500 cursor-pointer"
+                          className="w-4 h-4 text-blue-600 rounded border-border focus:ring-blue-500 cursor-pointer"
                         />
                       </th>
                       <th className="px-5 py-4">{t('deviceSettings.machineName')}</th>
@@ -895,26 +895,26 @@ const DeviceSettings = () => {
                       <th className="px-5 py-4 text-right">Aksi</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-border">
                     {devices.map(device => (
-                      <tr key={device.id} className="hover:bg-slate-50/50 transition-colors">
+                      <tr key={device.id} className="hover:bg-secondary/50 transition-colors">
                         <td className="px-5 py-4 w-12 text-center">
                           <input 
                             type="checkbox"
                             checked={selectedDeviceIds.includes(device.id)}
                             onChange={() => toggleDeviceSelection(device.id)}
-                            className="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500 cursor-pointer"
+                            className="w-4 h-4 text-blue-600 rounded border-border focus:ring-blue-500 cursor-pointer"
                           />
                         </td>
-                        <td className="px-5 py-4 font-bold text-slate-800">
+                        <td className="px-5 py-4 font-bold text-foreground">
                           <div className="flex items-center gap-2">
                             {device.name}
-                            <span className={`text-[8px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wider ${device.status === 'ONLINE' ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' : 'bg-slate-100 text-slate-500 border border-slate-200'}`}>
+                            <span className={`text-[8px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wider ${device.status === 'ONLINE' ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' : 'bg-secondary text-foreground/70 border border-border'}`}>
                               {device.status}
                             </span>
                           </div>
                         </td>
-                        <td className="px-5 py-4 text-slate-600 font-semibold font-mono">
+                        <td className="px-5 py-4 text-foreground/80 font-semibold font-mono">
                           {device.ipAddress}:{device.port}
                         </td>
                         <td className="px-5 py-4">
@@ -930,14 +930,14 @@ const DeviceSettings = () => {
                                 type="time" 
                                 value={device.autoSyncTime || ''}
                                 onChange={(e) => handleUpdate(device.id, { ...device, autoSyncTime: e.target.value })}
-                                className="bg-slate-50 border border-slate-200 rounded px-1.5 py-0.5 text-[10px] font-bold text-slate-700 outline-none focus:border-blue-500"
+                                className="bg-secondary border border-border rounded px-1.5 py-0.5 text-[10px] font-bold text-foreground outline-none focus:border-blue-500"
                               />
                             ) : (
-                              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">OFF</span>
+                              <span className="text-[10px] font-bold text-foreground/50 uppercase tracking-widest">OFF</span>
                             )}
                           </div>
                         </td>
-                        <td className="px-5 py-4 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                        <td className="px-5 py-4 text-[10px] font-bold text-foreground/70 uppercase tracking-wider">
                           {device.lastSync ? new Date(device.lastSync).toLocaleString('id-ID', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) : t('deviceSettings.neverSynced')}
                         </td>
                         <td className="px-5 py-4 text-right">
@@ -953,7 +953,7 @@ const DeviceSettings = () => {
                             <button
                               onClick={() => syncUsers(device.id)}
                               disabled={syncing !== null}
-                              className="p-2 text-slate-600 bg-slate-50 hover:bg-slate-100 rounded-lg flex items-center justify-center transition-colors border border-slate-200 cursor-pointer"
+                              className="p-2 text-foreground/80 bg-secondary hover:bg-secondary rounded-lg flex items-center justify-center transition-colors border border-border cursor-pointer"
                               title={t('deviceSettings.syncUsers')}
                             >
                               {syncing === 'users-' + device.id ? (
@@ -988,17 +988,17 @@ const DeviceSettings = () => {
                             </button>
                             <button
                               onClick={() => setEditingDevice({ ...device })}
-                              className="p-2 text-slate-600 bg-slate-50 hover:bg-slate-100 rounded-lg flex items-center justify-center transition-colors border border-slate-200 cursor-pointer"
+                              className="p-2 text-foreground/80 bg-secondary hover:bg-secondary rounded-lg flex items-center justify-center transition-colors border border-border cursor-pointer"
                               title={t('deviceSettings.editMachine')}
                             >
                               <Pencil className="w-3.5 h-3.5" />
                             </button>
                             <button
                               onClick={() => handleDelete(device.id)}
-                              className="p-2 text-rose-700 hover:bg-slate-100 rounded-lg flex items-center justify-center transition-colors ml-1.5 cursor-pointer"
+                              className="p-2 text-rose-700 hover:bg-secondary rounded-lg flex items-center justify-center transition-colors ml-1.5 cursor-pointer"
                               title={t('deviceSettings.deleteDevice')}
                             >
-                              <Trash2 className="w-3.5 h-3.5 text-slate-400 hover:text-rose-600" />
+                              <Trash2 className="w-3.5 h-3.5 text-foreground/50 hover:text-rose-600" />
                             </button>
                           </div>
                         </td>
@@ -1014,52 +1014,52 @@ const DeviceSettings = () => {
       {/* Progress Tarik Absensi */}
       {syncProgress && (
         <div className="fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md p-8 animate-in zoom-in-95 duration-200">
+          <div className="bg-card rounded-3xl shadow-2xl w-full max-w-md p-8 animate-in zoom-in-95 duration-200">
             <div className="flex items-center gap-3 mb-5">
               <div className={`w-11 h-11 rounded-2xl flex items-center justify-center ${syncProgress.phase === 'error' ? 'bg-rose-100 text-rose-600' : 'bg-blue-100 text-blue-600'}`}>
                 <Download className={`w-6 h-6 ${syncProgress.phase !== 'error' && syncProgress.phase !== 'done' ? 'animate-bounce' : ''}`} />
               </div>
               <div>
-                <p className="font-bold text-slate-800">{syncProgress.phase === 'error' ? 'Gagal Menarik Data' : 'Menarik Data Absensi'}</p>
-                <p className="text-xs text-slate-500 mt-0.5">{syncProgress.message || 'Memproses...'}</p>
+                <p className="font-bold text-foreground">{syncProgress.phase === 'error' ? 'Gagal Menarik Data' : 'Menarik Data Absensi'}</p>
+                <p className="text-xs text-foreground/70 mt-0.5">{syncProgress.message || 'Memproses...'}</p>
               </div>
             </div>
-            <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+            <div className="w-full h-3 bg-secondary rounded-full overflow-hidden">
               <div
                 className={`h-full rounded-full transition-all duration-500 ${syncProgress.phase === 'error' ? 'bg-rose-500' : 'bg-blue-600'}`}
                 style={{ width: `${syncProgress.percent || 0}%` }}
               />
             </div>
             <div className="flex items-center justify-between mt-2">
-              <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">{syncProgress.phase}</span>
-              <span className="text-sm font-bold text-slate-700">{syncProgress.percent || 0}%</span>
+              <span className="text-[11px] font-semibold text-foreground/50 uppercase tracking-wider">{syncProgress.phase}</span>
+              <span className="text-sm font-bold text-foreground">{syncProgress.percent || 0}%</span>
             </div>
-            <p className="text-[11px] text-slate-400 mt-4 text-center">Untuk log sangat besar, proses bisa memakan beberapa menit. Jangan tutup halaman ini.</p>
+            <p className="text-[11px] text-foreground/50 mt-4 text-center">Untuk log sangat besar, proses bisa memakan beberapa menit. Jangan tutup halaman ini.</p>
           </div>
         </div>
       )}
 
       {previewData && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-white">
+          <div className="bg-card rounded-3xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="p-6 border-b border-border flex items-center justify-between bg-card">
               <div>
-                <h3 className="text-xl font-bold text-slate-800">Preview Data Absensi Baru</h3>
-                <p className="text-sm text-slate-500 mt-1">Ditemukan {previewData.length} record absensi dari mesin fingerprint.</p>
+                <h3 className="text-xl font-bold text-foreground">Preview Data Absensi Baru</h3>
+                <p className="text-sm text-foreground/70 mt-1">Ditemukan {previewData.length} record absensi dari mesin fingerprint.</p>
               </div>
               <button 
                 onClick={() => { setPreviewData(null); setSyncToken(null); }}
-                className="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 transition-colors"
+                className="w-8 h-8 flex items-center justify-center rounded-full bg-secondary hover:bg-border text-foreground/70 transition-colors"
               >
                 ✕
               </button>
             </div>
             
-            <div className="flex-1 overflow-auto p-6 bg-slate-50">
-              <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+            <div className="flex-1 overflow-auto p-6 bg-secondary">
+              <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-sm">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="bg-slate-50 border-b border-slate-200 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                    <tr className="bg-secondary border-b border-border text-[10px] font-bold text-foreground/70 uppercase tracking-wider">
                       <th className="px-6 py-4">Karyawan</th>
                       <th className="px-6 py-4">Tanggal</th>
                       <th className="px-6 py-4">Check In</th>
@@ -1067,21 +1067,21 @@ const DeviceSettings = () => {
                       <th className="px-6 py-4">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="text-sm divide-y divide-slate-100">
+                  <tbody className="text-sm divide-y divide-border">
                     {previewData.map((record, idx) => (
-                      <tr key={idx} className="hover:bg-slate-50/50 transition-colors">
+                      <tr key={idx} className="hover:bg-secondary/50 transition-colors">
                         <td className="px-6 py-4">
-                          <div className="font-bold text-slate-800">{record.employeeName}</div>
-                          <div className="text-xs text-slate-500">NIK: {record.employeeCode}</div>
+                          <div className="font-bold text-foreground">{record.employeeName}</div>
+                          <div className="text-xs text-foreground/70">NIK: {record.employeeCode}</div>
                         </td>
-                        <td className="px-6 py-4 text-slate-600">
+                        <td className="px-6 py-4 text-foreground/80">
                           {new Date(record.date).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}
                         </td>
-                        <td className="px-6 py-4 font-medium text-slate-700">
-                          {record.checkIn ? new Date(record.checkIn).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : <span className="text-slate-400">—</span>}
+                        <td className="px-6 py-4 font-medium text-foreground">
+                          {record.checkIn ? new Date(record.checkIn).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : <span className="text-foreground/50">—</span>}
                         </td>
-                        <td className="px-6 py-4 font-medium text-slate-700">
-                          {record.checkOut ? new Date(record.checkOut).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : <span className="text-slate-400">—</span>}
+                        <td className="px-6 py-4 font-medium text-foreground">
+                          {record.checkOut ? new Date(record.checkOut).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : <span className="text-foreground/50">—</span>}
                         </td>
                         <td className="px-6 py-4">
                           <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${getStatusColor(record.status)}`}>
@@ -1095,10 +1095,10 @@ const DeviceSettings = () => {
               </div>
             </div>
 
-            <div className="p-6 border-t border-slate-100 bg-white flex justify-end gap-3 shrink-0">
+            <div className="p-6 border-t border-border bg-card flex justify-end gap-3 shrink-0">
               <button 
                 onClick={() => { setPreviewData(null); setSyncToken(null); }}
-                className="px-6 py-2.5 rounded-xl font-bold text-sm text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-all"
+                className="px-6 py-2.5 rounded-xl font-bold text-sm text-foreground/70 hover:text-foreground hover:bg-secondary transition-all"
               >
                 Batal
               </button>
@@ -1121,29 +1121,29 @@ const DeviceSettings = () => {
       {/* Sync Personnel Result Modal */}
       {syncPersonnelResult && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-white">
+          <div className="bg-card rounded-3xl shadow-2xl w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="p-6 border-b border-border flex items-center justify-between bg-card">
               <div>
-                <h3 className="text-xl font-bold text-slate-800">📋 Detail {t('deviceSettings.syncPersonnel')} — Data Mesin Fingerprint</h3>
-                <p className="text-sm text-slate-500 mt-1">
+                <h3 className="text-xl font-bold text-foreground">📋 Detail {t('deviceSettings.syncPersonnel')} — Data Mesin Fingerprint</h3>
+                <p className="text-sm text-foreground/70 mt-1">
                   Preview Data: Silakan centang karyawan yang ingin disinkronkan ke database.
                 </p>
               </div>
               <button 
                 onClick={() => { setSyncPersonnelResult(null); fetchDevices(); }}
-                className="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 transition-colors"
+                className="w-8 h-8 flex items-center justify-center rounded-full bg-secondary hover:bg-border text-foreground/70 transition-colors"
               >
                 ✕
               </button>
             </div>
 
             {/* Summary Cards */}
-            <div className="p-4 bg-slate-50 border-b border-slate-100 grid grid-cols-5 gap-3">
+            <div className="p-4 bg-secondary border-b border-border grid grid-cols-5 gap-3">
               <div 
                 onClick={() => setSyncPersonnelFilter('ALL')}
-                className={`bg-white rounded-xl p-3 border text-center cursor-pointer transition-all ${syncPersonnelFilter === 'ALL' ? 'border-slate-800 shadow-md ring-2 ring-slate-800/20' : 'border-slate-200 hover:border-slate-400 opacity-60 hover:opacity-100'}`}>
-                <div className="text-2xl font-black text-slate-800">{syncPersonnelResult.data?.totalMachine || 0}</div>
-                <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mt-1">{t('deviceSettings.totalOnMachine')}</div>
+                className={`bg-card rounded-xl p-3 border text-center cursor-pointer transition-all ${syncPersonnelFilter === 'ALL' ? 'border-slate-800 shadow-md ring-2 ring-slate-800/20' : 'border-border hover:border-slate-400 opacity-60 hover:opacity-100'}`}>
+                <div className="text-2xl font-black text-foreground">{syncPersonnelResult.data?.totalMachine || 0}</div>
+                <div className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider mt-1">{t('deviceSettings.totalOnMachine')}</div>
               </div>
               <div 
                 onClick={() => setSyncPersonnelFilter('linked')}
@@ -1159,9 +1159,9 @@ const DeviceSettings = () => {
               </div>
               <div 
                 onClick={() => setSyncPersonnelFilter('already_linked')}
-                className={`bg-slate-100 rounded-xl p-3 border text-center cursor-pointer transition-all ${syncPersonnelFilter === 'already_linked' ? 'border-slate-500 shadow-md ring-2 ring-slate-500/20' : 'border-slate-200 hover:border-slate-400 opacity-60 hover:opacity-100'}`}>
-                <div className="text-2xl font-black text-slate-600">{syncPersonnelResult.data?.alreadyLinked || 0}</div>
-                <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mt-1">Sudah Terlink</div>
+                className={`bg-secondary rounded-xl p-3 border text-center cursor-pointer transition-all ${syncPersonnelFilter === 'already_linked' ? 'border-slate-500 shadow-md ring-2 ring-slate-500/20' : 'border-border hover:border-slate-400 opacity-60 hover:opacity-100'}`}>
+                <div className="text-2xl font-black text-foreground/80">{syncPersonnelResult.data?.alreadyLinked || 0}</div>
+                <div className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider mt-1">Sudah Terlink</div>
               </div>
               <div 
                 onClick={() => setSyncPersonnelFilter('inactive_ignored')}
@@ -1171,11 +1171,11 @@ const DeviceSettings = () => {
               </div>
             </div>
             
-            <div className="flex-1 overflow-auto p-6 bg-slate-50">
-              <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+            <div className="flex-1 overflow-auto p-6 bg-secondary">
+              <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-sm">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="bg-slate-50 border-b border-slate-200 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                    <tr className="bg-secondary border-b border-border text-[10px] font-bold text-foreground/70 uppercase tracking-wider">
                       <th className="px-4 py-3 text-center">
                         <input 
                           type="checkbox" 
@@ -1198,11 +1198,11 @@ const DeviceSettings = () => {
                       <th className="px-4 py-3">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="text-sm divide-y divide-slate-100">
+                  <tbody className="text-sm divide-y divide-border">
                     {(syncPersonnelResult.data?.details || [])
                       .filter(item => syncPersonnelFilter === 'ALL' || item.status === syncPersonnelFilter)
                       .map((item, idx) => (
-                      <tr key={idx} className="hover:bg-slate-50/50 transition-colors">
+                      <tr key={idx} className="hover:bg-secondary/50 transition-colors">
                         <td className="px-4 py-3 text-center">
                            {(item.status === 'new' || item.status === 'linked') ? (
                              <input 
@@ -1212,17 +1212,17 @@ const DeviceSettings = () => {
                                className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 cursor-pointer"
                              />
                            ) : (
-                             <span className="text-slate-300">-</span>
+                             <span className="text-foreground/40">-</span>
                            )}
                         </td>
-                        <td className="px-4 py-3 font-bold text-slate-800 font-mono">{item.acNo}</td>
-                        <td className="px-4 py-3 text-slate-700 font-medium">{item.machineName || '-'}</td>
-                        <td className="px-4 py-3 text-slate-700">{item.dbName}</td>
+                        <td className="px-4 py-3 font-bold text-foreground font-mono">{item.acNo}</td>
+                        <td className="px-4 py-3 text-foreground font-medium">{item.machineName || '-'}</td>
+                        <td className="px-4 py-3 text-foreground">{item.dbName}</td>
                         <td className="px-4 py-3">
                           <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                             item.status === 'linked' ? 'bg-emerald-100 text-emerald-700' :
                             item.status === 'new' ? 'bg-blue-100 text-blue-700' :
-                            'bg-slate-100 text-slate-600'
+                            'bg-secondary text-foreground/80'
                           }`}>
                             {item.statusText}
                           </span>
@@ -1234,10 +1234,10 @@ const DeviceSettings = () => {
               </div>
             </div>
 
-            <div className="p-6 border-t border-slate-100 bg-white flex justify-end gap-3 shrink-0">
+            <div className="p-6 border-t border-border bg-card flex justify-end gap-3 shrink-0">
                <button 
                  onClick={() => { setSyncPersonnelResult(null); fetchDevices(); }}
-                 className="px-6 py-2.5 rounded-xl font-bold text-sm text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-all"
+                 className="px-6 py-2.5 rounded-xl font-bold text-sm text-foreground/70 hover:text-foreground hover:bg-secondary transition-all"
                >
                  Batal
                </button>
@@ -1256,30 +1256,30 @@ const DeviceSettings = () => {
       {/* Sync Diagnostics Modal */}
       {syncDiagnostics && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-amber-50">
+          <div className="bg-card rounded-3xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="p-6 border-b border-border flex items-center justify-between bg-amber-50">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 bg-amber-100 rounded-xl flex items-center justify-center">
                   <AlertTriangle className="w-5 h-5 text-amber-600" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-slate-800">Sync Gagal — Data Tidak Cocok</h3>
+                  <h3 className="text-lg font-bold text-foreground">Sync Gagal — Data Tidak Cocok</h3>
                   <p className="text-xs text-amber-700 font-semibold mt-0.5">{t('deviceSettings.unlinkedEmployeeWarning')}</p>
                 </div>
               </div>
               <button 
                 onClick={() => setSyncDiagnostics(null)}
-                className="w-8 h-8 flex items-center justify-center rounded-full bg-white hover:bg-slate-100 text-slate-500 transition-colors"
+                className="w-8 h-8 flex items-center justify-center rounded-full bg-card hover:bg-secondary text-foreground/70 transition-colors"
               >
                 ✕
               </button>
             </div>
 
             {/* Summary Cards */}
-            <div className="p-4 bg-slate-50 border-b border-slate-100 grid grid-cols-2 md:grid-cols-4 gap-3">
-              <div className="bg-white rounded-xl p-3 border border-slate-200 text-center">
-                <div className="text-2xl font-black text-slate-800">{syncDiagnostics.totalLogsFromDevice || 0}</div>
-                <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mt-1">{t('deviceSettings.logOnMachine')}</div>
+            <div className="p-4 bg-secondary border-b border-border grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div className="bg-card rounded-xl p-3 border border-border text-center">
+                <div className="text-2xl font-black text-foreground">{syncDiagnostics.totalLogsFromDevice || 0}</div>
+                <div className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider mt-1">{t('deviceSettings.logOnMachine')}</div>
               </div>
               <div className="bg-blue-50 rounded-xl p-3 border border-blue-200 text-center">
                 <div className="text-2xl font-black text-blue-600">{syncDiagnostics.logsInRange || 0}</div>
@@ -1308,7 +1308,7 @@ const DeviceSettings = () => {
                       <>
                         <p className="text-amber-800">Mesin memiliki <strong>{syncDiagnostics.totalLogsFromDevice.toLocaleString()}</strong> log absensi, tapi <strong>tidak ada satupun</strong> yang masuk dalam range tanggal yang dipilih.</p>
                         {syncDiagnostics.deviceDateRange && (
-                          <div className="mt-2 p-3 bg-white border border-amber-300 rounded-lg">
+                          <div className="mt-2 p-3 bg-card border border-amber-300 rounded-lg">
                             <p className="text-xs font-bold text-amber-700 uppercase tracking-wider mb-1">Data di Mesin:</p>
                             <p className="text-amber-900 font-semibold">
                               {new Date(syncDiagnostics.deviceDateRange.earliest).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}
@@ -1341,22 +1341,22 @@ const DeviceSettings = () => {
               {/* Unmatched PINs Table */}
               {syncDiagnostics.unmatchedPins && syncDiagnostics.unmatchedPins.length > 0 && (
                 <div>
-                  <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">{t('deviceSettings.unmatchedPinTitle')}</h4>
-                  <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                  <h4 className="text-xs font-bold text-foreground/70 uppercase tracking-wider mb-3">{t('deviceSettings.unmatchedPinTitle')}</h4>
+                  <div className="bg-card border border-border rounded-xl overflow-hidden">
                     <table className="w-full text-left border-collapse">
                       <thead>
-                        <tr className="bg-slate-50 border-b border-slate-200 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                        <tr className="bg-secondary border-b border-border text-[10px] font-bold text-foreground/70 uppercase tracking-wider">
                           <th className="px-4 py-3">No</th>
                           <th className="px-4 py-3">PIN (AC No.)</th>
                           <th className="px-4 py-3">{t('deviceSettings.nameOnMachine')}</th>
                         </tr>
                       </thead>
-                      <tbody className="text-sm divide-y divide-slate-100">
+                      <tbody className="text-sm divide-y divide-border">
                         {syncDiagnostics.unmatchedPins.map((item, idx) => (
-                          <tr key={idx} className="hover:bg-slate-50/50">
-                            <td className="px-4 py-2.5 text-slate-500">{idx + 1}</td>
-                            <td className="px-4 py-2.5 font-bold text-slate-800 font-mono">{item.pin}</td>
-                            <td className="px-4 py-2.5 text-slate-700">{item.name}</td>
+                          <tr key={idx} className="hover:bg-secondary/50">
+                            <td className="px-4 py-2.5 text-foreground/70">{idx + 1}</td>
+                            <td className="px-4 py-2.5 font-bold text-foreground font-mono">{item.pin}</td>
+                            <td className="px-4 py-2.5 text-foreground">{item.name}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -1366,10 +1366,10 @@ const DeviceSettings = () => {
               )}
             </div>
 
-            <div className="p-6 border-t border-slate-100 bg-white flex justify-end gap-3 shrink-0">
+            <div className="p-6 border-t border-border bg-card flex justify-end gap-3 shrink-0">
               <button 
                 onClick={() => setSyncDiagnostics(null)}
-                className="px-5 py-2.5 rounded-xl font-bold text-sm text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-all"
+                className="px-5 py-2.5 rounded-xl font-bold text-sm text-foreground/70 hover:text-foreground hover:bg-secondary transition-all"
               >
                 Tutup
               </button>
@@ -1388,18 +1388,18 @@ const DeviceSettings = () => {
       {/* Bulk Progress Modal */}
       {bulkProgress && bulkProgress.isOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+          <div className="bg-card rounded-3xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="p-6 border-b border-border flex items-center justify-between bg-secondary">
               <div>
-                <h3 className="text-xl font-bold text-slate-800">{bulkProgress.title}</h3>
-                <p className="text-sm text-slate-500 mt-1">
+                <h3 className="text-xl font-bold text-foreground">{bulkProgress.title}</h3>
+                <p className="text-sm text-foreground/70 mt-1">
                   {bulkProgress.isRunning ? t('deviceSettings.bulkProcessing') : t('deviceSettings.bulkFinished')}
                 </p>
               </div>
               {!bulkProgress.isRunning && (
                 <button 
                   onClick={() => setBulkProgress(null)}
-                  className="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 transition-colors cursor-pointer"
+                  className="w-8 h-8 flex items-center justify-center rounded-full bg-secondary hover:bg-border text-foreground/70 transition-colors cursor-pointer"
                 >
                   ✕
                 </button>
@@ -1407,7 +1407,7 @@ const DeviceSettings = () => {
             </div>
             
             {/* Summary Cards */}
-            <div className={`px-6 py-4 bg-slate-50/50 grid gap-4 border-b border-slate-100 ${
+            <div className={`px-6 py-4 bg-secondary/50 grid gap-4 border-b border-border ${
               bulkProgress.title === 'Tarik Absensi Massal' ? 'grid-cols-2 md:grid-cols-4' : 'grid-cols-2'
             }`}>
               <div className="bg-emerald-50 border border-emerald-200/60 rounded-2xl p-4 flex items-center gap-3 shadow-sm">
@@ -1464,17 +1464,17 @@ const DeviceSettings = () => {
               )}
             </div>
             
-            <div className="flex-1 overflow-auto p-6 bg-slate-50 space-y-4">
+            <div className="flex-1 overflow-auto p-6 bg-secondary space-y-4">
               {Object.entries(bulkProgress.deviceStatuses).map(([id, item]) => (
-                <div key={id} className="bg-white p-4 rounded-2xl border border-slate-200 flex items-center justify-between gap-4 shadow-sm">
+                <div key={id} className="bg-card p-4 rounded-2xl border border-border flex items-center justify-between gap-4 shadow-sm">
                   <div className="min-w-0">
-                    <h4 className="font-bold text-slate-800 truncate">{item.name}</h4>
-                    <p className="text-xs text-slate-500 font-mono mt-0.5">{item.ipAddress}:{item.port}</p>
+                    <h4 className="font-bold text-foreground truncate">{item.name}</h4>
+                    <p className="text-xs text-foreground/70 font-mono mt-0.5">{item.ipAddress}:{item.port}</p>
                     <p className={`text-xs mt-1.5 font-medium ${
                       item.status === 'success' ? 'text-emerald-600' :
                       item.status === 'error' ? 'text-rose-600 font-semibold' :
                       item.status === 'running' ? 'text-blue-600 animate-pulse' :
-                      'text-slate-400'
+                      'text-foreground/50'
                     }`}>
                       {item.message}
                     </p>
@@ -1491,18 +1491,18 @@ const DeviceSettings = () => {
                       <RefreshCw className="w-5 h-5 text-blue-600 animate-spin" />
                     )}
                     {item.status === 'pending' && (
-                      <span className="w-8 h-8 rounded-full bg-slate-50 text-slate-400 border border-slate-200 flex items-center justify-center font-medium text-xs">...</span>
+                      <span className="w-8 h-8 rounded-full bg-secondary text-foreground/50 border border-border flex items-center justify-center font-medium text-xs">...</span>
                     )}
                   </div>
                 </div>
               ))}
             </div>
 
-            <div className="p-6 border-t border-slate-100 bg-white flex justify-end shrink-0">
+            <div className="p-6 border-t border-border bg-card flex justify-end shrink-0">
               <button 
                 onClick={() => setBulkProgress(null)}
                 disabled={bulkProgress.isRunning}
-                className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed px-8 py-3 rounded-xl font-bold text-sm shadow-sm transition-all text-center cursor-pointer"
+                className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white disabled:bg-slate-300 disabled:text-foreground/70 disabled:cursor-not-allowed px-8 py-3 rounded-xl font-bold text-sm shadow-sm transition-all text-center cursor-pointer"
               >
                 {bulkProgress.isRunning ? t('deviceSettings.processing') : t('deviceSettings.close')}
               </button>

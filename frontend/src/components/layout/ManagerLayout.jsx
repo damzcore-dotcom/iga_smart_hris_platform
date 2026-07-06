@@ -80,7 +80,7 @@ const ManagerLayout = () => {
   };
 
   return (
-    <div className="flex h-screen print:h-auto relative overflow-hidden print:overflow-visible font-sans bg-[#f7f8fc] print:bg-white">
+    <div className="flex h-screen print:h-auto relative overflow-hidden print:overflow-visible font-sans bg-secondary print:bg-card">
 
       {/* Mobile Backdrop */}
       {isMobile && isSidebarOpen && (
@@ -93,17 +93,17 @@ const ManagerLayout = () => {
       {/* Sidebar */}
       <aside 
         className={`
-          fixed inset-y-0 left-0 z-50 transition-all duration-500 flex flex-col bg-white border-r border-slate-200 shadow-lg
+          fixed inset-y-0 left-0 z-50 transition-all duration-500 flex flex-col bg-card border-r border-border shadow-lg
           lg:relative lg:translate-x-0 lg:shadow-none print:hidden
           ${isSidebarOpen ? 'translate-x-0 w-72' : '-translate-x-full w-0 lg:w-20 lg:translate-x-0'}
         `}
       >
         {/* Brand */}
-        <div className="p-6 flex items-center justify-center border-b border-slate-100 min-h-[88px]">
+        <div className="p-6 flex items-center justify-center border-b border-border min-h-[88px]">
           {isSidebarOpen ? (
             <div className="flex flex-col items-center animate-in fade-in slide-in-from-left-2 duration-700 w-full px-4 pt-1 group relative">
               <div className="w-full max-w-[180px] flex justify-center transition-transform duration-500 group-hover:scale-105">
-                <AppLogo className="w-full h-auto object-contain drop-shadow-sm text-slate-800" />
+                <AppLogo className="w-full h-auto object-contain drop-shadow-sm text-foreground" />
               </div>
               <span className="text-xs font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-slate-500 tracking-wider uppercase text-center mt-1 drop-shadow-sm">Smart HRIS Platform</span>
             </div>
@@ -127,13 +127,13 @@ const ManagerLayout = () => {
                 className={`flex items-center gap-3 px-4 py-3.5 rounded-xl transition-all duration-200 group relative ${
                   isActive 
                     ? 'bg-blue-50 text-blue-700 font-semibold' 
-                    : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'
+                    : 'text-foreground/70 hover:text-foreground hover:bg-secondary'
                 }`}
               >
                 {isActive && (
                    <div className="absolute left-0 w-1 h-6 bg-blue-600 rounded-r-full" />
                 )}
-                <Icon className={`w-5 h-5 shrink-0 transition-all duration-200 ${isActive ? 'text-blue-600' : 'group-hover:scale-105 group-hover:text-slate-700'}`} />
+                <Icon className={`w-5 h-5 shrink-0 transition-all duration-200 ${isActive ? 'text-blue-600' : 'group-hover:scale-105 group-hover:text-foreground'}`} />
                 {(isSidebarOpen || (isMobile && isSidebarOpen)) && (
                   <span className={`text-sm ${!isSidebarOpen && 'lg:hidden'}`}>{item.name}</span>
                 )}
@@ -144,21 +144,21 @@ const ManagerLayout = () => {
 
         {/* User Profile Area */}
         <div className="p-4 mt-auto">
-          <div className="rounded-xl border border-slate-100 p-4 bg-slate-50 transition-all duration-500">
+          <div className="rounded-xl border border-border p-4 bg-secondary transition-all duration-500">
             {isSidebarOpen && (
               <div className="flex items-center gap-3 mb-4 animate-in fade-in duration-500">
                 <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center overflow-hidden">
                    <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${user.username}`} alt="avatar" className="w-full h-full object-cover" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-slate-800 truncate">{user.name || user.username}</p>
+                  <p className="text-sm font-semibold text-foreground truncate">{user.name || user.username}</p>
                   <p className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">{user.role}</p>
                 </div>
               </div>
             )}
             <button
               onClick={handleLogout}
-              className={`w-full flex items-center gap-3 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-all duration-200 text-sm font-medium cursor-pointer ${isSidebarOpen ? 'px-3 py-2.5' : 'px-0 py-2 justify-center'}`}
+              className={`w-full flex items-center gap-3 rounded-lg text-foreground/50 hover:text-red-600 hover:bg-red-50 transition-all duration-200 text-sm font-medium cursor-pointer ${isSidebarOpen ? 'px-3 py-2.5' : 'px-0 py-2 justify-center'}`}
             >
               <LogOut className="w-5 h-5 shrink-0" />
               {isSidebarOpen && <span>{t('common.logout')}</span>}
@@ -171,15 +171,15 @@ const ManagerLayout = () => {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col overflow-hidden min-w-0 print:overflow-visible">
         {/* Top Navbar */}
-        <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-4 md:px-6 z-20 shrink-0 shadow-sm print:hidden">
+        <header className="h-16 bg-card border-b border-border flex items-center justify-between px-4 md:px-6 z-20 shrink-0 shadow-sm print:hidden">
           <div className="flex items-center gap-4">
             <button 
               onClick={() => setSidebarOpen(!isSidebarOpen)}
-              className="w-10 h-10 flex items-center justify-center hover:bg-slate-50 rounded-xl transition-all text-slate-400"
+              className="w-10 h-10 flex items-center justify-center hover:bg-secondary rounded-xl transition-all text-foreground/50"
             >
               {isSidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
-            <h2 className="text-lg font-bold text-slate-800 tracking-tight">
+            <h2 className="text-lg font-bold text-foreground tracking-tight">
               {menuItems.find(m => m.path === location.pathname)?.name || 'Manager Hub'}
             </h2>
           </div>
@@ -188,7 +188,7 @@ const ManagerLayout = () => {
              <div className="relative">
               <button 
                 onClick={() => setNotificationsOpen(!isNotificationsOpen)}
-                className={`w-10 h-10 flex items-center justify-center rounded-xl transition-all relative ${isNotificationsOpen ? 'bg-blue-50 text-blue-600' : 'hover:bg-slate-50 text-slate-400'}`}
+                className={`w-10 h-10 flex items-center justify-center rounded-xl transition-all relative ${isNotificationsOpen ? 'bg-blue-50 text-blue-600' : 'hover:bg-secondary text-foreground/50'}`}
               >
                 <Bell className="w-5 h-5" />
                 {unreadCount > 0 && (
@@ -200,7 +200,7 @@ const ManagerLayout = () => {
             {/* Language Selector */}
             <LanguageSelector />
 
-            <div className="h-8 w-px bg-slate-200"></div>
+            <div className="h-8 w-px bg-border"></div>
 
             <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-blue-50 border border-blue-100 rounded-lg">
                <div className="w-2 h-2 rounded-full bg-blue-600 animate-pulse" />
@@ -210,7 +210,7 @@ const ManagerLayout = () => {
         </header>
 
         {/* Page Container */}
-        <main className="flex-1 overflow-y-auto p-4 md:p-6 print:p-0 print:overflow-visible">
+        <main className="main-panel flex-1 overflow-y-auto p-4 md:p-6 print:p-0 print:overflow-visible">
           <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 pb-6 print:pb-0 print:animate-none">
             <Outlet />
           </div>

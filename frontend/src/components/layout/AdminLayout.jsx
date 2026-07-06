@@ -247,24 +247,24 @@ const AdminLayout = () => {
   };
 
   return (
-    <div className={`flex h-screen print:h-auto relative overflow-hidden print:overflow-visible font-sans bg-[#F6F3EC] print:bg-white ${isSidebarOpen ? 'sidebar-open' : 'sidebar-collapsed'}`}>
+    <div className={`flex h-screen print:h-auto relative overflow-hidden print:overflow-visible font-sans bg-secondary print:bg-card ${isSidebarOpen ? 'sidebar-open' : 'sidebar-collapsed'}`}>
 
       {/* Sidebar */}
       <aside
         className={`${
           isSidebarOpen ? 'w-64' : 'w-20'
-        } bg-white border-r border-[#ECE6DA] transition-all duration-500 flex flex-col z-30 shrink-0 print:hidden`}
+        } bg-card border-r border-border transition-all duration-500 flex flex-col z-30 shrink-0 print:hidden`}
       >
-        <div className="p-6 flex items-center justify-center border-b border-[#ECE6DA] min-h-[88px]">
+        <div className="p-6 flex items-center justify-center border-b border-border min-h-[88px]">
           {isSidebarOpen ? (
             <div className="flex flex-col items-center animate-in fade-in slide-in-from-left-2 duration-700 w-full px-4 pt-1 group relative">
               <div className="w-full max-w-[180px] flex justify-center transition-transform duration-500 group-hover:scale-105">
-                <AppLogo className="w-full h-auto object-contain text-[#1B1A17]" />
+                <AppLogo className="w-full h-auto object-contain text-foreground" />
               </div>
-              <span className="text-[11px] font-medium text-[#8A3A18] tracking-wide text-center mt-1">Smart HRIS Platform</span>
+              <span className="text-[11px] font-medium text-primary-dark tracking-wide text-center mt-1">Smart HRIS Platform</span>
             </div>
           ) : (
-            <div className="w-10 h-10 bg-[#C0532B] rounded-xl flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shrink-0">
               <span className="text-white font-medium text-lg">I</span>
             </div>
           )}
@@ -280,14 +280,14 @@ const AdminLayout = () => {
                   <button
                     onClick={() => toggleGroup(group, idx)}
                     aria-expanded={open}
-                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left hover:bg-[#FBF8F2] transition-colors cursor-pointer"
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left hover:bg-primary-light/30 transition-colors cursor-pointer"
                   >
-                    <GroupIcon className="w-[18px] h-[18px] shrink-0 text-[#C0532B]" />
-                    <span className="flex-1 text-[13px] font-medium text-[#1B1A17] truncate">{group.title}</span>
-                    <ChevronDown className={`w-4 h-4 text-[#9A9488] transition-transform duration-200 ${open ? '' : '-rotate-90'}`} />
+                    <GroupIcon className="w-[18px] h-[18px] shrink-0 text-primary" />
+                    <span className="flex-1 text-[13px] font-medium text-foreground truncate">{group.title}</span>
+                    <ChevronDown className={`w-4 h-4 text-foreground/50 transition-transform duration-200 ${open ? '' : '-rotate-90'}`} />
                   </button>
                 ) : (
-                  <div className="w-full h-px bg-[#ECE6DA] my-2" />
+                  <div className="w-full h-px bg-border my-2" />
                 )}
 
                 {open && group.items.map((item) => {
@@ -308,11 +308,11 @@ const AdminLayout = () => {
                         <button
                           onClick={() => toggleMenu(item.key)}
                           className={`w-full flex items-center gap-2.5 pl-9 pr-2.5 py-2 rounded-lg text-left transition-colors cursor-pointer ${
-                            isAnySubActive ? 'bg-[#F4E4DB] text-[#8A3A18] font-medium' : 'text-[#6E6A60] hover:text-[#1B1A17] hover:bg-[#FBF8F2]'
+                            isAnySubActive ? 'sidebar-item-active font-medium' : 'text-foreground/70 hover:text-foreground hover:bg-primary-light/30'
                           }`}
                         >
                           <span className="flex-1 text-[13px] truncate">{item.name}</span>
-                          {isExpanded ? <ChevronUp className="w-3.5 h-3.5 text-[#9A9488]" /> : <ChevronDown className="w-3.5 h-3.5 text-[#9A9488]" />}
+                          {isExpanded ? <ChevronUp className="w-3.5 h-3.5 text-foreground/50" /> : <ChevronDown className="w-3.5 h-3.5 text-foreground/50" />}
                         </button>
                         {isExpanded && (
                           <div className="space-y-0.5 pl-12 animate-in slide-in-from-top-1 duration-200">
@@ -325,10 +325,10 @@ const AdminLayout = () => {
                                   to={sub.path}
                                   state={{ tab: sub.tab }}
                                   className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-[12px] transition-colors ${
-                                    isActive ? 'bg-[#F4E4DB] text-[#8A3A18] font-medium' : 'text-[#6E6A60] hover:text-[#1B1A17] hover:bg-[#FBF8F2]'
+                                    isActive ? 'sidebar-item-active font-medium' : 'text-foreground/70 hover:text-foreground hover:bg-primary-light/30'
                                   }`}
                                 >
-                                  <span className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-[#C0532B]' : 'bg-[#CFC8BA]'}`} />
+                                  <span className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-[var(--sys-sidebar-active-text)]' : 'bg-slate-300'}`} />
                                   {sub.name}
                                 </Link>
                               );
@@ -346,10 +346,10 @@ const AdminLayout = () => {
                       to={item.path}
                       title={!isSidebarOpen ? item.name : undefined}
                       className={`flex items-center ${isSidebarOpen ? 'gap-2.5 pl-9 pr-2.5' : 'justify-center'} py-2 rounded-lg transition-colors ${
-                        isActive ? 'bg-[#F4E4DB] text-[#8A3A18] font-medium' : 'text-[#6E6A60] hover:text-[#1B1A17] hover:bg-[#FBF8F2]'
+                        isActive ? 'sidebar-item-active font-medium' : 'text-foreground/70 hover:text-foreground hover:bg-primary-light/30'
                       }`}
                     >
-                      {!isSidebarOpen && <Icon className={`w-[18px] h-[18px] shrink-0 ${isActive ? 'text-[#C0532B]' : 'text-[#9A9488]'}`} />}
+                      {!isSidebarOpen && <Icon className={`w-[18px] h-[18px] shrink-0 ${isActive ? 'text-[var(--sys-sidebar-active-text)]' : 'text-foreground/50'}`} />}
                       {isSidebarOpen && <span className="text-[13px] truncate">{item.name}</span>}
                     </Link>
                   );
@@ -359,10 +359,10 @@ const AdminLayout = () => {
           })}
         </nav>
 
-        <div className="p-4 mt-auto border-t border-[#ECE6DA]">
+        <div className="p-4 mt-auto border-t border-border">
           <button
             onClick={handleLogout}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-[#6E6A60] hover:text-red-600 hover:bg-red-50 transition-all duration-200 group cursor-pointer"
+            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-foreground/70 hover:text-red-600 hover:bg-red-50 transition-all duration-200 group cursor-pointer"
           >
             <LogOut className="w-5 h-5 shrink-0 group-hover:-translate-x-0.5 transition-transform" />
             {isSidebarOpen && <span className="text-sm font-medium">{t('common.logout')}</span>}
@@ -373,22 +373,22 @@ const AdminLayout = () => {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col overflow-hidden min-w-0 print:overflow-visible">
         {/* Top Navbar */}
-        <header className="h-16 bg-white border-b border-[#ECE6DA] flex items-center justify-between px-6 z-20 shrink-0 shadow-sm print:hidden">
+        <header className="h-16 bg-card border-b border-border flex items-center justify-between px-6 z-20 shrink-0 shadow-sm print:hidden">
           <div className="flex items-center gap-4">
             <button 
               onClick={() => setSidebarOpen(!isSidebarOpen)}
-              className="w-10 h-10 flex items-center justify-center hover:bg-slate-50 rounded-xl text-slate-400 transition-all active:scale-90"
+              className="w-10 h-10 flex items-center justify-center hover:bg-secondary rounded-xl text-foreground/50 transition-all active:scale-90"
             >
               {isSidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
             
             <div className="relative hidden lg:block">
               <div className="relative group">
-                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#C0532B] transition-colors z-10" />
+                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-foreground/50 group-focus-within:text-primary transition-colors z-10" />
                 <input
                   type="text"
                   placeholder={t('common.search')}
-                  className="bg-[#FBF8F2] border border-[#ECE6DA] rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#C0532B]/20 focus:border-[#E0B9A6] w-64 focus:w-96 transition-all text-slate-700 placeholder:text-slate-400"
+                  className="bg-primary-light/10 border border-border rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary-light w-64 focus:w-96 transition-all text-foreground placeholder:text-foreground/50"
                   value={searchQuery}
                   onChange={(e) => { setSearchQuery(e.target.value); setSearchOpen(true); }}
                   onFocus={() => setSearchOpen(true)}
@@ -398,11 +398,11 @@ const AdminLayout = () => {
               </div>
 
               {showSearchDropdown && (
-                <div className="absolute left-0 mt-2 w-96 bg-white border border-slate-200 rounded-2xl shadow-xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150 origin-top-left">
+                <div className="absolute left-0 mt-2 w-96 bg-card border border-border rounded-2xl shadow-xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150 origin-top-left">
                   <div className="max-h-[420px] overflow-y-auto py-1">
                     {pageResults.length > 0 && (
                       <div className="px-2 pt-1">
-                        <p className="px-2 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-widest">{t('navigation.menu', 'Halaman')}</p>
+                        <p className="px-2 py-1 text-[10px] font-bold text-foreground/50 uppercase tracking-widest">{t('navigation.menu', 'Halaman')}</p>
                         {pageResults.map((pg, i) => {
                           const Ic = pg.icon || LayoutDashboard;
                           return (
@@ -410,12 +410,12 @@ const AdminLayout = () => {
                               key={`pg-${i}`}
                               type="button"
                               onMouseDown={(e) => { e.preventDefault(); goToPage(pg); }}
-                              className="w-full flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-[#FBF8F2] text-left transition-colors cursor-pointer"
+                              className="w-full flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-primary-light/30 text-left transition-colors cursor-pointer"
                             >
-                              <span className="w-8 h-8 rounded-lg bg-[#F4E4DB] text-[#C0532B] flex items-center justify-center shrink-0"><Ic className="w-4 h-4" /></span>
+                              <span className="w-8 h-8 rounded-lg bg-primary-light text-primary flex items-center justify-center shrink-0"><Ic className="w-4 h-4" /></span>
                               <span className="flex-1 min-w-0">
-                                <span className="block text-sm font-medium text-slate-700 truncate">{pg.name}</span>
-                                <span className="block text-[10px] text-slate-400 truncate">{pg.group}</span>
+                                <span className="block text-sm font-medium text-foreground truncate">{pg.name}</span>
+                                <span className="block text-[10px] text-foreground/50 truncate">{pg.group}</span>
                               </span>
                             </button>
                           );
@@ -423,27 +423,27 @@ const AdminLayout = () => {
                       </div>
                     )}
 
-                    <div className={`px-2 pt-1 ${pageResults.length > 0 ? 'border-t border-slate-100 mt-1' : ''}`}>
-                      <p className="px-2 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                    <div className={`px-2 pt-1 ${pageResults.length > 0 ? 'border-t border-border mt-1' : ''}`}>
+                      <p className="px-2 py-1 text-[10px] font-bold text-foreground/50 uppercase tracking-widest flex items-center gap-2">
                         {t('navigation.employees')}
-                        {empSearching && <Loader2 className="w-3 h-3 animate-spin text-slate-400" />}
+                        {empSearching && <Loader2 className="w-3 h-3 animate-spin text-foreground/50" />}
                       </p>
                       {debouncedSearch.length < 2 ? (
-                        <p className="px-2 py-2 text-xs text-slate-400">Ketik minimal 2 huruf untuk mencari karyawan…</p>
+                        <p className="px-2 py-2 text-xs text-foreground/50">{t('common.searchHint')}</p>
                       ) : employeeResults.length === 0 ? (
-                        !empSearching && <p className="px-2 py-2 text-xs text-slate-400">Tidak ada karyawan yang cocok.</p>
+                        !empSearching && <p className="px-2 py-2 text-xs text-foreground/50">{t('common.noSearchResults')}</p>
                       ) : (
                         employeeResults.map(emp => (
                           <button
                             key={emp.dbId}
                             type="button"
                             onMouseDown={(e) => { e.preventDefault(); goToEmployee(emp); }}
-                            className="w-full flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-[#FBF8F2] text-left transition-colors cursor-pointer"
+                            className="w-full flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-primary-light/30 text-left transition-colors cursor-pointer"
                           >
-                            <span className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center shrink-0 text-xs font-bold uppercase">{emp.name?.charAt(0) || '?'}</span>
+                            <span className="w-8 h-8 rounded-full bg-secondary text-foreground/70 flex items-center justify-center shrink-0 text-xs font-bold uppercase">{emp.name?.charAt(0) || '?'}</span>
                             <span className="flex-1 min-w-0">
-                              <span className="block text-sm font-medium text-slate-700 truncate">{emp.name}</span>
-                              <span className="block text-[10px] text-slate-400 truncate">{emp.employeeCode} · {emp.dept}</span>
+                              <span className="block text-sm font-medium text-foreground truncate">{emp.name}</span>
+                              <span className="block text-[10px] text-foreground/50 truncate">{emp.employeeCode} · {emp.dept}</span>
                             </span>
                           </button>
                         ))
@@ -451,7 +451,7 @@ const AdminLayout = () => {
                     </div>
 
                     {!hasResults && debouncedSearch.length >= 2 && !empSearching && (
-                      <div className="px-4 py-6 text-center text-xs text-slate-400">Tidak ada hasil untuk “{debouncedSearch}”.</div>
+                      <div className="px-4 py-6 text-center text-xs text-foreground/50">{t('common.noSearchResultsFor', { query: debouncedSearch })}</div>
                     )}
                   </div>
                 </div>
@@ -464,7 +464,7 @@ const AdminLayout = () => {
             <div className="relative">
               <button 
                 onClick={() => setNotificationsOpen(!isNotificationsOpen)}
-                className={`w-10 h-10 flex items-center justify-center rounded-xl transition-all relative cursor-pointer ${isNotificationsOpen ? 'bg-[#F4E4DB] text-[#8A3A18]' : 'hover:bg-slate-50 text-slate-400'}`}
+                className={`w-10 h-10 flex items-center justify-center rounded-xl transition-all relative cursor-pointer ${isNotificationsOpen ? 'bg-primary-light text-primary-dark' : 'hover:bg-secondary text-foreground/50'}`}
               >
                 <Bell className="w-5 h-5" />
                 {unreadCount > 0 && (
@@ -475,30 +475,30 @@ const AdminLayout = () => {
               {isNotificationsOpen && (
                 <>
                   <div className="fixed inset-0 z-40" onClick={() => setNotificationsOpen(false)}></div>
-                  <div className="absolute right-0 mt-2 w-96 bg-white border border-slate-200 z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-200 origin-top-right rounded-2xl shadow-xl">
-                    <div className="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                  <div className="absolute right-0 mt-2 w-96 bg-card border border-border z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-200 origin-top-right rounded-2xl shadow-xl">
+                    <div className="p-5 border-b border-border flex justify-between items-center bg-secondary">
                       <div className="flex flex-col">
-                        <span className="font-bold text-slate-800 text-sm">{t('common.notifications')}</span>
-                        <span className="text-xs text-slate-500 mt-0.5">{t('common.realtimeAlerts')}</span>
+                        <span className="font-bold text-foreground text-sm">{t('common.notifications')}</span>
+                        <span className="text-xs text-foreground/70 mt-0.5">{t('common.realtimeAlerts')}</span>
                       </div>
                       {unreadCount > 0 && (
-                        <span className="text-xs bg-[#C0532B] text-white px-2.5 py-1 rounded-lg font-semibold">{unreadCount} {t('common.new')}</span>
+                        <span className="text-xs bg-primary text-white px-2.5 py-1 rounded-lg font-semibold">{unreadCount} {t('common.new')}</span>
                       )}
                     </div>
                     <div className="max-h-96 overflow-y-auto p-2 space-y-1">
                       {notifications.length > 0 ? (
                         notifications.map((n) => (
-                          <div key={n.id} className="p-4 hover:bg-slate-50 rounded-xl transition-all cursor-pointer group">
+                          <div key={n.id} className="p-4 hover:bg-secondary rounded-xl transition-all cursor-pointer group">
                             {n.type === 'warning' && <div className="absolute left-0 top-4 bottom-4 w-1 bg-amber-500 rounded-r-full"></div>}
-                            <p className="text-sm font-semibold text-slate-800 mb-1 group-hover:text-blue-600 transition-colors">{n.title}</p>
-                            <p className="text-xs text-slate-500 leading-relaxed mb-2">{n.desc}</p>
-                            <p className="text-[10px] text-slate-400 font-medium">{n.time}</p>
+                            <p className="text-sm font-semibold text-foreground mb-1 group-hover:text-blue-600 transition-colors">{n.title}</p>
+                            <p className="text-xs text-foreground/70 leading-relaxed mb-2">{n.desc}</p>
+                            <p className="text-[10px] text-foreground/50 font-medium">{n.time}</p>
                           </div>
                         ))
                       ) : (
                         <div className="py-12 text-center flex flex-col items-center gap-3">
-                          <Bell className="w-8 h-8 text-slate-300" />
-                          <span className="text-xs text-slate-400 font-medium">{t('common.noNotifications')}</span>
+                          <Bell className="w-8 h-8 text-foreground/40" />
+                          <span className="text-xs text-foreground/50 font-medium">{t('common.noNotifications')}</span>
                         </div>
                       )}
                     </div>
@@ -510,16 +510,16 @@ const AdminLayout = () => {
             {/* Language Selector */}
             <LanguageSelector />
 
-            <div className="h-8 w-px bg-slate-200"></div>
+            <div className="h-8 w-px bg-border"></div>
 
             
             {/* User Profile */}
-            <div className="flex items-center gap-3 group cursor-pointer px-3 py-2 hover:bg-slate-50 rounded-xl transition-all">
+            <div className="flex items-center gap-3 group cursor-pointer px-3 py-2 hover:bg-secondary rounded-xl transition-all">
               <div className="text-right hidden sm:block">
-                <p className="text-sm font-semibold text-slate-800">{user.name}</p>
-                <p className="text-[10px] text-[#8A3A18] font-semibold uppercase tracking-wide">{user.role}</p>
+                <p className="text-sm font-semibold text-foreground">{user.name}</p>
+                <p className="text-[10px] text-primary-dark font-semibold uppercase tracking-wide">{user.role}</p>
               </div>
-              <div className="w-10 h-10 rounded-xl border border-[#ECE6DA] shadow-sm overflow-hidden group-hover:border-[#E0B9A6] transition-all">
+              <div className="w-10 h-10 rounded-xl border border-border shadow-sm overflow-hidden group-hover:border-primary-light transition-all">
                 <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${user.name}`} alt="avatar" className="w-full h-full object-cover" />
               </div>
             </div>
@@ -527,7 +527,7 @@ const AdminLayout = () => {
         </header>
 
         {/* Page Container */}
-        <main ref={mainRef} className="flex-1 overflow-y-auto p-6 print:p-0 print:overflow-visible">
+        <main ref={mainRef} className="main-panel flex-1 overflow-y-auto p-6 print:p-0 print:overflow-visible">
           <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 print:animate-none">
             <Outlet />
           </div>

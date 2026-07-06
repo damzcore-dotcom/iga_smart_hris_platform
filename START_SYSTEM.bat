@@ -34,7 +34,7 @@ if %errorlevel% equ 0 (
 
 echo.
 echo  --- Kedua server sedang berjalan! ---
-echo  - Backend:  http://localhost:5000/api/health
+echo  - Backend:  http://localhost:5050/api/health
 echo  - Frontend: http://localhost:5173
 echo.
 echo  Note: Port aktual tergantung konfigurasi .env

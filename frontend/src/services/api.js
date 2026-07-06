@@ -2,7 +2,7 @@ const API_BASE = (window.APP_CONFIG && window.APP_CONFIG.API_URL)
   ? (window.APP_CONFIG.API_URL.endsWith('/api') ? window.APP_CONFIG.API_URL : `${window.APP_CONFIG.API_URL}/api`)
   : (import.meta.env.VITE_API_URL && import.meta.env.VITE_API_URL !== '/')
     ? (import.meta.env.VITE_API_URL.endsWith('/api') ? import.meta.env.VITE_API_URL : `${import.meta.env.VITE_API_URL}/api`)
-    : `${window.location.protocol}//${window.location.hostname}:5000/api`;
+    : `${window.location.protocol}//${window.location.hostname}:5050/api`;
 
 /**
  * Smart Attendance Pro - API Service

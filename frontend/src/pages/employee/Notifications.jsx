@@ -19,7 +19,7 @@ const colorMap = {
   yellow: { bg: 'bg-yellow-50', text: 'text-yellow-500' },
   red: { bg: 'bg-red-50', text: 'text-red-500' },
   purple: { bg: 'bg-purple-50', text: 'text-purple-500' },
-  gray: { bg: 'bg-gray-50', text: 'text-gray-500' },
+  gray: { bg: 'bg-secondary', text: 'text-foreground/60' },
   emerald: { bg: 'bg-emerald-50', text: 'text-emerald-500' },
   amber: { bg: 'bg-amber-50', text: 'text-amber-500' },
 };
@@ -86,7 +86,7 @@ const Notifications = () => {
   return (
     <div className="p-6 space-y-6">
       <div className="flex justify-between items-center px-2">
-        <h1 className="text-xl font-bold text-slate-800">{t('employee.notificationsPage.title')}</h1>
+        <h1 className="text-xl font-bold text-foreground">{t('employee.notificationsPage.title')}</h1>
         <button 
           onClick={() => notifications.forEach(n => n.unread && markReadMutation.mutate(n.id))}
           className="text-primary text-xs font-bold flex items-center gap-1.5 hover:bg-primary/5 px-3 py-1.5 rounded-full transition-colors"
@@ -97,13 +97,13 @@ const Notifications = () => {
       </div>
 
       {/* Tabs */}
-      <div className="flex p-1 bg-slate-100 rounded-xl">
+      <div className="flex p-1 bg-secondary rounded-xl">
         {['All', 'Unread'].map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
             className={`flex-1 py-2 rounded-lg text-sm font-bold transition-all ${
-              activeTab === tab ? 'bg-white text-primary shadow-sm' : 'text-slate-500'
+              activeTab === tab ? 'bg-card text-primary shadow-sm' : 'text-foreground/70'
             }`}
           >
             {tab === 'All' ? t('employee.notificationsPage.allTab') : t('employee.notificationsPage.unreadTab')}
@@ -129,7 +129,7 @@ const Notifications = () => {
               key={n.id} 
               onClick={() => n.unread && markReadMutation.mutate(n.id)}
               className={`card p-4 relative group active:scale-[0.98] transition-transform cursor-pointer ${
-                n.unread ? 'border-l-4 border-l-primary bg-white' : 'bg-slate-50/50 grayscale-[0.5]'
+                n.unread ? 'border-l-4 border-l-primary bg-card' : 'bg-secondary/50 grayscale-[0.5]'
               }`}
             >
               <div className="flex gap-4">
@@ -138,12 +138,12 @@ const Notifications = () => {
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex justify-between items-start mb-1">
-                    <h3 className={`text-sm font-bold truncate pr-4 ${n.unread ? 'text-slate-900' : 'text-slate-500'}`}>
+                    <h3 className={`text-sm font-bold truncate pr-4 ${n.unread ? 'text-foreground' : 'text-foreground/70'}`}>
                       {n.title}
                     </h3>
-                    <span className="text-[10px] text-slate-400 font-medium shrink-0">{formatTime(n.createdAt)}</span>
+                    <span className="text-[10px] text-foreground/50 font-medium shrink-0">{formatTime(n.createdAt)}</span>
                   </div>
-                  <p className={`text-xs line-clamp-2 leading-relaxed ${n.unread ? 'text-slate-600' : 'text-slate-400'}`}>
+                  <p className={`text-xs line-clamp-2 leading-relaxed ${n.unread ? 'text-foreground/80' : 'text-foreground/50'}`}>
                     {n.message}
                   </p>
                 </div>
@@ -155,10 +155,10 @@ const Notifications = () => {
 
       {filteredNotifications.length === 0 && (
         <div className="py-20 text-center space-y-4">
-          <div className="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto text-slate-300">
+          <div className="w-20 h-20 bg-secondary rounded-full flex items-center justify-center mx-auto text-foreground/40">
             <Bell className="w-10 h-10" />
           </div>
-          <p className="text-slate-400 font-medium">{t('employee.notificationsPage.noNotifications')}</p>
+          <p className="text-foreground/50 font-medium">{t('employee.notificationsPage.noNotifications')}</p>
         </div>
       )}
     </div>

@@ -68,42 +68,42 @@ const EmployeeDocumentsTab = ({ employeeId }) => {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-        <h4 className="font-bold text-slate-800 text-sm uppercase tracking-wider flex items-center gap-2">
+      <div className="bg-card p-6 rounded-2xl border border-border shadow-sm space-y-4">
+        <h4 className="font-bold text-foreground text-sm uppercase tracking-wider flex items-center gap-2">
           <Upload className="w-4 h-4 text-blue-600" /> Unggah Dokumen Baru
         </h4>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div className="space-y-1.5">
-            <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block ml-1">Nama Dokumen</label>
+            <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider block ml-1">Nama Dokumen</label>
             <input 
               type="text" 
               placeholder="Contoh: KTP, KK, Kontrak PKWT" 
               value={name} 
               onChange={e => setName(e.target.value)} 
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400"
+              className="w-full bg-secondary border border-border rounded-xl px-4 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400"
             />
           </div>
           <div className="space-y-1.5">
-            <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block ml-1">Lokasi Rak/Arsip Fisik (Opsional)</label>
+            <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider block ml-1">Lokasi Rak/Arsip Fisik (Opsional)</label>
             <input 
               type="text" 
               placeholder="Contoh: Rak A, Baris 2, Map 15" 
               value={physicalLocator} 
               onChange={e => setPhysicalLocator(e.target.value)} 
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400"
+              className="w-full bg-secondary border border-border rounded-xl px-4 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400"
             />
           </div>
           <div className="space-y-1.5">
-            <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block ml-1">Masa Berlaku Akhir (Opsional)</label>
+            <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider block ml-1">Masa Berlaku Akhir (Opsional)</label>
             <input 
               type="date" 
               value={expiryDate} 
               onChange={e => setExpiryDate(e.target.value)} 
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400"
+              className="w-full bg-secondary border border-border rounded-xl px-4 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400"
             />
           </div>
           <div className="space-y-1.5">
-            <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block ml-1">Pilih File (PDF, Gambar, Word)</label>
+            <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider block ml-1">Pilih File (PDF, Gambar, Word)</label>
             <input
               id="doc-file-input"
               type="file"
@@ -123,9 +123,9 @@ const EmployeeDocumentsTab = ({ employeeId }) => {
                 }
                 setFile(f);
               }}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 file:mr-4 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+              className="w-full bg-secondary border border-border rounded-xl px-4 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 file:mr-4 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
             />
-            <p className="text-[10px] text-slate-400 mt-1 ml-1">Maks. 10 MB · PDF, Word (.doc/.docx), Gambar (JPG/PNG)</p>
+            <p className="text-[10px] text-foreground/50 mt-1 ml-1">Maks. 10 MB · PDF, Word (.doc/.docx), Gambar (JPG/PNG)</p>
           </div>
         </div>
         <div className="flex justify-end">
@@ -141,19 +141,19 @@ const EmployeeDocumentsTab = ({ employeeId }) => {
         </div>
       </div>
 
-      <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-        <h4 className="font-bold text-slate-800 text-sm uppercase tracking-wider flex items-center gap-2">
+      <div className="bg-card p-6 rounded-2xl border border-border shadow-sm space-y-4">
+        <h4 className="font-bold text-foreground text-sm uppercase tracking-wider flex items-center gap-2">
           <FileText className="w-4 h-4 text-blue-600" /> Arsip Dokumen Karyawan
         </h4>
         {isLoading ? (
           <div className="flex justify-center py-8"><Loader2 className="w-8 h-8 animate-spin text-blue-600" /></div>
         ) : documents.length === 0 ? (
-          <p className="text-sm text-slate-400 text-center py-6">Belum ada dokumen yang diunggah.</p>
+          <p className="text-sm text-foreground/50 text-center py-6">Belum ada dokumen yang diunggah.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-slate-100 text-slate-500 text-[10px] font-bold uppercase tracking-wider">
+                <tr className="border-b border-border text-foreground/70 text-[10px] font-bold uppercase tracking-wider">
                   <th className="py-3 px-4">Nama Dokumen</th>
                   <th className="py-3 px-4">Lokasi Fisik Rak</th>
                   <th className="py-3 px-4">Tanggal Unggah</th>
@@ -161,12 +161,12 @@ const EmployeeDocumentsTab = ({ employeeId }) => {
                   <th className="py-3 px-4 text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-border">
                 {documents.map(doc => (
-                  <tr key={doc.id} className="text-sm text-slate-700 hover:bg-slate-50/50">
-                    <td className="py-3 px-4 font-bold text-slate-800">
+                  <tr key={doc.id} className="text-sm text-foreground hover:bg-secondary/50">
+                    <td className="py-3 px-4 font-bold text-foreground">
                       <div className="flex items-center gap-2">
-                        <FileText className="w-4 h-4 text-slate-400 shrink-0" />
+                        <FileText className="w-4 h-4 text-foreground/50 shrink-0" />
                         {doc.name}
                       </div>
                     </td>
@@ -177,10 +177,10 @@ const EmployeeDocumentsTab = ({ employeeId }) => {
                           {doc.physicalLocator}
                         </span>
                       ) : (
-                        <span className="text-slate-400 text-xs italic">Belum ditentukan</span>
+                        <span className="text-foreground/50 text-xs italic">Belum ditentukan</span>
                       )}
                     </td>
-                    <td className="py-3 px-4 text-slate-500">{new Date(doc.createdAt).toLocaleDateString()}</td>
+                    <td className="py-3 px-4 text-foreground/70">{new Date(doc.createdAt).toLocaleDateString()}</td>
                     <td className="py-3 px-4">
                       {doc.expiryDate ? (
                         <span className={`px-2 py-1 rounded-md text-xs font-semibold ${
@@ -191,7 +191,7 @@ const EmployeeDocumentsTab = ({ employeeId }) => {
                           Habis: {new Date(doc.expiryDate).toLocaleDateString()}
                         </span>
                       ) : (
-                        <span className="text-slate-400 text-xs">Selamanya</span>
+                        <span className="text-foreground/50 text-xs">Selamanya</span>
                       )}
                     </td>
                     <td className="py-3 px-4 text-right space-x-2">

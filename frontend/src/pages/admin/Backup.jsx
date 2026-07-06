@@ -256,8 +256,8 @@ const Backup = () => {
           <div className="w-16 h-16 bg-rose-50 border border-rose-100 rounded-full flex items-center justify-center text-rose-500 mb-4 shadow-sm">
             <ShieldAlert className="w-8 h-8" />
           </div>
-          <h3 className="text-xl font-bold text-slate-800 mb-2">Fitur Tidak Tersedia</h3>
-          <p className="text-sm text-slate-500 max-w-sm mb-4">
+          <h3 className="text-xl font-bold text-foreground mb-2">Fitur Tidak Tersedia</h3>
+          <p className="text-sm text-foreground/70 max-w-sm mb-4">
             Fitur Backup & Restore tidak tersedia di versi Demo untuk menjaga stabilitas data demonstrasi.
           </p>
           <div className="px-4 py-2 bg-amber-50 border border-amber-100 rounded-xl text-xs font-semibold text-amber-800 shadow-sm">
@@ -267,15 +267,15 @@ const Backup = () => {
       )}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 px-1">
         <div className="space-y-1">
-          <div className="flex items-center gap-3 text-slate-500">
-            <div className="w-6 h-6 rounded-md bg-white border border-slate-200 flex items-center justify-center">
-              <Database className="w-3 h-3 text-slate-400" />
+          <div className="flex items-center gap-3 text-foreground/70">
+            <div className="w-6 h-6 rounded-md bg-card border border-border flex items-center justify-center">
+              <Database className="w-3 h-3 text-foreground/50" />
             </div>
             <span className="text-[10px] font-bold uppercase tracking-wider">{t('backup.systemAdministration')}</span>
             <div className="w-1 h-1 rounded-full bg-slate-300" />
             <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">{t('backup.dataOperations')}</span>
           </div>
-          <h1 className="text-3xl font-bold text-slate-800 tracking-tight flex items-center gap-4">
+          <h1 className="text-3xl font-bold text-foreground tracking-tight flex items-center gap-4">
             {t('backup.title')}
             <div className="px-3 py-1 rounded-lg bg-emerald-50 border border-emerald-100 text-emerald-600 text-[10px] font-bold uppercase tracking-widest flex items-center gap-2">
               <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
@@ -287,14 +287,14 @@ const Backup = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         {/* Export Card */}
-        <div className="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm group hover:border-blue-300 transition-all duration-300 relative overflow-hidden">
+        <div className="bg-card p-8 rounded-3xl border border-border shadow-sm group hover:border-blue-300 transition-all duration-300 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-32 h-32 bg-blue-50 rounded-bl-full opacity-50 transition-transform group-hover:scale-110" />
           <div className="relative z-10">
             <div className="w-14 h-14 bg-blue-50 border border-blue-100 rounded-2xl flex items-center justify-center text-blue-600 mb-6 group-hover:scale-110 transition-transform shadow-sm">
               <Download className="w-6 h-6" />
             </div>
-            <h3 className="text-xl font-bold text-slate-800 mb-2">{t('backup.createBackupTitle')}</h3>
-            <p className="text-sm text-slate-500 mb-8 leading-relaxed">
+            <h3 className="text-xl font-bold text-foreground mb-2">{t('backup.createBackupTitle')}</h3>
+            <p className="text-sm text-foreground/70 mb-8 leading-relaxed">
               {t('backup.createBackupDesc')}
             </p>
             <button 
@@ -318,14 +318,14 @@ const Backup = () => {
         </div>
 
         {/* Restore Card */}
-        <div className="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm group hover:border-rose-300 transition-all duration-300 relative overflow-hidden">
+        <div className="bg-card p-8 rounded-3xl border border-border shadow-sm group hover:border-rose-300 transition-all duration-300 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-32 h-32 bg-rose-50 rounded-bl-full opacity-50 transition-transform group-hover:scale-110" />
           <div className="relative z-10">
             <div className="w-14 h-14 bg-rose-50 border border-rose-100 rounded-2xl flex items-center justify-center text-rose-600 mb-6 group-hover:scale-110 transition-transform shadow-sm">
               <RefreshCw className={`w-6 h-6 ${isRestoring ? 'animate-spin' : ''}`} />
             </div>
-            <h3 className="text-xl font-bold text-slate-800 mb-2">{t('backup.restoreSystemTitle')}</h3>
-            <p className="text-sm text-slate-500 mb-8 leading-relaxed">
+            <h3 className="text-xl font-bold text-foreground mb-2">{t('backup.restoreSystemTitle')}</h3>
+            <p className="text-sm text-foreground/70 mb-8 leading-relaxed">
               {t('backup.restoreSystemDesc')} <span className="text-rose-600 font-bold uppercase text-[9px] tracking-widest bg-rose-50 border border-rose-100 px-2 py-0.5 rounded-md ml-1 inline-flex items-center">{t('backup.dangerZone')}</span>
             </p>
             
@@ -345,34 +345,34 @@ const Backup = () => {
       </div>
 
       {/* Backup Otomatis Terjadwal */}
-      <div className="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm space-y-6">
+      <div className="bg-card p-8 rounded-3xl border border-border shadow-sm space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 bg-[#F4E4DB] border border-[#E0B9A6] rounded-2xl flex items-center justify-center text-[#C0532B] shrink-0">
+            <div className="w-14 h-14 bg-primary-light/50 border border-primary-light rounded-2xl flex items-center justify-center text-primary shrink-0">
               <Clock className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="text-xl font-bold text-slate-800">Backup Otomatis Terjadwal</h3>
-              <p className="text-sm text-slate-500">Sistem membuat cadangan ke server secara otomatis sesuai jadwal.</p>
+              <h3 className="text-xl font-bold text-foreground">Backup Otomatis Terjadwal</h3>
+              <p className="text-sm text-foreground/70">Sistem membuat cadangan ke server secara otomatis sesuai jadwal.</p>
             </div>
           </div>
           <button
             type="button"
             onClick={() => setSchedule(s => ({ ...s, enabled: !s.enabled }))}
-            className={`relative w-14 h-8 rounded-full transition-colors shrink-0 ${schedule.enabled ? 'bg-[#C0532B]' : 'bg-slate-300'}`}
+            className={`relative w-14 h-8 rounded-full transition-colors shrink-0 ${schedule.enabled ? 'bg-primary' : 'bg-slate-300'}`}
             aria-pressed={schedule.enabled}
           >
-            <span className={`absolute top-1 left-1 w-6 h-6 bg-white rounded-full shadow transition-transform ${schedule.enabled ? 'translate-x-6' : ''}`} />
+            <span className={`absolute top-1 left-1 w-6 h-6 bg-card rounded-full shadow transition-transform ${schedule.enabled ? 'translate-x-6' : ''}`} />
           </button>
         </div>
 
         <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 transition-opacity ${schedule.enabled ? '' : 'opacity-50 pointer-events-none'}`}>
           <div>
-            <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5 block ml-1">Frekuensi</label>
+            <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider mb-1.5 block ml-1">Frekuensi</label>
             <select
               value={schedule.frequency}
               onChange={e => setSchedule(s => ({ ...s, frequency: e.target.value }))}
-              className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#C0532B]/20 focus:border-[#E0B9A6] appearance-none cursor-pointer"
+              className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary-light appearance-none cursor-pointer"
             >
               <option value="daily">Harian</option>
               <option value="weekly">Mingguan</option>
@@ -380,48 +380,48 @@ const Backup = () => {
           </div>
           {schedule.frequency === 'weekly' && (
             <div>
-              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5 block ml-1">Hari</label>
+              <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider mb-1.5 block ml-1">Hari</label>
               <select
                 value={schedule.weekday}
                 onChange={e => setSchedule(s => ({ ...s, weekday: parseInt(e.target.value) }))}
-                className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#C0532B]/20 focus:border-[#E0B9A6] appearance-none cursor-pointer"
+                className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary-light appearance-none cursor-pointer"
               >
                 {WEEKDAYS.map((d, i) => <option key={i} value={i}>{d}</option>)}
               </select>
             </div>
           )}
           <div>
-            <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5 block ml-1">Jam (24 jam)</label>
+            <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider mb-1.5 block ml-1">Jam (24 jam)</label>
             <input
               type="time"
               value={schedule.time}
               onChange={e => setSchedule(s => ({ ...s, time: e.target.value }))}
-              className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#C0532B]/20 focus:border-[#E0B9A6]"
+              className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary-light"
             />
           </div>
           <div>
-            <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5 block ml-1">Simpan (jumlah file)</label>
+            <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider mb-1.5 block ml-1">Simpan (jumlah file)</label>
             <input
               type="number"
               min="1"
               value={schedule.retention}
               onChange={e => setSchedule(s => ({ ...s, retention: parseInt(e.target.value) || 1 }))}
-              className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#C0532B]/20 focus:border-[#E0B9A6]"
+              className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary-light"
             />
           </div>
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-foreground/50">
             {schedule.lastRun
-              ? <>Backup otomatis terakhir: <span className="font-bold text-slate-600">{new Date(schedule.lastRun).toLocaleString('id-ID')}</span></>
+              ? <>Backup otomatis terakhir: <span className="font-bold text-foreground/80">{new Date(schedule.lastRun).toLocaleString('id-ID')}</span></>
               : 'Belum pernah ada backup otomatis.'}
           </p>
           <button
             type="button"
             onClick={handleSaveSchedule}
             disabled={isSavingSchedule}
-            className="bg-[#C0532B] hover:bg-[#A8421F] text-white px-5 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm transition-all active:scale-95 disabled:opacity-50"
+            className="bg-primary hover:bg-primary-dark text-white px-5 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm transition-all active:scale-95 disabled:opacity-50"
           >
             {isSavingSchedule ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             Simpan Jadwal
@@ -429,15 +429,15 @@ const Backup = () => {
         </div>
 
         {/* Lokasi penyimpanan (dapat diubah) + backup manual ke server */}
-        <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4 space-y-3">
+        <div className="bg-secondary border border-border rounded-2xl p-4 space-y-3">
           <div className="flex items-center gap-2">
-            <FolderArchive className="w-5 h-5 text-[#C0532B] shrink-0" />
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Lokasi penyimpanan backup</p>
+            <FolderArchive className="w-5 h-5 text-primary shrink-0" />
+            <p className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider">Lokasi penyimpanan backup</p>
           </div>
           <div className="flex flex-col lg:flex-row lg:items-center gap-3">
-            <div className="flex-1 min-w-0 flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-4 py-2.5">
-              <FolderOpen className="w-4 h-4 text-[#C0532B] shrink-0" />
-              <span className="text-sm font-mono text-slate-700 truncate" title={schedule.customLocation || backupLocation}>
+            <div className="flex-1 min-w-0 flex items-center gap-2 bg-card border border-border rounded-xl px-4 py-2.5">
+              <FolderOpen className="w-4 h-4 text-primary shrink-0" />
+              <span className="text-sm font-mono text-foreground truncate" title={schedule.customLocation || backupLocation}>
                 {schedule.customLocation || backupLocation || '—'}
               </span>
             </div>
@@ -445,7 +445,7 @@ const Backup = () => {
               <button
                 type="button"
                 onClick={openPicker}
-                className="bg-[#C0532B] hover:bg-[#A8421F] text-white px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm transition-all active:scale-95"
+                className="bg-primary hover:bg-primary-dark text-white px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm transition-all active:scale-95"
               >
                 <Folder className="w-4 h-4" /> Pilih Folder
               </button>
@@ -453,42 +453,42 @@ const Backup = () => {
                 type="button"
                 onClick={handleBackupNow}
                 disabled={isBackingUpNow}
-                className="bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm transition-all active:scale-95 disabled:opacity-50"
+                className="bg-card hover:bg-secondary border border-border text-foreground px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm transition-all active:scale-95 disabled:opacity-50"
               >
                 {isBackingUpNow ? <Loader2 className="w-4 h-4 animate-spin" /> : <Server className="w-4 h-4" />}
                 Backup sekarang
               </button>
             </div>
           </div>
-          <p className="text-[10px] text-slate-400 ml-1">
+          <p className="text-[10px] text-foreground/50 ml-1">
             {schedule.customLocation
-              ? <>Pilih <span className="font-bold">Simpan Jadwal</span> untuk menerapkan lokasi baru. <button type="button" onClick={() => setSchedule(s => ({ ...s, customLocation: '' }))} className="text-[#C0532B] font-bold hover:underline">Gunakan default</button></>
+              ? <>Pilih <span className="font-bold">Simpan Jadwal</span> untuk menerapkan lokasi baru. <button type="button" onClick={() => setSchedule(s => ({ ...s, customLocation: '' }))} className="text-primary font-bold hover:underline">Gunakan default</button></>
               : <>Memakai lokasi default. Klik <span className="font-bold">Pilih Folder</span> untuk mengubah.</>}
           </p>
         </div>
 
         {/* Daftar file backup di server */}
         <div>
-          <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+          <h4 className="text-xs font-bold text-foreground/70 uppercase tracking-wider mb-3 flex items-center gap-2">
             <HardDrive className="w-4 h-4" /> Backup tersimpan di server ({backupFiles.length})
           </h4>
           {backupFiles.length === 0 ? (
-            <p className="text-sm text-slate-400 text-center py-6 bg-slate-50 rounded-2xl border border-slate-100">Belum ada file backup di server.</p>
+            <p className="text-sm text-foreground/50 text-center py-6 bg-secondary rounded-2xl border border-border">Belum ada file backup di server.</p>
           ) : (
             <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
               {backupFiles.map(f => (
-                <div key={f.name} className="flex items-center gap-3 p-3 rounded-xl border border-slate-100 hover:border-slate-200 hover:bg-slate-50 transition-all">
-                  <div className="w-9 h-9 rounded-lg bg-[#F4E4DB] text-[#C0532B] flex items-center justify-center shrink-0">
+                <div key={f.name} className="flex items-center gap-3 p-3 rounded-xl border border-border hover:border-border hover:bg-secondary transition-all">
+                  <div className="w-9 h-9 rounded-lg bg-primary-light/50 text-primary flex items-center justify-center shrink-0">
                     <FileJson className="w-4 h-4" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs font-bold text-slate-700 truncate">{f.name}</p>
-                    <p className="text-[10px] text-slate-400">{new Date(f.createdAt).toLocaleString('id-ID')} · {formatBytes(f.size)}</p>
+                    <p className="text-xs font-bold text-foreground truncate">{f.name}</p>
+                    <p className="text-[10px] text-foreground/50">{new Date(f.createdAt).toLocaleString('id-ID')} · {formatBytes(f.size)}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleDownloadServerFile(f.name)}
-                    className="p-2 rounded-lg text-slate-500 hover:bg-[#F4E4DB] hover:text-[#C0532B] transition-all"
+                    className="p-2 rounded-lg text-foreground/70 hover:bg-primary-light/50 hover:text-primary transition-all"
                     title="Unduh"
                   >
                     <Download className="w-4 h-4" />
@@ -496,7 +496,7 @@ const Backup = () => {
                   <button
                     type="button"
                     onClick={() => handleDeleteServerFile(f.name)}
-                    className="p-2 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition-all"
+                    className="p-2 rounded-lg text-foreground/50 hover:bg-rose-50 hover:text-rose-600 transition-all"
                     title="Hapus"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -510,7 +510,7 @@ const Backup = () => {
 
       {/* Security Warning */}
       <div className="bg-amber-50 border border-amber-100 rounded-3xl p-8 flex flex-col md:flex-row items-center gap-6 shadow-sm">
-        <div className="w-14 h-14 bg-white rounded-2xl flex items-center justify-center text-amber-500 shadow-sm border border-amber-100 shrink-0">
+        <div className="w-14 h-14 bg-card rounded-2xl flex items-center justify-center text-amber-500 shadow-sm border border-amber-100 shrink-0">
           <ShieldAlert className="w-7 h-7" />
         </div>
         <div className="space-y-1 text-center md:text-left">
@@ -528,15 +528,15 @@ const Backup = () => {
       {isExporting && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm" />
-          <div className="bg-white rounded-3xl p-10 max-w-sm w-full relative z-10 text-center space-y-6 shadow-2xl animate-in fade-in zoom-in-95 duration-300">
+          <div className="bg-card rounded-3xl p-10 max-w-sm w-full relative z-10 text-center space-y-6 shadow-2xl animate-in fade-in zoom-in-95 duration-300">
             <div className="w-20 h-20 bg-blue-50 border border-blue-100 rounded-2xl flex items-center justify-center mx-auto shadow-sm">
               <Loader2 className="w-10 h-10 text-blue-600 animate-spin" />
             </div>
             <div>
-              <h3 className="text-xl font-bold text-slate-800">{t('backup.exportingDataTitle') || 'Mengekspor Data'}</h3>
-              <p className="text-xs text-slate-500 mt-2 font-medium">{exportStatus}</p>
+              <h3 className="text-xl font-bold text-foreground">{t('backup.exportingDataTitle') || 'Mengekspor Data'}</h3>
+              <p className="text-xs text-foreground/70 mt-2 font-medium">{exportStatus}</p>
             </div>
-            <div className="p-3 bg-slate-50 rounded-xl text-[10px] text-slate-400 font-bold uppercase tracking-wider border border-slate-100">
+            <div className="p-3 bg-secondary rounded-xl text-[10px] text-foreground/50 font-bold uppercase tracking-wider border border-border">
               {t('backup.exportingDataWarn') || 'Harap jangan tutup jendela ini atau menyegarkan halaman.'}
             </div>
           </div>
@@ -547,15 +547,15 @@ const Backup = () => {
       {isRestoring && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm" />
-          <div className="bg-white rounded-3xl p-10 max-w-sm w-full relative z-10 text-center space-y-6 shadow-2xl animate-in fade-in zoom-in-95 duration-300">
+          <div className="bg-card rounded-3xl p-10 max-w-sm w-full relative z-10 text-center space-y-6 shadow-2xl animate-in fade-in zoom-in-95 duration-300">
             <div className="w-20 h-20 bg-blue-50 border border-blue-100 rounded-2xl flex items-center justify-center mx-auto shadow-sm">
               <Loader2 className="w-10 h-10 text-blue-600 animate-spin" />
             </div>
             <div>
-              <h3 className="text-xl font-bold text-slate-800">{t('backup.restoringDataTitle')}</h3>
-              <p className="text-xs text-slate-500 mt-2 font-medium">{restoreStatus}</p>
+              <h3 className="text-xl font-bold text-foreground">{t('backup.restoringDataTitle')}</h3>
+              <p className="text-xs text-foreground/70 mt-2 font-medium">{restoreStatus}</p>
             </div>
-            <div className="p-3 bg-slate-50 rounded-xl text-[10px] text-slate-400 font-bold uppercase tracking-wider border border-slate-100">
+            <div className="p-3 bg-secondary rounded-xl text-[10px] text-foreground/50 font-bold uppercase tracking-wider border border-border">
               {t('backup.restoringDataWarn')}
             </div>
           </div>
@@ -566,35 +566,35 @@ const Backup = () => {
       {pickerOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm" onClick={() => setPickerOpen(false)} />
-          <div className="bg-white rounded-3xl w-full max-w-lg relative z-10 shadow-2xl animate-in fade-in zoom-in-95 duration-300 flex flex-col max-h-[80vh]">
+          <div className="bg-card rounded-3xl w-full max-w-lg relative z-10 shadow-2xl animate-in fade-in zoom-in-95 duration-300 flex flex-col max-h-[80vh]">
             {/* Header */}
-            <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+            <div className="p-5 border-b border-border flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#F4E4DB] text-[#C0532B] flex items-center justify-center">
+                <div className="w-10 h-10 rounded-xl bg-primary-light/50 text-primary flex items-center justify-center">
                   <Folder className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-800">Pilih folder penyimpanan</h3>
-                  <p className="text-[11px] text-slate-400">Telusuri folder di server backup</p>
+                  <h3 className="text-base font-bold text-foreground">Pilih folder penyimpanan</h3>
+                  <p className="text-[11px] text-foreground/50">Telusuri folder di server backup</p>
                 </div>
               </div>
-              <button type="button" onClick={() => setPickerOpen(false)} className="p-2 rounded-lg text-slate-400 hover:bg-slate-100 transition-all">
+              <button type="button" onClick={() => setPickerOpen(false)} className="p-2 rounded-lg text-foreground/50 hover:bg-secondary transition-all">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Path bar */}
-            <div className="px-5 py-3 bg-slate-50 border-b border-slate-100 flex items-center gap-2">
+            <div className="px-5 py-3 bg-secondary border-b border-border flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => pickerData?.parent !== null && pickerData?.parent !== undefined && browseTo(pickerData.parent)}
                 disabled={pickerData?.parent === null || pickerData?.parent === undefined}
-                className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-200 transition-all disabled:opacity-30 disabled:cursor-not-allowed shrink-0"
+                className="p-1.5 rounded-lg text-foreground/70 hover:bg-border transition-all disabled:opacity-30 disabled:cursor-not-allowed shrink-0"
                 title="Naik satu tingkat"
               >
                 <ArrowUp className="w-4 h-4" />
               </button>
-              <span className="text-xs font-mono text-slate-600 truncate flex-1" title={pickerData?.current}>
+              <span className="text-xs font-mono text-foreground/80 truncate flex-1" title={pickerData?.current}>
                 {pickerData?.isRoot ? 'Komputer (pilih drive)' : (pickerData?.current || '…')}
               </span>
             </div>
@@ -602,20 +602,20 @@ const Backup = () => {
             {/* Folder list */}
             <div className="flex-1 overflow-y-auto p-2 min-h-[200px]">
               {pickerLoading ? (
-                <div className="flex justify-center py-12"><Loader2 className="w-7 h-7 animate-spin text-[#C0532B]" /></div>
+                <div className="flex justify-center py-12"><Loader2 className="w-7 h-7 animate-spin text-primary" /></div>
               ) : !pickerData || pickerData.folders.length === 0 ? (
-                <p className="text-sm text-slate-400 text-center py-10">Tidak ada subfolder di sini.</p>
+                <p className="text-sm text-foreground/50 text-center py-10">Tidak ada subfolder di sini.</p>
               ) : (
                 pickerData.folders.map(f => (
                   <button
                     key={f.path}
                     type="button"
                     onClick={() => browseTo(f.path)}
-                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[#FBF8F2] text-left transition-colors group"
+                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-secondary text-left transition-colors group"
                   >
-                    <Folder className="w-4 h-4 text-[#C0532B] shrink-0" />
-                    <span className="flex-1 text-sm text-slate-700 truncate">{f.name}</span>
-                    <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-slate-500 group-hover:translate-x-0.5 transition-all" />
+                    <Folder className="w-4 h-4 text-primary shrink-0" />
+                    <span className="flex-1 text-sm text-foreground truncate">{f.name}</span>
+                    <ChevronRight className="w-4 h-4 text-foreground/40 group-hover:text-foreground/70 group-hover:translate-x-0.5 transition-all" />
                   </button>
                 ))
               )}
@@ -623,20 +623,20 @@ const Backup = () => {
 
             {/* New folder (only inside a real folder, not at drive list) */}
             {pickerData && !pickerData.isRoot && (
-              <div className="px-4 py-3 border-t border-slate-100 flex items-center gap-2">
+              <div className="px-4 py-3 border-t border-border flex items-center gap-2">
                 <input
                   type="text"
                   value={newFolderName}
                   onChange={e => setNewFolderName(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter') createNewFolder(); }}
                   placeholder="Nama folder baru…"
-                  className="flex-1 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#C0532B]/20 focus:border-[#E0B9A6]"
+                  className="flex-1 bg-secondary border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary-light"
                 />
                 <button
                   type="button"
                   onClick={createNewFolder}
                   disabled={!newFolderName.trim()}
-                  className="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all disabled:opacity-40"
+                  className="bg-secondary hover:bg-border text-foreground px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all disabled:opacity-40"
                 >
                   <Plus className="w-4 h-4" /> Buat
                 </button>
@@ -644,15 +644,15 @@ const Backup = () => {
             )}
 
             {/* Footer */}
-            <div className="p-4 border-t border-slate-100 flex items-center justify-between gap-3 bg-slate-50 rounded-b-3xl">
-              <button type="button" onClick={() => setPickerOpen(false)} className="px-4 py-2.5 rounded-xl text-sm font-bold text-slate-500 hover:bg-slate-200 transition-all">
+            <div className="p-4 border-t border-border flex items-center justify-between gap-3 bg-secondary rounded-b-3xl">
+              <button type="button" onClick={() => setPickerOpen(false)} className="px-4 py-2.5 rounded-xl text-sm font-bold text-foreground/70 hover:bg-border transition-all">
                 Batal
               </button>
               <button
                 type="button"
                 onClick={selectCurrentFolder}
                 disabled={!pickerData?.current || pickerData?.isRoot}
-                className="bg-[#C0532B] hover:bg-[#A8421F] text-white px-5 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-sm transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+                className="bg-primary hover:bg-primary-dark text-white px-5 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-sm transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <Check className="w-4 h-4" /> Pilih folder ini
               </button>

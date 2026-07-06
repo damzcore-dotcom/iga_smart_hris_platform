@@ -80,7 +80,7 @@ const StatCard = ({ title, value, change, icon: Icon, color, delay, onClick }) =
   return (
   <div
     onClick={onClick}
-    className={`relative overflow-hidden group p-7 bg-white/70 backdrop-blur-xl border border-slate-200/60 ${s.card} transition-all duration-500 hover:-translate-y-1.5 rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-2xl animate-in slide-in-from-bottom-4 fade-in ${
+    className={`relative overflow-hidden group p-7 bg-card/70 backdrop-blur-xl border border-border/60 ${s.card} transition-all duration-500 hover:-translate-y-1.5 rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-2xl animate-in slide-in-from-bottom-4 fade-in ${
       onClick ? 'cursor-pointer' : ''
     }`}
     style={{ animationFillMode: 'both', animationDelay: `${delay}ms` }}
@@ -98,8 +98,8 @@ const StatCard = ({ title, value, change, icon: Icon, color, delay, onClick }) =
       </div>
     </div>
     <div className="relative z-10 space-y-2">
-      <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">{title}</p>
-      <h3 className="text-4xl font-extrabold text-slate-800 tracking-tight">{value}</h3>
+      <p className="text-[11px] font-bold text-foreground/50 uppercase tracking-widest">{title}</p>
+      <h3 className="text-4xl font-extrabold text-foreground tracking-tight">{value}</h3>
     </div>
   </div>
   );
@@ -123,9 +123,7 @@ const AdminDashboard = () => {
     const envWsUrl = import.meta.env.VITE_WS_URL;
     const wsUrl = (envWsUrl && !envWsUrl.includes('localhost') && !envWsUrl.includes('127.0.0.1'))
       ? envWsUrl
-      : `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.hostname}:${
-          ['localhost', '127.0.0.1', '192.168.11.11', '192.168.13.190'].includes(window.location.hostname) ? '5000' : '5050'
-        }`;
+      : `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.hostname}:5050`;
     try {
       const ws = new WebSocket(`${wsUrl}/ws/live`);
       ws.onmessage = (msg) => {
@@ -360,24 +358,24 @@ const AdminDashboard = () => {
   return (
     <div className="space-y-8 pb-12 animate-in fade-in duration-700 min-h-screen">
       {/* 1. Page Header with Glassmorphism */}
-      <div className="relative rounded-3xl bg-[#FBF7F0] border border-[#EADFce]/70 p-8 xl:p-10 overflow-hidden shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+      <div className="relative rounded-3xl bg-primary-light/10 border border-primary-light/70 p-8 xl:p-10 overflow-hidden shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
         {/* Soft warm glow accents */}
-        <div className="absolute top-0 right-0 -translate-y-12 translate-x-1/3 w-[600px] h-[600px] bg-[#C0532B]/10 rounded-full blur-[80px] pointer-events-none animate-pulse"></div>
-        <div className="absolute bottom-0 left-0 translate-y-1/2 -translate-x-1/4 w-[400px] h-[400px] bg-[#E8A87C]/15 rounded-full blur-[60px] pointer-events-none"></div>
+        <div className="absolute top-0 right-0 -translate-y-12 translate-x-1/3 w-[600px] h-[600px] bg-primary/10 rounded-full blur-[80px] pointer-events-none animate-pulse"></div>
+        <div className="absolute bottom-0 left-0 translate-y-1/2 -translate-x-1/4 w-[400px] h-[400px] bg-primary-light/15 rounded-full blur-[60px] pointer-events-none"></div>
 
         <div className="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-8">
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-3">
-              <div className="px-3 py-1 rounded-full bg-white border border-stone-200/80 text-[10px] font-bold text-stone-600 uppercase tracking-widest flex items-center gap-2 shadow-sm">
+              <div className="px-3 py-1 rounded-full bg-card border border-stone-200/80 text-[10px] font-bold text-stone-600 uppercase tracking-widest flex items-center gap-2 shadow-sm">
                 <div className={`w-2 h-2 rounded-full ${aiStatus?.status === 'ok' ? 'bg-emerald-500 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.6)]' : 'bg-rose-500'}`} />
                 {t('dashboard.header.aiEngine')}: {aiStatus?.status === 'ok' ? t('common.online') : t('common.offline')}
               </div>
-              <div className="px-3 py-1 rounded-full bg-white border border-stone-200/80 text-[10px] font-bold text-stone-600 uppercase tracking-widest flex items-center gap-2 shadow-sm">
-                <Video className="w-3.5 h-3.5 text-[#C0532B]" />
+              <div className="px-3 py-1 rounded-full bg-card border border-stone-200/80 text-[10px] font-bold text-stone-600 uppercase tracking-widest flex items-center gap-2 shadow-sm">
+                <Video className="w-3.5 h-3.5 text-primary" />
                 {t('dashboard.header.cctv')}: {cameras.filter(c => c.active).length}/{cameras.length} {t('common.online')}
               </div>
-              <div className="px-3 py-1 rounded-full bg-white border border-stone-200/80 text-[10px] font-bold text-stone-600 uppercase tracking-widest flex items-center gap-2 shadow-sm">
-                <Clock className="w-3.5 h-3.5 text-[#C0532B]" />
+              <div className="px-3 py-1 rounded-full bg-card border border-stone-200/80 text-[10px] font-bold text-stone-600 uppercase tracking-widest flex items-center gap-2 shadow-sm">
+                <Clock className="w-3.5 h-3.5 text-primary" />
                 {t('dashboard.header.fingerprint')}: {devices.length} {t('dashboard.header.devices')}
               </div>
               <div className="px-3 py-1 rounded-full bg-stone-100/70 border border-stone-200/60 text-[10px] font-bold text-stone-500 uppercase tracking-widest">
@@ -386,7 +384,7 @@ const AdminDashboard = () => {
             </div>
 
             <div className="flex items-baseline gap-4">
-              <h1 className="text-4xl xl:text-5xl font-extrabold text-[#A8421F] tracking-tight">
+              <h1 className="text-4xl xl:text-5xl font-extrabold text-primary-dark tracking-tight">
                 {t('dashboard.title')}
               </h1>
               <span className="text-2xl font-light text-stone-400">
@@ -401,13 +399,13 @@ const AdminDashboard = () => {
           <div className="flex flex-wrap items-center gap-3">
             <button
               onClick={() => navigate('/admin/cameras')}
-              className="flex items-center justify-center gap-2 bg-white hover:bg-stone-50 border border-stone-200 text-stone-700 px-5 py-3 rounded-2xl text-sm font-semibold transition-all shadow-sm active:scale-95 group cursor-pointer"
+              className="flex items-center justify-center gap-2 bg-card hover:bg-stone-50 border border-stone-200 text-stone-700 px-5 py-3 rounded-2xl text-sm font-semibold transition-all shadow-sm active:scale-95 group cursor-pointer"
             >
-              <Video className="w-5 h-5 text-[#C0532B] transition-colors" /> {t('common.liveCctv')}
+              <Video className="w-5 h-5 text-primary transition-colors" /> {t('common.liveCctv')}
             </button>
             <button
               onClick={handleDownloadReport}
-              className="flex items-center justify-center gap-2 bg-[#C0532B] hover:bg-[#A8421F] text-white px-5 py-3 rounded-2xl text-sm font-bold transition-all shadow-lg shadow-[#C0532B]/20 active:scale-95 group cursor-pointer"
+              className="flex items-center justify-center gap-2 bg-primary hover:bg-primary-dark text-white px-5 py-3 rounded-2xl text-sm font-bold transition-all shadow-lg shadow-primary/20 active:scale-95 group cursor-pointer"
             >
               <FileText className="w-5 h-5 text-white group-hover:scale-110 transition-transform" />
               {t('common.generateReport')}
@@ -431,7 +429,7 @@ const AdminDashboard = () => {
             <div className="pt-1">
               <div className={`flex flex-wrap gap-2 transition-all duration-300 ${showAllAlerts ? 'max-h-48 overflow-y-auto pr-2' : ''}`}>
                 {(showAllAlerts ? contractAlertsData.data : contractAlertsData.data.slice(0, 10)).map(alert => (
-                  <div key={alert.id} className="bg-white/80 border border-amber-200/60 pl-3 pr-1.5 py-1 rounded-lg text-[10px] font-bold text-amber-900 flex items-center gap-1.5 shadow-sm hover:bg-white hover:border-amber-300 transition-all">
+                  <div key={alert.id} className="bg-card/80 border border-amber-200/60 pl-3 pr-1.5 py-1 rounded-lg text-[10px] font-bold text-amber-900 flex items-center gap-1.5 shadow-sm hover:bg-card hover:border-amber-300 transition-all">
                     <span className="uppercase truncate max-w-[130px]">{alert.name}</span>
                     <span className="text-amber-400 font-normal normal-case truncate max-w-[80px]">{alert.department}</span>
                     <span className="bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded text-[9px] font-extrabold shrink-0">H-{alert.daysRemaining}</span>
@@ -453,7 +451,7 @@ const AdminDashboard = () => {
           <button
             type="button"
             onClick={() => navigate('/admin/employees')}
-            className="bg-[#C0532B] hover:bg-[#A8421F] text-white px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all active:scale-95 shrink-0 shadow-lg shadow-[#C0532B]/20 cursor-pointer"
+            className="bg-primary hover:bg-primary-dark text-white px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all active:scale-95 shrink-0 shadow-lg shadow-primary/20 cursor-pointer"
           >
             Kelola Karyawan
           </button>
@@ -470,19 +468,19 @@ const AdminDashboard = () => {
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         {/* Main Chart */}
-        <div className="bg-white/80 backdrop-blur-xl p-6 xl:p-8 xl:col-span-2 border border-slate-200/60 shadow-lg shadow-slate-200/40 relative overflow-hidden rounded-3xl group">
+        <div className="bg-card/80 backdrop-blur-xl p-6 xl:p-8 xl:col-span-2 border border-border/60 shadow-lg shadow-slate-200/40 relative overflow-hidden rounded-3xl group">
           <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-bl from-blue-50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-1000"></div>
           
           <div className="flex justify-between items-center mb-8 relative z-10">
             <div>
-              <h3 className="font-extrabold text-xl text-slate-800 tracking-tight">{t('dashboard.charts.analytics')}</h3>
-              <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mt-1">{t('dashboard.charts.punctualityTrend')}</p>
+              <h3 className="font-extrabold text-xl text-foreground tracking-tight">{t('dashboard.charts.analytics')}</h3>
+              <p className="text-[11px] font-bold text-foreground/50 uppercase tracking-widest mt-1">{t('dashboard.charts.punctualityTrend')}</p>
             </div>
             <div className="flex gap-2">
-              <span className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-slate-600 bg-white shadow-sm px-3 py-1.5 rounded-lg border border-slate-200">
+              <span className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-foreground/80 bg-card shadow-sm px-3 py-1.5 rounded-lg border border-border">
                 <div className="w-2 h-2 rounded-full bg-blue-600 shadow-[0_0_8px_rgba(192,83,43,0.6)] animate-pulse"></div> {t('dashboard.charts.present')}
               </span>
-              <span className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-slate-600 bg-white shadow-sm px-3 py-1.5 rounded-lg border border-slate-200">
+              <span className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-foreground/80 bg-card shadow-sm px-3 py-1.5 rounded-lg border border-border">
                 <div className="w-2 h-2 rounded-full bg-slate-300"></div> {t('dashboard.charts.late')}
               </span>
             </div>
@@ -498,8 +496,8 @@ const AdminDashboard = () => {
                 <AreaChart data={weeklyTrends} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                 <defs>
                   <linearGradient id="colorPresent" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#C0532B" stopOpacity={0.3}/>
-                    <stop offset="95%" stopColor="#C0532B" stopOpacity={0}/>
+                    <stop offset="5%" stopColor="var(--sys-primary)" stopOpacity={0.3}/>
+                    <stop offset="95%" stopColor="var(--sys-primary)" stopOpacity={0}/>
                   </linearGradient>
                   <linearGradient id="colorLate" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#94a3b8" stopOpacity={0.2}/>
@@ -511,9 +509,9 @@ const AdminDashboard = () => {
                 <YAxis axisLine={false} tickLine={false} tick={{fill: '#94a3b8', fontSize: 11, fontWeight: 700}} dx={-10} />
                 <Tooltip 
                   contentStyle={{backgroundColor: 'rgba(255,255,255,0.9)', backdropFilter: 'blur(8px)', color: '#1e293b', borderRadius: '16px', border: '1px solid #e2e8f0', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)', padding: '12px 20px'}}
-                  itemStyle={{color: '#C0532B', fontSize: '13px', fontWeight: '800'}}
+                  itemStyle={{color: 'var(--sys-primary)', fontSize: '13px', fontWeight: '800'}}
                 />
-                <Area type="monotone" dataKey="present" stroke="#C0532B" strokeWidth={4} fillOpacity={1} fill="url(#colorPresent)" activeDot={{ r: 6, strokeWidth: 0, fill: '#C0532B', shadow: '0 0 10px rgba(192,83,43,0.5)' }} animationDuration={1500} />
+                <Area type="monotone" dataKey="present" stroke="var(--sys-primary)" strokeWidth={4} fillOpacity={1} fill="url(#colorPresent)" activeDot={{ r: 6, strokeWidth: 0, fill: 'var(--sys-primary)', shadow: '0 0 10px var(--sys-primary)' }} animationDuration={1500} />
                 <Area type="monotone" dataKey="late" stroke="#94a3b8" strokeWidth={3} fillOpacity={1} fill="url(#colorLate)" activeDot={{ r: 5, strokeWidth: 0, fill: '#94a3b8' }} animationDuration={1500} />
               </AreaChart>
             </ResponsiveContainer>
@@ -522,16 +520,16 @@ const AdminDashboard = () => {
         </div>
 
         {/* Recent Alerts & Live Capture Card */}
-        <div className="bg-white/80 backdrop-blur-xl p-6 xl:p-8 border border-slate-200/60 shadow-lg shadow-slate-200/40 flex flex-col rounded-3xl">
-          <div className="flex items-center justify-between mb-6 pb-2 border-b border-slate-100">
+        <div className="bg-card/80 backdrop-blur-xl p-6 xl:p-8 border border-border/60 shadow-lg shadow-slate-200/40 flex flex-col rounded-3xl">
+          <div className="flex items-center justify-between mb-6 pb-2 border-b border-border">
             <div className="flex gap-4">
               <button
                 type="button"
                 onClick={() => setActiveAlertTab('late')}
                 className={`pb-1 text-xs font-black uppercase tracking-wider transition-all border-b-2 ${
                   activeAlertTab === 'late'
-                    ? 'text-slate-800 border-blue-600 font-bold'
-                    : 'text-slate-400 border-transparent hover:text-slate-600'
+                    ? 'text-foreground border-blue-600 font-bold'
+                    : 'text-foreground/50 border-transparent hover:text-foreground/80'
                 }`}
               >
                 {t('dashboard.alerts.lateness')}
@@ -541,8 +539,8 @@ const AdminDashboard = () => {
                 onClick={() => setActiveAlertTab('live')}
                 className={`pb-1 text-xs font-black uppercase tracking-wider transition-all border-b-2 flex items-center gap-1.5 ${
                   activeAlertTab === 'live'
-                    ? 'text-slate-800 border-blue-600 font-bold'
-                    : 'text-slate-400 border-transparent hover:text-slate-600'
+                    ? 'text-foreground border-blue-600 font-bold'
+                    : 'text-foreground/50 border-transparent hover:text-foreground/80'
                 }`}
               >
                 <span className="relative flex h-2 w-2">
@@ -563,26 +561,26 @@ const AdminDashboard = () => {
                 <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-blue-600" /></div>
               ) : recentLate.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center space-y-4 py-10">
-                  <div className="w-16 h-16 rounded-full bg-slate-50 flex items-center justify-center">
-                    <CalendarCheck className="w-6 h-6 text-slate-300" />
+                  <div className="w-16 h-16 rounded-full bg-secondary flex items-center justify-center">
+                    <CalendarCheck className="w-6 h-6 text-foreground/40" />
                   </div>
-                  <p className="text-slate-400 font-bold text-xs tracking-wide">{t('dashboard.alerts.clearSkies')}<br/>{t('dashboard.alerts.noLates')}</p>
+                  <p className="text-foreground/50 font-bold text-xs tracking-wide">{t('dashboard.alerts.clearSkies')}<br/>{t('dashboard.alerts.noLates')}</p>
                 </div>
               ) : (
                 recentLate.map((row, i) => (
-                  <div key={i} className="flex items-center gap-3 group p-2.5 -mx-2.5 rounded-2xl hover:bg-slate-50 transition-all duration-300 cursor-pointer border border-transparent hover:border-slate-200">
-                    <div className="w-10 h-10 rounded-xl bg-white overflow-hidden shrink-0 border border-slate-200">
+                  <div key={i} className="flex items-center gap-3 group p-2.5 -mx-2.5 rounded-2xl hover:bg-secondary transition-all duration-300 cursor-pointer border border-transparent hover:border-border">
+                    <div className="w-10 h-10 rounded-xl bg-card overflow-hidden shrink-0 border border-border">
                       <img src={row.avatar} alt="user" className="w-full h-full object-cover" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-bold text-slate-800 truncate">{row.name}</p>
-                      <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">{row.dept}</p>
+                      <p className="text-xs font-bold text-foreground truncate">{row.name}</p>
+                      <p className="text-[9px] font-bold text-foreground/50 uppercase tracking-widest mt-0.5">{row.dept}</p>
                     </div>
                     <div className="text-right flex flex-col items-end">
                       <div className="inline-flex items-center px-1.5 py-0.5 rounded bg-rose-50 text-rose-600 text-[9px] font-bold border border-rose-100 mb-0.5">
                         +{row.lateMinutes}m
                       </div>
-                      <p className="text-[9px] font-bold text-slate-400">{row.checkIn}</p>
+                      <p className="text-[9px] font-bold text-foreground/50">{row.checkIn}</p>
                     </div>
                   </div>
                 ))
@@ -590,15 +588,15 @@ const AdminDashboard = () => {
             ) : (
               liveEvents.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center space-y-4 py-10">
-                  <div className="w-16 h-16 rounded-full bg-slate-50 flex items-center justify-center">
-                    <Video className="w-6 h-6 text-slate-300" />
+                  <div className="w-16 h-16 rounded-full bg-secondary flex items-center justify-center">
+                    <Video className="w-6 h-6 text-foreground/40" />
                   </div>
-                  <p className="text-slate-400 font-bold text-xs tracking-wide">{t('dashboard.alerts.waitingCamera')}<br/>{t('dashboard.alerts.cameraTestDesc')}</p>
+                  <p className="text-foreground/50 font-bold text-xs tracking-wide">{t('dashboard.alerts.waitingCamera')}<br/>{t('dashboard.alerts.cameraTestDesc')}</p>
                 </div>
               ) : (
                 liveEvents.map((row, i) => (
-                  <div key={i} className="flex items-center gap-3 p-2.5 rounded-xl bg-white border border-slate-100 hover:border-slate-200 hover:shadow-sm transition-all animate-in slide-in-from-top-2 duration-300">
-                    <div className="w-10 h-10 rounded-xl bg-slate-100 overflow-hidden shrink-0 flex items-center justify-center border border-slate-200 text-slate-500 text-base font-bold">
+                  <div key={i} className="flex items-center gap-3 p-2.5 rounded-xl bg-card border border-border hover:border-border hover:shadow-sm transition-all animate-in slide-in-from-top-2 duration-300">
+                    <div className="w-10 h-10 rounded-xl bg-secondary overflow-hidden shrink-0 flex items-center justify-center border border-border text-foreground/70 text-base font-bold">
                       {row.avatar ? (
                         <img src={row.avatar} alt="user" className="w-full h-full object-cover" />
                       ) : (
@@ -606,8 +604,8 @@ const AdminDashboard = () => {
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-bold text-slate-800 truncate">{row.name}</p>
-                      <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">{row.dept}</p>
+                      <p className="text-xs font-bold text-foreground truncate">{row.name}</p>
+                      <p className="text-[9px] font-bold text-foreground/50 uppercase tracking-widest mt-0.5">{row.dept}</p>
                     </div>
                     <div className="text-right flex flex-col items-end shrink-0">
                       <span className={`px-1.5 py-0.5 rounded text-[8px] font-black border uppercase tracking-wider ${
@@ -618,14 +616,14 @@ const AdminDashboard = () => {
                       }`}>
                         {row.status}
                       </span>
-                      <p className="text-[9px] font-bold text-slate-400 mt-1">{row.time}</p>
+                      <p className="text-[9px] font-bold text-foreground/50 mt-1">{row.time}</p>
                     </div>
                   </div>
                 ))
               )
             )}
           </div>
-          <button onClick={() => navigate('/admin/attendance')} className="w-full mt-4 py-2.5 text-[10px] font-black uppercase tracking-widest text-slate-500 bg-white hover:bg-slate-800 hover:text-white border border-slate-200 rounded-2xl transition-all duration-300 shadow-sm active:scale-95 cursor-pointer">
+          <button onClick={() => navigate('/admin/attendance')} className="w-full mt-4 py-2.5 text-[10px] font-black uppercase tracking-widest text-foreground/70 bg-card hover:bg-slate-800 hover:text-white border border-border rounded-2xl transition-all duration-300 shadow-sm active:scale-95 cursor-pointer">
             {t('dashboard.alerts.auditLogs')}
           </button>
         </div>
@@ -634,15 +632,15 @@ const AdminDashboard = () => {
       {/* Lateness by Department, Pending Actions & AI Insights */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         {/* Dept Heatmap */}
-        <div className="bg-white/80 backdrop-blur-xl p-6 xl:p-8 rounded-3xl border border-slate-200/60 shadow-lg shadow-slate-200/40 group relative overflow-hidden">
+        <div className="bg-card/80 backdrop-blur-xl p-6 xl:p-8 rounded-3xl border border-border/60 shadow-lg shadow-slate-200/40 group relative overflow-hidden">
           <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-bl from-indigo-50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-1000"></div>
           
           <div className="flex justify-between items-center mb-10 relative z-10">
             <div>
-              <h3 className="font-extrabold text-xl text-slate-800 tracking-tight">{t('dashboard.charts.heatmap')}</h3>
-              <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mt-1">{t('dashboard.charts.cumulativeLoss')}</p>
+              <h3 className="font-extrabold text-xl text-foreground tracking-tight">{t('dashboard.charts.heatmap')}</h3>
+              <p className="text-[11px] font-bold text-foreground/50 uppercase tracking-widest mt-1">{t('dashboard.charts.cumulativeLoss')}</p>
             </div>
-            <button className="p-2 hover:bg-slate-100 rounded-xl text-slate-400 transition-colors">
+            <button className="p-2 hover:bg-secondary rounded-xl text-foreground/50 transition-colors">
               <MoreHorizontal className="w-5 h-5" />
             </button>
           </div>
@@ -669,7 +667,7 @@ const AdminDashboard = () => {
                   />
                   <Bar dataKey="minutes" radius={[0, 6, 6, 0]} barSize={18} name="Mulai Terlambat (Menit)" animationDuration={1500}>
                     {chartData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color || (index === 0 ? '#C0532B' : '#E8C4B0')} className="transition-all duration-300 hover:opacity-80" />
+                      <Cell key={`cell-${index}`} fill={entry.color || (index === 0 ? 'var(--sys-primary)' : 'var(--sys-primary-light)')} className="transition-all duration-300 hover:opacity-80" />
                     ))}
                   </Bar>
                 </BarChart>
@@ -679,13 +677,13 @@ const AdminDashboard = () => {
         </div>
 
         {/* Pending Actions Feed */}
-        <div className="bg-white/80 backdrop-blur-xl p-6 xl:p-8 rounded-3xl border border-slate-200/60 shadow-lg shadow-slate-200/40 flex flex-col group relative overflow-hidden">
+        <div className="bg-card/80 backdrop-blur-xl p-6 xl:p-8 rounded-3xl border border-border/60 shadow-lg shadow-slate-200/40 flex flex-col group relative overflow-hidden">
           <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-bl from-blue-50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-1000"></div>
           
           <div className="flex justify-between items-center mb-6 relative z-10">
             <div>
-              <h3 className="font-extrabold text-xl text-slate-800 tracking-tight">{t('dashboard.actions.title')}</h3>
-              <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mt-1">{t('dashboard.actions.subtitle')}</p>
+              <h3 className="font-extrabold text-xl text-foreground tracking-tight">{t('dashboard.actions.title')}</h3>
+              <p className="text-[11px] font-bold text-foreground/50 uppercase tracking-widest mt-1">{t('dashboard.actions.subtitle')}</p>
             </div>
             <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-500 flex items-center justify-center border border-amber-100 shadow-inner shrink-0">
               <Bell className="w-5 h-5 animate-bounce" />
@@ -697,10 +695,10 @@ const AdminDashboard = () => {
               <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-blue-600" /></div>
             ) : notifications.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center space-y-4 py-8">
-                <div className="w-14 h-14 rounded-full bg-slate-50 flex items-center justify-center">
-                  <CheckSquare className="w-6 h-6 text-slate-300" />
+                <div className="w-14 h-14 rounded-full bg-secondary flex items-center justify-center">
+                  <CheckSquare className="w-6 h-6 text-foreground/40" />
                 </div>
-                <p className="text-slate-400 font-bold text-xs tracking-wide">{t('dashboard.actions.allDone')}<br/>{t('dashboard.actions.noPending')}</p>
+                <p className="text-foreground/50 font-bold text-xs tracking-wide">{t('dashboard.actions.allDone')}<br/>{t('dashboard.actions.noPending')}</p>
               </div>
             ) : (
               notifications.map((n) => {
@@ -724,22 +722,22 @@ const AdminDashboard = () => {
                   <div
                     key={n.id}
                     onClick={() => navigate(path)}
-                    className="p-3 rounded-2xl border border-slate-100 hover:border-slate-200 bg-white hover:bg-slate-50 transition-all flex items-start justify-between gap-3 cursor-pointer hover:shadow-sm group/item"
+                    className="p-3 rounded-2xl border border-border hover:border-border bg-card hover:bg-secondary transition-all flex items-start justify-between gap-3 cursor-pointer hover:shadow-sm group/item"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className={`px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-wider border ${badgeClass}`}>
                           {n.title.toLowerCase().includes("face") ? "Wajah" : n.title.toLowerCase().includes("leave") ? "Izin" : n.title.toLowerCase().includes("kontrak") || n.title.toLowerCase().includes("pkwt") ? "PKWT" : "Koreksi"}
                         </span>
-                        <p className="text-xs font-bold text-slate-700 truncate group-hover/item:text-blue-600 transition-colors">
+                        <p className="text-xs font-bold text-foreground truncate group-hover/item:text-blue-600 transition-colors">
                           {n.desc}
                         </p>
                       </div>
-                      <span className="text-[9px] text-slate-400 font-semibold block mt-1.5">
+                      <span className="text-[9px] text-foreground/50 font-semibold block mt-1.5">
                         Status: {n.time}
                       </span>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-slate-300 group-hover/item:translate-x-1 transition-transform shrink-0 self-center" />
+                    <ChevronRight className="w-4 h-4 text-foreground/40 group-hover/item:translate-x-1 transition-transform shrink-0 self-center" />
                   </div>
                 );
               })
@@ -748,10 +746,10 @@ const AdminDashboard = () => {
         </div>
 
         {/* AI Insights */}
-        <div className="bg-white/80 backdrop-blur-xl p-6 xl:p-8 rounded-3xl border border-slate-200/60 shadow-lg shadow-slate-200/40 relative overflow-hidden group">
+        <div className="bg-card/80 backdrop-blur-xl p-6 xl:p-8 rounded-3xl border border-border/60 shadow-lg shadow-slate-200/40 relative overflow-hidden group">
           <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-bl from-blue-50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-1000 pointer-events-none"></div>
 
-          <h3 className="font-extrabold text-xl text-slate-800 mb-8 tracking-tight flex items-center gap-3 relative z-10">
+          <h3 className="font-extrabold text-xl text-foreground mb-8 tracking-tight flex items-center gap-3 relative z-10">
             <div className="w-3 h-3 rounded-full bg-blue-600 animate-pulse shadow-[0_0_12px_rgba(192,83,43,0.7)]"></div>
             SMART Intelligence
           </h3>
@@ -761,13 +759,13 @@ const AdminDashboard = () => {
               const IconComp = insight.icon;
               const ins = INSIGHT_STYLES[insight.color] || INSIGHT_STYLES.blue;
               return (
-                <div key={idx} className="p-6 bg-slate-50/80 rounded-2xl border border-slate-100 flex gap-5 group/insight hover:bg-slate-100/70 hover:border-slate-200 transition-all duration-500 hover:-translate-y-1">
+                <div key={idx} className="p-6 bg-secondary/80 rounded-2xl border border-border flex gap-5 group/insight hover:bg-secondary/70 hover:border-border transition-all duration-500 hover:-translate-y-1">
                   <div className={`w-12 h-12 rounded-xl ${ins.iconWrap} flex items-center justify-center shrink-0 group-hover/insight:scale-110 transition-transform border`}>
                     <IconComp className="w-6 h-6" />
                   </div>
                   <div>
                     <p className={`text-[11px] font-bold ${ins.title} uppercase tracking-widest`}>{insight.title}</p>
-                    <p className="text-sm text-slate-600 mt-2 leading-relaxed font-medium">
+                    <p className="text-sm text-foreground/80 mt-2 leading-relaxed font-medium">
                       {insight.desc}
                       <span className={`font-bold ${ins.mark} px-1 rounded`}>{insight.bold1}</span>
                       {insight.desc2}

@@ -155,8 +155,8 @@ const Leave = () => {
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-5 duration-500">
       <div className="flex justify-between items-center px-1">
         <div>
-          <h1 className="text-xl font-bold text-slate-800">{t('employee.leavePage.title')}</h1>
-          <p className="text-xs text-slate-400 mt-0.5">{t('employee.leavePage.subtitle')}</p>
+          <h1 className="text-xl font-bold text-foreground">{t('employee.leavePage.title')}</h1>
+          <p className="text-xs text-foreground/50 mt-0.5">{t('employee.leavePage.subtitle')}</p>
         </div>
         <button 
           onClick={() => setIsModalOpen(true)}
@@ -175,66 +175,66 @@ const Leave = () => {
               {remainingLeave} <span className="text-sm font-medium text-blue-200">{t('employee.leavePage.quotaOf', { total: leaveQuota })}</span>
             </h2>
           </div>
-          <div className="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center shrink-0">
+          <div className="w-12 h-12 bg-card/20 rounded-2xl flex items-center justify-center shrink-0">
             <Calendar className="w-6 h-6 text-white" />
           </div>
         </div>
-        <div className="absolute bottom-[-30px] right-[-30px] w-36 h-36 bg-white/5 rounded-full blur-2xl" />
+        <div className="absolute bottom-[-30px] right-[-30px] w-36 h-36 bg-card/5 rounded-full blur-2xl" />
       </div>
 
       {/* History List */}
       <div className="space-y-4">
-        <h2 className="text-xs font-semibold text-slate-400 uppercase tracking-wider px-1">{t('employee.leavePage.history')}</h2>
+        <h2 className="text-xs font-semibold text-foreground/50 uppercase tracking-wider px-1">{t('employee.leavePage.history')}</h2>
         {isLoading ? (
           <div className="flex justify-center py-16"><Loader2 className="w-8 h-8 animate-spin text-blue-600" /></div>
         ) : list.length === 0 ? (
-          <div className="bg-white p-16 flex flex-col items-center justify-center text-center border-2 border-dashed border-slate-200 rounded-2xl">
-            <div className="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center text-slate-300 mb-4 border border-slate-200">
+          <div className="bg-card p-16 flex flex-col items-center justify-center text-center border-2 border-dashed border-border rounded-2xl">
+            <div className="w-16 h-16 bg-secondary rounded-2xl flex items-center justify-center text-foreground/40 mb-4 border border-border">
               <Calendar className="w-8 h-8" />
             </div>
-            <p className="text-sm text-slate-400">{t('employee.leavePage.noHistory')}</p>
+            <p className="text-sm text-foreground/50">{t('employee.leavePage.noHistory')}</p>
           </div>
         ) : list.map((item) => (
-          <div key={item.id} className="bg-white p-6 group animate-in slide-in-from-bottom-4 duration-500 border border-slate-200 rounded-2xl hover:border-blue-200 hover:shadow-sm transition-all shadow-sm">
+          <div key={item.id} className="bg-card p-6 group animate-in slide-in-from-bottom-4 duration-500 border border-border rounded-2xl hover:border-blue-200 hover:shadow-sm transition-all shadow-sm">
             <div className="flex justify-between items-start mb-4">
               <div className="flex items-center gap-4">
                 <div className={`w-11 h-11 rounded-xl flex items-center justify-center border transition-all duration-300 ${getStatusColor(item.type)}`}>
                   <FileText className="w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="text-base font-bold text-slate-800">{getLeaveTypeTranslation(item.type)}</h4>
-                  <p className="text-[10px] text-slate-400 font-medium mt-0.5">{t('employee.leavePage.filed')}: {new Date(item.createdAt).toLocaleDateString(i18n.language)}</p>
+                  <h4 className="text-base font-bold text-foreground">{getLeaveTypeTranslation(item.type)}</h4>
+                  <p className="text-[10px] text-foreground/50 font-medium mt-0.5">{t('employee.leavePage.filed')}: {new Date(item.createdAt).toLocaleDateString(i18n.language)}</p>
                 </div>
               </div>
               <span className={`px-3 py-1.5 rounded-lg text-[10px] font-semibold border ${
                 item.status === 'PENDING' ? 'bg-amber-50 text-amber-700 border-amber-200' :
                 item.status === 'APPROVED' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
-                item.status === 'CANCELLED' ? 'bg-slate-100 text-slate-500 border-slate-200' :
+                item.status === 'CANCELLED' ? 'bg-secondary text-foreground/70 border-border' :
                 'bg-rose-50 text-rose-700 border-rose-200'
               }`}>
                 {item.status}
               </span>
             </div>
             
-            <div className="grid grid-cols-2 gap-6 p-4 bg-slate-50 border border-slate-100 rounded-xl mb-4">
+            <div className="grid grid-cols-2 gap-6 p-4 bg-secondary border border-border rounded-xl mb-4">
               <div className="space-y-0.5">
-                <p className="text-[9px] font-semibold text-slate-400 uppercase tracking-wider">{t('employee.leavePage.startDate')}</p>
-                <p className="text-sm font-bold text-slate-800">{new Date(item.startDate).toLocaleDateString(i18n.language)}</p>
+                <p className="text-[9px] font-semibold text-foreground/50 uppercase tracking-wider">{t('employee.leavePage.startDate')}</p>
+                <p className="text-sm font-bold text-foreground">{new Date(item.startDate).toLocaleDateString(i18n.language)}</p>
               </div>
               <div className="text-right space-y-0.5">
-                <p className="text-[9px] font-semibold text-slate-400 uppercase tracking-wider">{t('employee.leavePage.endDate')}</p>
-                <p className="text-sm font-bold text-slate-800">{new Date(item.endDate).toLocaleDateString(i18n.language)}</p>
+                <p className="text-[9px] font-semibold text-foreground/50 uppercase tracking-wider">{t('employee.leavePage.endDate')}</p>
+                <p className="text-sm font-bold text-foreground">{new Date(item.endDate).toLocaleDateString(i18n.language)}</p>
               </div>
             </div>
 
             {item.reason && (
-              <div className="px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl">
-                <p className="text-xs text-slate-500 italic leading-relaxed">"{item.reason}"</p>
+              <div className="px-4 py-3 bg-secondary border border-border rounded-xl">
+                <p className="text-xs text-foreground/70 italic leading-relaxed">"{item.reason}"</p>
               </div>
             )}
 
             {item.status === 'PENDING' && (
-              <div className="mt-4 pt-4 border-t border-slate-100 flex justify-end">
+              <div className="mt-4 pt-4 border-t border-border flex justify-end">
                 <button 
                   onClick={() => handleCancel(item.id)}
                   disabled={cancelMutation.isPending}
@@ -252,25 +252,25 @@ const Leave = () => {
       {isModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <div className="fixed inset-0 bg-black/30 backdrop-blur-sm animate-in fade-in duration-300" onClick={() => setIsModalOpen(false)}></div>
-          <div className="bg-white border border-slate-200 shadow-2xl w-full max-w-lg relative z-10 overflow-hidden animate-in zoom-in-95 duration-300 rounded-2xl">
-            <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+          <div className="bg-card border border-border shadow-2xl w-full max-w-lg relative z-10 overflow-hidden animate-in zoom-in-95 duration-300 rounded-2xl">
+            <div className="p-6 border-b border-border flex justify-between items-center bg-secondary">
               <div className="flex items-center gap-4">
                 <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600">
                   <Plus className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-800">{t('employee.leavePage.newTitle')}</h3>
-                  <p className="text-xs text-slate-400 mt-0.5">{t('employee.leavePage.fillDetails')}</p>
+                  <h3 className="text-base font-bold text-foreground">{t('employee.leavePage.newTitle')}</h3>
+                  <p className="text-xs text-foreground/50 mt-0.5">{t('employee.leavePage.fillDetails')}</p>
                 </div>
               </div>
-              <button onClick={() => setIsModalOpen(false)} className="w-8 h-8 flex items-center justify-center hover:bg-slate-100 rounded-lg transition-colors text-slate-400 hover:text-slate-700">
+              <button onClick={() => setIsModalOpen(false)} className="w-8 h-8 flex items-center justify-center hover:bg-secondary rounded-lg transition-colors text-foreground/50 hover:text-foreground">
                 <XCircle className="w-5 h-5" />
               </button>
             </div>
             
             <form onSubmit={handleSubmit} className="p-6 space-y-5">
               <div className="space-y-2">
-                <label className="text-xs font-semibold text-slate-500">{t('employee.leavePage.type')}</label>
+                <label className="text-xs font-semibold text-foreground/70">{t('employee.leavePage.type')}</label>
                 <div className="grid grid-cols-3 gap-3">
                   {['Cuti', 'Sakit', 'Izin'].map(tVal => (
                     <button
@@ -278,7 +278,7 @@ const Leave = () => {
                       type="button"
                       onClick={() => setFormData({...formData, type: tVal})}
                       className={`py-3 rounded-xl text-sm font-semibold border transition-all duration-300 ${
-                        formData.type === tVal ? 'bg-blue-600 border-blue-600 text-white shadow-sm' : 'bg-white border-slate-200 text-slate-500 hover:text-slate-800 hover:border-slate-300'
+                        formData.type === tVal ? 'bg-blue-600 border-blue-600 text-white shadow-sm' : 'bg-card border-border text-foreground/70 hover:text-foreground hover:border-border'
                       }`}
                     >
                       {getLeaveTypeTranslation(tVal)}
@@ -289,21 +289,21 @@ const Leave = () => {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <label className="text-xs font-semibold text-slate-500">{t('employee.leavePage.startDate')}</label>
+                  <label className="text-xs font-semibold text-foreground/70">{t('employee.leavePage.startDate')}</label>
                   <input 
                     type="date"
                     required
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 transition-all"
+                    className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 transition-all"
                     value={formData.startDate}
                     onChange={(e) => setFormData({...formData, startDate: e.target.value})}
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-xs font-semibold text-slate-500">{t('employee.leavePage.endDate')}</label>
+                  <label className="text-xs font-semibold text-foreground/70">{t('employee.leavePage.endDate')}</label>
                   <input 
                     type="date"
                     required
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 transition-all"
+                    className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 transition-all"
                     value={formData.endDate}
                     onChange={(e) => setFormData({...formData, endDate: e.target.value})}
                   />
@@ -311,11 +311,11 @@ const Leave = () => {
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-semibold text-slate-500">{t('employee.leavePage.reason')}</label>
+                <label className="text-xs font-semibold text-foreground/70">{t('employee.leavePage.reason')}</label>
                 <textarea 
                   required
                   placeholder={t('employee.leavePage.reasonPlaceholder')}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 transition-all min-h-[100px] resize-none placeholder:text-slate-400"
+                  className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 transition-all min-h-[100px] resize-none placeholder:text-foreground/50"
                   value={formData.reason}
                   onChange={(e) => setFormData({...formData, reason: e.target.value})}
                 />
@@ -323,7 +323,7 @@ const Leave = () => {
 
               {formData.type === 'Sakit' && (
                 <div className="space-y-2 animate-in fade-in slide-in-from-top-4 duration-500">
-                  <label className="text-xs font-semibold text-slate-500">{t('employee.leavePage.attachment')}</label>
+                  <label className="text-xs font-semibold text-foreground/70">{t('employee.leavePage.attachment')}</label>
                   <div className="relative group">
                     <input 
                       type="file"
@@ -335,7 +335,7 @@ const Leave = () => {
                     />
                     <label 
                       htmlFor="medical-upload"
-                      className="flex flex-col items-center justify-center w-full min-h-[120px] bg-slate-50 border-2 border-dashed border-slate-200 rounded-xl cursor-pointer hover:bg-blue-50 hover:border-blue-300 transition-all overflow-hidden relative group"
+                      className="flex flex-col items-center justify-center w-full min-h-[120px] bg-secondary border-2 border-dashed border-border rounded-xl cursor-pointer hover:bg-blue-50 hover:border-blue-300 transition-all overflow-hidden relative group"
                     >
                       {formData.medicalAttachment ? (
                         <div className="relative w-full h-full p-2">
@@ -349,7 +349,7 @@ const Leave = () => {
                           </div>
                         </div>
                       ) : (
-                        <div className="flex flex-col items-center gap-2 p-6 text-slate-400 group-hover:text-blue-500 transition-colors">
+                        <div className="flex flex-col items-center gap-2 p-6 text-foreground/50 group-hover:text-blue-500 transition-colors">
                           <Plus className="w-6 h-6" />
                           <p className="text-xs font-semibold">{t('employee.leavePage.attachment')}</p>
                         </div>
@@ -363,7 +363,7 @@ const Leave = () => {
                 <button 
                   type="button" 
                   onClick={() => setIsModalOpen(false)}
-                  className="flex-1 py-3.5 text-sm font-semibold text-slate-500 hover:text-slate-800 transition-colors bg-slate-50 rounded-xl border border-slate-200"
+                  className="flex-1 py-3.5 text-sm font-semibold text-foreground/70 hover:text-foreground transition-colors bg-secondary rounded-xl border border-border"
                 >
                   {t('employee.leavePage.cancel')}
                 </button>

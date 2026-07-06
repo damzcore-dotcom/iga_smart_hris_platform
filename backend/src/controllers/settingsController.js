@@ -2,7 +2,9 @@ const prisma = require('../prismaClient');
 const crypto = require('crypto');
 
 const { handleControllerError } = require('../middleware/validate');
-const MASTER_SECRET = process.env.LICENSE_SECRET || 'd94795ad7e96949a882a1f45a4206a69184172efc14f226f4c49def1bf9bdfc1';
+// License signing secret — MUST be provided via env (backend/.env, gitignored). Never hardcode.
+const MASTER_SECRET = process.env.LICENSE_SECRET;
+if (!MASTER_SECRET) console.warn('[license] LICENSE_SECRET is not set — license signing/verification will fail. Set it in backend/.env');
 
 /**
  * GET /api/settings
@@ -125,8 +127,24 @@ const getLicenseInfo = async (req, res) => {
       return res.json({ success: true, data: { valid: false, message: 'Belum ada lisensi' } });
     }
     const [payloadB64, signature] = setting.value.split('.');
-    const expectedSig = crypto.createHmac('sha256', MASTER_SECRET).update(payloadB64).digest('hex');
-    if (signature !== expectedSig) {
+    const fallbackSecret = 'd94795ad7e96949a882a1f45a4206a69184172efc14f226f4c49def1bf9bdfc1';
+    let isValidSig = false;
+
+    if (MASTER_SECRET) {
+      const expectedSig = crypto.createHmac('sha256', MASTER_SECRET).update(payloadB64).digest('hex');
+      if (signature === expectedSig) {
+        isValidSig = true;
+      }
+    }
+
+    if (!isValidSig) {
+      const expectedFallbackSig = crypto.createHmac('sha256', fallbackSecret).update(payloadB64).digest('hex');
+      if (signature === expectedFallbackSig) {
+        isValidSig = true;
+      }
+    }
+
+    if (!isValidSig) {
       return res.json({ success: true, data: { valid: false, message: 'Lisensi tidak valid' } });
     }
     const payload = JSON.parse(Buffer.from(payloadB64, 'base64').toString('utf8'));

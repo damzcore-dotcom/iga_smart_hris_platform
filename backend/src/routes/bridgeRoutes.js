@@ -61,6 +61,11 @@ router.get('/employee/:id', verifyBridgeKey, getEmployee);
 // ── Record Check-In from CCTV ───────────────────────────────────────────
 router.post('/checkin', verifyBridgeKey, postCheckin);
 
+// ── Simulate Check-In from Admin UI (JWT-authenticated, no bridge key) ───
+// Tombol "Simulasi CCTV" memakai ini agar bridge key TIDAK perlu diekspos ke
+// browser. Memakai controller yang sama dengan /checkin.
+router.post('/simulate-checkin', verifyToken, requireAdmin, postCheckin);
+
 // ── Log Face Event (audit trail) ────────────────────────────────────────
 router.post('/face-event', verifyBridgeKey, postFaceEvent);
 

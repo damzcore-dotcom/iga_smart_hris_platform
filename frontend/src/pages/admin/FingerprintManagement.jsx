@@ -242,11 +242,11 @@ const FingerprintManagement = () => {
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-3 text-slate-500 mb-1">
+          <div className="flex items-center gap-3 text-foreground/70 mb-1">
             <Fingerprint className="w-5 h-5 text-blue-600" />
             <span className="text-[10px] font-bold uppercase tracking-wider">{t('fingerprint.titleDesc')}</span>
           </div>
-          <h1 className="text-2xl font-bold text-slate-800">{t('fingerprint.title')}</h1>
+          <h1 className="text-2xl font-bold text-foreground">{t('fingerprint.title')}</h1>
         </div>
         <div className="flex gap-2">
           {['devices', 'push'].map(tab => (
@@ -254,7 +254,7 @@ const FingerprintManagement = () => {
               className={`px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all ${
                 activeTab === tab || (tab === 'devices' && activeTab === 'detail')
                   ? 'bg-blue-600 text-white shadow-md' 
-                  : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+                  : 'bg-card text-foreground/80 border border-border hover:bg-secondary'
               }`}>
               {tab === 'devices' ? t('fingerprint.tabs.dashboard') : t('fingerprint.tabs.push')}
             </button>
@@ -269,11 +269,11 @@ const FingerprintManagement = () => {
             <div className="col-span-full flex justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-blue-500" /></div>
           ) : devices.length === 0 ? (
             <div className="col-span-full text-center py-20 border-2 border-dashed rounded-2xl">
-              <Monitor className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-              <p className="text-sm text-slate-500">{t('fingerprint.dashboard.noDevices')}</p>
+              <Monitor className="w-12 h-12 text-foreground/40 mx-auto mb-3" />
+              <p className="text-sm text-foreground/70">{t('fingerprint.dashboard.noDevices')}</p>
             </div>
           ) : devices.map(dev => (
-            <div key={dev.id} className="group bg-white border border-slate-200 rounded-2xl p-6 hover:shadow-lg hover:border-blue-300 transition-all duration-300 cursor-pointer"
+            <div key={dev.id} className="group bg-card border border-border rounded-2xl p-6 hover:shadow-lg hover:border-blue-300 transition-all duration-300 cursor-pointer"
               onClick={() => handleOpenDetail(dev.id)}>
               <div className="flex justify-between items-start mb-4">
                 <div className="w-14 h-14 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl flex items-center justify-center border border-blue-100 group-hover:from-blue-100 group-hover:to-indigo-100 transition-all">
@@ -285,8 +285,8 @@ const FingerprintManagement = () => {
                   {dev.status === 'ONLINE' ? '🟢' : '🔴'} {dev.status}
                 </div>
               </div>
-              <h3 className="text-lg font-bold text-slate-800 mb-1 group-hover:text-blue-600 transition-colors">{dev.name}</h3>
-              <p className="text-xs text-slate-500 font-mono mb-4">{dev.ipAddress}:{dev.port}</p>
+              <h3 className="text-lg font-bold text-foreground mb-1 group-hover:text-blue-600 transition-colors">{dev.name}</h3>
+              <p className="text-xs text-foreground/70 font-mono mb-4">{dev.ipAddress}:{dev.port}</p>
               <DeviceStats deviceId={dev.id} status={dev.status} />
               
               <div className="mt-4 text-center">
@@ -300,7 +300,7 @@ const FingerprintManagement = () => {
       {/* ════════════════ TAB: DEVICE DETAIL ════════════════ */}
       {activeTab === 'detail' && (
         <div className="space-y-6">
-          <button onClick={() => setActiveTab('devices')} className="flex items-center gap-2 text-sm text-slate-600 hover:text-blue-600 transition-colors font-semibold">
+          <button onClick={() => setActiveTab('devices')} className="flex items-center gap-2 text-sm text-foreground/80 hover:text-blue-600 transition-colors font-semibold">
             <ChevronLeft className="w-4 h-4" /> {t('fingerprint.detail.back')}
           </button>
 
@@ -311,15 +311,15 @@ const FingerprintManagement = () => {
           ) : (
             <>
               {/* Device Info Card */}
-              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+              <div className="bg-card p-6 rounded-2xl border border-border shadow-sm">
                 <div className="flex flex-col lg:flex-row justify-between gap-6">
                   <div className="flex items-center gap-5">
                     <div className="w-16 h-16 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl flex items-center justify-center border border-blue-100">
                       <Monitor className="w-8 h-8 text-blue-600" />
                     </div>
                     <div>
-                      <h2 className="text-xl font-bold text-slate-800">{detail.device.name}</h2>
-                      <p className="text-sm text-slate-500 font-mono">{detail.device.ipAddress}:{detail.device.port}</p>
+                      <h2 className="text-xl font-bold text-foreground">{detail.device.name}</h2>
+                      <p className="text-sm text-foreground/70 font-mono">{detail.device.ipAddress}:{detail.device.port}</p>
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-3">
@@ -345,7 +345,7 @@ const FingerprintManagement = () => {
                 </div>
 
                 <div className="flex flex-wrap gap-3 mt-6">
-                  <button onClick={() => refetchDetail()} className="px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold flex items-center gap-2 hover:bg-slate-50 transition-all">
+                  <button onClick={() => refetchDetail()} className="px-4 py-2.5 bg-card border border-border rounded-xl text-xs font-bold flex items-center gap-2 hover:bg-secondary transition-all">
                     <RefreshCw className="w-4 h-4" /> {t('fingerprint.detail.refresh')}
                   </button>
                   <button onClick={() => pullMutation.mutate(selectedDeviceId)} disabled={pullMutation.isPending}
@@ -373,28 +373,28 @@ const FingerprintManagement = () => {
               </div>
 
               {/* Users Table */}
-              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                <div className="p-5 border-b border-slate-100 flex items-center justify-between">
-                  <h3 className="font-bold text-slate-800 flex items-center gap-2"><Users className="w-5 h-5 text-blue-600" /> {t('fingerprint.detail.tableTitle', { count: detail.machineUsers?.length || 0 })}</h3>
+              <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
+                <div className="p-5 border-b border-border flex items-center justify-between">
+                  <h3 className="font-bold text-foreground flex items-center gap-2"><Users className="w-5 h-5 text-blue-600" /> {t('fingerprint.detail.tableTitle', { count: detail.machineUsers?.length || 0 })}</h3>
                 </div>
                 <div className="overflow-x-auto max-h-[500px] overflow-y-auto">
                   <table className="w-full text-sm">
-                    <thead className="bg-slate-50 sticky top-0 z-10">
+                    <thead className="bg-secondary sticky top-0 z-10">
                       <tr>
-                        <th className="p-3 text-left font-bold text-slate-500 text-xs uppercase">{t('fingerprint.detail.table.uid')}</th>
-                        <th className="p-3 text-left font-bold text-slate-500 text-xs uppercase">{t('fingerprint.detail.table.pin')}</th>
-                        <th className="p-3 text-left font-bold text-slate-500 text-xs uppercase">{t('fingerprint.detail.table.machineName')}</th>
-                        <th className="p-3 text-left font-bold text-slate-500 text-xs uppercase">{t('fingerprint.detail.table.linkStatus')}</th>
-                        <th className="p-3 text-left font-bold text-slate-500 text-xs uppercase">{t('fingerprint.detail.table.employee')}</th>
-                        <th className="p-3 text-center font-bold text-slate-500 text-xs uppercase">{t('fingerprint.detail.table.actions')}</th>
+                        <th className="p-3 text-left font-bold text-foreground/70 text-xs uppercase">{t('fingerprint.detail.table.uid')}</th>
+                        <th className="p-3 text-left font-bold text-foreground/70 text-xs uppercase">{t('fingerprint.detail.table.pin')}</th>
+                        <th className="p-3 text-left font-bold text-foreground/70 text-xs uppercase">{t('fingerprint.detail.table.machineName')}</th>
+                        <th className="p-3 text-left font-bold text-foreground/70 text-xs uppercase">{t('fingerprint.detail.table.linkStatus')}</th>
+                        <th className="p-3 text-left font-bold text-foreground/70 text-xs uppercase">{t('fingerprint.detail.table.employee')}</th>
+                        <th className="p-3 text-center font-bold text-foreground/70 text-xs uppercase">{t('fingerprint.detail.table.actions')}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {(detail.machineUsers || []).map((mu, idx) => (
-                        <tr key={idx} className="border-t border-slate-100 hover:bg-slate-50/50 transition-colors">
-                          <td className="p-3 font-mono text-xs text-slate-600">{mu.uid}</td>
-                          <td className="p-3 font-bold text-slate-800">{mu.userId}</td>
-                          <td className="p-3 text-slate-700">{mu.name || '—'}</td>
+                        <tr key={idx} className="border-t border-border hover:bg-secondary/50 transition-colors">
+                          <td className="p-3 font-mono text-xs text-foreground/80">{mu.uid}</td>
+                          <td className="p-3 font-bold text-foreground">{mu.userId}</td>
+                          <td className="p-3 text-foreground">{mu.name || '—'}</td>
                           <td className="p-3">
                             {mu.linked ? (
                               <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 text-emerald-700 rounded-lg text-xs font-bold border border-emerald-100">
@@ -409,8 +409,8 @@ const FingerprintManagement = () => {
                           <td className="p-3">
                             {mu.employee ? (
                               <div>
-                                <span className="font-semibold text-slate-800">{mu.employee.name}</span>
-                                <span className="text-xs text-slate-400 ml-2">{mu.employee.employeeCode}</span>
+                                <span className="font-semibold text-foreground">{mu.employee.name}</span>
+                                <span className="text-xs text-foreground/50 ml-2">{mu.employee.employeeCode}</span>
                               </div>
                             ) : (
                               <button 
@@ -424,7 +424,7 @@ const FingerprintManagement = () => {
                           <td className="p-3 text-center">
                             <button 
                               onClick={(e) => { e.stopPropagation(); if (confirm(t('fingerprint.detail.table.deleteConfirm', { uid: mu.uid, name: mu.name }))) deleteUserMutation.mutate({ deviceId: selectedDeviceId, uid: mu.uid }); }}
-                              className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
+                              className="p-2 text-foreground/50 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
                               title={t('fingerprint.detail.table.deleteTooltip')}>
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -432,7 +432,7 @@ const FingerprintManagement = () => {
                         </tr>
                       ))}
                       {(!detail.machineUsers || detail.machineUsers.length === 0) && (
-                        <tr><td colSpan="6" className="p-8 text-center text-slate-400">
+                        <tr><td colSpan="6" className="p-8 text-center text-foreground/50">
                           {detail.deviceInfo ? t('fingerprint.detail.table.noUsers') : t('fingerprint.detail.table.offlineNotice')}
                         </td></tr>
                       )}
@@ -449,58 +449,58 @@ const FingerprintManagement = () => {
       {activeTab === 'push' && (
         <div className="space-y-6">
           {/* Target device selector */}
-          <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-            <h3 className="font-bold text-slate-800 mb-4 flex items-center gap-2"><Upload className="w-5 h-5 text-blue-600" /> {t('fingerprint.push.title')}</h3>
+          <div className="bg-card p-6 rounded-2xl border border-border shadow-sm">
+            <h3 className="font-bold text-foreground mb-4 flex items-center gap-2"><Upload className="w-5 h-5 text-blue-600" /> {t('fingerprint.push.title')}</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="text-xs font-bold text-slate-500 uppercase block mb-2">{t('fingerprint.push.selectMachine')}</label>
+                <label className="text-xs font-bold text-foreground/70 uppercase block mb-2">{t('fingerprint.push.selectMachine')}</label>
                 <select value={pushDeviceId} onChange={e => setPushDeviceId(e.target.value)}
-                  className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold">
+                  className="w-full p-3 bg-secondary border border-border rounded-xl text-sm font-semibold">
                   <option value="">{t('fingerprint.push.selectMachinePlaceholder')}</option>
                   {deviceList.map(d => <option key={d.id} value={d.id}>{d.name} ({d.ipAddress})</option>)}
                 </select>
               </div>
               <div>
-                <label className="text-xs font-bold text-slate-500 uppercase block mb-2">{t('fingerprint.push.searchEmployee')}</label>
+                <label className="text-xs font-bold text-foreground/70 uppercase block mb-2">{t('fingerprint.push.searchEmployee')}</label>
                 <div className="relative">
-                  <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-foreground/50" />
                   <input type="text" placeholder={t('fingerprint.push.searchPlaceholder')}
                     value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
-                    className="w-full p-3 pl-10 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
+                    className="w-full p-3 pl-10 bg-secondary border border-border rounded-xl text-sm" />
                 </div>
               </div>
             </div>
           </div>
 
           {/* Employee list */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
             <div className="overflow-x-auto max-h-[400px] overflow-y-auto">
               {empLoading ? (
                 <div className="flex justify-center py-16"><Loader2 className="w-6 h-6 animate-spin text-blue-500" /></div>
               ) : (
                 <table className="w-full text-sm">
-                  <thead className="bg-slate-50 sticky top-0 z-10">
+                  <thead className="bg-secondary sticky top-0 z-10">
                     <tr>
                       <th className="p-3 w-12 text-center">
                         <input type="checkbox" onChange={handleSelectAllEmp} checked={selectedEmployees.size > 0 && selectedEmployees.size === filteredEmployees.length} />
                       </th>
-                      <th className="p-3 text-left font-bold text-slate-500 text-xs uppercase">NIK</th>
-                      <th className="p-3 text-left font-bold text-slate-500 text-xs uppercase">Nama</th>
-                      <th className="p-3 text-left font-bold text-slate-500 text-xs uppercase">Departemen</th>
-                      <th className="p-3 text-center font-bold text-slate-500 text-xs uppercase">FP di DB</th>
-                      <th className="p-3 text-center font-bold text-slate-500 text-xs uppercase">Mesin Terdaftar</th>
+                      <th className="p-3 text-left font-bold text-foreground/70 text-xs uppercase">NIK</th>
+                      <th className="p-3 text-left font-bold text-foreground/70 text-xs uppercase">Nama</th>
+                      <th className="p-3 text-left font-bold text-foreground/70 text-xs uppercase">Departemen</th>
+                      <th className="p-3 text-center font-bold text-foreground/70 text-xs uppercase">FP di DB</th>
+                      <th className="p-3 text-center font-bold text-foreground/70 text-xs uppercase">Mesin Terdaftar</th>
                     </tr>
                   </thead>
                   <tbody>
                     {filteredEmployees.map(emp => (
-                      <tr key={emp.id} className="border-t border-slate-100 hover:bg-blue-50/30 transition-colors cursor-pointer"
+                      <tr key={emp.id} className="border-t border-border hover:bg-blue-50/30 transition-colors cursor-pointer"
                         onClick={() => toggleEmp(emp.id)}>
                         <td className="p-3 text-center">
                           <input type="checkbox" checked={selectedEmployees.has(emp.id.toString())} onChange={() => toggleEmp(emp.id)} />
                         </td>
-                        <td className="p-3 font-mono text-xs font-bold text-slate-700">{emp.employeeCode}</td>
-                        <td className="p-3 font-semibold text-slate-800">{emp.name}</td>
-                        <td className="p-3 text-slate-600">{emp.department?.name || '—'}</td>
+                        <td className="p-3 font-mono text-xs font-bold text-foreground">{emp.employeeCode}</td>
+                        <td className="p-3 font-semibold text-foreground">{emp.name}</td>
+                        <td className="p-3 text-foreground/80">{emp.department?.name || '—'}</td>
                         <td className="p-3 text-center">
                           {emp._count?.fingerTemplates > 0 ? (
                             <span className="inline-flex items-center gap-1 px-2 py-1 bg-emerald-50 text-emerald-700 rounded-lg text-xs font-bold border border-emerald-100">
@@ -513,7 +513,7 @@ const FingerprintManagement = () => {
                           )}
                         </td>
                         <td className="p-3 text-center">
-                          <span className="text-xs font-bold text-slate-500">{t('fingerprint.push.table.machineCount', { count: emp._count?.deviceUsers || 0 })}</span>
+                          <span className="text-xs font-bold text-foreground/70">{t('fingerprint.push.table.machineCount', { count: emp._count?.deviceUsers || 0 })}</span>
                         </td>
                       </tr>
                     ))}
@@ -542,23 +542,23 @@ const FingerprintManagement = () => {
       {/* ════════════════ MODAL: LINK MACHINE USER TO EMPLOYEE ════════════════ */}
       {linkingUser && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md p-6 animate-in zoom-in-95 duration-200">
+          <div className="bg-card rounded-3xl shadow-2xl w-full max-w-md p-6 animate-in zoom-in-95 duration-200">
             <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-bold text-slate-800">{t('fingerprint.linkModal.title')}</h3>
-              <button onClick={() => { setLinkingUser(null); setSelectedEmpForLink(''); }} className="text-slate-400 hover:text-slate-600">✕</button>
+              <h3 className="text-lg font-bold text-foreground">{t('fingerprint.linkModal.title')}</h3>
+              <button onClick={() => { setLinkingUser(null); setSelectedEmpForLink(''); }} className="text-foreground/50 hover:text-foreground/80">✕</button>
             </div>
             
-            <p className="text-xs text-slate-500 mb-4 leading-relaxed">
+            <p className="text-xs text-foreground/70 mb-4 leading-relaxed">
               {t('fingerprint.linkModal.description', { pin: linkingUser.userId, name: linkingUser.name || 'No Name' })}
             </p>
             
             <div className="space-y-4">
               <div>
-                <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">{t('fingerprint.linkModal.selectEmployee')}</label>
+                <label className="text-[10px] font-bold text-foreground/70 uppercase block mb-1">{t('fingerprint.linkModal.selectEmployee')}</label>
                 <select 
                   value={selectedEmpForLink} 
                   onChange={e => setSelectedEmpForLink(e.target.value)}
-                  className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  className="w-full p-3 bg-secondary border border-border rounded-xl text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500"
                 >
                   <option value="">{t('fingerprint.linkModal.selectEmployeePlaceholder')}</option>
                   {employees
@@ -574,7 +574,7 @@ const FingerprintManagement = () => {
             <div className="mt-6 flex justify-end gap-3">
               <button 
                 onClick={() => { setLinkingUser(null); setSelectedEmpForLink(''); }}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 rounded-lg text-xs font-bold text-slate-600 transition-all"
+                className="px-4 py-2 bg-secondary hover:bg-border rounded-lg text-xs font-bold text-foreground/80 transition-all"
               >
                 Batal
               </button>
@@ -594,22 +594,22 @@ const FingerprintManagement = () => {
       {/* ════════════════ MODAL: REMOTE FINGERPRINT ENROLLMENT WIZARD ════════════════ */}
       {enrollState.open && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md p-6 animate-in zoom-in-95 duration-200">
+          <div className="bg-card rounded-3xl shadow-2xl w-full max-w-md p-6 animate-in zoom-in-95 duration-200">
             <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2"><Fingerprint className="w-5 h-5 text-blue-600" /> {t('fingerprint.enrollModal.title')}</h3>
-              <button onClick={() => setEnrollState({ open: false })} className="text-slate-400 hover:text-slate-600">✕</button>
+              <h3 className="text-lg font-bold text-foreground flex items-center gap-2"><Fingerprint className="w-5 h-5 text-blue-600" /> {t('fingerprint.enrollModal.title')}</h3>
+              <button onClick={() => setEnrollState({ open: false })} className="text-foreground/50 hover:text-foreground/80">✕</button>
             </div>
 
             {/* STEP 1: Select Employee & Finger */}
             {enrollState.step === 1 && (
               <div className="space-y-4">
-                <p className="text-xs text-slate-500">{t('fingerprint.enrollModal.description')}</p>
+                <p className="text-xs text-foreground/70">{t('fingerprint.enrollModal.description')}</p>
                 <div>
-                  <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">{t('fingerprint.enrollModal.employee')}</label>
+                  <label className="text-[10px] font-bold text-foreground/70 uppercase block mb-1">{t('fingerprint.enrollModal.employee')}</label>
                   <select 
                     value={enrollState.employeeId}
                     onChange={e => setEnrollState(prev => ({ ...prev, employeeId: e.target.value }))}
-                    className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:outline-none"
+                    className="w-full p-3 bg-secondary border border-border rounded-xl text-sm font-semibold text-foreground focus:outline-none"
                   >
                     <option value="">{t('fingerprint.enrollModal.employeePlaceholder')}</option>
                     {employees.map(emp => (
@@ -618,11 +618,11 @@ const FingerprintManagement = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">{t('fingerprint.enrollModal.finger')}</label>
+                  <label className="text-[10px] font-bold text-foreground/70 uppercase block mb-1">{t('fingerprint.enrollModal.finger')}</label>
                   <select 
                     value={enrollState.fingerId}
                     onChange={e => setEnrollState(prev => ({ ...prev, fingerId: e.target.value }))}
-                    className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:outline-none"
+                    className="w-full p-3 bg-secondary border border-border rounded-xl text-sm font-semibold text-foreground focus:outline-none"
                   >
                     {FINGER_MAP.map(finger => (
                       <option key={finger.id} value={finger.id}>{finger.name}</option>
@@ -633,7 +633,7 @@ const FingerprintManagement = () => {
                 <div className="pt-2 flex justify-end gap-3">
                   <button 
                     onClick={() => setEnrollState({ open: false })}
-                    className="px-4 py-2 bg-slate-100 hover:bg-slate-200 rounded-lg text-xs font-bold text-slate-600 transition-all"
+                    className="px-4 py-2 bg-secondary hover:bg-border rounded-lg text-xs font-bold text-foreground/80 transition-all"
                   >
                     Batal
                   </button>
@@ -657,8 +657,8 @@ const FingerprintManagement = () => {
                     <div className="w-16 h-16 bg-blue-50 border border-blue-200 rounded-full flex items-center justify-center mx-auto mb-2 animate-pulse">
                       <Fingerprint className="w-8 h-8 text-blue-600" />
                     </div>
-                    <h4 className="font-bold text-slate-800">{t('fingerprint.enrollModal.readyTitle')}</h4>
-                    <p className="text-xs text-slate-500 px-4 leading-relaxed">
+                    <h4 className="font-bold text-foreground">{t('fingerprint.enrollModal.readyTitle')}</h4>
+                    <p className="text-xs text-foreground/70 px-4 leading-relaxed">
                       Sensor pada mesin sidik jari sekarang menyala. {t('fingerprint.enrollModal.readyDesc', { finger: FINGER_MAP.find(f => f.id === enrollState.fingerId)?.name })}
                     </p>
                     {enrollState.message && <p className="text-xs text-blue-600 font-semibold">{enrollState.message}</p>}
@@ -668,8 +668,8 @@ const FingerprintManagement = () => {
                 {enrollState.status === 'verifying' && (
                   <>
                     <Loader2 className="w-10 h-10 animate-spin text-blue-600 mx-auto my-4" />
-                    <h4 className="font-bold text-slate-800">{t('fingerprint.enrollModal.verifyingTitle')}</h4>
-                    <p className="text-xs text-slate-500">{t('fingerprint.enrollModal.verifyingDesc')}</p>
+                    <h4 className="font-bold text-foreground">{t('fingerprint.enrollModal.verifyingTitle')}</h4>
+                    <p className="text-xs text-foreground/70">{t('fingerprint.enrollModal.verifyingDesc')}</p>
                   </>
                 )}
 
@@ -679,7 +679,7 @@ const FingerprintManagement = () => {
                       <XCircle className="w-8 h-8 text-red-500" />
                     </div>
                     <h4 className="font-bold text-red-600">{t('fingerprint.enrollModal.failedTitle')}</h4>
-                    <p className="text-xs text-slate-500 px-4 leading-relaxed">{enrollState.message || 'Sensor mesin tidak membaca jari dengan benar.'}</p>
+                    <p className="text-xs text-foreground/70 px-4 leading-relaxed">{enrollState.message || 'Sensor mesin tidak membaca jari dengan benar.'}</p>
                     <button 
                       onClick={() => setEnrollState(prev => ({ ...prev, status: 'enrolling', message: '' }))}
                       className="mt-2 text-xs font-bold text-blue-600 hover:underline"
@@ -689,10 +689,10 @@ const FingerprintManagement = () => {
                   </>
                 )}
 
-                <div className="pt-4 border-t border-slate-100 flex justify-between gap-3">
+                <div className="pt-4 border-t border-border flex justify-between gap-3">
                   <button 
                     onClick={() => setEnrollState(prev => ({ ...prev, step: 1, status: 'idle', message: '' }))}
-                    className="px-4 py-2 bg-slate-100 hover:bg-slate-200 rounded-lg text-xs font-bold text-slate-600 transition-all"
+                    className="px-4 py-2 bg-secondary hover:bg-border rounded-lg text-xs font-bold text-foreground/80 transition-all"
                   >
                     {t('fingerprint.enrollModal.back')}
                   </button>
@@ -718,7 +718,7 @@ const FingerprintManagement = () => {
                   <CheckCircle2 className="w-9 h-9 text-emerald-600" />
                 </div>
                 <h4 className="font-bold text-emerald-700">{t('fingerprint.enrollModal.successTitle')}</h4>
-                <p className="text-xs text-slate-500 px-4 leading-relaxed">
+                <p className="text-xs text-foreground/70 px-4 leading-relaxed">
                   {t('fingerprint.enrollModal.successDesc')}
                 </p>
 

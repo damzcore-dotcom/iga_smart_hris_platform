@@ -40,7 +40,7 @@ console.log('');
 
     // ─── Step 3: Server ───
     console.log('\n── STEP 3: Konfigurasi Server ───────────────────────────');
-    const serverPort = await ask('   Backend port [5000]        : ') || '5000';
+    const serverPort = await ask('   Backend port [5050]        : ') || '5050';
     const corsOrigins = await ask('   Frontend URL(s) [http://localhost:5173] : ') || 'http://localhost:5173';
     console.log('   (Pisahkan dengan koma jika lebih dari satu, contoh: http://192.168.1.10:5173,https://app.client.com)');
     
@@ -73,6 +73,10 @@ console.log('');
     console.log('\n⏳ Generating unique security keys...');
     const jwtSecret = generateSecret(48);
     const jwtRefreshSecret = generateSecret(48);
+    // Kunci bridge AI Engine ↔ Backend. Harus SAMA di backend/.env & .env root (docker-compose).
+    const bridgeKey = generateSecret(32);
+    // Backend & AI Engine berada di server yang sama; backend menghubungi AI via port host 8002.
+    const aiEngineUrl = 'http://localhost:8002';
 
     // ─── Write backend/.env ───
     const envPath = path.join(__dirname, 'backend', '.env');
@@ -96,10 +100,58 @@ console.log('');
       ``,
       `# License System (read from builder — DO NOT SHARE)`,
       `INITIAL_LICENSE_KEY="${initialLicenseKey}"`,
+      ``,
+      `# AI CCTV Face Recognition (auto-generated — harus sama dengan .env root)`,
+      `INTERNAL_BRIDGE_KEY="${bridgeKey}"`,
+      `AI_ENGINE_URL="${aiEngineUrl}"`,
       ``
     ].join('\n');
 
     fs.writeFileSync(envPath, envContent);
+
+    // ─── Write ROOT .env (dibaca oleh docker-compose untuk AI Engine) ───
+    // Wajib: INTERNAL_BRIDGE_KEY di sini di-mapping ke BRIDGE_API_KEY milik ai-engine,
+    // dan HARUS identik dengan backend/.env agar autentikasi bridge lolos.
+    const rootEnvPath = path.join(__dirname, '.env');
+    const rootEnvContent = [
+      `# ═══════════════════════════════════════════════════`,
+      `# Smart Attendance Pro — Docker Compose Environment`,
+      `# Client: ${clientName}`,
+      `# Dibaca oleh docker-compose.yml untuk AI Engine, Redis, MinIO.`,
+      `# ═══════════════════════════════════════════════════`,
+      ``,
+      `# Kunci bridge AI (WAJIB sama dengan backend/.env)`,
+      `INTERNAL_BRIDGE_KEY=${bridgeKey}`,
+      ``,
+      `# Ambang kemiripan pengenalan wajah (kosong = pakai adaptif bawaan)`,
+      `MIN_RECOGNITION_SCORE=`,
+      ``,
+      `# Perangkat AI: cpu atau cuda (butuh GPU NVIDIA)`,
+      `AI_DEVICE=cpu`,
+      ``,
+      `# Kredensial MinIO (penyimpanan foto wajah)`,
+      `MINIO_ACCESS_KEY=minioadmin`,
+      `MINIO_SECRET_KEY=minioadmin123`,
+      ``,
+      `# Password PostgreSQL (hanya dipakai jika menjalankan Postgres via Docker)`,
+      `POSTGRES_PASSWORD=postgres`,
+      ``
+    ].join('\n');
+    fs.writeFileSync(rootEnvPath, rootEnvContent);
+
+    // ─── Write frontend/dist/app-config.js (runtime config — dibaca browser) ───
+    // Frontend sudah di-build (env Vite terkunci saat build), jadi konfigurasi URL
+    // API dilakukan lewat file runtime ini, BUKAN frontend/.env.
+    const appConfigPath = path.join(__dirname, 'frontend', 'dist', 'app-config.js');
+    if (fs.existsSync(path.dirname(appConfigPath))) {
+      const appConfigContent =
+        `window.APP_CONFIG = {\n` +
+        `  // Dibuat otomatis oleh setup-client.js untuk ${clientName}.\n` +
+        `  // Ubah manual di sini jika IP/port backend berubah.\n` +
+        `  API_URL: "${apiUrl}"\n` +
+        `};\n`;
+      fs.writeFileSync(appConfigPath, appConfigContent);
+    }
 
     // ─── Write frontend/.env ───
     const frontendEnvPath = path.join(__dirname, 'frontend', '.env');
@@ -157,7 +209,8 @@ console.log('');
     console.log('╠═══════════════════════════════════════════════════════╣');
     console.log('║  Files generated:                                    ║');
     console.log('║  📄 backend/.env           (server configuration)    ║');
-    console.log('║  📄 frontend/.env          (client configuration)    ║');
+    console.log('║  📄 .env (root)            (docker AI config)        ║');
+    console.log('║  📄 frontend/dist/app-config.js (URL API runtime)    ║');
     console.log(`║  🔑 LICENSE_KEY_*.txt       (license key for client)  ║`);
     console.log('╠═══════════════════════════════════════════════════════╣');
     console.log('║  NEXT STEPS (gunakan CMD, bukan PowerShell):        ║');
@@ -173,7 +226,7 @@ console.log('');
     console.log('║  6. npm install                                     ║');
     console.log('║                                                      ║');
     console.log('║  Jalankan sistem:                                    ║');
-    console.log('║  7. Klik START_SYSTEM.bat                            ║');
+    console.log('║  7. Klik START_APP.bat                               ║');
     console.log('║  8. Buka http://localhost:5173                       ║');
     console.log('║  9. Login: admin / admin123                          ║');
     console.log('║ 10. Settings → masukkan License Key                  ║');

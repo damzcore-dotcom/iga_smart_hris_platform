@@ -124,7 +124,7 @@ const AiAssistantChat = () => {
         if (match.index > lastIndex) {
           parts.push(formattedLine.substring(lastIndex, match.index));
         }
-        parts.push(<strong key={match.index} className="font-semibold text-gray-900 dark:text-white">{match[1]}</strong>);
+        parts.push(<strong key={match.index} className="font-semibold text-foreground dark:text-white">{match[1]}</strong>);
         lastIndex = boldRegex.lastIndex;
       }
       
@@ -153,7 +153,7 @@ const AiAssistantChat = () => {
       if (line.trim().startsWith('|') && line.trim().endsWith('|')) {
         const cells = line.split('|').filter(c => c.trim() !== '');
         return (
-          <div key={idx} className="flex border-b border-gray-200 dark:border-gray-700 py-1 text-xs">
+          <div key={idx} className="flex border-b border-border dark:border-gray-700 py-1 text-xs">
             {cells.map((cell, cIdx) => (
               <span key={cIdx} className="flex-1 px-2 font-mono truncate" title={cell.trim()}>
                 {cell.trim()}
@@ -185,11 +185,11 @@ const AiAssistantChat = () => {
 
       {/* Chat Window Panel */}
       {isOpen && (
-        <div className="flex h-[520px] w-96 flex-col rounded-2xl border border-gray-150/70 bg-white/95 shadow-2xl backdrop-blur-xl transition-all duration-300 dark:border-gray-800 dark:bg-gray-900/95">
+        <div className="flex h-[520px] w-96 flex-col rounded-2xl border border-border/70 bg-card/95 shadow-2xl backdrop-blur-xl transition-all duration-300 dark:border-gray-800 dark:bg-gray-900/95">
           {/* Header */}
           <div className="flex items-center justify-between rounded-t-2xl bg-gradient-to-r from-indigo-700 to-violet-700 px-4 py-3.5 text-white">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10">
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-card/10">
                 <Bot className="h-5 w-5 text-indigo-200" />
               </div>
               <div>
@@ -205,13 +205,13 @@ const AiAssistantChat = () => {
               <button 
                 onClick={handleClearChat}
                 title={isEnglish ? "Reset Chat" : "Reset Obrolan"}
-                className="rounded-lg p-1.5 text-indigo-200 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+                className="rounded-lg p-1.5 text-indigo-200 transition-colors hover:bg-card/10 hover:text-white cursor-pointer"
               >
                 <RefreshCw className="h-4 w-4" />
               </button>
               <button
                 onClick={() => setIsOpen(false)}
-                className="rounded-lg p-1.5 text-indigo-200 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+                className="rounded-lg p-1.5 text-indigo-200 transition-colors hover:bg-card/10 hover:text-white cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -234,10 +234,10 @@ const AiAssistantChat = () => {
 
                 {/* Bubble Text */}
                 <div
-                  className={`max-w-[80%] rounded-2xl px-3.5 py-2.5 text-gray-800 dark:text-gray-100 ${
+                  className={`max-w-[80%] rounded-2xl px-3.5 py-2.5 text-foreground dark:text-gray-100 ${
                     msg.role === 'user'
                       ? 'rounded-tr-none bg-indigo-600 text-white dark:bg-indigo-600'
-                      : 'rounded-tl-none bg-gray-100 dark:bg-gray-800'
+                      : 'rounded-tl-none bg-secondary dark:bg-gray-800'
                   }`}
                 >
                   <div className={msg.role === 'user' ? 'text-white' : ''}>
@@ -253,10 +253,10 @@ const AiAssistantChat = () => {
                 <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-400">
                   <Bot className="h-4 w-4" />
                 </div>
-                <div className="rounded-2xl rounded-tl-none bg-gray-100 px-4 py-3 dark:bg-gray-800">
+                <div className="rounded-2xl rounded-tl-none bg-secondary px-4 py-3 dark:bg-gray-800">
                   <div className="flex items-center gap-1">
                     <Loader2 className="h-4 w-4 animate-spin text-indigo-600 dark:text-indigo-400" />
-                    <span className="text-xs text-gray-500">
+                    <span className="text-xs text-foreground/60">
                       {isEnglish ? 'Querying database...' : 'Membaca database...'}
                     </span>
                   </div>
@@ -270,7 +270,7 @@ const AiAssistantChat = () => {
           {/* Footer Input */}
           <form
             onSubmit={handleSend}
-            className="flex items-center gap-2 border-t border-gray-150/70 p-3 bg-gray-50/50 rounded-b-2xl dark:border-gray-800 dark:bg-gray-900/50"
+            className="flex items-center gap-2 border-t border-border/70 p-3 bg-secondary/50 rounded-b-2xl dark:border-gray-800 dark:bg-gray-900/50"
           >
             <input
               type="text"
@@ -278,12 +278,12 @@ const AiAssistantChat = () => {
               onChange={(e) => setInput(e.target.value)}
               placeholder={isEnglish ? "Ask about today's attendance, daily worker logs..." : "Tanyakan absensi hari ini, data BHL..."}
               disabled={isLoading}
-              className="flex-1 rounded-xl border border-gray-300 bg-white px-3.5 py-2 text-sm outline-none transition-shadow focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 dark:border-gray-700 dark:bg-gray-800"
+              className="flex-1 rounded-xl border border-border bg-card px-3.5 py-2 text-sm outline-none transition-shadow focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 dark:border-gray-700 dark:bg-gray-800"
             />
             <button
               type="submit"
               disabled={isLoading || !input.trim()}
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white transition-all hover:bg-indigo-700 disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed cursor-pointer"
+              className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white transition-all hover:bg-indigo-700 disabled:bg-gray-300 disabled:text-foreground/60 disabled:cursor-not-allowed cursor-pointer"
             >
               <Send className="h-4 w-4" />
             </button>

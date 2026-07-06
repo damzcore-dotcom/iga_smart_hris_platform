@@ -148,8 +148,8 @@ const CompanyCalendarSettings = ({ permissions = { canCreate: true, canUpdate: t
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Left Form & Suggestions Panel */}
         <div className="md:col-span-1 space-y-6">
-          <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm h-fit">
-            <h3 className="font-bold text-slate-800 flex items-center gap-2 mb-4 text-sm">
+          <div className="bg-card p-6 rounded-2xl border border-border shadow-sm h-fit">
+            <h3 className="font-bold text-foreground flex items-center gap-2 mb-4 text-sm">
               {editingId ? (
                 <><Edit className="w-4 h-4 text-blue-500" /> {t('settingsPage.calendar.editException')}</>
               ) : (
@@ -165,12 +165,12 @@ const CompanyCalendarSettings = ({ permissions = { canCreate: true, canUpdate: t
             )}
             <form onSubmit={handleUpsert} className="space-y-4">
               <div>
-                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">{t('settingsPage.calendar.exceptionType')}</label>
+                <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1">{t('settingsPage.calendar.exceptionType')}</label>
                 <select 
                   value={form.type} 
                   onChange={e => setForm({...form, type: e.target.value, swapDate: ''})} 
                   disabled={(!editingId && !permissions.canCreate) || (editingId && !permissions.canUpdate)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-xs font-bold text-slate-700 disabled:opacity-60"
+                  className="w-full bg-secondary border border-border rounded-xl px-4 py-2 text-xs font-bold text-foreground disabled:opacity-60"
                 >
                   <option value="HOLIDAY">{t('settingsPage.calendar.holidayOption')}</option>
                   <option value="WORKDAY">{t('settingsPage.calendar.workdayOption')}</option>
@@ -178,7 +178,7 @@ const CompanyCalendarSettings = ({ permissions = { canCreate: true, canUpdate: t
               </div>
 
               <div>
-                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
+                <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1">
                   {form.type === 'WORKDAY' ? t('settingsPage.calendar.workdayDateLabel') : t('settingsPage.calendar.dateLabel')}
                 </label>
                 <input 
@@ -186,7 +186,7 @@ const CompanyCalendarSettings = ({ permissions = { canCreate: true, canUpdate: t
                   value={form.date} 
                   onChange={e => setForm({...form, date: e.target.value})} 
                   disabled={(!editingId && !permissions.canCreate) || (editingId && !permissions.canUpdate)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60" 
+                  className="w-full bg-secondary border border-border rounded-xl px-4 py-2 text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60" 
                   required 
                 />
               </div>
@@ -199,7 +199,7 @@ const CompanyCalendarSettings = ({ permissions = { canCreate: true, canUpdate: t
                     value={form.swapDate || ''} 
                     onChange={e => setForm({...form, swapDate: e.target.value})} 
                     disabled={(!editingId && !permissions.canCreate) || (editingId && !permissions.canUpdate)}
-                    className="w-full bg-white border border-blue-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60" 
+                    className="w-full bg-card border border-blue-200 rounded-xl px-3 py-1.5 text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60" 
                     required 
                   />
                   <p className="text-[9px] text-blue-500 font-medium leading-normal">
@@ -209,14 +209,14 @@ const CompanyCalendarSettings = ({ permissions = { canCreate: true, canUpdate: t
               )}
 
               <div>
-                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">{t('settingsPage.calendar.descriptionLabel')}</label>
+                <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1">{t('settingsPage.calendar.descriptionLabel')}</label>
                 <input 
                   type="text" 
                   placeholder={t('settingsPage.calendar.descriptionPlaceholder')} 
                   value={form.description} 
                   onChange={e => setForm({...form, description: e.target.value})} 
                   disabled={(!editingId && !permissions.canCreate) || (editingId && !permissions.canUpdate)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60" 
+                  className="w-full bg-secondary border border-border rounded-xl px-4 py-2 text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60" 
                   required 
                 />
               </div>
@@ -240,7 +240,7 @@ const CompanyCalendarSettings = ({ permissions = { canCreate: true, canUpdate: t
                   <button 
                     type="button"
                     onClick={handleCancelEdit}
-                    className="flex-1 bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-xl py-2 text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer"
+                    className="flex-1 bg-secondary hover:bg-secondary text-foreground/80 border border-border rounded-xl py-2 text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer"
                   >
                     {t('settingsPage.calendar.btnCancel')}
                   </button>
@@ -250,22 +250,22 @@ const CompanyCalendarSettings = ({ permissions = { canCreate: true, canUpdate: t
           </div>
 
           {/* Saran Hari Libur Nasional */}
-          <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+          <div className="bg-card p-6 rounded-2xl border border-border shadow-sm space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-slate-800 flex items-center gap-2 text-sm">
+              <h3 className="font-bold text-foreground flex items-center gap-2 text-sm">
                 <Sparkles className="w-4 h-4 text-amber-500 animate-pulse" /> {t('settingsPage.calendar.suggestionsTitle')}
               </h3>
               <span className="text-[9px] bg-amber-100 text-amber-800 font-extrabold px-2 py-0.5 rounded-full border border-amber-200/30 uppercase tracking-wide">
                 {t('settingsPage.calendar.nationalTag')}
               </span>
             </div>
-            <p className="text-[10px] text-slate-400 font-medium leading-relaxed">
+            <p className="text-[10px] text-foreground/50 font-medium leading-relaxed">
               {t('settingsPage.calendar.suggestionsDesc')}
             </p>
 
             <div className="space-y-2.5 max-h-[280px] overflow-y-auto pr-1">
               {getNationalHolidaysForMonth(selectedYear, selectedMonth).length === 0 ? (
-                <div className="text-center py-6 text-[10px] text-slate-400 font-semibold uppercase tracking-wider border border-dashed border-slate-100 rounded-xl bg-slate-50/50">
+                <div className="text-center py-6 text-[10px] text-foreground/50 font-semibold uppercase tracking-wider border border-dashed border-border rounded-xl bg-secondary/50">
                   {t('settingsPage.calendar.noNationalHolidays')}
                 </div>
               ) : (
@@ -279,7 +279,7 @@ const CompanyCalendarSettings = ({ permissions = { canCreate: true, canUpdate: t
                       key={s.date}
                       className={`p-3 rounded-xl border flex items-center justify-between gap-3 transition-all ${
                         isAlreadyAdded
-                          ? 'bg-slate-50 border-slate-150'
+                          ? 'bg-secondary border-border'
                           : 'bg-amber-50/20 border-amber-100 hover:border-amber-200'
                       }`}
                     >
@@ -287,16 +287,16 @@ const CompanyCalendarSettings = ({ permissions = { canCreate: true, canUpdate: t
                         <div className="flex items-center gap-2">
                           <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-md ${
                             isAlreadyAdded
-                              ? 'bg-slate-200 text-slate-500'
+                              ? 'bg-border text-foreground/70'
                               : 'bg-amber-100 text-amber-800 font-bold border border-amber-200/30'
                           }`}>
                             {s.date.split('-')[2]}
                           </span>
-                          <span className="text-[10px] font-bold text-slate-700 truncate block">
+                          <span className="text-[10px] font-bold text-foreground truncate block">
                             {s.description}
                           </span>
                         </div>
-                        <span className="text-[9px] text-slate-400 font-medium block mt-1.5">
+                        <span className="text-[9px] text-foreground/50 font-medium block mt-1.5">
                           {new Date(s.date).toLocaleDateString(i18n.language, { weekday: 'long', day: 'numeric', month: 'long' })}
                         </span>
                       </div>
@@ -324,21 +324,21 @@ const CompanyCalendarSettings = ({ permissions = { canCreate: true, canUpdate: t
         </div>
 
         {/* Right View Panel */}
-        <div className="md:col-span-2 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col min-h-[400px]">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-5 border-b border-slate-100 pb-4">
-            <h3 className="font-bold text-slate-800 flex items-center gap-2 text-sm">
+        <div className="md:col-span-2 bg-card p-6 rounded-2xl border border-border shadow-sm flex flex-col min-h-[400px]">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-5 border-b border-border pb-4">
+            <h3 className="font-bold text-foreground flex items-center gap-2 text-sm">
               <Calendar className="w-4 h-4 text-blue-500" /> {t('settingsPage.calendar.calendarTitle')}
             </h3>
             <div className="flex flex-wrap gap-2 items-center w-full sm:w-auto">
               {/* Tab Selector */}
-              <div className="flex border border-slate-200 bg-slate-50 p-0.5 rounded-lg mr-1 shrink-0">
+              <div className="flex border border-border bg-secondary p-0.5 rounded-lg mr-1 shrink-0">
                 <button
                   type="button"
                   onClick={() => setActiveView('grid')}
                   className={`px-3 py-1.5 text-[9px] font-bold uppercase tracking-wider rounded-md transition-all ${
                     activeView === 'grid' 
-                      ? 'bg-white text-blue-600 shadow-xs border border-slate-200/50' 
-                      : 'text-slate-500 hover:text-slate-800'
+                      ? 'bg-card text-blue-600 shadow-xs border border-border/50' 
+                      : 'text-foreground/70 hover:text-foreground'
                   }`}
                 >
                   {t('settingsPage.calendar.btnGrid')}
@@ -348,8 +348,8 @@ const CompanyCalendarSettings = ({ permissions = { canCreate: true, canUpdate: t
                   onClick={() => setActiveView('list')}
                   className={`px-3 py-1.5 text-[9px] font-bold uppercase tracking-wider rounded-md transition-all ${
                     activeView === 'list' 
-                      ? 'bg-white text-blue-600 shadow-xs border border-slate-200/50' 
-                      : 'text-slate-500 hover:text-slate-800'
+                      ? 'bg-card text-blue-600 shadow-xs border border-border/50' 
+                      : 'text-foreground/70 hover:text-foreground'
                   }`}
                 >
                   {t('settingsPage.calendar.btnList')}
@@ -360,7 +360,7 @@ const CompanyCalendarSettings = ({ permissions = { canCreate: true, canUpdate: t
               <select 
                 value={selectedMonth} 
                 onChange={e => setSelectedMonth(Number(e.target.value))} 
-                className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-[10px] font-bold text-slate-700 focus:outline-none"
+                className="bg-secondary border border-border rounded-lg px-2.5 py-1.5 text-[10px] font-bold text-foreground focus:outline-none"
               >
                 {Array.from({length: 12}, (_, i) => (
                   <option key={i+1} value={i+1}>
@@ -373,7 +373,7 @@ const CompanyCalendarSettings = ({ permissions = { canCreate: true, canUpdate: t
               <select 
                 value={selectedYear} 
                 onChange={e => setSelectedYear(Number(e.target.value))} 
-                className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-[10px] font-bold text-slate-700 focus:outline-none"
+                className="bg-secondary border border-border rounded-lg px-2.5 py-1.5 text-[10px] font-bold text-foreground focus:outline-none"
               >
                 {[currentYear-1, currentYear, currentYear+1].map(y => (
                   <option key={y} value={y}>{y}</option>
@@ -387,17 +387,17 @@ const CompanyCalendarSettings = ({ permissions = { canCreate: true, canUpdate: t
               <div className="flex justify-center p-12"><Loader2 className="w-8 h-8 animate-spin text-blue-500" /></div>
             ) : activeView === 'grid' ? (
               /* Calendar Grid View */
-              <div className="bg-slate-50/50 p-4 rounded-2xl border border-slate-150 animate-in fade-in duration-300">
+              <div className="bg-secondary/50 p-4 rounded-2xl border border-border animate-in fade-in duration-300">
                 <div className="grid grid-cols-7 gap-1.5 text-center mb-2.5">
                   {weekdayNames.map((w, idx) => (
-                    <div key={w} className={`text-[10px] font-bold uppercase py-1 ${idx === 0 ? 'text-red-500' : 'text-slate-400'}`}>
+                    <div key={w} className={`text-[10px] font-bold uppercase py-1 ${idx === 0 ? 'text-red-500' : 'text-foreground/50'}`}>
                       {w}
                     </div>
                   ))}
                 </div>
                 <div className="grid grid-cols-7 gap-2">
                   {daysInMonth.map((day, idx) => {
-                    if (!day) return <div key={`empty-${idx}`} className="aspect-square bg-slate-100/30 rounded-xl border border-transparent" />;
+                    if (!day) return <div key={`empty-${idx}`} className="aspect-square bg-secondary/30 rounded-xl border border-transparent" />;
                     
                     const year = day.getFullYear();
                     const month = String(day.getMonth() + 1).padStart(2, '0');
@@ -408,7 +408,7 @@ const CompanyCalendarSettings = ({ permissions = { canCreate: true, canUpdate: t
                     const natHoliday = getNationalHoliday(dateStr);
                     const isWeekend = !workingDays.includes(day.getDay());
                     
-                    let bgClass = "bg-white border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/40";
+                    let bgClass = "bg-card border-border text-foreground hover:border-blue-400 hover:bg-blue-50/40";
                     let label = "";
                     let labelClass = "";
 
@@ -427,7 +427,7 @@ const CompanyCalendarSettings = ({ permissions = { canCreate: true, canUpdate: t
                       label = t('settingsPage.calendar.cellLabelSuggestion');
                       labelClass = "bg-amber-100/80 text-amber-800";
                     } else if (isWeekend) {
-                      bgClass = "bg-slate-100/50 border-slate-150 text-slate-400 hover:border-blue-300 hover:bg-blue-50/30";
+                      bgClass = "bg-secondary/50 border-border text-foreground/50 hover:border-blue-300 hover:bg-blue-50/30";
                     }
 
                     if (isToday) {
@@ -492,14 +492,14 @@ const CompanyCalendarSettings = ({ permissions = { canCreate: true, canUpdate: t
               </div>
             ) : holidays.length === 0 ? (
               /* List View Empty */
-              <div className="text-center py-16 text-xs text-slate-400 font-bold uppercase tracking-wider border-2 border-dashed border-slate-100 rounded-2xl bg-slate-5/50">
+              <div className="text-center py-16 text-xs text-foreground/50 font-bold uppercase tracking-wider border-2 border-dashed border-border rounded-2xl bg-secondary/50">
                 {t('settingsPage.calendar.noExceptionsMonth')}
               </div>
             ) : (
               /* List View Grid */
               <div className="space-y-2 max-h-[380px] pr-1 overflow-y-auto animate-in fade-in duration-300">
                 {holidays.map(h => (
-                  <div key={h.id} className="bg-white p-4 rounded-2xl border border-slate-200 flex justify-between items-center shadow-xs hover:border-slate-300 hover:shadow-sm transition-all duration-200">
+                  <div key={h.id} className="bg-card p-4 rounded-2xl border border-border flex justify-between items-center shadow-xs hover:border-border hover:shadow-sm transition-all duration-200">
                     <div className="flex items-center gap-4">
                       <div className={`px-2.5 py-1 rounded-md text-[9px] font-extrabold tracking-wider uppercase border ${
                         h.type === 'HOLIDAY' 
@@ -509,8 +509,8 @@ const CompanyCalendarSettings = ({ permissions = { canCreate: true, canUpdate: t
                         {h.type === 'HOLIDAY' ? t('settingsPage.calendar.cellLabelHoliday') : t('settingsPage.calendar.cellLabelWorkday')}
                       </div>
                       <div>
-                        <p className="text-xs font-bold text-slate-800">{parseLocalDateString(h.date)}</p>
-                        <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wide mt-0.5">{h.description}</p>
+                        <p className="text-xs font-bold text-foreground">{parseLocalDateString(h.date)}</p>
+                        <p className="text-[10px] text-foreground/50 font-bold uppercase tracking-wide mt-0.5">{h.description}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5">
@@ -518,7 +518,7 @@ const CompanyCalendarSettings = ({ permissions = { canCreate: true, canUpdate: t
                         <button 
                           type="button"
                           onClick={() => handleEdit(h)} 
-                          className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-all border border-slate-100 hover:border-blue-100 cursor-pointer"
+                          className="p-2 text-foreground/50 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-all border border-border hover:border-blue-100 cursor-pointer"
                           title={t('settingsPage.calendar.editException')}
                         >
                           <Edit className="w-4 h-4" />
@@ -529,7 +529,7 @@ const CompanyCalendarSettings = ({ permissions = { canCreate: true, canUpdate: t
                           type="button"
                           onClick={() => { if(confirm(t('settingsPage.calendar.alertDeleteConfirm'))) deleteMutation.mutate(h.id) }} 
                           disabled={deleteMutation.isPending} 
-                          className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-all border border-slate-100 hover:border-rose-100 disabled:opacity-50 cursor-pointer"
+                          className="p-2 text-foreground/50 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-all border border-border hover:border-rose-100 disabled:opacity-50 cursor-pointer"
                           title={t('settingsPage.calendar.btnDelete')}
                         >
                           {deleteMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}

@@ -26,8 +26,8 @@ const FaceEnrollment = () => {
 
   const phases = [
     { key: "front", icon: "⬆️", titleFallback: "Tatap Depan", descFallback: "Tatap lurus ke arah kamera", shortFallback: "Depan" },
-    { key: "left", icon: "⬅️", titleFallback: "Tengok Kiri", descFallback: "Tengokkan wajah ke arah kiri Anda", shortFallback: "Kiri" },
-    { key: "right", icon: "➡️", titleFallback: "Tengok Kanan", descFallback: "Tengokkan wajah ke arah kanan Anda", shortFallback: "Kanan" },
+    { key: "left", icon: "⬅️", titleFallback: "Tengok Kiri", descFallback: "Tengokkan wajah sedikit ke kiri (jangan berlebihan)", shortFallback: "Kiri" },
+    { key: "right", icon: "➡️", titleFallback: "Tengok Kanan", descFallback: "Tengokkan wajah sedikit ke kanan (jangan berlebihan)", shortFallback: "Kanan" },
     { key: "top", icon: "🔼", titleFallback: "Tengok Atas", descFallback: "Angkat dagu sedikit ke atas", shortFallback: "Atas" },
     { key: "bottom", icon: "🔽", titleFallback: "Tengok Bawah", descFallback: "Tundukkan wajah sedikit ke bawah", shortFallback: "Bawah" },
   ];
@@ -194,6 +194,33 @@ const FaceEnrollment = () => {
     try {
       const dbIdVal = selectedEmployee.dbId || selectedEmployee.id;
 
+      // Proteksi duplikasi wajah: cek apakah wajah ini sangat mirip karyawan lain.
+      try {
+        const dupRes = await fetch(`${aiUrl}/enroll/check-duplicate`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ employee_id: dbIdVal, embeddings: allEmbeddings })
+        });
+        if (dupRes.ok) {
+          const dup = await dupRes.json();
+          if (dup.is_duplicate) {
+            const pct = Math.round((dup.similarity || 0) * 100);
+            const lanjut = window.confirm(
+              `PERINGATAN: Wajah ini sangat mirip (${pct}%) dengan karyawan "${dup.matched_name}".\n\n` +
+              `Ini bisa berarti orang yang sama didaftarkan dua kali, atau dua orang berwajah sangat mirip (mis. kembar). ` +
+              `Absensi CCTV berisiko tertukar.\n\nTetap simpan pendaftaran ini?`
+            );
+            if (!lanjut) {
+              setEnrollmentStatus(null);
+              setErrorMsg(`Pendaftaran dibatalkan: wajah mirip dengan ${dup.matched_name} (${pct}%).`);
+              return;
+            }
+          }
+        }
+      } catch (e) {
+        console.warn('Lewati cek duplikat wajah:', e.message);
+      }
+
       await api.put(`/employees/${dbIdVal}`, {
         faceEmbeddingV2: allEmbeddings,
         faceSamples: allEmbeddings.length,
@@ -214,37 +241,37 @@ const FaceEnrollment = () => {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-3">
+        <h1 className="text-2xl font-bold text-foreground flex items-center gap-3">
           <ScanFace className="w-7 h-7 text-blue-600" />
           {t('faceEnrollment.title')}
         </h1>
-        <p className="text-sm text-slate-500 mt-1">{t('faceEnrollment.subtitle')}</p>
+        <p className="text-sm text-foreground/70 mt-1">{t('faceEnrollment.subtitle')}</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Employee Selection */}
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
-          <h3 className="font-semibold text-slate-700 flex items-center gap-2 text-sm">
+        <div className="bg-card rounded-xl border border-border shadow-sm p-5 space-y-4">
+          <h3 className="font-semibold text-foreground flex items-center gap-2 text-sm">
             <UserCheck className="w-4 h-4" /> {t('faceEnrollment.selectEmployee')}
           </h3>
 
-          <div className="space-y-3 pb-2 border-b border-slate-100">
+          <div className="space-y-3 pb-2 border-b border-border">
             <div className="relative">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-foreground/50" />
               <input
                 type="text" placeholder={t('faceEnrollment.searchPlaceholder')}
-                className="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-1 focus:ring-blue-500 outline-none"
+                className="w-full pl-9 pr-3 py-2 border border-border rounded-lg text-xs focus:ring-1 focus:ring-blue-500 outline-none"
                 value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
             <div className="grid grid-cols-2 gap-2">
               <select value={deptFilter} onChange={e => setDeptFilter(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-2 text-xs font-medium text-slate-700 outline-none">
+                className="w-full bg-secondary border border-border rounded-lg px-2 py-2 text-xs font-medium text-foreground outline-none">
                 <option value="">{t('faceEnrollment.allDept')}</option>
                 {masterOptions.departments.map(d => <option key={d.id} value={d.name}>{d.name}</option>)}
               </select>
               <select value={positionFilter} onChange={e => setPositionFilter(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-2 text-xs font-medium text-slate-700 outline-none">
+                className="w-full bg-secondary border border-border rounded-lg px-2 py-2 text-xs font-medium text-foreground outline-none">
                 <option value="">{t('faceEnrollment.allRank')}</option>
                 {masterOptions.positions.map(p => <option key={p} value={p}>{p}</option>)}
               </select>
@@ -255,19 +282,19 @@ const FaceEnrollment = () => {
             {loadingEmployees ? (
               <div className="flex items-center justify-center py-8"><Loader2 className="w-6 h-6 animate-spin text-blue-500" /></div>
             ) : filteredEmployees.length === 0 ? (
-              <p className="text-xs text-slate-400 text-center py-6">{t('faceEnrollment.noEmployees')}</p>
+              <p className="text-xs text-foreground/50 text-center py-6">{t('faceEnrollment.noEmployees')}</p>
             ) : (
               filteredEmployees.map(emp => (
                 <button key={emp.id}
                   onClick={() => { setSelectedEmployee(emp); setEnrollmentStatus(null); setCapturedImages([]); setCollectedEmbeddings([]); setPhaseIndex(-1); setPhaseState('idle'); }}
                   className={`w-full text-left px-3 py-2.5 rounded-lg text-sm transition-all flex items-center justify-between group ${
-                    selectedEmployee?.id === emp.id ? 'bg-blue-50 border border-blue-200 text-blue-800 font-semibold' : 'hover:bg-slate-50 text-slate-700'
+                    selectedEmployee?.id === emp.id ? 'bg-blue-50 border border-blue-200 text-blue-800 font-semibold' : 'hover:bg-secondary text-foreground'
                   }`}>
                   <div>
                     <div className="font-medium">{emp.name}</div>
-                    <div className="text-xs text-slate-400">{emp.employeeCode} • {emp.department?.name}</div>
+                    <div className="text-xs text-foreground/50">{emp.employeeCode} • {emp.department?.name}</div>
                   </div>
-                  {emp.faceEmbeddingV2 ? (
+                  {(emp.faceEmbeddingV2 || emp.faceStatus === 'ENROLLED') ? (
                     <span className="text-[10px] bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-semibold">ENROLLED</span>
                   ) : (
                     <span className="text-[10px] bg-orange-100 text-orange-600 px-2 py-0.5 rounded-full font-semibold">PENDING</span>
@@ -279,19 +306,19 @@ const FaceEnrollment = () => {
         </div>
 
         {/* Camera + Capture */}
-        <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
-          <h3 className="font-semibold text-slate-700 flex items-center gap-2 text-sm">
+        <div className="lg:col-span-2 bg-card rounded-xl border border-border shadow-sm p-5 space-y-4">
+          <h3 className="font-semibold text-foreground flex items-center gap-2 text-sm">
             <Camera className="w-4 h-4" /> {t('faceEnrollment.liveCameraPreview')}
           </h3>
 
-          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-600" dangerouslySetInnerHTML={{ __html: t('faceEnrollment.howItWorks') }} />
+          <div className="bg-secondary border border-border rounded-xl p-3 text-xs text-foreground/80" dangerouslySetInnerHTML={{ __html: t('faceEnrollment.howItWorks') }} />
 
           {/* Camera feed */}
-          <div className="relative bg-slate-900 rounded-xl overflow-hidden aspect-video border border-slate-200 shadow-sm">
+          <div className="relative bg-slate-900 rounded-xl overflow-hidden aspect-video border border-border shadow-sm">
             <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
             
             {!cameraActive && (
-              <div className="absolute inset-0 bg-slate-900 flex flex-col items-center justify-center text-slate-400 space-y-3 z-20">
+              <div className="absolute inset-0 bg-slate-900 flex flex-col items-center justify-center text-foreground/50 space-y-3 z-20">
                 <Camera className="w-12 h-12" />
                 <p className="text-sm">{t('faceEnrollment.cameraInactive')}</p>
               </div>
@@ -318,9 +345,9 @@ const FaceEnrollment = () => {
                     <span className="text-8xl font-black text-white drop-shadow-[0_4px_8px_rgba(0,0,0,0.7)]">{countdown}</span>
                   )}
                   {phaseState === 'verifying' && (
-                    <div className="bg-white/90 rounded-2xl px-8 py-5 text-center backdrop-blur shadow-2xl">
+                    <div className="bg-card/90 rounded-2xl px-8 py-5 text-center backdrop-blur shadow-2xl">
                       <Loader2 className="w-10 h-10 animate-spin text-blue-600 mx-auto mb-2" />
-                      <p className="text-sm font-bold text-slate-800">{t('faceEnrollment.verifyingFace')}</p>
+                      <p className="text-sm font-bold text-foreground">{t('faceEnrollment.verifyingFace')}</p>
                     </div>
                   )}
                   {phaseState === 'success' && (
@@ -350,9 +377,9 @@ const FaceEnrollment = () => {
               <div key={p.key} className="flex flex-col items-center gap-1">
                 <div className={`w-14 h-2 rounded-full transition-all duration-300 ${
                   idx < capturedImages.length ? 'bg-emerald-500' : 
-                  idx === phaseIndex ? 'bg-blue-500 animate-pulse' : 'bg-slate-200'
+                  idx === phaseIndex ? 'bg-blue-500 animate-pulse' : 'bg-border'
                 }`} />
-                <span className="text-[9px] text-slate-400 font-medium">{t(`faceEnrollment.${p.key}`, { defaultValue: p.shortFallback })}</span>
+                <span className="text-[9px] text-foreground/50 font-medium">{t(`faceEnrollment.${p.key}`, { defaultValue: p.shortFallback })}</span>
               </div>
             ))}
           </div>
@@ -382,7 +409,7 @@ const FaceEnrollment = () => {
                   </button>
                 )}
                 <button onClick={stopCamera}
-                  className="px-4 py-2 bg-slate-200 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-300 transition-all">
+                  className="px-4 py-2 bg-border text-foreground rounded-lg text-sm font-medium hover:bg-slate-300 transition-all">
                   {t('faceEnrollment.deactivateCameraBtn')}
                 </button>
               </>
@@ -409,7 +436,7 @@ const FaceEnrollment = () => {
           {/* Captured thumbnails */}
           {capturedImages.length > 0 && (
             <div>
-              <p className="text-xs text-slate-500 mb-2 font-medium">{t('faceEnrollment.verifiedPhotos', { count: capturedImages.length, total: phases.length })}</p>
+              <p className="text-xs text-foreground/70 mb-2 font-medium">{t('faceEnrollment.verifiedPhotos', { count: capturedImages.length, total: phases.length })}</p>
               <div className="flex gap-2 flex-wrap">
                 {capturedImages.map((img, i) => (
                   <div key={i} className="relative">

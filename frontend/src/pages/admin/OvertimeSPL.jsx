@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { employeeAPI, attendanceAPI, settingsAPI } from '../../services/api';
+import { employeeAPI, attendanceAPI, settingsAPI, getFileUrl } from '../../services/api';
 import { 
   Users, Save, Calendar, Search, Filter, Loader2, AlertCircle, Clock, FileDown, History, BarChart3, Wallet
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
+import { writeFileWithDemo } from '../../utils/xlsxExport';
 
 const OvertimeSPL = () => {
   const { t, i18n } = useTranslation();
@@ -21,6 +22,51 @@ const OvertimeSPL = () => {
   const [overtimeInputs, setOvertimeInputs] = useState({}); // { empId: "2.5" }
   const [reasonInputs, setReasonInputs] = useState({}); // { empId: "Alasan lembur" }
   const [settings, setSettings] = useState({ overtimeMaxPerDay: 4, overtimeMaxPerMonth: 40 });
+  
+  const [bulkHours, setBulkHours] = useState('');
+  const [bulkReason, setBulkReason] = useState('');
+  const [splFileBase64, setSplFileBase64] = useState(null);
+  const [splFileName, setSplFileName] = useState('');
+
+  const handleApplyBulk = () => {
+    if (!bulkHours && !bulkReason) {
+      alert("Harap isi jam lembur atau alasan yang ingin diterapkan massal.");
+      return;
+    }
+    
+    const newHours = { ...overtimeInputs };
+    const newReasons = { ...reasonInputs };
+    
+    filteredEmployees.forEach(emp => {
+      if (bulkHours) newHours[emp.dbId] = bulkHours;
+      if (bulkReason) newReasons[emp.dbId] = bulkReason;
+    });
+    
+    setOvertimeInputs(newHours);
+    setReasonInputs(newReasons);
+  };
+
+  const handleFileChange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    if (file.size > 10 * 1024 * 1024) { // 10MB limit
+      alert("Ukuran berkas maksimal 10MB");
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setSplFileBase64(reader.result);
+      setSplFileName(file.name);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleClearFile = () => {
+    setSplFileBase64(null);
+    setSplFileName('');
+  };
 
   const { data: settingsData } = useQuery({
     queryKey: ['settings'],
@@ -60,12 +106,11 @@ const OvertimeSPL = () => {
     return days;
   };
 
-  const getDayOvertime = (emp, dayNumber, yearMonthStr) => {
+  const getDayOvertimeRecord = (emp, dayNumber, yearMonthStr) => {
     if (!emp.records) return null;
     const [year, month] = yearMonthStr.split('-');
     const targetDateStr = `${year}-${month}-${String(dayNumber).padStart(2, '0')}`;
-    const record = emp.records.find(r => r.date === targetDateStr);
-    return record ? record.hours : null;
+    return emp.records.find(r => r.date === targetDateStr) || null;
   };
 
   const days = getDaysInMonth(selectedMonth);
@@ -107,6 +152,10 @@ const OvertimeSPL = () => {
     mutationFn: (payload) => attendanceAPI.bulkOvertime(payload),
     onSuccess: (res) => {
       alert(res.message);
+      setSplFileBase64(null);
+      setSplFileName('');
+      setBulkHours('');
+      setBulkReason('');
       queryClient.invalidateQueries({ queryKey: ['attendance'] });
       queryClient.invalidateQueries({ queryKey: ['attendance-for-spl'] });
       queryClient.invalidateQueries({ queryKey: ['overtime-history'] });
@@ -155,7 +204,8 @@ const OvertimeSPL = () => {
 
     saveMutation.mutate({
       date: selectedDate,
-      records
+      records,
+      overtimeAttachment: splFileBase64 || null
     });
   };
 
@@ -199,7 +249,7 @@ const OvertimeSPL = () => {
     ws['!cols'] = wscols;
 
     const filePrefix = isIndo ? 'Rekap_Lembur' : isKo ? '연장근로_요약' : isZh ? '加班费汇总' : 'Overtime_Summary';
-    XLSX.writeFile(wb, `${filePrefix}_${selectedMonth}.xlsx`);
+    writeFileWithDemo(wb, `${filePrefix}_${selectedMonth}.xlsx`);
   };
 
   const baseEmployeesForDate = (employeesData?.data || []).filter(e => {
@@ -250,9 +300,9 @@ const OvertimeSPL = () => {
       
       {/* Header */}
       <div className="px-1 space-y-3">
-        <div className="flex items-center gap-3 text-slate-500">
-          <div className="w-6 h-6 rounded-md bg-white border border-slate-200 flex items-center justify-center">
-            <Clock className="w-3 h-3 text-slate-400" />
+        <div className="flex items-center gap-3 text-foreground/70">
+          <div className="w-6 h-6 rounded-md bg-card border border-border flex items-center justify-center">
+            <Clock className="w-3 h-3 text-foreground/50" />
           </div>
           <span className="text-[10px] font-bold uppercase tracking-wider">{t('overtimeSpl.categoryAdmin')}</span>
           <div className="w-1 h-1 rounded-full bg-slate-300" />
@@ -261,17 +311,17 @@ const OvertimeSPL = () => {
         
         <div className="flex flex-col md:flex-row md:items-center justify-between w-full gap-4">
           <div>
-            <h1 className="text-2xl xl:text-3xl font-bold text-slate-800 tracking-tight flex items-center gap-3">
+            <h1 className="text-2xl xl:text-3xl font-bold text-foreground tracking-tight flex items-center gap-3">
               {t('overtimeSpl.title')}
             </h1>
-            <p className="text-xs text-slate-500 mt-1">{t('overtimeSpl.titleDesc')}</p>
+            <p className="text-xs text-foreground/70 mt-1">{t('overtimeSpl.titleDesc')}</p>
           </div>
           
-          <div className="flex items-center bg-slate-100 p-1 rounded-xl">
+          <div className="flex items-center bg-secondary p-1 rounded-xl">
             <button 
               onClick={() => setActiveTab('INPUT')}
               className={`px-6 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${
-                activeTab === 'INPUT' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+                activeTab === 'INPUT' ? 'bg-card text-indigo-600 shadow-sm' : 'text-foreground/70 hover:text-foreground'
               }`}
             >
               {t('overtimeSpl.tabs.input')}
@@ -279,7 +329,7 @@ const OvertimeSPL = () => {
             <button 
               onClick={() => setActiveTab('HISTORY')}
               className={`px-6 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 ${
-                activeTab === 'HISTORY' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+                activeTab === 'HISTORY' ? 'bg-card text-indigo-600 shadow-sm' : 'text-foreground/70 hover:text-foreground'
               }`}
             >
               <History className="w-3.5 h-3.5" />
@@ -291,31 +341,31 @@ const OvertimeSPL = () => {
 
       {activeTab === 'HISTORY' && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-white p-6 rounded-2xl border border-slate-200 flex items-center gap-4 shadow-sm">
+          <div className="bg-card p-6 rounded-2xl border border-border flex items-center gap-4 shadow-sm">
             <div className="w-12 h-12 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-600">
               <Users className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t('overtimeSpl.stats.totalEmployees')}</p>
-              <h3 className="text-2xl font-black text-slate-800">{historyData?.totals?.totalEmployees || 0}</h3>
+              <p className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider">{t('overtimeSpl.stats.totalEmployees')}</p>
+              <h3 className="text-2xl font-black text-foreground">{historyData?.totals?.totalEmployees || 0}</h3>
             </div>
           </div>
-          <div className="bg-white p-6 rounded-2xl border border-slate-200 flex items-center gap-4 shadow-sm">
+          <div className="bg-card p-6 rounded-2xl border border-border flex items-center gap-4 shadow-sm">
             <div className="w-12 h-12 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-600">
               <BarChart3 className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t('overtimeSpl.stats.totalHours')}</p>
-              <h3 className="text-2xl font-black text-slate-800">{historyData?.totals?.totalHours || 0} <span className="text-sm font-medium text-slate-400">{t('overtimeSpl.stats.hours')}</span></h3>
+              <p className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider">{t('overtimeSpl.stats.totalHours')}</p>
+              <h3 className="text-2xl font-black text-foreground">{historyData?.totals?.totalHours || 0} <span className="text-sm font-medium text-foreground/50">{t('overtimeSpl.stats.hours')}</span></h3>
             </div>
           </div>
-          <div className="bg-white p-6 rounded-2xl border border-slate-200 flex items-center gap-4 shadow-sm">
+          <div className="bg-card p-6 rounded-2xl border border-border flex items-center gap-4 shadow-sm">
             <div className="w-12 h-12 rounded-full bg-amber-50 flex items-center justify-center text-amber-600">
               <Wallet className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t('overtimeSpl.stats.estimatedCost')}</p>
-              <h3 className="text-2xl font-black text-slate-800">
+              <p className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider">{t('overtimeSpl.stats.estimatedCost')}</p>
+              <h3 className="text-2xl font-black text-foreground">
                 Rp {(historyData?.totals?.estimatedCost || 0).toLocaleString('id-ID', { maximumFractionDigits: 0 })}
               </h3>
             </div>
@@ -325,62 +375,62 @@ const OvertimeSPL = () => {
 
       {activeTab === 'INPUT' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="bg-white p-6 rounded-2xl border border-slate-200 flex items-center gap-4 shadow-sm">
+          <div className="bg-card p-6 rounded-2xl border border-border flex items-center gap-4 shadow-sm">
             <div className="w-12 h-12 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-600">
               <Users className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t('overtimeSpl.stats.activeInput')}</p>
-              <h3 className="text-2xl font-black text-slate-800">{currentInputStats.totalEmployees}</h3>
+              <p className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider">{t('overtimeSpl.stats.activeInput')}</p>
+              <h3 className="text-2xl font-black text-foreground">{currentInputStats.totalEmployees}</h3>
             </div>
           </div>
-          <div className="bg-white p-6 rounded-2xl border border-slate-200 flex items-center gap-4 shadow-sm">
+          <div className="bg-card p-6 rounded-2xl border border-border flex items-center gap-4 shadow-sm">
             <div className="w-12 h-12 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-600">
               <BarChart3 className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t('overtimeSpl.stats.activeHours')}</p>
-              <h3 className="text-2xl font-black text-slate-800">{currentInputStats.totalHours} <span className="text-sm font-medium text-slate-400">jam</span></h3>
+              <p className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider">{t('overtimeSpl.stats.activeHours')}</p>
+              <h3 className="text-2xl font-black text-foreground">{currentInputStats.totalHours} <span className="text-sm font-medium text-foreground/50">jam</span></h3>
             </div>
           </div>
         </div>
       )}
 
       {/* Advanced Filter Bar */}
-      <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+      <div className="bg-card p-5 rounded-2xl border border-border shadow-sm">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="flex flex-wrap items-center gap-6">
             <div className="flex items-center gap-3 min-w-max">
               <div className="w-8 h-8 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center">
                 <Calendar className="w-4 h-4 text-indigo-600" />
               </div>
-              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">{t('overtimeSpl.filters.date')}</label>
+              <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">{t('overtimeSpl.filters.date')}</label>
             </div>
-            <div className="flex items-center bg-slate-50 p-1.5 rounded-xl border border-slate-200">
+            <div className="flex items-center bg-secondary p-1.5 rounded-xl border border-border">
               <input 
                 type="date"
                 value={selectedDate}
                 onChange={(e) => setSelectedDate(e.target.value)}
-                className="bg-transparent px-4 py-2 text-sm font-bold text-slate-700 outline-none uppercase tracking-wider"
+                className="bg-transparent px-4 py-2 text-sm font-bold text-foreground outline-none uppercase tracking-wider"
               />
             </div>
 
             {activeTab === 'INPUT' && (
-              <div className="flex items-center gap-2 border-t sm:border-t-0 sm:border-l border-slate-200 pt-2 sm:pt-0 sm:pl-6">
+              <div className="flex items-center gap-2 border-t sm:border-t-0 sm:border-l border-border pt-2 sm:pt-0 sm:pl-6">
                 <button
                   type="button"
                   onClick={() => setOnlyPresent(prev => !prev)}
                   className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                    onlyPresent ? 'bg-indigo-600' : 'bg-slate-200'
+                    onlyPresent ? 'bg-indigo-600' : 'bg-border'
                   }`}
                 >
                   <span
-                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-card shadow ring-0 transition duration-200 ease-in-out ${
                       onlyPresent ? 'translate-x-5' : 'translate-x-0'
                     }`}
                   />
                 </button>
-                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider cursor-pointer select-none" onClick={() => setOnlyPresent(prev => !prev)}>
+                <span className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider cursor-pointer select-none" onClick={() => setOnlyPresent(prev => !prev)}>
                   {onlyPresent ? t('overtimeSpl.filters.onlyPresent') : t('overtimeSpl.filters.allActive')}
                 </span>
               </div>
@@ -404,17 +454,17 @@ const OvertimeSPL = () => {
             : (historyData?.data || []).map(e => ({ dept: e.department, section: e.section, position: e.position }));
           
           return (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6 items-end bg-slate-50/50 p-5 rounded-2xl border border-slate-100">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6 items-end bg-secondary/50 p-5 rounded-2xl border border-border">
             <div className="space-y-2">
-              <label className="text-[9px] font-bold text-slate-500 uppercase tracking-wider ml-1">{t('overtimeSpl.filters.search')}</label>
+              <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('overtimeSpl.filters.search')}</label>
               <div className="relative group">
-                <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-500 transition-colors" />
+                <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-foreground/50 group-focus-within:text-indigo-500 transition-colors" />
                 <input 
                   type="text" 
                   placeholder={t('overtimeSpl.filters.searchPlaceholder')} 
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-xl pl-11 pr-4 py-3 text-[10px] font-bold text-slate-800 focus:outline-none focus:ring-1 focus:ring-indigo-500 placeholder:text-slate-400 shadow-sm transition-all uppercase tracking-wider"
+                  className="w-full bg-card border border-border rounded-xl pl-11 pr-4 py-3 text-[10px] font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-indigo-500 placeholder:text-foreground/50 shadow-sm transition-all uppercase tracking-wider"
                 />
               </div>
             </div>
@@ -445,31 +495,106 @@ const OvertimeSPL = () => {
               }
             ].map((field, idx) => (
               <div key={idx} className="space-y-2">
-                <label className="text-[9px] font-bold text-slate-500 uppercase tracking-wider ml-1">{field.label}</label>
+                <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{field.label}</label>
                 <div className="relative">
                   <select 
                     value={field.val}
                     onChange={(e) => field.setter(e.target.value)}
-                    className="w-full bg-white border border-slate-200 rounded-xl pl-4 pr-10 py-3 text-[10px] font-bold text-slate-700 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer appearance-none uppercase tracking-wider shadow-sm truncate transition-all"
+                    className="w-full bg-card border border-border rounded-xl pl-4 pr-10 py-3 text-[10px] font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer appearance-none uppercase tracking-wider shadow-sm truncate transition-all"
                   >
                     <option value="">{t('overtimeSpl.filters.all')}</option>
                     {field.opts.map((o, i) => <option key={i} value={o}>{o}</option>)}
                   </select>
-                  <Filter className="w-3.5 h-3.5 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Filter className="w-3.5 h-3.5 text-foreground/50 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                 </div>
               </div>
             ))}
           </div>
           );
         })()}
+
+        {activeTab === 'INPUT' && (
+          <div className="mt-6 border-t border-border pt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-end bg-indigo-50/10 p-5 rounded-2xl border border-indigo-100/50">
+            {/* Auto-Fill Section */}
+            <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+              <div className="sm:col-span-3 pb-2 border-b border-indigo-100/30 flex items-center gap-2">
+                <div className="w-1.5 h-1.5 rounded-full bg-indigo-600 animate-pulse" />
+                <span className="text-[10px] font-bold text-indigo-900 uppercase tracking-wider">Isian Massal (Auto-Fill Karyawan Terfilter)</span>
+              </div>
+              <div className="space-y-2">
+                <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">Jam Lembur Massal</label>
+                <input 
+                  type="number" 
+                  step="0.5"
+                  min="0"
+                  max="24"
+                  placeholder="Contoh: 2" 
+                  value={bulkHours}
+                  onChange={(e) => setBulkHours(e.target.value)}
+                  className="w-full bg-card border border-border rounded-xl px-4 py-3 text-[10px] font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-indigo-500 placeholder:text-foreground/40 shadow-sm"
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">Alasan Lembur Massal</label>
+                <input 
+                  type="text" 
+                  placeholder="Contoh: Kejar Target Produksi" 
+                  value={bulkReason}
+                  onChange={(e) => setBulkReason(e.target.value)}
+                  className="w-full bg-card border border-border rounded-xl px-4 py-3 text-[10px] font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-indigo-500 placeholder:text-foreground/40 shadow-sm"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={handleApplyBulk}
+                className="w-full bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 px-6 py-3 rounded-xl text-[10px] font-bold uppercase tracking-wider transition-all h-[42px] cursor-pointer"
+              >
+                Terapkan Massal
+              </button>
+            </div>
+
+            {/* Document Upload Section */}
+            <div className="lg:col-span-4 space-y-2">
+              <div className="pb-2 border-b border-indigo-100/30 flex items-center gap-2">
+                <div className="w-1.5 h-1.5 rounded-full bg-indigo-600" />
+                <span className="text-[10px] font-bold text-indigo-900 uppercase tracking-wider">Dokumen Lampiran SPL</span>
+              </div>
+              <div className="flex items-center gap-3">
+                {splFileName ? (
+                  <div className="flex-1 flex items-center justify-between bg-card border border-indigo-200 rounded-xl px-4 py-2.5 shadow-sm">
+                    <span className="text-[10px] font-bold text-indigo-700 truncate max-w-[150px]">{splFileName}</span>
+                    <button 
+                      type="button" 
+                      onClick={handleClearFile}
+                      className="text-xs text-red-500 hover:text-red-750 font-bold ml-2 cursor-pointer"
+                    >
+                      Batal
+                    </button>
+                  </div>
+                ) : (
+                  <label className="flex-1 flex items-center justify-center gap-2 bg-card border border-border border-dashed hover:border-indigo-400 hover:bg-indigo-50/10 rounded-xl px-4 py-2.5 cursor-pointer shadow-sm transition-all h-[42px]">
+                    <FileDown className="w-4 h-4 text-foreground/50" />
+                    <span className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">Pilih Berkas SPL</span>
+                    <input 
+                      type="file" 
+                      accept="image/*,application/pdf" 
+                      onChange={handleFileChange}
+                      className="hidden"
+                    />
+                  </label>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Main Content Grid */}
-      <div className="bg-white border border-slate-200 shadow-sm overflow-hidden rounded-2xl relative">
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+      <div className="bg-card border border-border shadow-sm overflow-hidden rounded-2xl relative">
+        <div className="px-6 py-4 border-b border-border flex items-center justify-between bg-secondary/50">
           <div className="flex items-center gap-3">
             <div className="w-2 h-2 rounded-full bg-indigo-600 animate-pulse" />
-            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+            <p className="text-[10px] font-bold text-foreground/70 uppercase tracking-widest">
               {activeTab === 'INPUT' 
                 ? t('overtimeSpl.table.titleInput', { count: filteredEmployees.length })
                 : t('overtimeSpl.table.titleHistory', { month: selectedMonth, count: (historyData?.data || []).length })
@@ -480,8 +605,8 @@ const OvertimeSPL = () => {
 
         <div className="overflow-x-auto min-h-[400px]">
            <table className="w-full text-left whitespace-nowrap">
-             <thead className="bg-slate-50 border-b border-slate-100">
-               <tr className="text-slate-500 text-[10px] font-bold uppercase tracking-wider">
+             <thead className="bg-secondary border-b border-border">
+               <tr className="text-foreground/70 text-[10px] font-bold uppercase tracking-wider">
                  <th className="px-6 py-4 w-12 text-center">{t('overtimeSpl.table.no')}</th>
                  <th className="px-6 py-4">{t('overtimeSpl.table.employee')}</th>
                  <th className="px-4 py-4">{t('overtimeSpl.table.dept')}</th>
@@ -489,33 +614,33 @@ const OvertimeSPL = () => {
                  {activeTab === 'INPUT' ? (
                    <>
                      <th className="px-6 py-4 text-center bg-indigo-50/50 text-indigo-700">{t('overtimeSpl.table.hoursInput')}</th>
-                     <th className="px-6 py-4 bg-slate-50/50">{t('overtimeSpl.table.reasonInput')}</th>
+                     <th className="px-6 py-4 bg-secondary/50">{t('overtimeSpl.table.reasonInput')}</th>
                    </>
                  ) : (
                    <>
                      {days.map(day => (
-                       <th key={day} className="px-1 py-3 text-center border-r border-slate-100 min-w-[28px] max-w-[28px]">{day}</th>
+                       <th key={day} className="px-1 py-3 text-center border-r border-border min-w-[28px] max-w-[28px]">{day}</th>
                      ))}
                      <th className="px-3 py-4 text-center border-l bg-indigo-50 text-indigo-800 font-bold min-w-[50px]">{t('overtimeSpl.table.totalHours')}</th>
-                     <th className="px-4 py-4 text-left bg-slate-100 text-slate-800 font-bold min-w-[120px]">{t('overtimeSpl.table.estimatedCost')}</th>
+                     <th className="px-4 py-4 text-left bg-secondary text-foreground font-bold min-w-[120px]">{t('overtimeSpl.table.estimatedCost')}</th>
                    </>
                  )}
                </tr>
              </thead>
-             <tbody className="divide-y divide-slate-100">
+             <tbody className="divide-y divide-border">
                 {(activeTab === 'INPUT' ? isLoading : historyLoading) ? (
                   <tr>
                     <td colSpan={activeTab === 'INPUT' ? 5 : (days.length + 5)} className="text-center py-20">
                       <div className="flex flex-col items-center gap-3">
                         <Loader2 className="w-8 h-8 animate-spin text-indigo-600" />
-                        <p className="text-xs font-bold text-slate-400">{t('overtimeSpl.table.loading')}</p>
+                        <p className="text-xs font-bold text-foreground/50">{t('overtimeSpl.table.loading')}</p>
                       </div>
                     </td>
                   </tr>
                 ) : activeTab === 'INPUT' ? (
                   filteredEmployees.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="text-center py-20 text-slate-400">
+                      <td colSpan={5} className="text-center py-20 text-foreground/50">
                         {t('overtimeSpl.table.noEmployees')}
                       </td>
                     </tr>
@@ -525,15 +650,15 @@ const OvertimeSPL = () => {
                       const isOverLimit = inputHours > settings.overtimeMaxPerDay;
 
                       return (
-                        <tr key={emp.dbId} className="hover:bg-slate-50 transition-colors group">
-                          <td className="px-6 py-4 text-center text-xs text-slate-400 font-medium">{index + 1}</td>
+                        <tr key={emp.dbId} className="hover:bg-secondary transition-colors group">
+                          <td className="px-6 py-4 text-center text-xs text-foreground/50 font-medium">{index + 1}</td>
                           <td className="px-6 py-4">
                             <div className="flex flex-col">
-                              <span className="text-xs font-bold text-slate-800 uppercase">{emp.name}</span>
-                              <span className="text-[10px] text-slate-500">{emp.employeeCode || emp.id}</span>
+                              <span className="text-xs font-bold text-foreground uppercase">{emp.name}</span>
+                              <span className="text-[10px] text-foreground/70">{emp.employeeCode || emp.id}</span>
                             </div>
                           </td>
-                          <td className="px-4 py-4 text-xs font-medium text-slate-600">
+                          <td className="px-4 py-4 text-xs font-medium text-foreground/80">
                             {emp.department?.name || emp.dept || 'UMUM'}
                           </td>
                           <td className="px-6 py-2 text-center bg-indigo-50/10 group-hover:bg-indigo-50/50 transition-colors">
@@ -546,8 +671,8 @@ const OvertimeSPL = () => {
                                  placeholder="0"
                                  value={overtimeInputs[emp.dbId] || ''}
                                  onChange={(e) => handleInputChange(emp.dbId, e.target.value)}
-                                 className={`w-24 text-center bg-white border rounded-lg py-1.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all shadow-inner ${
-                                   isOverLimit ? 'border-red-400 text-red-600' : 'border-slate-300 text-indigo-700'
+                                 className={`w-24 text-center bg-card border rounded-lg py-1.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all shadow-inner ${
+                                   isOverLimit ? 'border-red-400 text-red-600' : 'border-border text-indigo-700'
                                  }`}
                               />
                               {isOverLimit && <span className="text-[9px] text-red-500 mt-1">{t('overtimeSpl.table.overLimit', { limit: settings.overtimeMaxPerDay })}</span>}
@@ -559,7 +684,7 @@ const OvertimeSPL = () => {
                               placeholder={t('overtimeSpl.table.reasonPlaceholder')}
                               value={reasonInputs[emp.dbId] || ''}
                               onChange={(e) => handleReasonChange(emp.dbId, e.target.value)}
-                              className="w-full min-w-[200px] bg-white border border-slate-200 rounded-lg px-4 py-2 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+                              className="w-full min-w-[200px] bg-card border border-border rounded-lg px-4 py-2 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
                             />
                           </td>
                         </tr>
@@ -569,33 +694,48 @@ const OvertimeSPL = () => {
                 ) : (
                   filteredHistory.length === 0 ? (
                     <tr>
-                      <td colSpan={days.length + 5} className="text-center py-20 text-slate-400">
+                      <td colSpan={days.length + 5} className="text-center py-20 text-foreground/50">
                         {t('overtimeSpl.table.noHistory')}
                       </td>
                     </tr>
                   ) : (
                     filteredHistory.map((emp, index) => (
-                      <tr key={emp.employeeId} className="hover:bg-slate-50 transition-colors">
-                        <td className="px-6 py-4 text-center text-xs text-slate-400 font-medium">{index + 1}</td>
+                      <tr key={emp.employeeId} className="hover:bg-secondary transition-colors">
+                        <td className="px-6 py-4 text-center text-xs text-foreground/50 font-medium">{index + 1}</td>
                         <td className="px-6 py-4">
                           <div className="flex flex-col">
-                            <span className="text-xs font-bold text-slate-800 uppercase">{emp.name}</span>
-                            <span className="text-[10px] text-slate-500">{emp.employeeCode}</span>
+                            <span className="text-xs font-bold text-foreground uppercase">{emp.name}</span>
+                            <span className="text-[10px] text-foreground/70">{emp.employeeCode}</span>
                           </div>
                         </td>
-                        <td className="px-4 py-4 text-xs font-medium text-slate-600">
+                        <td className="px-4 py-4 text-xs font-medium text-foreground/80">
                           {emp.department}
                         </td>
                         {days.map(day => {
-                           const hours = getDayOvertime(emp, day, selectedMonth);
+                           const rec = getDayOvertimeRecord(emp, day, selectedMonth);
+                           const hours = rec ? rec.hours : null;
+                           const attachment = rec ? rec.overtimeAttachment : null;
                            return (
-                             <td key={day} className="p-1 border-r border-slate-100 text-center align-middle text-[11px] font-bold text-slate-700">
+                             <td key={day} className="p-1 border-r border-border text-center align-middle text-[11px] font-bold text-foreground">
                                {hours !== null && hours > 0 ? (
-                                 <span className="inline-block px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-black border border-indigo-100">
-                                   {hours}
-                                 </span>
+                                 <div className="flex flex-col items-center gap-0.5">
+                                   <span className="inline-block px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-black border border-indigo-100">
+                                     {hours}
+                                   </span>
+                                   {attachment && (
+                                     <a 
+                                       href={getFileUrl(attachment)} 
+                                       target="_blank" 
+                                       rel="noopener noreferrer"
+                                       title="Lihat Berkas SPL"
+                                       className="text-[9px] text-indigo-500 hover:text-indigo-750 underline flex items-center justify-center gap-0.5 scale-90"
+                                     >
+                                       SPL
+                                     </a>
+                                   )}
+                                 </div>
                                ) : (
-                                 <span className="text-slate-300 font-normal">-</span>
+                                 <span className="text-foreground/40 font-normal">-</span>
                                )}
                              </td>
                            );
@@ -603,11 +743,11 @@ const OvertimeSPL = () => {
                         <td className="px-3 py-4 text-center text-sm font-black text-indigo-600 border-l bg-indigo-50/20">
                           {emp.totalOvertimeHours}
                         </td>
-                        <td className="px-4 py-4 text-sm font-bold text-slate-800 bg-slate-50/50">
+                        <td className="px-4 py-4 text-sm font-bold text-foreground bg-secondary/50">
                           {emp.totalCost > 0 ? (
                              `Rp ${emp.totalCost.toLocaleString('id-ID', { maximumFractionDigits: 0 })}`
                            ) : (
-                             <span className="text-slate-400 font-normal">{t('overtimeSpl.table.wageZero')}</span>
+                             <span className="text-foreground/50 font-normal">{t('overtimeSpl.table.wageZero')}</span>
                            )}
                         </td>
                       </tr>
@@ -621,14 +761,14 @@ const OvertimeSPL = () => {
 
       {/* Floating Save Bar - Only in INPUT mode */}
       {activeTab === 'INPUT' && (
-        <div className="fixed bottom-0 left-0 lg:left-64 right-0 bg-white border-t border-slate-200 shadow-[0_-10px_40px_rgba(0,0,0,0.05)] p-4 px-6 flex items-center justify-between z-40 floating-save-bar">
+        <div className="fixed bottom-0 left-0 lg:left-64 right-0 bg-card border-t border-border shadow-[0_-10px_40px_rgba(0,0,0,0.05)] p-4 px-6 flex items-center justify-between z-40 floating-save-bar">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center">
                <AlertCircle className="w-5 h-5 text-indigo-600" />
             </div>
             <div>
-              <p className="text-[10px] font-bold text-slate-500 uppercase">{t('overtimeSpl.floating.status')}</p>
-              <p className="text-sm font-bold text-slate-800">
+              <p className="text-[10px] font-bold text-foreground/70 uppercase">{t('overtimeSpl.floating.status')}</p>
+              <p className="text-sm font-bold text-foreground">
                 {t('overtimeSpl.floating.willUpdate', { count: Object.keys(overtimeInputs).filter(k => overtimeInputs[k] !== '' && parseFloat(overtimeInputs[k]) > 0).length })}
               </p>
             </div>

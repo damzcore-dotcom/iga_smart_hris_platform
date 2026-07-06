@@ -106,31 +106,31 @@ const AttendanceTable = ({
   const navigate = useNavigate();
 
   const SortIcon = ({ column }) => {
-    if (sortConfig.key !== column) return <ArrowUpDown className="w-3 h-3 text-slate-300" />;
+    if (sortConfig.key !== column) return <ArrowUpDown className="w-3 h-3 text-foreground/40" />;
     return sortConfig.order === 'asc' ? <ArrowUp className="w-3 h-3 text-blue-500" /> : <ArrowDown className="w-3 h-3 text-blue-500" />;
   };
 
   return (
-    <div className="bg-white border border-slate-200 shadow-sm rounded-2xl">
-      <div className="px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-50/50">
+    <div className="bg-card border border-border shadow-sm rounded-2xl">
+      <div className="px-6 py-4 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-secondary/50">
         <div className="flex items-center gap-3">
           <div className="w-2 h-2 rounded-full bg-blue-600 animate-pulse shadow-[0_0_5px_rgba(37,99,235,0.5)]" />
-          <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
-            {activeViewTab === 'DETAIL' ? t('navigation.attendanceData') : t('attendancePage.tabDeptRecap')} <span className="text-slate-300 mx-2">|</span> 
-            Total: <span className="text-slate-700 ml-1">{activeViewTab === 'DETAIL' ? `${displaySummary?.total || 0} ${t('attendancePage.rows')}` : `${rekapData.length} ${t('attendancePage.records')}`}</span>
+          <p className="text-[10px] font-bold text-foreground/70 uppercase tracking-widest">
+            {activeViewTab === 'DETAIL' ? t('navigation.attendanceData') : t('attendancePage.tabDeptRecap')} <span className="text-foreground/40 mx-2">|</span> 
+            Total: <span className="text-foreground ml-1">{activeViewTab === 'DETAIL' ? `${displaySummary?.total || 0} ${t('attendancePage.rows')}` : `${rekapData.length} ${t('attendancePage.records')}`}</span>
           </p>
         </div>
         
         {/* Anomaly filter selector tabs */}
         {activeViewTab === 'DETAIL' && (
-          <div className="flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-[9px] font-bold tracking-wider uppercase">
+          <div className="flex bg-secondary p-0.5 rounded-lg border border-border text-[9px] font-bold tracking-wider uppercase">
              <button 
                type="button"
                onClick={() => setAnomalyFilter('ALL')}
                className={`px-3 py-1.5 rounded-md transition-all ${
                  anomalyFilter === 'ALL' 
-                   ? 'bg-white text-blue-600 shadow-sm' 
-                   : 'text-slate-500 hover:text-slate-800'
+                   ? 'bg-card text-blue-600 shadow-sm' 
+                   : 'text-foreground/70 hover:text-foreground'
                }`}
              >
                {t('attendancePage.semua')}
@@ -141,7 +141,7 @@ const AttendanceTable = ({
                className={`px-3 py-1.5 rounded-md transition-all flex items-center gap-1.5 ${
                  anomalyFilter === 'ANOMALY' 
                    ? 'bg-amber-500 text-white shadow-sm' 
-                   : 'text-slate-500 hover:text-slate-800'
+                   : 'text-foreground/70 hover:text-foreground'
                }`}
              >
                <AlertTriangle className="w-3.5 h-3.5" />
@@ -155,8 +155,8 @@ const AttendanceTable = ({
         <>
           <div className="relative overflow-auto min-h-[600px] hide-scrollbar custom-scrollbar">
             <table className="w-full text-left whitespace-nowrap">
-              <thead className="sticky top-0 z-30 bg-slate-50 border-b border-slate-100 shadow-sm">
-                <tr className="text-slate-500 text-[10px] font-bold uppercase tracking-wider">
+              <thead className="sticky top-0 z-30 bg-secondary border-b border-border shadow-sm">
+                <tr className="text-foreground/70 text-[10px] font-bold uppercase tracking-wider">
                   <th className="px-6 py-4">
                     <button type="button" onClick={() => handleSort('name')} className="flex items-center gap-2 group/btn">
                       {t('attendancePage.employeeName')}
@@ -191,13 +191,13 @@ const AttendanceTable = ({
                   <th className="px-4 py-4 text-center">{t('attendancePage.actions')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-border">
                 {isLoading ? (
                   <tr>
                     <td colSpan="12" className="text-center py-24">
                       <div className="flex flex-col items-center gap-4">
                         <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
-                        <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest animate-pulse">{t('attendancePage.msgLoading')}</p>
+                        <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-widest animate-pulse">{t('attendancePage.msgLoading')}</p>
                       </div>
                     </td>
                   </tr>
@@ -205,11 +205,11 @@ const AttendanceTable = ({
                   <tr>
                     <td colSpan="12" className="text-center py-24">
                       <div className="flex flex-col items-center gap-4 opacity-70">
-                        <div className="w-16 h-16 rounded-2xl bg-slate-50 flex items-center justify-center border border-slate-100">
-                          <Calendar className="w-8 h-8 text-slate-400" />
+                        <div className="w-16 h-16 rounded-2xl bg-secondary flex items-center justify-center border border-border">
+                          <Calendar className="w-8 h-8 text-foreground/50" />
                         </div>
-                        <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">{t('attendancePage.msgEmpty')}</p>
-                        <p className="text-[9px] text-slate-400 uppercase font-medium">{t('attendancePage.msgNoData')}</p>
+                        <p className="text-[10px] font-bold text-foreground/70 uppercase tracking-widest">{t('attendancePage.msgEmpty')}</p>
+                        <p className="text-[9px] text-foreground/50 uppercase font-medium">{t('attendancePage.msgNoData')}</p>
                       </div>
                     </td>
                   </tr>
@@ -227,10 +227,10 @@ const AttendanceTable = ({
                         }}
                       >
                         <div className="flex flex-col">
-                          <span className="text-xs font-bold text-slate-800 tracking-tight group-hover/name:text-blue-600 transition-colors uppercase">{row.name}</span>
+                          <span className="text-xs font-bold text-foreground tracking-tight group-hover/name:text-blue-600 transition-colors uppercase">{row.name}</span>
                           <div className="flex items-center gap-1.5 mt-1">
-                            <span className="text-[9px] text-slate-500 font-semibold uppercase tracking-wider group-hover/name:text-blue-400">{row.employeeCode || 'SYS_ID_ERR'}</span>
-                            <span className="text-[8px] text-slate-300 font-black">•</span>
+                            <span className="text-[9px] text-foreground/70 font-semibold uppercase tracking-wider group-hover/name:text-blue-400">{row.employeeCode || 'SYS_ID_ERR'}</span>
+                            <span className="text-[8px] text-foreground/40 font-black">•</span>
                             <span 
                               className="inline-flex items-center text-[8px] font-black bg-blue-50 text-blue-600 px-1.5 py-0.5 rounded border border-blue-100 uppercase tracking-widest shadow-sm cursor-help hover:bg-blue-100 transition-all"
                               title={`Jam Kerja: ${row.shiftTime || '08:00 - 17:00'}`}
@@ -242,13 +242,13 @@ const AttendanceTable = ({
                       </td>
                       <td className="px-4 py-4">
                         <div className="flex items-center gap-2">
-                          <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                          <span className="text-[10px] font-bold text-slate-600 uppercase tracking-widest">{row.date}</span>
+                          <Calendar className="w-3.5 h-3.5 text-foreground/50" />
+                          <span className="text-[10px] font-bold text-foreground/80 uppercase tracking-widest">{row.date}</span>
                         </div>
                       </td>
                       <td className="px-4 py-4 text-center">
                         {((!row.checkIn || row.checkIn === '--:--' || row.checkIn === '-- : --') && (!row.checkOut || row.checkOut === '--:--' || row.checkOut === '-- : --')) ? (
-                          <span className="text-slate-400">—</span>
+                          <span className="text-foreground/50">—</span>
                         ) : (row.source === 'face_cctv' || row.mode === 'Face CCTV') ? (
                           <span className="inline-flex items-center gap-1.5 bg-indigo-50 text-indigo-700 px-2 py-1 rounded-lg text-[10px] font-bold border border-indigo-100 shadow-sm" title={i18n.language.startsWith('id') ? 'Deteksi Wajah via CCTV' : 'Face Detection via CCTV'}>
                             <Camera className="w-3.5 h-3.5 text-indigo-500" />
@@ -270,8 +270,8 @@ const AttendanceTable = ({
                             {translateMethod('Fingered', i18n.language)}
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 bg-slate-50 text-slate-600 px-2 py-1 rounded-lg text-[10px] font-bold border border-slate-200 shadow-sm" title={i18n.language.startsWith('id') ? 'Manual / Koreksi HRD' : 'Manual / HR Correction'}>
-                            <Edit2 className="w-3.5 h-3.5 text-slate-400" />
+                          <span className="inline-flex items-center gap-1.5 bg-secondary text-foreground/80 px-2 py-1 rounded-lg text-[10px] font-bold border border-border shadow-sm" title={i18n.language.startsWith('id') ? 'Manual / Koreksi HRD' : 'Manual / HR Correction'}>
+                            <Edit2 className="w-3.5 h-3.5 text-foreground/50" />
                             {translateMethod('Manual', i18n.language)}
                           </span>
                         )}
@@ -279,7 +279,7 @@ const AttendanceTable = ({
                       <td className="px-4 py-4">
                         <div className="flex items-center gap-2">
                           <Clock className="w-3.5 h-3.5 text-blue-500" />
-                          <span className="text-xs font-bold text-slate-800 tracking-widest">{row.checkIn || '--:--'}</span>
+                          <span className="text-xs font-bold text-foreground tracking-widest">{row.checkIn || '--:--'}</span>
                           {row.checkinPhotoUrl && (
                             <button
                               type="button"
@@ -303,7 +303,7 @@ const AttendanceTable = ({
                       <td className="px-4 py-4">
                         <div className="flex items-center gap-2">
                           <Clock className="w-3.5 h-3.5 text-rose-500" />
-                          <span className="text-xs font-bold text-slate-800 tracking-widest">{row.checkOut || '--:--'}</span>
+                          <span className="text-xs font-bold text-foreground tracking-widest">{row.checkOut || '--:--'}</span>
                           {row.checkoutPhotoUrl && (
                             <button
                               type="button"
@@ -345,7 +345,7 @@ const AttendanceTable = ({
                         {(row.status === 'Terlambat' || row.status === 'LATE') ? (
                           <span className="text-[10px] font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-100">+{row.lateMinutes}m</span>
                         ) : (row.status === 'Mangkir' || row.status === 'MANGKIR') ? (
-                          <span className="text-[10px] font-bold text-slate-500 bg-slate-50 px-2 py-0.5 rounded-full border border-slate-200">
+                          <span className="text-[10px] font-bold text-foreground/70 bg-secondary px-2 py-0.5 rounded-full border border-border">
                             +{ (row.lateMinutes || 0) + ((row.lateMinutes || 0) === 0 ? (
                               !row.checkIn 
                                 ? (companySettings?.penaltyRule1Enabled !== 'false' ? parseInt(companySettings?.penaltyRule1Minutes || '30', 10) : 0)
@@ -353,14 +353,14 @@ const AttendanceTable = ({
                             ) : 0) }m
                           </span>
                         ) : (
-                          <span className="text-slate-400">—</span>
+                          <span className="text-foreground/50">—</span>
                         )}
                       </td>
                       <td className="px-4 py-4 text-center">
                         {row.overtimeHours > 0 ? (
                           <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-100">{row.overtimeHours}h</span>
                         ) : (
-                          <span className="text-slate-400">—</span>
+                          <span className="text-foreground/50">—</span>
                         )}
                       </td>
                       <td className="px-4 py-4">
@@ -371,7 +371,7 @@ const AttendanceTable = ({
                               setAppliedFilters(prev => ({ ...prev, dept: row.dept, section: '', page: 1 }));
                             }
                           }}
-                          className="px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold border border-slate-200 uppercase tracking-widest hover:bg-blue-600 hover:text-white hover:border-blue-600 cursor-pointer transition-all hover:scale-105 active:scale-95 shadow-sm"
+                          className="px-2.5 py-1 rounded-md bg-secondary text-foreground/80 text-[10px] font-bold border border-border uppercase tracking-widest hover:bg-blue-600 hover:text-white hover:border-blue-600 cursor-pointer transition-all hover:scale-105 active:scale-95 shadow-sm"
                         >
                           {row.dept || 'N/A'}
                         </button>
@@ -383,15 +383,15 @@ const AttendanceTable = ({
                             onClick={() => {
                               setAppliedFilters(prev => ({ ...prev, dept: row.dept || '', section: row.section, page: 1 }));
                             }}
-                            className="text-[10px] font-bold text-slate-600 hover:text-blue-600 hover:underline uppercase tracking-wider cursor-pointer transition-all hover:scale-105 active:scale-95"
+                            className="text-[10px] font-bold text-foreground/80 hover:text-blue-600 hover:underline uppercase tracking-wider cursor-pointer transition-all hover:scale-105 active:scale-95"
                           >
                             {row.section}
                           </button>
                         ) : (
-                          <span className="text-[10px] font-bold text-slate-600 uppercase tracking-wider">—</span>
+                          <span className="text-[10px] font-bold text-foreground/80 uppercase tracking-wider">—</span>
                         )}
                       </td>
-                      <td className="px-4 py-4 text-[10px] font-bold text-slate-600 uppercase tracking-wider">{row.position || '—'}</td>
+                      <td className="px-4 py-4 text-[10px] font-bold text-foreground/80 uppercase tracking-wider">{row.position || '—'}</td>
                       <td className="px-4 py-4 text-center">
                         <div className="flex items-center justify-center gap-2">
                           {(row.status === 'Terlambat' || row.status === 'LATE') && (
@@ -421,7 +421,7 @@ const AttendanceTable = ({
                               lateMinutes: row.lateMinutes || 0,
                               attachment: ''
                             })}
-                            className="p-1.5 rounded-lg bg-slate-50 hover:bg-blue-50 text-slate-400 hover:text-blue-600 border border-slate-200 hover:border-blue-200 transition-all active:scale-95"
+                            className="p-1.5 rounded-lg bg-secondary hover:bg-blue-50 text-foreground/50 hover:text-blue-600 border border-border hover:border-blue-200 transition-all active:scale-95"
                             title="Koreksi Status"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
@@ -435,7 +435,7 @@ const AttendanceTable = ({
                                 search: row.employeeCode 
                               } 
                             })}
-                            className="p-1.5 rounded-lg bg-slate-50 hover:bg-rose-50 text-slate-400 hover:text-rose-600 border border-slate-200 hover:border-rose-200 transition-all active:scale-95 cursor-pointer"
+                            className="p-1.5 rounded-lg bg-secondary hover:bg-rose-50 text-foreground/50 hover:text-rose-600 border border-border hover:border-rose-200 transition-all active:scale-95 cursor-pointer"
                             title="Koreksi Bulk HRD"
                           >
                             <ArrowRight className="w-3.5 h-3.5" />
@@ -451,13 +451,13 @@ const AttendanceTable = ({
 
           {/* Table Pagination Controller */}
           {!isLoading && filteredData.length > 0 && (
-            <div className="px-6 py-4 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between">
+            <div className="px-6 py-4 border-t border-border bg-secondary/50 flex items-center justify-between">
               <div className="flex items-center gap-4">
-                <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">
-                  {t('attendancePage.page')} <span className="text-slate-800 mx-1">{appliedFilters.page}</span> / <span className="text-slate-600 ml-1">{dataTotalPages || 1}</span>
+                <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-widest">
+                  {t('attendancePage.page')} <span className="text-foreground mx-1">{appliedFilters.page}</span> / <span className="text-foreground/80 ml-1">{dataTotalPages || 1}</span>
                 </p>
                 <div className="w-1 h-1 rounded-full bg-slate-300" />
-                <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">
+                <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-widest">
                   {t('attendancePage.kpiTotal')}: <span className="text-blue-600 font-bold">{dataTotal || 0}</span>
                 </p>
               </div>
@@ -466,7 +466,7 @@ const AttendanceTable = ({
                   type="button"
                   disabled={appliedFilters.page <= 1}
                   onClick={() => setAppliedFilters(prev => ({ ...prev, page: prev.page - 1 }))}
-                  className="w-8 h-8 flex items-center justify-center rounded-lg bg-white border border-slate-200 hover:bg-slate-50 transition-all disabled:opacity-50 active:scale-95 text-slate-600"
+                  className="w-8 h-8 flex items-center justify-center rounded-lg bg-card border border-border hover:bg-secondary transition-all disabled:opacity-50 active:scale-95 text-foreground/80"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
@@ -474,7 +474,7 @@ const AttendanceTable = ({
                   type="button"
                   disabled={appliedFilters.page >= (dataTotalPages || 1)}
                   onClick={() => setAppliedFilters(prev => ({ ...prev, page: prev.page + 1 }))}
-                  className="w-8 h-8 flex items-center justify-center rounded-lg bg-white border border-slate-200 hover:bg-slate-50 transition-all disabled:opacity-50 active:scale-95 text-slate-600"
+                  className="w-8 h-8 flex items-center justify-center rounded-lg bg-card border border-border hover:bg-secondary transition-all disabled:opacity-50 active:scale-95 text-foreground/80"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -485,8 +485,8 @@ const AttendanceTable = ({
       ) : (
         <div className="relative overflow-x-auto overflow-y-visible min-h-[400px] pb-48 hide-scrollbar custom-scrollbar animate-in fade-in duration-300">
           <table className="w-full text-left whitespace-nowrap">
-            <thead className="sticky top-0 z-30 bg-slate-50 border-b border-slate-100 shadow-sm">
-              <tr className="text-slate-500 text-[10px] font-bold uppercase tracking-wider">
+            <thead className="sticky top-0 z-30 bg-secondary border-b border-border shadow-sm">
+              <tr className="text-foreground/70 text-[10px] font-bold uppercase tracking-wider">
                 <th className="px-6 py-4 text-center">{t('attendancePage.no', 'No')}</th>
                 <th className="px-6 py-4">{t('attendancePage.employeeName')}</th>
                 <th className="px-6 py-4">{t('attendancePage.department')}</th>
@@ -502,13 +502,13 @@ const AttendanceTable = ({
                 <th className="px-6 py-4 text-center">{t('attendancePage.kpiTotalLate')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border">
               {isRekapLoading ? (
                 <tr>
                   <td colSpan="13" className="text-center py-24">
                     <div className="flex flex-col items-center gap-4">
                       <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
-                      <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest animate-pulse">{t('attendancePage.msgLoading')}</p>
+                      <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-widest animate-pulse">{t('attendancePage.msgLoading')}</p>
                     </div>
                   </td>
                 </tr>
@@ -516,8 +516,8 @@ const AttendanceTable = ({
                 <tr>
                   <td colSpan="13" className="text-center py-24">
                     <div className="flex flex-col items-center gap-4 opacity-70">
-                      <Calendar className="w-16 h-16 text-slate-300" />
-                      <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">{t('attendancePage.msgNoData')}</p>
+                      <Calendar className="w-16 h-16 text-foreground/40" />
+                      <p className="text-[10px] font-bold text-foreground/70 uppercase tracking-widest">{t('attendancePage.msgNoData')}</p>
                     </div>
                   </td>
                 </tr>
@@ -527,15 +527,15 @@ const AttendanceTable = ({
                   const rate = totalExcludeOff > 0 ? Math.round((row.present / totalExcludeOff) * 100) : 100;
                   
                   return (
-                    <tr key={index} className="group transition-all duration-300 hover:bg-blue-50/50 bg-white">
-                      <td className="px-6 py-4 text-xs font-semibold text-slate-500 text-center border-b border-slate-100">{index + 1}</td>
-                      <td className="px-6 py-4 border-b border-slate-100">
+                    <tr key={index} className="group transition-all duration-300 hover:bg-blue-50/50 bg-card">
+                      <td className="px-6 py-4 text-xs font-semibold text-foreground/70 text-center border-b border-border">{index + 1}</td>
+                      <td className="px-6 py-4 border-b border-border">
                         <div className="flex flex-col">
-                          <span className="text-xs font-bold text-slate-800 uppercase">{row.name}</span>
-                          <span className="text-[9px] text-slate-500 font-semibold uppercase mt-0.5">{row.employeeCode}</span>
+                          <span className="text-xs font-bold text-foreground uppercase">{row.name}</span>
+                          <span className="text-[9px] text-foreground/70 font-semibold uppercase mt-0.5">{row.employeeCode}</span>
                         </div>
                       </td>
-                      <td className="px-6 py-4 border-b border-slate-100">
+                      <td className="px-6 py-4 border-b border-border">
                         <button
                           type="button"
                           onClick={() => {
@@ -543,40 +543,40 @@ const AttendanceTable = ({
                               setAppliedFilters(prev => ({ ...prev, dept: row.dept, section: '', page: 1 }));
                             }
                           }}
-                          className="px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold border border-slate-200 uppercase tracking-widest hover:bg-blue-600 hover:text-white hover:border-blue-600 cursor-pointer transition-all hover:scale-105 active:scale-95 shadow-sm"
+                          className="px-2.5 py-1 rounded-md bg-secondary text-foreground text-[10px] font-bold border border-border uppercase tracking-widest hover:bg-blue-600 hover:text-white hover:border-blue-600 cursor-pointer transition-all hover:scale-105 active:scale-95 shadow-sm"
                         >
                           {row.dept}
                         </button>
                       </td>
-                      <td className="px-4 py-4 border-b border-slate-100">
+                      <td className="px-4 py-4 border-b border-border">
                         {row.section ? (
                           <button
                             type="button"
                             onClick={() => {
                               setAppliedFilters(prev => ({ ...prev, dept: row.dept || '', section: row.section, page: 1 }));
                             }}
-                            className="text-[10px] font-bold text-slate-700 hover:text-blue-600 hover:underline uppercase tracking-wider cursor-pointer transition-all hover:scale-105 active:scale-95"
+                            className="text-[10px] font-bold text-foreground hover:text-blue-600 hover:underline uppercase tracking-wider cursor-pointer transition-all hover:scale-105 active:scale-95"
                           >
                             {row.section}
                           </button>
                         ) : (
-                          <span className="text-[10px] font-bold text-slate-700 uppercase tracking-wider">—</span>
+                          <span className="text-[10px] font-bold text-foreground uppercase tracking-wider">—</span>
                         )}
                       </td>
-                      <td className="px-4 py-4 text-center text-xs font-bold text-slate-800 border-b border-slate-100">{row.total}</td>
-                      <td className="px-4 py-4 text-center text-xs font-bold text-emerald-600 border-b border-slate-100">{row.present}</td>
+                      <td className="px-4 py-4 text-center text-xs font-bold text-foreground border-b border-border">{row.total}</td>
+                      <td className="px-4 py-4 text-center text-xs font-bold text-emerald-600 border-b border-border">{row.present}</td>
                       
                       {/* Terlambat Column with Tooltip */}
-                      <td className="relative group/tooltip px-4 py-4 text-center text-xs font-bold text-amber-600 cursor-help border-b border-slate-100">
+                      <td className="relative group/tooltip px-4 py-4 text-center text-xs font-bold text-amber-600 cursor-help border-b border-border">
                         <span className={row.late > 0 ? "underline decoration-dotted decoration-amber-450" : ""}>{row.late}</span>
                         {row.late > 0 && (
                           <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 hidden group-hover/tooltip:block bg-slate-900/95 backdrop-blur text-white text-[10px] p-3 rounded-xl shadow-xl border border-slate-700 z-50 min-w-[220px] pointer-events-auto transition-all duration-200">
-                            <p className="font-extrabold border-b border-slate-700 pb-1 mb-1.5 text-[9px] uppercase tracking-wider text-amber-450">{t('attendancePage.kpiLate')} (Detail)</p>
+                            <p className="font-extrabold border-b border-slate-700 pb-1 mb-1.5 text-[9px] uppercase tracking-wider text-amber-400">{t('attendancePage.kpiLate')} (Detail)</p>
                             <div className="space-y-1 text-left max-h-[150px] overflow-y-auto custom-scrollbar">
                               {row.lateDetails.map((d, i) => (
                                 <div key={i} className="flex items-center justify-between gap-3 py-0.5 border-b border-slate-800 last:border-0">
                                   <span className="font-bold text-slate-200">{d.date}</span>
-                                  <span className="text-slate-400 text-[9px]">IN {d.checkIn || '--:--'}</span>
+                                  <span className="text-foreground/50 text-[9px]">IN {d.checkIn || '--:--'}</span>
                                   <span className="text-amber-400 font-extrabold text-[9px]">+{d.lateMinutes}m</span>
                                 </div>
                               ))}
@@ -586,7 +586,7 @@ const AttendanceTable = ({
                       </td>
                       
                       {/* Pulang Cepat Column with Tooltip */}
-                      <td className="relative group/tooltip px-4 py-4 text-center text-xs font-bold text-blue-600 cursor-help border-b border-slate-100">
+                      <td className="relative group/tooltip px-4 py-4 text-center text-xs font-bold text-blue-600 cursor-help border-b border-border">
                         <span className={row.pulangCepat > 0 ? "underline decoration-dotted decoration-blue-400" : ""}>{row.pulangCepat || 0}</span>
                         {row.pulangCepat > 0 && (
                           <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 hidden group-hover/tooltip:block bg-slate-900/95 backdrop-blur text-white text-[10px] p-3 rounded-xl shadow-xl border border-slate-700 z-50 min-w-[220px] pointer-events-auto transition-all duration-200">
@@ -595,7 +595,7 @@ const AttendanceTable = ({
                               {row.pulangCepatDetails.map((d, i) => (
                                 <div key={i} className="flex justify-between gap-4 py-0.5 border-b border-slate-800 last:border-0">
                                   <span className="font-bold text-slate-200">{d.date}</span>
-                                  <span className="text-slate-400">({d.checkOut || '--:--'} / Jdwl: {d.shiftEnd || '17:00'})</span>
+                                  <span className="text-foreground/50">({d.checkOut || '--:--'} / Jdwl: {d.shiftEnd || '17:00'})</span>
                                 </div>
                               ))}
                             </div>
@@ -604,7 +604,7 @@ const AttendanceTable = ({
                       </td>
                       
                       {/* Mangkir Column with Tooltip */}
-                      <td className="relative group/tooltip px-4 py-4 text-center text-xs font-bold text-orange-600 cursor-help border-b border-slate-100">
+                      <td className="relative group/tooltip px-4 py-4 text-center text-xs font-bold text-orange-600 cursor-help border-b border-border">
                         <span className={row.mangkir > 0 ? "underline decoration-dotted decoration-orange-400" : ""}>{row.mangkir}</span>
                         {row.mangkir > 0 && (
                           <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 hidden group-hover/tooltip:block bg-slate-900/95 backdrop-blur text-white text-[10px] p-3 rounded-xl shadow-xl border border-slate-700 z-50 min-w-[220px] pointer-events-auto transition-all duration-200">
@@ -613,7 +613,7 @@ const AttendanceTable = ({
                               {row.mangkirDetails.map((d, i) => (
                                 <div key={i} className="flex justify-between gap-4 py-0.5 border-b border-slate-800 last:border-0">
                                   <span className="font-bold text-slate-200">{d.date}</span>
-                                  <span className="text-slate-400">({d.checkIn || '--:--'} - {d.checkOut || '--:--'})</span>
+                                  <span className="text-foreground/50">({d.checkIn || '--:--'} - {d.checkOut || '--:--'})</span>
                                 </div>
                               ))}
                             </div>
@@ -622,16 +622,16 @@ const AttendanceTable = ({
                       </td>
 
                       {/* Alpa Column with Tooltip */}
-                      <td className="relative group/tooltip px-4 py-4 text-center text-xs font-bold text-rose-600 cursor-help border-b border-slate-100">
+                      <td className="relative group/tooltip px-4 py-4 text-center text-xs font-bold text-rose-600 cursor-help border-b border-border">
                         <span className={row.absent > 0 ? "underline decoration-dotted decoration-rose-400" : ""}>{row.absent}</span>
                         {row.absent > 0 && (
                           <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 hidden group-hover/tooltip:block bg-slate-900/95 backdrop-blur text-white text-[10px] p-3 rounded-xl shadow-xl border border-slate-700 z-50 min-w-[220px] pointer-events-auto transition-all duration-200">
-                            <p className="font-extrabold border-b border-slate-700 pb-1 mb-1.5 text-[9px] uppercase tracking-wider text-rose-450">{t('attendancePage.kpiAbsent')} (Detail)</p>
+                            <p className="font-extrabold border-b border-slate-700 pb-1 mb-1.5 text-[9px] uppercase tracking-wider text-rose-400">{t('attendancePage.kpiAbsent')} (Detail)</p>
                             <div className="space-y-1 text-left max-h-[150px] overflow-y-auto custom-scrollbar">
                               {row.absentDetails.map((d, i) => (
                                 <div key={i} className="flex justify-between gap-4 py-0.5 border-b border-slate-800 last:border-0">
                                   <span className="font-bold text-slate-200">{d.date}</span>
-                                  <span className="text-rose-450">{translateStatus('ABSENT', i18n.language)}</span>
+                                  <span className="text-rose-400">{translateStatus('ABSENT', i18n.language)}</span>
                                 </div>
                               ))}
                             </div>
@@ -640,7 +640,7 @@ const AttendanceTable = ({
                       </td>
 
                       {/* Cuti/Sakit/Izin Column with Tooltip */}
-                      <td className="relative group/tooltip px-4 py-4 text-center text-xs font-bold text-slate-500 cursor-help border-b border-slate-100">
+                      <td className="relative group/tooltip px-4 py-4 text-center text-xs font-bold text-foreground/70 cursor-help border-b border-border">
                         <span className={row.other > 0 ? "underline decoration-dotted decoration-slate-400" : ""}>{row.other}</span>
                         {row.other > 0 && (
                           <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 hidden group-hover/tooltip:block bg-slate-900/95 backdrop-blur text-white text-[10px] p-3 rounded-xl shadow-xl border border-slate-700 z-50 min-w-[220px] pointer-events-auto transition-all duration-200">
@@ -648,7 +648,7 @@ const AttendanceTable = ({
                             <div className="space-y-1 text-left max-h-[150px] overflow-y-auto custom-scrollbar">
                               {row.otherDetails.map((d, i) => (
                                 <div key={i} className="flex justify-between gap-4 py-0.5 border-b border-slate-800 last:border-0">
-                                  <span className="font-bold text-slate-250">{d.date}</span>
+                                  <span className="font-bold text-slate-200">{d.date}</span>
                                   <span className="text-blue-400 font-extrabold uppercase text-[8px] tracking-wider bg-blue-950 px-1.5 py-0.5 rounded border border-blue-900">{translateStatus(d.status, i18n.language)}</span>
                                 </div>
                               ))}
@@ -656,7 +656,7 @@ const AttendanceTable = ({
                           </div>
                         )}
                       </td>
-                      <td className="px-6 py-4 text-center border-b border-slate-100">
+                      <td className="px-6 py-4 text-center border-b border-border">
                         <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider border ${
                           rate >= 95 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
                           rate >= 90 ? 'bg-blue-50 text-blue-700 border-blue-200' :
@@ -666,7 +666,7 @@ const AttendanceTable = ({
                           {rate}%
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-center text-xs font-bold text-rose-600 border-b border-slate-100">
+                      <td className="px-6 py-4 text-center text-xs font-bold text-rose-600 border-b border-border">
                         {row.totalLateMinutes > 0 ? formatDuration(row.totalLateMinutes, i18n.language) : '—'}
                       </td>
                     </tr>

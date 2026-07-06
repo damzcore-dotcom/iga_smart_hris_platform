@@ -123,13 +123,13 @@ const Payroll = () => {
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6">
       <div className="print:hidden space-y-6">
-        <div className="flex justify-between items-center bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+        <div className="flex justify-between items-center bg-card p-6 rounded-xl shadow-sm border border-border">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
+          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
             <Banknote className="text-blue-600" />
             {t('payroll.title')}
           </h1>
-          <p className="text-gray-500 mt-1">{t('payroll.subtitle')}</p>
+          <p className="text-foreground/60 mt-1">{t('payroll.subtitle')}</p>
         </div>
         <button 
           onClick={() => setGenerateModalOpen(true)}
@@ -141,52 +141,52 @@ const Payroll = () => {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-white p-6 rounded-xl border border-gray-100 shadow-sm">
-          <div className="text-sm font-medium text-gray-500 mb-1">{t('payroll.totalPayroll')}</div>
-          <div className="text-2xl font-bold text-gray-800">{payrolls.length}</div>
+        <div className="bg-card p-6 rounded-xl border border-border shadow-sm">
+          <div className="text-sm font-medium text-foreground/60 mb-1">{t('payroll.totalPayroll')}</div>
+          <div className="text-2xl font-bold text-foreground">{payrolls.length}</div>
           <div className="text-xs text-green-600 mt-2 font-medium flex items-center">
             {t('payroll.recordedPeriods')}
           </div>
         </div>
-        <div className="bg-white p-6 rounded-xl border border-gray-100 shadow-sm">
-          <div className="text-sm font-medium text-gray-500 mb-1">{t('payroll.awaitingApproval')}</div>
+        <div className="bg-card p-6 rounded-xl border border-border shadow-sm">
+          <div className="text-sm font-medium text-foreground/60 mb-1">{t('payroll.awaitingApproval')}</div>
           <div className="text-2xl font-bold text-yellow-600">
             {payrolls.filter(p => p.status === 'PENDING_APPROVAL').length}
           </div>
-          <div className="text-xs text-gray-500 mt-2 font-medium">{t('payroll.needsApproval')}</div>
+          <div className="text-xs text-foreground/60 mt-2 font-medium">{t('payroll.needsApproval')}</div>
         </div>
-        <div className="bg-white p-6 rounded-xl border border-gray-100 shadow-sm md:col-span-2">
-          <div className="text-sm font-medium text-gray-500 mb-1">{t('payroll.latestNetPay')}</div>
+        <div className="bg-card p-6 rounded-xl border border-border shadow-sm md:col-span-2">
+          <div className="text-sm font-medium text-foreground/60 mb-1">{t('payroll.latestNetPay')}</div>
           <div className="text-2xl font-bold text-blue-600">
             Rp {payrolls[0]?.totalNet.toLocaleString('id-ID') || 0}
           </div>
-          <div className="text-xs text-gray-500 mt-2 font-medium">Periode: {payrolls[0]?.periodName || '-'}</div>
+          <div className="text-xs text-foreground/60 mt-2 font-medium">Periode: {payrolls[0]?.periodName || '-'}</div>
         </div>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+      <div className="bg-card rounded-xl shadow-sm border border-border overflow-hidden">
         <table className="w-full text-left">
-          <thead className="bg-gray-50 border-b border-gray-100">
+          <thead className="bg-secondary border-b border-border">
             <tr>
-              <th className="px-6 py-4 font-medium text-gray-600">{t('payroll.periodLabel')}</th>
-              <th className="px-6 py-4 font-medium text-gray-600">{t('payroll.employeesLabel')}</th>
-              <th className="px-6 py-4 font-medium text-gray-600">{t('payroll.totalNetLabel')}</th>
-              <th className="px-6 py-4 font-medium text-gray-600">{t('payroll.statusLabel')}</th>
-              <th className="px-6 py-4 font-medium text-gray-600 text-right">{t('payroll.actionLabel')}</th>
+              <th className="px-6 py-4 font-medium text-foreground/70">{t('payroll.periodLabel')}</th>
+              <th className="px-6 py-4 font-medium text-foreground/70">{t('payroll.employeesLabel')}</th>
+              <th className="px-6 py-4 font-medium text-foreground/70">{t('payroll.totalNetLabel')}</th>
+              <th className="px-6 py-4 font-medium text-foreground/70">{t('payroll.statusLabel')}</th>
+              <th className="px-6 py-4 font-medium text-foreground/70 text-right">{t('payroll.actionLabel')}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100">
+          <tbody className="divide-y divide-border">
             {payrolls.map((p) => (
-              <tr key={p.id} className="hover:bg-gray-50 transition-colors">
-                <td className="px-6 py-4 font-medium text-gray-800">{p.periodName}</td>
-                <td className="px-6 py-4 text-gray-600">{t('payroll.employeesCount', { count: p.totalEmployees })}</td>
-                <td className="px-6 py-4 font-semibold text-gray-800">
+              <tr key={p.id} className="hover:bg-secondary transition-colors">
+                <td className="px-6 py-4 font-medium text-foreground">{p.periodName}</td>
+                <td className="px-6 py-4 text-foreground/70">{t('payroll.employeesCount', { count: p.totalEmployees })}</td>
+                <td className="px-6 py-4 font-semibold text-foreground">
                   {p.totalNet.toLocaleString('id-ID')}
                 </td>
                 <td className="px-6 py-4">
                   <span className={`px-3 py-1 rounded-full text-xs font-medium border ${
                     p.status === 'COMPLETED' ? 'bg-green-50 text-green-700 border-green-200' :
-                    p.status === 'DRAFT' ? 'bg-gray-50 text-gray-700 border-gray-200' :
+                    p.status === 'DRAFT' ? 'bg-secondary text-foreground/80 border-border' :
                     p.status === 'APPROVED' ? 'bg-blue-50 text-blue-700 border-blue-200' :
                     'bg-yellow-50 text-yellow-700 border-yellow-200'
                   }`}>
@@ -229,7 +229,7 @@ const Payroll = () => {
             ))}
             {payrolls.length === 0 && !loading && (
               <tr>
-                <td colSpan="5" className="px-6 py-8 text-center text-gray-500">
+                <td colSpan="5" className="px-6 py-8 text-center text-foreground/60">
                   {t('payroll.noData')}
                 </td>
               </tr>
@@ -241,21 +241,21 @@ const Payroll = () => {
       {/* Generate Modal */}
       {generateModalOpen && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 print:hidden">
-          <div className="bg-white rounded-xl p-6 w-full max-w-md">
+          <div className="bg-card rounded-xl p-6 w-full max-w-md">
             <h2 className="text-xl font-bold mb-4">{t('payroll.generatePayrollBtn')}</h2>
             <div className="mb-4">
-              <label className="block text-sm font-medium text-gray-700 mb-2">{t('payroll.selectPeriod')}</label>
+              <label className="block text-sm font-medium text-foreground/80 mb-2">{t('payroll.selectPeriod')}</label>
               <input 
                 type="month" 
                 value={selectedPeriod}
                 onChange={(e) => setSelectedPeriod(e.target.value)}
-                className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 outline-none" 
+                className="w-full border border-border rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 outline-none" 
               />
             </div>
             <div className="flex justify-end gap-3 mt-6">
               <button 
                 onClick={() => setGenerateModalOpen(false)}
-                className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg"
+                className="px-4 py-2 text-foreground/70 hover:bg-secondary rounded-lg"
               >
                 {t('common.cancel')}
               </button>
@@ -274,19 +274,19 @@ const Payroll = () => {
       {/* Detail Modal (Simplified for UI display) */}
       {selectedPayroll && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 print:hidden">
-          <div className="bg-white rounded-xl w-full max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
-            <div className="p-6 border-b border-gray-100 flex justify-between items-center">
+          <div className="bg-card rounded-xl w-full max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
+            <div className="p-6 border-b border-border flex justify-between items-center">
               <div>
-                <h2 className="text-xl font-bold text-gray-800">{t('payroll.detailTitle', { period: selectedPayroll.periodName })}</h2>
-                <p className="text-sm text-gray-500 mt-1">{t('payroll.statusLabel')}: {selectedPayroll.status}</p>
+                <h2 className="text-xl font-bold text-foreground">{t('payroll.detailTitle', { period: selectedPayroll.periodName })}</h2>
+                <p className="text-sm text-foreground/60 mt-1">{t('payroll.statusLabel')}: {selectedPayroll.status}</p>
               </div>
-              <button onClick={() => setSelectedPayroll(null)} className="p-2 hover:bg-gray-100 rounded-lg">
-                <XCircle className="w-6 h-6 text-gray-400" />
+              <button onClick={() => setSelectedPayroll(null)} className="p-2 hover:bg-secondary rounded-lg">
+                <XCircle className="w-6 h-6 text-foreground/50" />
               </button>
             </div>
             <div className="p-6 overflow-auto flex-1">
               <table className="w-full text-sm">
-                <thead className="bg-gray-50 text-gray-600 sticky top-0">
+                <thead className="bg-secondary text-foreground/70 sticky top-0">
                   <tr>
                     <th className="p-3 text-left">{t('payroll.employeesLabel')}</th>
                     <th className="p-3 text-left">{t('payroll.detailDept')}</th>
@@ -298,12 +298,12 @@ const Payroll = () => {
                     <th className="p-3 text-center">{t('payroll.printSlip')}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-border">
                   {selectedPayroll.details?.map(d => (
-                    <tr key={d.id} className="hover:bg-gray-50">
+                    <tr key={d.id} className="hover:bg-secondary">
                       <td className="p-3">
-                        <div className="font-medium text-gray-800">{d.employeeName}</div>
-                        <div className="text-xs text-gray-500">{d.employeeCode} | {d.employmentType}</div>
+                        <div className="font-medium text-foreground">{d.employeeName}</div>
+                        <div className="text-xs text-foreground/60">{d.employeeCode} | {d.employmentType}</div>
                       </td>
                       <td className="p-3">{d.department}</td>
                       <td className="p-3 text-right">Rp {d.baseSalary.toLocaleString('id-ID')}</td>
@@ -318,7 +318,7 @@ const Payroll = () => {
                         <div className="flex items-center justify-center gap-2">
                           <button 
                             onClick={() => handlePrint(d)}
-                            className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors"
+                            className="p-1.5 text-foreground/70 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors"
                             title={t('payroll.printSlip')}
                           >
                             <Printer className="w-4 h-4" />
@@ -337,7 +337,7 @@ const Payroll = () => {
 
       {/* Hidden Print Container for Slip */}
       {printDetail && (
-        <div className="hidden print:block fixed inset-0 bg-white z-[9999]">
+        <div className="hidden print:block fixed inset-0 bg-card z-[9999]">
           <PrintableSlip 
             detail={printDetail} 
             company={companySettings} 

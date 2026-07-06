@@ -309,7 +309,19 @@ async function main() {
       mustChangePassword: false
     }
   });
-  console.log('✅ System login accounts (admin, hrd, acc, manager, karyawan) created');
+  // 6. Director (Hendra Wijaya - Director)
+  const hendra = employees.find(e => e.name === 'Hendra Wijaya');
+  await prisma.user.create({
+    data: {
+      username: 'direktur',
+      password: await bcrypt.hash('dir123', 10),
+      role: 'DIREKTUR',
+      employeeId: hendra.id,
+      mustChangePassword: false
+    }
+  });
+
+  console.log('✅ System login accounts (admin, hrd, acc, manager, karyawan, direktur) created');
 
   // ─── Create Attendance Data (30 Days) ─────────────────
   console.log('⌛ Generating 30 days of attendance data for all active employees...');
@@ -495,6 +507,7 @@ async function main() {
   console.log('   - ADMIN       : hrd / hrd123');
   console.log('   - ACCOUNTING  : acc / acc123');
   console.log('   - MANAGER     : manager / mgr123');
+  console.log('   - DIREKTUR    : direktur / dir123');
   console.log('   - EMPLOYEE    : karyawan / emp123');
   console.log('═══════════════════════════════════════════════════════════\n');
 }

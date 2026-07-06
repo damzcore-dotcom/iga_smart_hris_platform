@@ -23,7 +23,7 @@ import {
   RefreshCcw,
   UserX
 } from 'lucide-react';
-import api from '../../services/api';
+import api, { getFileUrl } from '../../services/api';
 
 const LiveCameraMonitor = () => {
   const { t, i18n } = useTranslation();
@@ -171,9 +171,14 @@ const LiveCameraMonitor = () => {
         eventTime.setSeconds(0);
       }
       
+      // Tanggal absen = tanggal kalender LOKAL (WIB), bukan hasil toISOString (UTC)
+      // yang bisa menggeser ke H-1 untuk jam pagi. Backend menyimpan di kolom @db.Date.
+      const pad = (n) => String(n).padStart(2, '0');
+      const localDate = `${eventTime.getFullYear()}-${pad(eventTime.getMonth() + 1)}-${pad(eventTime.getDate())}`;
+
       const payload = {
         employeeId: parseInt(data.employeeId, 10),
-        date: eventTime.toISOString().split('T')[0],
+        date: localDate,
         timestamp: eventTime.toISOString(),
         cameraId: data.cameraId,
         similarity: 0.88,
@@ -181,10 +186,10 @@ const LiveCameraMonitor = () => {
         source: 'FACE_SIMULATION',
         notes: `Simulasi Presensi CCTV (${data.status === 'LATE' ? 'Terlambat' : 'Hadir'})`
       };
-      
-      const res = await api.post('/bridge/checkin', payload, {
-        headers: { 'X-Bridge-Key': import.meta.env.VITE_INTERNAL_BRIDGE_KEY || 'AI_INTERNAL_KEY' }
-      });
+
+      // Endpoint simulasi ber-autentikasi JWT admin (bukan bridge key) — key tidak
+      // pernah diekspos ke browser. JWT otomatis dikirim oleh apiFetch.
+      const res = await api.post('/bridge/simulate-checkin', payload);
       return res.data;
     },
     onSuccess: (res) => {
@@ -215,11 +220,11 @@ const LiveCameraMonitor = () => {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-800 flex items-center gap-3">
+          <h1 className="text-2xl font-extrabold text-foreground flex items-center gap-3">
             <Camera className="w-8 h-8 text-blue-600" />
             {t('liveCamera.systemTitle')}
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
+          <p className="text-sm text-foreground/70 mt-1">
             {t('liveCamera.systemSubtitle')}
           </p>
         </div>
@@ -249,7 +254,7 @@ const LiveCameraMonitor = () => {
               queryClient.invalidateQueries(['face-events']);
               queryClient.invalidateQueries(['ai-engine-status']);
             }}
-            className="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-500 transition-all bg-white shadow-sm"
+            className="p-2 rounded-xl border border-border hover:bg-secondary text-foreground/70 transition-all bg-card shadow-sm"
             title={t('liveCamera.refreshCameras')}
           >
             <RefreshCw className="w-4 h-4" />
@@ -258,13 +263,13 @@ const LiveCameraMonitor = () => {
       </div>
 
       {/* Modern Tab Navigation */}
-      <div className="flex border-b border-slate-200 bg-white p-1.5 rounded-xl shadow-sm">
+      <div className="flex border-b border-border bg-card p-1.5 rounded-xl shadow-sm">
         <button
           onClick={() => setActiveTab('monitor')}
           className={`flex-1 md:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${
             activeTab === 'monitor'
               ? 'bg-blue-600 text-white shadow'
-              : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'
+              : 'text-foreground/70 hover:text-foreground hover:bg-secondary'
           }`}
         >
           <Video className="w-4 h-4" />
@@ -275,7 +280,7 @@ const LiveCameraMonitor = () => {
           className={`flex-1 md:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${
             activeTab === 'dashboard'
               ? 'bg-blue-600 text-white shadow'
-              : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'
+              : 'text-foreground/70 hover:text-foreground hover:bg-secondary'
           }`}
         >
           <Gauge className="w-4 h-4" />
@@ -286,7 +291,7 @@ const LiveCameraMonitor = () => {
           className={`flex-1 md:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${
             activeTab === 'timeline'
               ? 'bg-blue-600 text-white shadow'
-              : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'
+              : 'text-foreground/70 hover:text-foreground hover:bg-secondary'
           }`}
         >
           <Clock className="w-4 h-4" />
@@ -298,20 +303,20 @@ const LiveCameraMonitor = () => {
       {activeTab === 'monitor' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Camera List */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4 h-fit">
+          <div className="bg-card rounded-2xl border border-border shadow-sm p-5 space-y-4 h-fit">
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2">
+              <h3 className="font-bold text-foreground text-sm flex items-center gap-2">
                 <Camera className="w-4 h-4 text-blue-500" /> 
                 {t('liveCamera.cameraListCount', { count: cameras.length })}
               </h3>
-              <span className="text-xs text-slate-400 font-medium">{t('liveCamera.selectToFilter')}</span>
+              <span className="text-xs text-foreground/50 font-medium">{t('liveCamera.selectToFilter')}</span>
             </div>
 
             {isLoadingCameras ? (
               <div className="flex justify-center py-8"><Loader2 className="w-6 h-6 animate-spin text-blue-500" /></div>
             ) : cameras.length === 0 ? (
-              <div className="text-center py-8 text-slate-400 text-sm">
-                <Camera className="w-10 h-10 mx-auto mb-2 text-slate-300" />
+              <div className="text-center py-8 text-foreground/50 text-sm">
+                <Camera className="w-10 h-10 mx-auto mb-2 text-foreground/40" />
                 {t('liveCamera.noCameras')}
               </div>
             ) : (
@@ -325,7 +330,7 @@ const LiveCameraMonitor = () => {
                       className={`w-full text-left p-3.5 rounded-xl transition-all border text-sm group cursor-pointer ${
                         selectedCamera === cam.id
                           ? 'bg-blue-50/70 border-blue-200 text-blue-800 shadow-sm'
-                          : 'bg-white border-slate-100 hover:bg-slate-50 text-slate-700'
+                          : 'bg-card border-border hover:bg-secondary text-foreground'
                       }`}
                     >
                       <div className="flex items-center justify-between">
@@ -345,11 +350,11 @@ const LiveCameraMonitor = () => {
                       </div>
                       
                       <div className="flex items-center justify-between mt-2">
-                        <div className="text-xs text-slate-400 font-medium font-mono">
+                        <div className="text-xs text-foreground/50 font-medium font-mono">
                           {cam.id}
                         </div>
                         {cam.active && (
-                          <div className={`text-[10px] font-bold ${fps > 0 ? 'text-blue-600' : 'text-slate-400'}`}>
+                          <div className={`text-[10px] font-bold ${fps > 0 ? 'text-blue-600' : 'text-foreground/50'}`}>
                             {fps > 0 ? `Processing: ${fps} FPS` : 'Idle / No Motion'}
                           </div>
                         )}
@@ -380,17 +385,17 @@ const LiveCameraMonitor = () => {
                       <span className="text-xs font-bold text-white uppercase tracking-wider">
                         {isOnline ? t('liveCamera.liveCctvFeed') : t('liveCamera.noSignal')}
                       </span>
-                      <span className="text-xs text-slate-300 font-mono">
+                      <span className="text-xs text-foreground/40 font-mono">
                         | {cam?.name || selectedCamera}
                       </span>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className="text-[9px] bg-white/20 text-white px-2 py-0.5 rounded font-extrabold font-mono">
+                      <span className="text-[9px] bg-card/20 text-white px-2 py-0.5 rounded font-extrabold font-mono">
                         {cam?.direction || 'BOTH'}
                       </span>
                       <button 
                         onClick={() => setSelectedCamera(null)}
-                        className="text-slate-400 hover:text-white transition-colors"
+                        className="text-foreground/50 hover:text-white transition-colors"
                       >
                         <XCircle className="w-5 h-5" />
                       </button>
@@ -415,50 +420,50 @@ const LiveCameraMonitor = () => {
                     {/* Fallback Screen */}
                     <div 
                       id="cctv-fallback" 
-                      className={`absolute inset-0 flex flex-col items-center justify-center bg-slate-950 text-slate-400 ${isOnline ? 'hidden' : 'flex'}`}
+                      className={`absolute inset-0 flex flex-col items-center justify-center bg-slate-950 text-foreground/50 ${isOnline ? 'hidden' : 'flex'}`}
                     >
-                      <VideoOff className="w-12 h-12 text-slate-700 animate-pulse mb-3" />
-                      <p className="text-sm font-bold text-slate-500 uppercase tracking-wider">
+                      <VideoOff className="w-12 h-12 text-foreground animate-pulse mb-3" />
+                      <p className="text-sm font-bold text-foreground/70 uppercase tracking-wider">
                         {!cam?.active ? t('liveCamera.cameraDisabled') : t('liveCamera.aiDisconnected')}
                       </p>
-                      <p className="text-xs text-slate-600 mt-1 font-mono">
+                      <p className="text-xs text-foreground/80 mt-1 font-mono">
                         {cam?.ipAddress ? `IP: ${cam.ipAddress}` : t('liveCamera.checkAiService')}
                       </p>
                     </div>
                   </div>
 
                   {/* Footer Status Overlay */}
-                  <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 to-transparent p-3.5 flex justify-between items-center text-[10px] text-slate-400 font-mono z-10">
+                  <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 to-transparent p-3.5 flex justify-between items-center text-[10px] text-foreground/50 font-mono z-10">
                     <div className="truncate max-w-[70%]">RTSP: {cam?.rtspUrl ? cam.rtspUrl.replace(/:[^:@]+@/, ':***@') : '-'}</div>
                     <div>LOC: {cam?.location || 'LOBBY'}</div>
                   </div>
                 </div>
               );
             })() : (
-              <div className="bg-white border-2 border-dashed border-slate-200 rounded-2xl p-8 text-center text-slate-400 flex flex-col items-center justify-center aspect-[16/9] shadow-sm">
-                <Video className="w-12 h-12 text-slate-300 mb-3 animate-pulse" />
-                <h4 className="font-bold text-slate-700 text-sm">{t('liveCamera.selectCameraToView')}</h4>
-                <p className="text-xs text-slate-400 max-w-xs mt-1.5 leading-relaxed">
+              <div className="bg-card border-2 border-dashed border-border rounded-2xl p-8 text-center text-foreground/50 flex flex-col items-center justify-center aspect-[16/9] shadow-sm">
+                <Video className="w-12 h-12 text-foreground/40 mb-3 animate-pulse" />
+                <h4 className="font-bold text-foreground text-sm">{t('liveCamera.selectCameraToView')}</h4>
+                <p className="text-xs text-foreground/50 max-w-xs mt-1.5 leading-relaxed">
                   {t('liveCamera.selectCameraDesc')}
                 </p>
               </div>
             )}
 
             {/* Simple Event Feed below live monitor */}
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+            <div className="bg-card rounded-2xl border border-border shadow-sm p-5 space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2">
+                <h3 className="font-bold text-foreground text-sm flex items-center gap-2">
                   <Activity className="w-4 h-4 text-emerald-500" />
                   {t('liveCamera.recentDetectionFeed')}
                   {selectedCamera && <span className="text-xs text-blue-600">({selectedCamera})</span>}
                 </h3>
-                <span className="text-xs text-slate-400 font-semibold">{t('liveCamera.detectionsToday', { count: events.length })}</span>
+                <span className="text-xs text-foreground/50 font-semibold">{t('liveCamera.detectionsToday', { count: events.length })}</span>
               </div>
 
               <div className="max-h-[300px] overflow-y-auto space-y-2 pr-1">
                 {events.length === 0 ? (
-                  <div className="text-center py-8 text-slate-400 text-xs">
-                    <Clock className="w-8 h-8 mx-auto mb-2 text-slate-300" />
+                  <div className="text-center py-8 text-foreground/50 text-xs">
+                    <Clock className="w-8 h-8 mx-auto mb-2 text-foreground/40" />
                     <p>{t('liveCamera.noDetectionsToday')}</p>
                   </div>
                 ) : (
@@ -468,28 +473,28 @@ const LiveCameraMonitor = () => {
                       className={`flex items-center gap-3 p-3 rounded-xl border text-xs transition-all ${
                         event.isSpoof ? 'bg-red-50/70 border-red-100' :
                         event.isUnknown ? 'bg-amber-50/70 border-amber-100' :
-                        'bg-white border-slate-100 hover:bg-slate-50'
+                        'bg-card border-border hover:bg-secondary'
                       }`}
                     >
                       {/* Avatar crop snapshot */}
-                      <div className="w-10 h-10 rounded-lg overflow-hidden bg-slate-100 shrink-0 border border-slate-200">
+                      <div className="w-10 h-10 rounded-lg overflow-hidden bg-secondary shrink-0 border border-border">
                         {event.photoUrl ? (
-                          <img src={event.photoUrl} alt="Face" className="w-full h-full object-cover" />
+                          <img src={getFileUrl(event.photoUrl)} alt="Face" className="w-full h-full object-cover" />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center text-lg font-bold text-slate-400">
+                          <div className="w-full h-full flex items-center justify-center text-lg font-bold text-foreground/50">
                             {event.isSpoof ? '🚫' : event.isUnknown ? '👤' : '✅'}
                           </div>
                         )}
                       </div>
 
                       <div className="flex-1 min-w-0">
-                        <div className="font-bold text-slate-800 truncate">
+                        <div className="font-bold text-foreground truncate">
                           {event.isSpoof ? t('liveCamera.photoSpoofingDetected') :
                            event.isUnknown ? t('liveCamera.unknownFace') :
                            event.employeeName ? `${event.employeeName} (${event.employeeCode || ''})` :
                            `Karyawan #${event.employeeId}`}
                         </div>
-                        <div className="text-[10px] text-slate-400 flex gap-3 mt-0.5">
+                        <div className="text-[10px] text-foreground/50 flex gap-3 mt-0.5">
                           <span className="font-semibold">{event.camera?.name || event.cameraId}</span>
                           {event.similarity && <span className="font-medium">Sim: {(event.similarity * 100).toFixed(0)}%</span>}
                           {event.livenessScore && <span className="font-medium">Liveness: {(event.livenessScore * 100).toFixed(0)}%</span>}
@@ -497,10 +502,10 @@ const LiveCameraMonitor = () => {
                       </div>
 
                       <div className="text-right shrink-0">
-                        <div className="font-bold text-slate-600">
+                        <div className="font-bold text-foreground/80">
                           {new Date(event.eventTime).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
                         </div>
-                        <div className="text-[9px] text-slate-400 mt-0.5 font-semibold">
+                        <div className="text-[9px] text-foreground/50 mt-0.5 font-semibold">
                           {event.isSpoof ? 'BLOCKED' : event.isUnknown ? 'ALERT' : 'RECORDED'}
                         </div>
                       </div>
@@ -519,97 +524,107 @@ const LiveCameraMonitor = () => {
           {/* Top Row Cards */}
           <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
             {/* Total Detected */}
-            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t('liveCamera.totalFacesDetected')}</p>
-              <h2 className="text-3xl font-black text-slate-800">{metrics?.total_faces_detected || 0}</h2>
-              <div className="text-[10px] text-slate-400 font-semibold">{t('liveCamera.cumulativeToday')}</div>
+            <div className="bg-card p-5 rounded-2xl border border-border shadow-sm space-y-2">
+              <p className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider">{t('liveCamera.totalFacesDetected')}</p>
+              <h2 className="text-3xl font-black text-foreground">{metrics?.total_faces_detected || 0}</h2>
+              <div className="text-[10px] text-foreground/50 font-semibold">{t('liveCamera.cumulativeToday')}</div>
             </div>
             
             {/* Recognized */}
-            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+            <div className="bg-card p-5 rounded-2xl border border-border shadow-sm space-y-2">
               <p className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider">{t('liveCamera.recognizedMatch')}</p>
               <h2 className="text-3xl font-black text-emerald-600">{metrics?.total_faces_recognized || 0}</h2>
               <div className="text-[10px] text-emerald-600/70 font-semibold">{t('liveCamera.attendanceLogged')}</div>
             </div>
 
             {/* Unknown */}
-            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+            <div className="bg-card p-5 rounded-2xl border border-border shadow-sm space-y-2">
               <p className="text-[10px] font-bold text-amber-500 uppercase tracking-wider">{t('liveCamera.unknownFaces')}</p>
               <h2 className="text-3xl font-black text-amber-500">{metrics?.total_faces_unknown || 0}</h2>
               <div className="text-[10px] text-amber-500/70 font-semibold font-mono">{t('liveCamera.alertsTriggered')}</div>
             </div>
 
             {/* Spoof attempts */}
-            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+            <div className="bg-card p-5 rounded-2xl border border-border shadow-sm space-y-2">
               <p className="text-[10px] font-bold text-rose-600 uppercase tracking-wider">{t('liveCamera.spoofBlocked')}</p>
               <h2 className="text-3xl font-black text-rose-600">{metrics?.total_spoofs_detected || 0}</h2>
               <div className="text-[10px] text-rose-600/70 font-semibold">{t('liveCamera.cheatingPrevented')}</div>
             </div>
 
             {/* Quality Filtered */}
-            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2 col-span-2 md:col-span-1">
-              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">{t('liveCamera.qualityFiltered')}</p>
-              <h2 className="text-3xl font-black text-slate-500">{metrics?.total_quality_filtered || 0}</h2>
-              <div className="text-[10px] text-slate-400 font-semibold">{t('liveCamera.skippedByQualityGate')}</div>
+            <div className="bg-card p-5 rounded-2xl border border-border shadow-sm space-y-2 col-span-2 md:col-span-1">
+              <p className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">{t('liveCamera.qualityFiltered')}</p>
+              <h2 className="text-3xl font-black text-foreground/70">{metrics?.total_quality_filtered || 0}</h2>
+              <div className="text-[10px] text-foreground/50 font-semibold">{t('liveCamera.skippedByQualityGate')}</div>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {/* Latency and System performance */}
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-6 flex flex-col justify-between">
+            <div className="bg-card rounded-2xl border border-border shadow-sm p-6 space-y-6 flex flex-col justify-between">
               <div>
-                <h3 className="font-bold text-slate-800 text-base flex items-center gap-2 mb-2">
+                <h3 className="font-bold text-foreground text-base flex items-center gap-2 mb-2">
                   <Gauge className="w-5 h-5 text-blue-500" />
                   {t('liveCamera.aiEnginePerformance')}
                 </h3>
-                <p className="text-xs text-slate-400 leading-relaxed">
+                <p className="text-xs text-foreground/50 leading-relaxed">
                   {t('liveCamera.latencyDesc')}
                 </p>
               </div>
 
               {/* Latency Dial */}
-              <div className="flex flex-col items-center py-6 space-y-2">
-                <div className="relative w-36 h-36 flex items-center justify-center rounded-full border-8 border-slate-100 bg-slate-50">
-                  <div className="absolute inset-0 rounded-full border-8 border-t-blue-500 border-r-blue-400 border-b-transparent border-l-transparent animate-spin-slow pointer-events-none" />
-                  <div className="text-center">
-                    <span className="text-3xl font-black text-slate-800">
-                      {metrics?.avg_processing_latency_seconds ? Math.round(metrics.avg_processing_latency_seconds * 1000) : 0}
-                    </span>
-                    <span className="text-xs font-bold text-slate-400 block mt-0.5">ms</span>
+              {(() => {
+                const latencyMs = metrics?.avg_processing_latency_seconds ? Math.round(metrics.avg_processing_latency_seconds * 1000) : 0;
+                const tier = latencyMs < 100 ? 'optimal' : latencyMs < 500 ? 'moderate' : 'high';
+                const tierColor = tier === 'optimal' ? 'text-emerald-600' : tier === 'moderate' ? 'text-amber-500' : 'text-rose-600';
+                const tierLabel = tier === 'optimal'
+                  ? `✓ ${t('liveCamera.optimalPerformance')}`
+                  : tier === 'moderate'
+                    ? (isIndo ? '⚠ Performa Sedang (100–500ms)' : '⚠ Moderate Performance (100–500ms)')
+                    : (isIndo ? '⚠ Latensi Tinggi (>500ms)' : '⚠ High Latency (>500ms)');
+                return (
+                  <div className="flex flex-col items-center py-6 space-y-2">
+                    <div className="relative w-36 h-36 flex items-center justify-center rounded-full border-8 border-border bg-secondary">
+                      <div className="absolute inset-0 rounded-full border-8 border-t-blue-500 border-r-blue-400 border-b-transparent border-l-transparent animate-spin-slow pointer-events-none" />
+                      <div className="text-center">
+                        <span className="text-3xl font-black text-foreground">{latencyMs}</span>
+                        <span className="text-xs font-bold text-foreground/50 block mt-0.5">ms</span>
+                      </div>
+                    </div>
+                    <div className="text-center">
+                      <p className="text-xs font-bold text-foreground">{t('liveCamera.averageFrameLatency')}</p>
+                      <p className={`text-[10px] font-semibold mt-1 ${tierColor}`}>{tierLabel}</p>
+                    </div>
                   </div>
-                </div>
-                <div className="text-center">
-                  <p className="text-xs font-bold text-slate-700">{t('liveCamera.averageFrameLatency')}</p>
-                  <p className="text-[10px] text-emerald-600 font-semibold mt-1">✓ {t('liveCamera.optimalPerformance')}</p>
-                </div>
-              </div>
+                );
+              })()}
 
-              <div className="border-t border-slate-100 pt-4 text-[11px] text-slate-500 space-y-1.5 font-mono">
+              <div className="border-t border-border pt-4 text-[11px] text-foreground/70 space-y-1.5 font-mono">
                 <div className="flex justify-between">
                   <span>Device Target:</span>
-                  <span className="font-bold text-slate-700">CPU (Optimized NumPy)</span>
+                  <span className="font-bold text-foreground">CPU (Optimized NumPy)</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Model Backbone:</span>
-                  <span className="font-bold text-slate-700">InsightFace ArcFace</span>
+                  <span className="font-bold text-foreground">InsightFace ArcFace</span>
                 </div>
               </div>
             </div>
 
             {/* Active Workers & Queue Health */}
-            <div className="md:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
-              <h3 className="font-bold text-slate-800 text-base flex items-center gap-2">
+            <div className="md:col-span-2 bg-card rounded-2xl border border-border shadow-sm p-6 space-y-5">
+              <h3 className="font-bold text-foreground text-base flex items-center gap-2">
                 <Activity className="w-5 h-5 text-indigo-500" />
                 {t('liveCamera.cameraThreadQueueHealth')}
               </h3>
               
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-foreground/50">
                 {t('liveCamera.threadQueueDesc')}
               </p>
 
               <div className="space-y-4">
                 {cameras.length === 0 ? (
-                  <p className="text-sm text-slate-400 text-center py-6">{t('liveCamera.noActiveCameras')}</p>
+                  <p className="text-sm text-foreground/50 text-center py-6">{t('liveCamera.noActiveCameras')}</p>
                 ) : (
                   cameras.map(cam => {
                     const queueSize = metrics?.camera_status?.[cam.id]?.queue_size || 0;
@@ -617,11 +632,11 @@ const LiveCameraMonitor = () => {
                     const fps = cameraFps[cam.id] || 0.0;
                     
                     return (
-                      <div key={cam.id} className="border border-slate-100 p-4 rounded-xl space-y-3 bg-slate-50/50">
+                      <div key={cam.id} className="border border-border p-4 rounded-xl space-y-3 bg-secondary/50">
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-slate-700">{cam.name} <span className="text-[10px] text-slate-400 font-mono font-medium">({cam.id})</span></span>
+                          <span className="text-xs font-bold text-foreground">{cam.name} <span className="text-[10px] text-foreground/50 font-mono font-medium">({cam.id})</span></span>
                           <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
-                            isWorkerActive ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'
+                            isWorkerActive ? 'bg-emerald-100 text-emerald-700' : 'bg-border text-foreground/80'
                           }`}>
                             {isWorkerActive ? 'WORKER ACTIVE' : 'WORKER IDLE'}
                           </span>
@@ -629,13 +644,13 @@ const LiveCameraMonitor = () => {
 
                         {/* Progress Bar Queue Size */}
                         <div className="space-y-1">
-                          <div className="flex justify-between text-[10px] font-semibold text-slate-500">
+                          <div className="flex justify-between text-[10px] font-semibold text-foreground/70">
                             <span>Antrian Frame (Queue Size)</span>
-                            <span className={queueSize >= 4 ? 'text-amber-500' : 'text-slate-500'}>
+                            <span className={queueSize >= 4 ? 'text-amber-500' : 'text-foreground/70'}>
                               {queueSize} / 5 frames
                             </span>
                           </div>
-                          <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+                          <div className="w-full bg-border h-2 rounded-full overflow-hidden">
                             <div 
                               className={`h-full transition-all duration-500 ${
                                 queueSize >= 4 ? 'bg-amber-500' : 'bg-blue-600'
@@ -645,9 +660,9 @@ const LiveCameraMonitor = () => {
                           </div>
                         </div>
 
-                        <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 pt-1">
-                          <span>FPS Pemrosesan: <strong className="text-slate-600 font-bold">{fps}</strong></span>
-                          <span>Motion Detection: <strong className="text-slate-600 font-bold">{fps > 0 ? 'SIGNIFICANT' : 'NO MOTION'}</strong></span>
+                        <div className="flex items-center justify-between text-[10px] font-mono text-foreground/50 pt-1">
+                          <span>FPS Pemrosesan: <strong className="text-foreground/80 font-bold">{fps}</strong></span>
+                          <span>Motion Detection: <strong className="text-foreground/80 font-bold">{fps > 0 ? 'SIGNIFICANT' : 'NO MOTION'}</strong></span>
                         </div>
                       </div>
                     );
@@ -658,9 +673,9 @@ const LiveCameraMonitor = () => {
           </div>
 
           {/* Re-enrollment Suggestions Panel */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
+          <div className="bg-card rounded-2xl border border-border shadow-sm p-6 space-y-5">
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-slate-800 text-base flex items-center gap-2">
+              <h3 className="font-bold text-foreground text-base flex items-center gap-2">
                 <RefreshCcw className="w-5 h-5 text-amber-500" />
                 {t('liveCamera.faceReenrollmentSuggestions')}
               </h3>
@@ -675,17 +690,17 @@ const LiveCameraMonitor = () => {
               </span>
             </div>
 
-            <p className="text-xs text-slate-400 leading-relaxed">
+            <p className="text-xs text-foreground/50 leading-relaxed">
               {t('liveCamera.reenrollDesc')}
             </p>
 
             {reEnrollSuggestions.length === 0 ? (
-              <div className="text-center py-8 border-2 border-dashed border-slate-100 rounded-xl">
+              <div className="text-center py-8 border-2 border-dashed border-border rounded-xl">
                 <CheckCircle className="w-10 h-10 mx-auto mb-3 text-emerald-400" />
-                <p className="text-sm font-bold text-slate-600">
+                <p className="text-sm font-bold text-foreground/80">
                   {t('liveCamera.allEmployeesRecognizedWell')}
                 </p>
-                <p className="text-xs text-slate-400 mt-1 max-w-xs mx-auto">
+                <p className="text-xs text-foreground/50 mt-1 max-w-xs mx-auto">
                   {isIndo 
                     ? "Tidak ada karyawan yang perlu re-enrollment saat ini. Sistem akan otomatis memperingatkan jika akurasi menurun."
                     : "No employees need re-enrollment right now. The system will automatically alert if accuracy degrades."}
@@ -715,10 +730,10 @@ const LiveCameraMonitor = () => {
                           <UserX className="w-5 h-5" />
                         </div>
                         <div>
-                          <h4 className="text-sm font-extrabold text-slate-800">
+                          <h4 className="text-sm font-extrabold text-foreground">
                             {s.employee_name}
                           </h4>
-                          <p className="text-[10px] text-slate-400 font-semibold mt-0.5">
+                          <p className="text-[10px] text-foreground/50 font-semibold mt-0.5">
                             ID: {s.employee_id} · {t('liveCamera.lastSamples', { count: s.sample_count })}
                           </p>
                         </div>
@@ -727,7 +742,7 @@ const LiveCameraMonitor = () => {
                       <div className="flex flex-wrap items-center gap-4 md:gap-6">
                         {/* Avg Score */}
                         <div className="text-center min-w-[60px]">
-                          <p className="text-[9px] font-bold text-slate-400 uppercase">{t('liveCamera.average')}</p>
+                          <p className="text-[9px] font-bold text-foreground/50 uppercase">{t('liveCamera.average')}</p>
                           <p className={`text-lg font-black ${
                             severity === 'critical' ? 'text-rose-600' :
                             severity === 'warning' ? 'text-amber-600' :
@@ -739,15 +754,15 @@ const LiveCameraMonitor = () => {
 
                         {/* Min-Max Range */}
                         <div className="text-center min-w-[80px]">
-                          <p className="text-[9px] font-bold text-slate-400 uppercase">{t('liveCamera.range')}</p>
-                          <p className="text-xs font-bold text-slate-600">
+                          <p className="text-[9px] font-bold text-foreground/50 uppercase">{t('liveCamera.range')}</p>
+                          <p className="text-xs font-bold text-foreground/80">
                             {(s.min_similarity * 100).toFixed(0)}% – {(s.max_similarity * 100).toFixed(0)}%
                           </p>
                         </div>
 
                         {/* Severity Badge */}
                         <div className="text-center min-w-[60px]">
-                          <p className="text-[9px] font-bold text-slate-400 uppercase">{t('liveCamera.level')}</p>
+                          <p className="text-[9px] font-bold text-foreground/50 uppercase">{t('liveCamera.level')}</p>
                           <span className={`text-[10px] px-2 py-0.5 rounded-full font-extrabold ${
                             severity === 'critical' ? 'bg-rose-100 text-rose-700' :
                             severity === 'warning' ? 'bg-amber-100 text-amber-700' :
@@ -779,18 +794,18 @@ const LiveCameraMonitor = () => {
 
       {/* Tab Content: Timeline */}
       {activeTab === 'timeline' && (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-6">
+        <div className="bg-card rounded-2xl border border-border shadow-sm p-6 space-y-6">
           {/* Filters Bar */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-100">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 bg-secondary p-4 rounded-xl border border-border">
             {/* Search Name */}
             <div className="relative">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-foreground/50" />
               <input
                 type="text"
                 placeholder={t('liveCamera.searchPlaceholder')}
                 value={searchName}
                 onChange={e => setSearchName(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 text-xs border rounded-lg outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+                className="w-full pl-9 pr-3 py-2 text-xs border rounded-lg outline-none focus:ring-1 focus:ring-blue-500 bg-card"
               />
             </div>
 
@@ -798,7 +813,7 @@ const LiveCameraMonitor = () => {
             <select
               value={timelineCamera}
               onChange={e => setTimelineCamera(e.target.value)}
-              className="w-full px-3 py-2 text-xs border rounded-lg outline-none bg-white font-medium text-slate-700"
+              className="w-full px-3 py-2 text-xs border rounded-lg outline-none bg-card font-medium text-foreground"
             >
               <option value="">{t('liveCamera.allCameras')}</option>
               {cameras.map(c => (
@@ -810,7 +825,7 @@ const LiveCameraMonitor = () => {
             <select
               value={timelineStatus}
               onChange={e => setTimelineStatus(e.target.value)}
-              className="w-full px-3 py-2 text-xs border rounded-lg outline-none bg-white font-medium text-slate-700"
+              className="w-full px-3 py-2 text-xs border rounded-lg outline-none bg-card font-medium text-foreground"
             >
               <option value="ALL">{t('liveCamera.allStatus')}</option>
               <option value="RECOGNIZED">{isIndo ? "Hanya Dikenali" : "Only Recognized"}</option>
@@ -825,7 +840,7 @@ const LiveCameraMonitor = () => {
                 setTimelineCamera('');
                 setTimelineStatus('ALL');
               }}
-              className="w-full px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-lg text-xs transition-all flex items-center justify-center gap-1.5"
+              className="w-full px-4 py-2 bg-border hover:bg-slate-300 text-foreground font-bold rounded-lg text-xs transition-all flex items-center justify-center gap-1.5"
             >
               <Filter className="w-3.5 h-3.5" />
               <span>{t('liveCamera.resetFilter')}</span>
@@ -833,12 +848,12 @@ const LiveCameraMonitor = () => {
           </div>
 
           {/* Timeline View */}
-          <div className="relative border-l-2 border-slate-100 ml-4 md:ml-10 pl-6 md:pl-10 space-y-6">
+          <div className="relative border-l-2 border-border ml-4 md:ml-10 pl-6 md:pl-10 space-y-6">
             {isLoadingEvents ? (
               <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-blue-500" /></div>
             ) : filteredEvents.length === 0 ? (
-              <div className="text-center py-12 text-slate-400 -ml-10">
-                <Clock className="w-10 h-10 mx-auto mb-2 text-slate-300" />
+              <div className="text-center py-12 text-foreground/50 -ml-10">
+                <Clock className="w-10 h-10 mx-auto mb-2 text-foreground/40" />
                 <p className="text-sm font-semibold">{t('liveCamera.noRecordsFound')}</p>
                 <p className="text-xs mt-1">{t('liveCamera.tryChangingFilter')}</p>
               </div>
@@ -862,12 +877,12 @@ const LiveCameraMonitor = () => {
                     </div>
 
                     {/* Timeline Event Card */}
-                    <div className={`bg-white border border-slate-150 p-5 rounded-2xl shadow-sm hover:shadow-md transition-all flex flex-col md:flex-row md:items-center justify-between gap-4 ${cardBorder}`}>
+                    <div className={`bg-card border border-border p-5 rounded-2xl shadow-sm hover:shadow-md transition-all flex flex-col md:flex-row md:items-center justify-between gap-4 ${cardBorder}`}>
                       <div className="flex items-center gap-4">
                         {/* Snapshot from storage */}
-                        <div className="w-16 h-16 rounded-xl overflow-hidden bg-slate-100 border border-slate-200 shrink-0 shadow-sm relative group/zoom">
+                        <div className="w-16 h-16 rounded-xl overflow-hidden bg-secondary border border-border shrink-0 shadow-sm relative group/zoom">
                           {event.photoUrl ? (
-                            <img src={event.photoUrl} alt="Face Snapshot" className="w-full h-full object-cover group-hover/zoom:scale-125 transition-all duration-300" />
+                            <img src={getFileUrl(event.photoUrl)} alt="Face Snapshot" className="w-full h-full object-cover group-hover/zoom:scale-125 transition-all duration-300" />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center text-2xl">
                               {isSpoof ? '🚫' : isUnknown ? '👤' : '✅'}
@@ -876,26 +891,26 @@ const LiveCameraMonitor = () => {
                         </div>
 
                         <div className="space-y-1">
-                          <h4 className="font-extrabold text-slate-800 text-sm md:text-base">
+                          <h4 className="font-extrabold text-foreground text-sm md:text-base">
                             {isSpoof ? t('liveCamera.photoSpoofingDetected') :
                              isUnknown ? t('liveCamera.unknownFace') :
                              event.employeeName}
                           </h4>
                           {!isSpoof && !isUnknown && (
-                            <p className="text-xs font-semibold text-slate-400">NIK: {event.employeeCode || '-'}</p>
+                            <p className="text-xs font-semibold text-foreground/50">NIK: {event.employeeCode || '-'}</p>
                           )}
-                          <p className="text-xs text-slate-400 font-medium">
-                            Camera: <strong className="text-slate-600 font-bold">{event.camera?.name || event.cameraId}</strong>
+                          <p className="text-xs text-foreground/50 font-medium">
+                            Camera: <strong className="text-foreground/80 font-bold">{event.camera?.name || event.cameraId}</strong>
                           </p>
                         </div>
                       </div>
 
                       {/* Detail Metrics */}
-                      <div className="flex flex-wrap md:flex-nowrap items-center gap-4 md:gap-8 border-t md:border-t-0 border-slate-100 pt-3 md:pt-0">
+                      <div className="flex flex-wrap md:flex-nowrap items-center gap-4 md:gap-8 border-t md:border-t-0 border-border pt-3 md:pt-0">
                         {/* Accuracy metric */}
                         {event.similarity && (
                           <div className="text-center min-w-[60px]">
-                            <p className="text-[9px] font-bold text-slate-400 uppercase">{isIndo ? "Akurasi" : "Match score"}</p>
+                            <p className="text-[9px] font-bold text-foreground/50 uppercase">{isIndo ? "Akurasi" : "Match score"}</p>
                             <p className={`text-sm font-black ${
                               event.similarity >= 0.75 ? 'text-emerald-600' : 'text-blue-600'
                             }`}>
@@ -906,16 +921,16 @@ const LiveCameraMonitor = () => {
 
                         {/* Cooldown/Liveness Status */}
                         <div className="text-center min-w-[70px]">
-                          <p className="text-[9px] font-bold text-slate-400 uppercase">{isSpoof ? "Hasil Liveness" : (isIndo ? "Tipe Presensi" : "Log Type")}</p>
-                          <p className="text-xs font-extrabold text-slate-700">
+                          <p className="text-[9px] font-bold text-foreground/50 uppercase">{isSpoof ? "Hasil Liveness" : (isIndo ? "Tipe Presensi" : "Log Type")}</p>
+                          <p className="text-xs font-extrabold text-foreground">
                             {isSpoof ? 'SPOOFED' : isUnknown ? 'STRANGER' : 'FACE CCTV'}
                           </p>
                         </div>
 
                         {/* Time stamp */}
                         <div className="text-center min-w-[80px]">
-                          <p className="text-[9px] font-bold text-slate-400 uppercase">{isIndo ? "Jam Deteksi" : "Detection Time"}</p>
-                          <p className="text-sm font-mono font-bold text-slate-600">
+                          <p className="text-[9px] font-bold text-foreground/50 uppercase">{isIndo ? "Jam Deteksi" : "Detection Time"}</p>
+                          <p className="text-sm font-mono font-bold text-foreground/80">
                             {new Date(event.eventTime).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
                           </p>
                         </div>
@@ -932,42 +947,42 @@ const LiveCameraMonitor = () => {
       {/* Modal Simulasi CCTV */}
       {isSimulationOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 animate-in fade-in zoom-in-95 duration-200">
+          <div className="bg-card rounded-2xl shadow-xl w-full max-w-md p-6 animate-in fade-in zoom-in-95 duration-200">
             <div className="flex justify-between items-center mb-5">
-              <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+              <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
                 <Activity className="w-5 h-5 text-purple-600" />
                 {t('liveCamera.simulationTitle')}
               </h2>
-              <button onClick={() => setIsSimulationOpen(false)} className="text-slate-400 hover:bg-slate-100 p-1 rounded-lg">
+              <button onClick={() => setIsSimulationOpen(false)} className="text-foreground/50 hover:bg-secondary p-1 rounded-lg">
                 <XCircle className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="mb-4 text-xs text-slate-500 bg-slate-50 p-3 rounded-lg border border-slate-100">
+            <div className="mb-4 text-xs text-foreground/70 bg-secondary p-3 rounded-lg border border-border">
               {t('liveCamera.simulationHelp')}
             </div>
 
             <form onSubmit={handleSimulate} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">{t('liveCamera.employee')}</label>
+                <label className="block text-xs font-semibold text-foreground/80 mb-1">{t('liveCamera.employee')}</label>
                 <select
                   required
-                  className="w-full px-3 py-2 border rounded-lg text-sm bg-white"
+                  className="w-full px-3 py-2 border rounded-lg text-sm bg-card"
                   value={simData.employeeId}
                   onChange={e => setSimData({...simData, employeeId: e.target.value})}
                 >
                   <option value="">{t('liveCamera.selectEmployeePlaceholder')}</option>
                   {employees.map(emp => (
-                    <option key={emp.id} value={emp.id}>{emp.name}</option>
+                    <option key={emp.dbId} value={emp.dbId}>{emp.name}</option>
                   ))}
                 </select>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">{t('liveCamera.cameraTrigger')}</label>
+                <label className="block text-xs font-semibold text-foreground/80 mb-1">{t('liveCamera.cameraTrigger')}</label>
                 <select
                   required
-                  className="w-full px-3 py-2 border rounded-lg text-sm bg-white"
+                  className="w-full px-3 py-2 border rounded-lg text-sm bg-card"
                   value={simData.cameraId}
                   onChange={e => setSimData({...simData, cameraId: e.target.value})}
                 >
@@ -979,10 +994,10 @@ const LiveCameraMonitor = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">{t('liveCamera.attendanceStatus')}</label>
+                <label className="block text-xs font-semibold text-foreground/80 mb-1">{t('liveCamera.attendanceStatus')}</label>
                 <select
                   required
-                  className="w-full px-3 py-2 border rounded-lg text-sm bg-white"
+                  className="w-full px-3 py-2 border rounded-lg text-sm bg-card"
                   value={simData.status}
                   onChange={e => setSimData({...simData, status: e.target.value})}
                 >
@@ -992,21 +1007,21 @@ const LiveCameraMonitor = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">{t('liveCamera.mockingTime')}</label>
+                <label className="block text-xs font-semibold text-foreground/80 mb-1">{t('liveCamera.mockingTime')}</label>
                 <input
                   type="time"
                   className="w-full px-3 py-2 border rounded-lg text-sm"
                   value={simData.time || ''}
                   onChange={e => setSimData({...simData, time: e.target.value})}
                 />
-                <p className="text-[10px] text-slate-400 mt-1">{t('liveCamera.mockingTimeHelp')}</p>
+                <p className="text-[10px] text-foreground/50 mt-1">{t('liveCamera.mockingTimeHelp')}</p>
               </div>
 
               <div className="pt-4 flex gap-3">
                 <button
                   type="button"
                   onClick={() => setIsSimulationOpen(false)}
-                  className="flex-1 py-2 text-slate-600 font-semibold bg-slate-100 hover:bg-slate-200 rounded-lg text-sm transition-all"
+                  className="flex-1 py-2 text-foreground/80 font-semibold bg-secondary hover:bg-border rounded-lg text-sm transition-all"
                 >
                   {t('common.cancel')}
                 </button>

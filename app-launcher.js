@@ -16,7 +16,7 @@ const frontendEnvPath = path.join(__dirname, 'frontend', '.env');
 
 let dbHost = '127.0.0.1';
 let dbPort = 5432;
-let backendPort = 5000;
+let backendPort = 5050;
 let frontendPort = 5173;
 let aiPort = 8002;
 

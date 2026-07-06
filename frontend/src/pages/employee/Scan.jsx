@@ -572,7 +572,7 @@ const Scan = () => {
       <div className="relative z-20 px-4 pt-4 pb-2 flex items-center justify-between bg-gradient-to-b from-black/50 to-transparent">
         <button 
           onClick={() => navigate('/employee')}
-          className="w-9 h-9 flex items-center justify-center bg-white/10 backdrop-blur-sm border border-white/20 hover:bg-white/20 rounded-xl transition-all"
+          className="w-9 h-9 flex items-center justify-center bg-card/10 backdrop-blur-sm border border-white/20 hover:bg-card/20 rounded-xl transition-all"
         >
           <ChevronLeft className="w-5 h-5 text-white" />
         </button>
@@ -607,10 +607,10 @@ const Scan = () => {
               <XCircle className="w-8 h-8" />
             </div>
             <h3 className="text-white font-bold text-lg">{t('employee.scanPage.outOfRadius')}</h3>
-            <p className="text-slate-400 text-sm max-w-xs leading-relaxed">
+            <p className="text-foreground/50 text-sm max-w-xs leading-relaxed">
               {t('employee.scanPage.outOfRadiusDesc', { distance: geofenceStatus.distance, name: geofenceStatus.name, radius: geofenceStatus.radius })}
             </p>
-            <p className="text-slate-500 text-xs italic">
+            <p className="text-foreground/70 text-xs italic">
               {t('employee.scanPage.outOfRadiusHint')}
             </p>
           </div>
@@ -668,7 +668,7 @@ const Scan = () => {
               )}
               <button
                 onClick={resetScan}
-                className="bg-white/10 hover:bg-white/20 text-white px-8 py-3 rounded-xl text-sm font-semibold transition-colors border border-white/10"
+                className="bg-card/10 hover:bg-card/20 text-white px-8 py-3 rounded-xl text-sm font-semibold transition-colors border border-white/10"
               >
                 {t('employee.scanPage.tryAgain')}
               </button>
@@ -726,7 +726,7 @@ const Scan = () => {
 
         <button 
           onClick={() => navigate('/employee')}
-          className="w-full bg-white/10 hover:bg-white/15 backdrop-blur-sm text-white/80 py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 border border-white/10 active:scale-[0.98] transition-all"
+          className="w-full bg-card/10 hover:bg-card/15 backdrop-blur-sm text-white/80 py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 border border-white/10 active:scale-[0.98] transition-all"
         >
           <ChevronLeft className="w-4 h-4" />
           {t('employee.scanPage.back')}

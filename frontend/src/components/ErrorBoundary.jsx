@@ -32,8 +32,8 @@ class ErrorBoundary extends React.Component {
             <div className="w-20 h-20 bg-red-100 text-red-500 rounded-3xl flex items-center justify-center mx-auto mb-6">
               <AlertTriangle className="w-10 h-10" />
             </div>
-            <h1 className="text-2xl font-bold text-slate-800 mb-2">Terjadi Kesalahan</h1>
-            <p className="text-slate-500 text-sm mb-6 leading-relaxed">
+            <h1 className="text-2xl font-bold text-foreground mb-2">Terjadi Kesalahan</h1>
+            <p className="text-foreground/70 text-sm mb-6 leading-relaxed">
               Sistem mengalami error yang tidak terduga. Silakan muat ulang halaman atau hubungi administrator.
             </p>
             {process.env.NODE_ENV !== 'production' && this.state.error && (

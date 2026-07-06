@@ -13,7 +13,7 @@ const CATEGORY_COLORS = {
   TRAVEL: 'bg-blue-50 text-blue-800 border-blue-100',
   MEAL: 'bg-amber-50 text-amber-800 border-amber-100',
   OPERATIONAL: 'bg-indigo-50 text-indigo-800 border-indigo-100',
-  OTHER: 'bg-slate-50 text-slate-800 border-slate-100'
+  OTHER: 'bg-secondary text-foreground border-border'
 };
 
 const STATUS_COLORS = {
@@ -145,8 +145,8 @@ const AdminClaims = () => {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-slate-800 tracking-tight">{t('claims.adminTitle')}</h1>
-          <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider mt-1">{t('claims.adminSubtitle')}</p>
+          <h1 className="text-2xl font-black text-foreground tracking-tight">{t('claims.adminTitle')}</h1>
+          <p className="text-xs text-foreground/50 font-semibold uppercase tracking-wider mt-1">{t('claims.adminSubtitle')}</p>
         </div>
         <button 
           onClick={exportToPDF}
@@ -159,16 +159,16 @@ const AdminClaims = () => {
       </div>
 
       {/* Tabs & Search */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex bg-slate-50 p-1.5 rounded-xl border border-slate-100 gap-1 overflow-x-auto shrink-0">
+      <div className="bg-card p-4 rounded-2xl border border-border shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex bg-secondary p-1.5 rounded-xl border border-border gap-1 overflow-x-auto shrink-0">
           {['PENDING', 'APPROVED', 'REJECTED', 'All'].map(statusVal => (
             <button
               key={statusVal}
               onClick={() => setStatusFilter(statusVal)}
               className={`px-4 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
                 statusFilter === statusVal
-                  ? 'bg-white text-blue-600 shadow-sm'
-                  : 'text-slate-500 hover:text-slate-800'
+                  ? 'bg-card text-blue-600 shadow-sm'
+                  : 'text-foreground/70 hover:text-foreground'
               }`}
             >
               {statusVal === 'All' ? t('claims.allClaims') : t(`claims.statuses.${statusVal}`)}
@@ -177,34 +177,34 @@ const AdminClaims = () => {
         </div>
 
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-foreground/50 absolute left-4 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             placeholder={t('claims.searchPlaceholder')}
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
-            className="w-full pl-11 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 text-slate-700 placeholder:text-slate-400 font-medium"
+            className="w-full pl-11 pr-4 py-2.5 bg-secondary border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 text-foreground placeholder:text-foreground/50 font-medium"
           />
         </div>
       </div>
 
       {/* Table List */}
       {isLoading ? (
-        <div className="bg-white p-12 rounded-2xl border border-slate-200 shadow-sm flex justify-center">
+        <div className="bg-card p-12 rounded-2xl border border-border shadow-sm flex justify-center">
           <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
         </div>
       ) : filteredClaims.length === 0 ? (
-        <div className="bg-white p-12 rounded-2xl border border-slate-200 shadow-sm text-center space-y-3">
-          <Receipt className="w-12 h-12 text-slate-300 mx-auto" />
-          <p className="text-sm font-bold text-slate-500">{t('claims.noAdminClaims')}</p>
-          <p className="text-xs text-slate-400">{t('claims.noAdminClaimsDesc')}</p>
+        <div className="bg-card p-12 rounded-2xl border border-border shadow-sm text-center space-y-3">
+          <Receipt className="w-12 h-12 text-foreground/40 mx-auto" />
+          <p className="text-sm font-bold text-foreground/70">{t('claims.noAdminClaims')}</p>
+          <p className="text-xs text-foreground/50">{t('claims.noAdminClaimsDesc')}</p>
         </div>
       ) : (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-slate-100 text-slate-400 text-[10px] font-extrabold uppercase tracking-wider bg-slate-50/70">
+                <tr className="border-b border-border text-foreground/50 text-[10px] font-extrabold uppercase tracking-wider bg-secondary/70">
                   <th className="py-4 px-6">{t('claims.table.employee')}</th>
                   <th className="py-4 px-6">{t('claims.table.categoryTitle')}</th>
                   <th className="py-4 px-6">{t('claims.table.amount')}</th>
@@ -213,23 +213,23 @@ const AdminClaims = () => {
                   <th className="py-4 px-6 text-right">{t('claims.table.action')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-border">
                 {filteredClaims.map(claim => (
-                  <tr key={claim.id} className="hover:bg-slate-50/50 text-sm text-slate-700 transition-all">
+                  <tr key={claim.id} className="hover:bg-secondary/50 text-sm text-foreground transition-all">
                     <td className="py-4 px-6">
-                      <div className="font-bold text-slate-800">{claim.employee.name}</div>
-                      <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider mt-0.5">{claim.employee.employeeCode} • {claim.employee.department?.name || 'Umum'}</div>
+                      <div className="font-bold text-foreground">{claim.employee.name}</div>
+                      <div className="text-xs font-semibold text-foreground/50 uppercase tracking-wider mt-0.5">{claim.employee.employeeCode} • {claim.employee.department?.name || 'Umum'}</div>
                     </td>
                     <td className="py-4 px-6 space-y-1">
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border ${CATEGORY_COLORS[claim.category] || 'bg-slate-50 text-slate-700'}`}>
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border ${CATEGORY_COLORS[claim.category] || 'bg-secondary text-foreground'}`}>
                         {t(`claims.categories.${claim.category}`)}
                       </span>
-                      <div className="font-semibold text-slate-700">{claim.title}</div>
+                      <div className="font-semibold text-foreground">{claim.title}</div>
                     </td>
                     <td className="py-4 px-6">
                       <span className="font-extrabold text-blue-600 text-base">Rp {claim.amount.toLocaleString()}</span>
                     </td>
-                    <td className="py-4 px-6 font-medium text-slate-500">
+                    <td className="py-4 px-6 font-medium text-foreground/70">
                       {new Date(claim.createdAt).toLocaleDateString(t('common.date') === 'Tanggal' ? 'id-ID' : 'en-US', { day: 'numeric', month: 'short', year: 'numeric' })}
                     </td>
                     <td className="py-4 px-6">
@@ -283,30 +283,30 @@ const AdminClaims = () => {
       {activeClaimId && (
         <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setActiveClaimId(null)} />
-          <div className="relative bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl border border-slate-100 space-y-4 animate-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-bold text-slate-800 text-base">
+          <div className="relative bg-card rounded-2xl p-6 max-w-md w-full shadow-2xl border border-border space-y-4 animate-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between border-b border-border pb-3">
+              <h3 className="font-bold text-foreground text-base">
                 {reviewAction === 'APPROVE' ? t('claims.approveTitle') : t('claims.rejectTitle')}
               </h3>
-              <button onClick={() => setActiveClaimId(null)} className="w-8 h-8 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-400 hover:text-slate-600 flex items-center justify-center border border-slate-200">
+              <button onClick={() => setActiveClaimId(null)} className="w-8 h-8 rounded-lg bg-secondary hover:bg-secondary text-foreground/50 hover:text-foreground/80 flex items-center justify-center border border-border">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="space-y-3">
-              <p className="text-xs text-slate-500 font-medium">
+              <p className="text-xs text-foreground/70 font-medium">
                 {reviewAction === 'APPROVE' ? t('claims.approveHelp') : t('claims.rejectHelp')}
               </p>
 
               <div className="space-y-1.5">
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                <label className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider block">
                   {t('claims.noteLabel')} {reviewAction === 'REJECT' && <span className="text-red-500">*</span>}
                 </label>
                 <textarea
                   placeholder={reviewAction === 'APPROVE' ? t('claims.noteLabel') : t('claims.noteLabel')}
                   value={reviewNote}
                   onChange={e => setReviewNote(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 text-slate-700 min-h-[100px]"
+                  className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 text-foreground min-h-[100px]"
                 />
               </div>
             </div>
@@ -314,7 +314,7 @@ const AdminClaims = () => {
             <div className="flex justify-end gap-2 pt-2">
               <button 
                 onClick={() => setActiveClaimId(null)}
-                className="px-4 py-2 border border-slate-200 rounded-lg text-slate-600 font-bold text-xs hover:bg-slate-50 transition-all uppercase tracking-wider"
+                className="px-4 py-2 border border-border rounded-lg text-foreground/80 font-bold text-xs hover:bg-secondary transition-all uppercase tracking-wider"
               >
                 {t('claims.cancel')}
               </button>
@@ -336,14 +336,14 @@ const AdminClaims = () => {
       {previewImage && (
         <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
           <div className="absolute inset-0 cursor-zoom-out" onClick={() => setPreviewImage(null)} />
-          <div className="relative max-w-4xl max-h-[85vh] w-full bg-white rounded-2xl overflow-hidden p-2 flex flex-col shadow-2xl animate-in zoom-in-95 duration-200">
+          <div className="relative max-w-4xl max-h-[85vh] w-full bg-card rounded-2xl overflow-hidden p-2 flex flex-col shadow-2xl animate-in zoom-in-95 duration-200">
             <button 
               onClick={() => setPreviewImage(null)} 
               className="absolute top-4 right-4 w-9 h-9 bg-black/60 text-white rounded-xl flex items-center justify-center hover:bg-black/80 transition-all z-10"
             >
               <X className="w-5 h-5" />
             </button>
-            <div className="flex-1 overflow-auto flex items-center justify-center p-4 bg-slate-100 rounded-xl">
+            <div className="flex-1 overflow-auto flex items-center justify-center p-4 bg-secondary rounded-xl">
               {previewImage.toLowerCase().endsWith('.pdf') ? (
                 <iframe src={previewImage} title="pdf-viewer" className="w-full h-[70vh] border-0 rounded-lg" />
               ) : (

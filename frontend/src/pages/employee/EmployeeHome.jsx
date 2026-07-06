@@ -217,14 +217,14 @@ const EmployeeHome = () => {
         )}
 
         {/* Header Info */}
-        <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 relative overflow-hidden">
+        <div className="bg-card p-6 rounded-2xl shadow-sm border border-border relative overflow-hidden">
           <div className="relative z-10">
             <p className="text-blue-600 font-semibold text-xs uppercase tracking-wider mb-2">{currentDate}</p>
-            <h2 className="text-5xl font-bold text-slate-800 mb-6 tracking-tight">
+            <h2 className="text-5xl font-bold text-foreground mb-6 tracking-tight">
               {currentTime}
             </h2>
             
-            <div className="flex items-center gap-2 text-xs bg-slate-50 w-fit px-3 py-1.5 rounded-lg border border-slate-200 text-slate-500 font-medium">
+            <div className="flex items-center gap-2 text-xs bg-secondary w-fit px-3 py-1.5 rounded-lg border border-border text-foreground/70 font-medium">
               <div className="w-2 h-2 bg-blue-600 rounded-full animate-pulse" />
               <span>{t('employee.homeState.officeLocation')} • {t('employee.homeState.connected')}</span>
             </div>
@@ -235,21 +235,21 @@ const EmployeeHome = () => {
 
         {/* Attendance Status */}
         <div className="grid grid-cols-2 gap-3">
-          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col items-center text-center group hover:border-blue-200 transition-all">
-            <div className={`w-11 h-11 rounded-xl flex items-center justify-center mb-3 transition-transform group-hover:scale-110 ${hasCheckedIn ? 'bg-blue-50 text-blue-600 border border-blue-100' : 'bg-slate-50 text-slate-400'}`}>
+          <div className="bg-card p-5 rounded-2xl border border-border shadow-sm flex flex-col items-center text-center group hover:border-blue-200 transition-all">
+            <div className={`w-11 h-11 rounded-xl flex items-center justify-center mb-3 transition-transform group-hover:scale-110 ${hasCheckedIn ? 'bg-blue-50 text-blue-600 border border-blue-100' : 'bg-secondary text-foreground/50'}`}>
               <Clock className="w-5 h-5" />
             </div>
-            <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider mb-1">{t('employee.checkIn')}</p>
-            <p className={`text-xl font-bold ${hasCheckedIn ? 'text-slate-800' : 'text-slate-300'}`}>
+            <p className="text-[10px] text-foreground/50 font-semibold uppercase tracking-wider mb-1">{t('employee.checkIn')}</p>
+            <p className={`text-xl font-bold ${hasCheckedIn ? 'text-foreground' : 'text-foreground/40'}`}>
               {hasCheckedIn ? todayRecord.checkIn : '-- : --'}
             </p>
           </div>
-          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col items-center text-center group hover:border-blue-200 transition-all">
-            <div className={`w-11 h-11 rounded-xl flex items-center justify-center mb-3 transition-transform group-hover:scale-110 ${hasCheckedOut ? 'bg-blue-50 text-blue-600 border border-blue-100' : 'bg-slate-50 text-slate-400'}`}>
+          <div className="bg-card p-5 rounded-2xl border border-border shadow-sm flex flex-col items-center text-center group hover:border-blue-200 transition-all">
+            <div className={`w-11 h-11 rounded-xl flex items-center justify-center mb-3 transition-transform group-hover:scale-110 ${hasCheckedOut ? 'bg-blue-50 text-blue-600 border border-blue-100' : 'bg-secondary text-foreground/50'}`}>
               <Clock className="w-5 h-5" />
             </div>
-            <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider mb-1">{t('employee.checkOut')}</p>
-            <p className={`text-xl font-bold ${hasCheckedOut ? 'text-slate-800' : 'text-slate-300'}`}>
+            <p className="text-[10px] text-foreground/50 font-semibold uppercase tracking-wider mb-1">{t('employee.checkOut')}</p>
+            <p className={`text-xl font-bold ${hasCheckedOut ? 'text-foreground' : 'text-foreground/40'}`}>
               {hasCheckedOut ? todayRecord.checkOut : '-- : --'}
             </p>
           </div>
@@ -262,40 +262,40 @@ const EmployeeHome = () => {
         </div>
 
         {/* Monthly Performance */}
-        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+        <div className="bg-card p-6 rounded-2xl border border-border shadow-sm">
           <div className="flex justify-between items-center mb-6">
-            <h3 className="font-bold text-slate-800 text-base">{t('employee.monthlyPerformance')}</h3>
+            <h3 className="font-bold text-foreground text-base">{t('employee.monthlyPerformance')}</h3>
             <div className="flex gap-1.5">
               <span className="w-2 h-2 bg-emerald-500 rounded-full" />
-              <span className="w-2 h-2 bg-slate-200 rounded-full" />
+              <span className="w-2 h-2 bg-border rounded-full" />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-6">
             <div className="flex flex-col">
               <div className="flex justify-between mb-2">
-                <span className="text-xs text-slate-500 font-medium">{t('employee.lateness')}</span>
+                <span className="text-xs text-foreground/70 font-medium">{t('employee.lateness')}</span>
                 <span className="text-xs font-bold text-blue-600">{statsData?.stats?.lateFrequency || 0} {t('employee.days')}</span>
               </div>
-              <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+              <div className="w-full h-1.5 bg-secondary rounded-full overflow-hidden">
                 <div 
                   className="h-full bg-blue-600 rounded-full" 
                   style={{ width: `${Math.min(((statsData?.stats?.lateFrequency || 0) / 5) * 100, 100)}%` }}
                 ></div>
               </div>
               <div className="mt-3 flex items-center gap-1.5">
-                <AlertCircle className="w-3 h-3 text-slate-400" />
-                <span className="text-[10px] text-slate-400 font-medium">Total: {statsData?.stats?.totalLateMinutes || 0} {t('employee.minutes')}</span>
+                <AlertCircle className="w-3 h-3 text-foreground/50" />
+                <span className="text-[10px] text-foreground/50 font-medium">Total: {statsData?.stats?.totalLateMinutes || 0} {t('employee.minutes')}</span>
               </div>
             </div>
-            <div className="border-l border-slate-100 pl-6 flex flex-col justify-between">
+            <div className="border-l border-border pl-6 flex flex-col justify-between">
               <div>
-                <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">{t('employee.leaveAvailable')}</p>
+                <p className="text-[10px] font-semibold text-foreground/50 uppercase tracking-wider mb-1">{t('employee.leaveAvailable')}</p>
                 <div className="flex items-baseline gap-1.5">
-                  <span className="text-3xl font-bold text-slate-800">{userData?.user?.employee?.remainingLeave || 0}</span>
-                  <span className="text-xs font-medium text-slate-400">{t('employee.days')}</span>
+                  <span className="text-3xl font-bold text-foreground">{userData?.user?.employee?.remainingLeave || 0}</span>
+                  <span className="text-xs font-medium text-foreground/50">{t('employee.days')}</span>
                 </div>
               </div>
-              <div className="w-full h-1 bg-slate-100 rounded-full overflow-hidden">
+              <div className="w-full h-1 bg-secondary rounded-full overflow-hidden">
                 <div 
                   className="h-full bg-blue-200 rounded-full" 
                   style={{ width: `${((userData?.user?.employee?.remainingLeave || 0) / (userData?.user?.employee?.leaveQuota || 12)) * 100}%` }}
@@ -324,14 +324,14 @@ const EmployeeHome = () => {
               {t('employee.checkOutNow')}
             </button>
           ) : attendanceAction.state === 'early' ? (
-            <div className="w-full bg-slate-50 text-slate-400 py-4 rounded-2xl font-bold text-center border border-slate-200 flex flex-col items-center gap-1">
+            <div className="w-full bg-secondary text-foreground/50 py-4 rounded-2xl font-bold text-center border border-border flex flex-col items-center gap-1">
               <span className="flex items-center gap-2 text-sm"><Clock className="w-4 h-4" /> {t('employee.homeState.notOpen')}</span>
-              <span className="text-[11px] font-medium text-slate-400 normal-case">{t('employee.homeState.opensAt', { time: fmtWindow(attendanceAction.opensAt) })}</span>
+              <span className="text-[11px] font-medium text-foreground/50 normal-case">{t('employee.homeState.opensAt', { time: fmtWindow(attendanceAction.opensAt) })}</span>
             </div>
           ) : attendanceAction.state === 'guard' ? (
-            <div className="w-full bg-slate-50 text-slate-400 py-4 rounded-2xl font-bold text-center border border-slate-200 flex flex-col items-center gap-1">
+            <div className="w-full bg-secondary text-foreground/50 py-4 rounded-2xl font-bold text-center border border-border flex flex-col items-center gap-1">
               <span className="flex items-center gap-2 text-sm"><Clock className="w-4 h-4" /> {t('employee.homeState.justCheckedIn')}</span>
-              <span className="text-[11px] font-medium text-slate-400 normal-case">{t('employee.homeState.checkoutReadyAt', { time: fmtWindow(attendanceAction.readyAt) })}</span>
+              <span className="text-[11px] font-medium text-foreground/50 normal-case">{t('employee.homeState.checkoutReadyAt', { time: fmtWindow(attendanceAction.readyAt) })}</span>
             </div>
           ) : attendanceAction.state === 'closed' ? (
             <div className="w-full bg-amber-50 border border-amber-200 py-4 px-4 rounded-2xl flex flex-col items-center gap-2">
@@ -355,19 +355,19 @@ const EmployeeHome = () => {
         <div className="grid grid-cols-3 gap-2">
           <button 
             onClick={() => navigate('/employee/correction')}
-            className="bg-white py-3 px-1 rounded-xl font-semibold text-slate-500 hover:text-blue-600 hover:border-blue-200 transition-all flex flex-col items-center justify-center gap-1 border border-slate-200 text-xs shadow-sm"
+            className="bg-card py-3 px-1 rounded-xl font-semibold text-foreground/70 hover:text-blue-600 hover:border-blue-200 transition-all flex flex-col items-center justify-center gap-1 border border-border text-xs shadow-sm"
           >
             {t('employee.correction')}
           </button>
           <button 
             onClick={() => navigate('/employee/leave')}
-            className="bg-white py-3 px-1 rounded-xl font-semibold text-slate-500 hover:text-blue-600 hover:border-blue-200 transition-all flex flex-col items-center justify-center gap-1 border border-slate-200 text-xs shadow-sm"
+            className="bg-card py-3 px-1 rounded-xl font-semibold text-foreground/70 hover:text-blue-600 hover:border-blue-200 transition-all flex flex-col items-center justify-center gap-1 border border-border text-xs shadow-sm"
           >
             {t('employee.leaveRequest')}
           </button>
           <button 
             onClick={() => navigate('/employee/claims')}
-            className="bg-white py-3 px-1 rounded-xl font-semibold text-slate-500 hover:text-blue-600 hover:border-blue-200 transition-all flex flex-col items-center justify-center gap-1 border border-slate-200 text-xs shadow-sm"
+            className="bg-card py-3 px-1 rounded-xl font-semibold text-foreground/70 hover:text-blue-600 hover:border-blue-200 transition-all flex flex-col items-center justify-center gap-1 border border-border text-xs shadow-sm"
           >
             {t('employee.myClaims')}
           </button>
@@ -387,7 +387,7 @@ const EmployeeHome = () => {
         {/* Announcements */}
         {announcements.length > 0 && (
           <div className="space-y-3 pt-2">
-            <h3 className="font-semibold text-slate-400 flex items-center gap-2 px-1 text-xs uppercase tracking-wider">
+            <h3 className="font-semibold text-foreground/50 flex items-center gap-2 px-1 text-xs uppercase tracking-wider">
               <Megaphone className="w-4 h-4 text-blue-600" />
               {t('employee.announcements')}
             </h3>
@@ -398,12 +398,12 @@ const EmployeeHome = () => {
                   className={`min-w-[280px] p-6 rounded-2xl border snap-start transition-all shadow-sm ${
                     ann.type === 'Urgent' 
                       ? 'bg-blue-600 text-white border-blue-500' 
-                      : 'bg-white text-slate-800 border-slate-200'
+                      : 'bg-card text-foreground border-border'
                   }`}
                 >
                   <div className="flex justify-between items-center mb-4">
                     <span className={`px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wider border ${
-                      ann.type === 'Urgent' ? 'bg-white/20 text-white border-white/30' : 'bg-slate-50 text-slate-500 border-slate-200'
+                      ann.type === 'Urgent' ? 'bg-card/20 text-white border-white/30' : 'bg-secondary text-foreground/70 border-border'
                     }`}>
                       {ann.type}
                     </span>
@@ -412,7 +412,7 @@ const EmployeeHome = () => {
                     </span>
                   </div>
                   <h4 className="font-bold text-base mb-2 line-clamp-1">{ann.title}</h4>
-                  <p className={`text-sm leading-relaxed line-clamp-2 ${ann.type === 'Urgent' ? 'text-white/80' : 'text-slate-500'}`}>
+                  <p className={`text-sm leading-relaxed line-clamp-2 ${ann.type === 'Urgent' ? 'text-white/80' : 'text-foreground/70'}`}>
                     {ann.content}
                   </p>
                 </div>

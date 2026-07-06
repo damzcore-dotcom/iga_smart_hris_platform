@@ -52,51 +52,51 @@ export default function BhlSettings() {
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
-        <Loader2 className="w-8 h-8 animate-spin text-emerald-600 mb-4" />
-        <p className="text-sm font-semibold text-slate-500 uppercase tracking-widest">{t('common.loading')}</p>
+        <Loader2 className="w-8 h-8 animate-spin text-blue-600 mb-4" />
+        <p className="text-sm font-semibold text-foreground/70 uppercase tracking-widest">{t('common.loading')}</p>
       </div>
     );
   }
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
-      <div className="bg-white p-8 border border-slate-200 shadow-sm rounded-3xl">
-        <div className="flex items-center gap-4 mb-8 pb-6 border-b border-slate-100">
-          <div className="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center border border-emerald-100">
+      <div className="bg-card p-8 border border-border shadow-sm rounded-3xl">
+        <div className="flex items-center gap-4 mb-8 pb-6 border-b border-border">
+          <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center border border-blue-100">
             <SettingsIcon className="w-6 h-6" />
           </div>
           <div>
-            <h2 className="text-xl font-bold text-slate-800 tracking-tight">{t('bhlSettings.title')}</h2>
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mt-1">{t('bhlSettings.subtitle')}</p>
+            <h2 className="text-xl font-bold text-foreground tracking-tight">{t('bhlSettings.title')}</h2>
+            <p className="text-xs font-semibold text-foreground/70 uppercase tracking-wider mt-1">{t('bhlSettings.subtitle')}</p>
           </div>
         </div>
 
         {saveMessage.text && (
-          <div className={`mb-6 p-4 rounded-xl flex items-center gap-3 text-sm font-bold ${saveMessage.type === 'success' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}`}>
+          <div className={`mb-6 p-4 rounded-xl flex items-center gap-3 text-sm font-bold ${saveMessage.type === 'success' ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}`}>
             <AlertCircle className="w-5 h-5" /> {saveMessage.text}
           </div>
         )}
 
         <div className="space-y-6">
           <div className="space-y-2">
-            <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">{t('bhlSettings.defaultStatusLabel')}</label>
+            <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('bhlSettings.defaultStatusLabel')}</label>
             <select 
               value={formData.bhlContractStatus || 'NON_KONTRAK'}
               onChange={(e) => handleInputChange('bhlContractStatus', e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-5 py-3.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all appearance-none cursor-pointer"
+              className="w-full bg-secondary border border-border rounded-xl px-5 py-3.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all appearance-none cursor-pointer"
             >
               <option value="KONTRAK">{t('bhlSettings.statusContract')}</option>
               <option value="NON_KONTRAK">{t('bhlSettings.statusFreelance')}</option>
             </select>
-            <p className="text-[10px] text-slate-400 font-medium ml-1">{t('bhlSettings.defaultStatusHelp')}</p>
+            <p className="text-[10px] text-foreground/50 font-medium ml-1">{t('bhlSettings.defaultStatusHelp')}</p>
           </div>
 
           <div className="space-y-2">
-            <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">{t('bhlSettings.defaultWageSchemeLabel')}</label>
+            <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('bhlSettings.defaultWageSchemeLabel')}</label>
             <select 
               value={formData.bhlPaymentScheme || 'HARIAN'}
               onChange={(e) => handleInputChange('bhlPaymentScheme', e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-5 py-3.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all appearance-none cursor-pointer"
+              className="w-full bg-secondary border border-border rounded-xl px-5 py-3.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all appearance-none cursor-pointer"
             >
               <option value="HARIAN">{t('bhlSettings.schemeDaily')}</option>
               <option value="BORONGAN">{t('bhlSettings.schemeProject')}</option>
@@ -104,25 +104,25 @@ export default function BhlSettings() {
           </div>
 
           <div className="space-y-2">
-            <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">{t('bhlSettings.defaultDailyWageLabel')}</label>
+            <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('bhlSettings.defaultDailyWageLabel')}</label>
             <div className="relative">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">Rp</span>
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-foreground/50">Rp</span>
               <input 
                 type="number"
                 value={formData.bhlDefaultDailyWage || ''}
                 onChange={(e) => handleInputChange('bhlDefaultDailyWage', e.target.value)}
                 placeholder={t('bhlSettings.defaultDailyWagePlaceholder')}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-12 pr-5 py-3.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
+                className="w-full bg-secondary border border-border rounded-xl pl-12 pr-5 py-3.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
               />
             </div>
-            <p className="text-[10px] text-slate-400 font-medium ml-1">{t('bhlSettings.defaultDailyWageHelp')}</p>
+            <p className="text-[10px] text-foreground/50 font-medium ml-1">{t('bhlSettings.defaultDailyWageHelp')}</p>
           </div>
 
-          <div className="pt-6 border-t border-slate-100 flex justify-end">
+          <div className="pt-6 border-t border-border flex justify-end">
             <button 
               onClick={handleSave}
               disabled={isSaving}
-              className="px-8 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-sm hover:shadow-md transition-all flex items-center gap-2 disabled:opacity-50"
+              className="px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-sm hover:shadow-md transition-all flex items-center gap-2 disabled:opacity-50"
             >
               {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               {isSaving ? t('common.saving') : t('bhlSettings.saveSettingsBtn')}

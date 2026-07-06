@@ -53,9 +53,12 @@
     "confirm": "확인",
     "warning": "경고",
     "info": "정보",
-    "device": "장치",
+    "device": "기기",
     "yes": "예",
-    "no": "아니오"
+    "no": "아니요",
+    "searchHint": "직원 검색을 위해 최소 2자 이상 입력하세요…",
+    "noSearchResults": "일치하는 직원이 없습니다.",
+    "noSearchResultsFor": "\"{{query}}\"에 대한 결과가 없습니다."
   },
   "navigation": {
     "groups": {
@@ -66,7 +69,8 @@
       "cctv": "CCTV 안면 인식",
       "fingerprint": "지문 인식",
       "system": "IT & 시스템",
-      "superAdmin": "최고 관리자"
+      "superAdmin": "최고 관리자",
+      "devicesBiometric": "장치 & 생체인식"
     },
     "dashboard": "대시보드",
     "announcements": "공지사항",
@@ -807,11 +811,11 @@
       },
       "left": {
         "title": "왼쪽 응시",
-        "desc": "얼굴을 왼쪽으로 돌립니다"
+        "desc": "얼굴을 왼쪽으로 살짝만 돌립니다 (과하게 돌리지 마세요)"
       },
       "right": {
         "title": "오른쪽 응시",
-        "desc": "얼굴을 오른쪽으로 돌립니다"
+        "desc": "얼굴을 오른쪽으로 살짝만 돌립니다 (과하게 돌리지 마세요)"
       },
       "top": {
         "title": "위쪽 응시",
@@ -1080,7 +1084,8 @@
       "records": "개 레코드",
       "prev": "이전",
       "next": "다음",
-      "pageOf": "{{total}} 페이지 중 {{page}} 페이지"
+      "pageOf": "{{total}} 페이지 중 {{page}} 페이지",
+      "statusInactive": "비활성"
     },
     "modal": {
       "editTitle": "BHL 직원 수정",
@@ -1396,7 +1401,8 @@
       "master": "일용직 마스터 데이터",
       "detail": "근태 상세",
       "payroll": "임금 정산",
-      "settings": "설정"
+      "settings": "설정",
+      "finalPayroll": "최종 급여"
     },
     "alerts": {
       "saveSuccess": "일용직 근태가 성공적으로 저장되었습니다!",
@@ -1471,7 +1477,8 @@
       "updatedCount": "{{count}}명의 직원이 업데이트됩니다",
       "btnSave": "일용직 근태 저장",
       "saving": "저장 중..."
-    }
+    },
+    "tag": "대량 BHL"
   },
   "payrollSettings": {
     "title": "급여 설정 (Payroll Settings)",
@@ -1481,6 +1488,7 @@
       "matrix": "수당 매트릭스",
       "overtime": "야근 규정",
       "assign": "급여 배정",
+      "tax": "세금 & BPJS",
       "umk": "기본 최저임금 (UMK/UMR)"
     },
     "componentsTab": {
@@ -1546,6 +1554,16 @@
       "inactive": "비활성",
       "addRule": "규정 추가",
       "editRule": "규정 편집",
+      "calculationTitle": "초과근무 수당 계산 방법",
+      "modeLabel": "모드",
+      "modeAuto": "자동 (퇴근 시간 기준)",
+      "modeManual": "수동 (SPL 입력)",
+      "ratePerDayType": "일 유형별 요율",
+      "rateDayType": "일 유형별 차등 (아래 규칙 적용)",
+      "rateFlat": "균일 요율 (단일 배율)",
+      "flatMultiplier": "균일 배율",
+      "hourlyDivisor": "시간 제수 (기본값 173)",
+      "calculationNote": "\"일 유형별 차등\" 모드는 아래 표의 요율 규칙 (WORKDAY/WEEKEND/HOLIDAY)을 사용합니다 — 정부 규정 또는 회사 규정에 따라 입력할 수 있습니다.",
       "table": {
         "dayType": "날짜 유형",
         "name": "규정명",
@@ -1575,7 +1593,28 @@
         "toggleError": "설정 업데이트 실패",
         "saveError": "규정 저장 실패",
         "deleteConfirm": "이 잔업 규정을 삭제하시겠습니까?",
-        "deleteError": "규정 삭제 실패"
+        "deleteError": "규정 삭제 실패",
+        "configSaveError": "설정 저장에 실패했습니다."
+      }
+    },
+    "taxTab": {
+      "title": "소득세 (PPh 21) & BPJS 납부",
+      "subtitle": "규제 수치는 매년 변경될 수 있습니다 — 정확한 계산을 위해 여기에서 조정하세요.",
+      "pph21Label": "PPH 21",
+      "pph21Active": "활성 (공제됨)",
+      "pph21Inactive": "비활성",
+      "positionExpenseRate": "직책 경비 비율 (0.05 = 5%)",
+      "positionExpenseMax": "월 최대 직책 경비 (Rp)",
+      "pph21Note": "현재 방식: 연간 누진제 (PTKP & HPP법 2022 세율). 월별 TER 방식 (2024)은 필요 시 별도 추가 가능합니다.",
+      "bpjsLabel": "BPJS 납부",
+      "bpjsApplyMode": "BPJS 적용 범위",
+      "bpjsByNumber": "카드 번호 보유 직원만",
+      "bpjsAll": "전체 직원",
+      "bpjsKesMaxSalary": "BPJS 건강보험 급여 상한 (Rp)",
+      "jpMaxSalary": "JP 급여 상한 (Rp)",
+      "bpjsRateNote": "요율: 건강 1%/4%, JHT 2%/3.7%, JP 1%/2%, JKK 0.24%, JKM 0.3%.",
+      "alerts": {
+        "saveError": "설정 저장에 실패했습니다."
       }
     },
     "assignTab": {
@@ -1673,7 +1712,21 @@
       "AttendanceBuilder": "근태 보고서 설정",
       "IDCardBuilder": "카드 템플릿",
       "Permissions": "관리자 권한",
-      "License": "라이선스"
+      "License": "라이선스",
+      "Appearance": "모양 및 테마"
+    },
+    "appearance": {
+      "title": "인터페이스 모양",
+      "subtitle": "시스템 테마 설정",
+      "themeLabel": "시스템 테마 선택",
+      "themes": {
+        "warm": "따뜻한 러스트 (기본값)",
+        "clean": "깔끔한 미니멀리스트",
+        "ocean": "오션 틸",
+        "midnight": "미드나잇 인디고",
+        "meridianLight": "메리디안 라이트",
+        "meridianDark": "메리디안 다크"
+      }
     },
     "general": {
       "title": "기업 신원 정보",
@@ -1700,6 +1753,8 @@
       "newCameraBtn": "새 카메라 추가",
       "empty": "등록된 카메라가 없습니다.",
       "deleteConfirm": "이 카메라는 정말로 삭제하시겠습니까? 주의: 이 카메라와 연결된 근태 기록의 카메라 참조 정보가 유실됩니다.",
+      "saveFailed": "카메라 저장에 실패했습니다. 다시 시도해 주세요.",
+      "deleteFailed": "카메라 삭제에 실패했습니다. 다시 시도해 주세요.",
       "testSuccess": "카메라 연결에 성공했습니다!",
       "testFailed": "연결 실패: ",
       "form": {
@@ -1834,6 +1889,8 @@
       "holidayOtMax": "최대 공휴일 야근 시간",
       "alerts": {
         "deleteConfirm": "이 근무 시프트 방침을 삭제하시겠습니까?",
+        "deleteConfirmWithEmployees": "경고: 이 시프트는 현재 {{count}}명의 직원이 사용 중입니다. 삭제하면 해당 {{count}}명의 시프트 배정이 해제됩니다. 계속하시겠습니까?",
+        "deleteFailed": "시프트 삭제에 실패했습니다.",
         "deleted": "시프트가 성공적으로 삭제되었습니다!",
         "created": "시프트가 성공적으로 생성되었습니다!",
         "updated": "시프트가 성공적으로 업데이트되었습니다!"
@@ -2793,5 +2850,49 @@
       "guideNoCover": "안경이나 마스크를 벗어주세요",
       "guideCenterFace": "얼굴을 프레임 중앙에 위치해 주세요"
     }
+  },
+  "bhlPayroll": {
+    "back": "뒤로",
+    "lockBtn": "잠금 (최종)",
+    "deleteBtn": "삭제",
+    "detailTitle": "BHL 급여 — {{period}}",
+    "statusDraft": "초안",
+    "statusFinal": "최종",
+    "statusFinalLocked": "최종 (잠김)",
+    "summary": "근로자 {{count}}명 · 총 임금 {{wage}}",
+    "lockedBy": "{{name}} 잠금",
+    "detailColWorker": "근로자",
+    "detailColPresent": "출근",
+    "detailColHalf": "반일",
+    "detailColEffective": "유효",
+    "detailColRate": "일당",
+    "detailColTotal": "총 임금",
+    "detailColSlip": "명세서",
+    "viewSlipTitle": "명세서 보기",
+    "confirmFinalize": "이 급여를 잠그시겠습니까? 최종 처리 후에는 변경할 수 없습니다.",
+    "confirmDelete": "이 초안을 삭제하시겠습니까?",
+    "generatePanelTitle": "BHL 급여 생성 / 갱신",
+    "generatePanelDesc": "선택한 월의 근태에서 임금을 스냅샷합니다. 초안은 갱신할 수 있으며, 잠금(최종) 후에는 과거 근태를 수정해도 변경되지 않습니다.",
+    "monthLabel": "월",
+    "generateBtn": "초안 생성 / 갱신",
+    "historyTitle": "BHL 급여 내역",
+    "empty": "BHL 급여가 없습니다. 위에서 초안을 생성하세요.",
+    "colPeriod": "기간",
+    "colStatus": "상태",
+    "colWorkers": "근로자",
+    "colTotalWage": "총 임금",
+    "colAction": "작업",
+    "viewBtn": "보기",
+    "slipTitle": "BHL 임금 명세서",
+    "slipHeader": "일급 명세서 (BHL)",
+    "slipPeriod": "기간 {{period}}",
+    "slipName": "이름",
+    "slipNikDept": "사번 / 부서",
+    "slipPresent": "출근일수",
+    "slipHalf": "반일수",
+    "slipEffective": "유효일수",
+    "slipRate": "일당",
+    "slipTotal": "총 임금",
+    "slipNote": "BHL은 초과근무, 지각 공제, BPJS, 소득세를 포함하지 않습니다."
   }
 }

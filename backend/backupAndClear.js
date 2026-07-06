@@ -1,64 +1,83 @@
 const { PrismaClient } = require('@prisma/client');
 const fs = require('fs');
+const path = require('path');
+const backupService = require('./src/utils/backupService');
 
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log('Starting backup...');
+  console.log('Starting backup using backupService models list...');
   const data = {};
   
-  // Backup all tables
-  const tables = [
-    'user', 'managerAccess', 'menuPermission', 'employee', 'department', 'shift', 
-    'attendance', 'location', 'correctionRequest', 'settings', 'notification', 
-    'leaveRequest', 'announcement', 'massLeave', 'device', 'auditLog', 
-    'payrollConfig', 'salaryComponent', 'positionAllowance', 'overtimeRule', 
-    'employeeSalary', 'payroll', 'payrollDetail'
-  ];
+  // Use the complete, dependency-ordered model list from backupService
+  const tables = backupService.models;
 
   for (const table of tables) {
     if (prisma[table]) {
-      data[table] = await prisma[table].findMany();
+      try {
+        data[table] = await prisma[table].findMany();
+        console.log(`[Backup] Read ${data[table].length} records from table: ${table}`);
+      } catch (err) {
+        console.warn(`[Backup Warning] Could not read from table ${table}:`, err.message);
+      }
     }
   }
 
   const backupFile = `backup_${Date.now()}.json`;
-  fs.writeFileSync(backupFile, JSON.stringify(data, null, 2));
+  fs.writeFileSync(path.join(__dirname, backupFile), JSON.stringify(data, null, 2));
   console.log(`Backup saved to ${backupFile}`);
 
-  console.log('Deleting data...');
+  console.log('Deleting transactional and employee data...');
 
-  // Delete transactional data
-  if (prisma.payrollDetail) await prisma.payrollDetail.deleteMany();
-  if (prisma.payroll) await prisma.payroll.deleteMany();
-  if (prisma.employeeSalary) await prisma.employeeSalary.deleteMany();
-  if (prisma.auditLog) await prisma.auditLog.deleteMany();
-  if (prisma.device) await prisma.device.deleteMany();
-  if (prisma.massLeave) await prisma.massLeave.deleteMany();
-  if (prisma.announcement) await prisma.announcement.deleteMany();
-  if (prisma.leaveRequest) await prisma.leaveRequest.deleteMany();
-  if (prisma.notification) await prisma.notification.deleteMany();
-  if (prisma.correctionRequest) await prisma.correctionRequest.deleteMany();
-  if (prisma.attendance) await prisma.attendance.deleteMany();
-  
-  if (prisma.positionAllowance) await prisma.positionAllowance.deleteMany();
+  // Delete transactional data (ordered to respect foreign key constraints)
+  const tablesToDelete = [
+    'payrollDetail', 'bhlPayrollDetail', 'employeeSalary', 'payroll', 'bhlPayroll',
+    'attendance', 'correctionRequest', 'leaveRequest', 'notification', 'auditLog',
+    'announcement', 'massLeave', 'device', 'fingerTemplate', 'deviceUser',
+    'employeeDocument', 'employeeShiftOverride', 'faceEvent', 'unknownFaceAlert',
+    'chatLog', 'reimbursementClaim', 'profileUpdateRequest', 'employeeKPI',
+    'pushToken', 'paklaring', 'warningLetter', 'contractHistory'
+  ];
+
+  for (const table of tablesToDelete) {
+    if (prisma[table]) {
+      try {
+        await prisma[table].deleteMany();
+        console.log(`[Clear] Deleted all records from table: ${table}`);
+      } catch (err) {
+        console.warn(`[Clear Warning] Could not clear table ${table}:`, err.message);
+      }
+    }
+  }
 
   // Remove relationships from users to employees first
   if (prisma.user) {
     await prisma.user.updateMany({
       data: { employeeId: null }
     });
+    console.log('[Clear] Unlinked users from employees.');
   }
 
   // Delete employees
-  if (prisma.employee) await prisma.employee.deleteMany();
+  if (prisma.employee) {
+    await prisma.employee.deleteMany();
+    console.log('[Clear] Deleted all employees.');
+  }
 
-  // Delete locations, shifts, departments
-  if (prisma.location) await prisma.location.deleteMany();
-  if (prisma.shift) await prisma.shift.deleteMany();
-  if (prisma.department) await prisma.department.deleteMany();
+  // Delete structural configurations (location, shift, department, overtimeRule, positionAllowance)
+  const configTables = ['location', 'shift', 'department', 'overtimeRule', 'positionAllowance'];
+  for (const table of configTables) {
+    if (prisma[table]) {
+      try {
+        await prisma[table].deleteMany();
+        console.log(`[Clear] Deleted all records from table: ${table}`);
+      } catch (err) {
+        console.warn(`[Clear Warning] Could not clear table ${table}:`, err.message);
+      }
+    }
+  }
 
-  // Delete non-admin users
+  // Delete non-admin users (preserve ADMIN and SUPER_ADMIN users)
   if (prisma.user) {
     await prisma.user.deleteMany({
       where: {
@@ -67,9 +86,13 @@ async function main() {
         }
       }
     });
+    console.log('[Clear] Deleted all non-admin users (kept ADMIN and SUPER_ADMIN).');
   }
 
-  console.log('Database cleared. Kept ADMIN and SUPER_ADMIN users, and system configs (Settings, SalaryComponent, etc).');
+  console.log('\n================================================================');
+  console.log('Database cleared successfully.');
+  console.log('Kept ADMIN and SUPER_ADMIN users, and system configs (Settings, SalaryComponent, etc).');
+  console.log('================================================================');
 }
 
 main()

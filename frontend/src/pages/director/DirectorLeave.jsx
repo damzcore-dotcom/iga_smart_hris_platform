@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { direkturAPI } from '../../services/api';
 import * as XLSX from 'xlsx';
+import { writeFileWithDemo } from '../../utils/xlsxExport';
 import { useTranslation } from 'react-i18next';
 
 const STATUS_CONFIG = {
@@ -54,7 +55,7 @@ const DirectorLeave = () => {
   };
 
   const SortIcon = ({ column }) => {
-    if (sortConfig.key !== column) return <ArrowUpDown className="w-3 h-3 text-slate-300" />;
+    if (sortConfig.key !== column) return <ArrowUpDown className="w-3 h-3 text-foreground/40" />;
     return sortConfig.order === 'asc' ? <ArrowUp className="w-3 h-3 text-blue-500" /> : <ArrowDown className="w-3 h-3 text-blue-500" />;
   };
 
@@ -118,7 +119,7 @@ const DirectorLeave = () => {
     XLSX.utils.book_append_sheet(wb, ws, isIndo ? 'Laporan Cuti' : isKo ? '휴가 신청 내역' : isZh ? '请假报告' : 'Leave Reports');
     
     const filePrefix = isIndo ? 'Laporan_Pengajuan_Cuti' : isKo ? '휴가_신청_리뷰' : isZh ? '请假审查报告' : 'Leave_Review_Report';
-    XLSX.writeFile(wb, `${filePrefix}_${new Date().toISOString().split('T')[0]}.xlsx`);
+    writeFileWithDemo(wb, `${filePrefix}_${new Date().toISOString().split('T')[0]}.xlsx`);
   };
 
   return (
@@ -126,8 +127,8 @@ const DirectorLeave = () => {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-slate-800 tracking-tight">Leave Review</h1>
-          <p className="text-sm text-slate-500 mt-1">Institutional leave auditing</p>
+          <h1 className="text-3xl font-bold text-foreground tracking-tight">Leave Review</h1>
+          <p className="text-sm text-foreground/70 mt-1">Institutional leave auditing</p>
         </div>
         <button 
           onClick={handleExport}
@@ -139,28 +140,28 @@ const DirectorLeave = () => {
       </div>
 
       {/* Filter */}
-      <div className="bg-white p-6 border border-slate-200 rounded-2xl shadow-sm">
+      <div className="bg-card p-6 border border-border rounded-2xl shadow-sm">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="space-y-2">
-            <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider ml-1">Search</label>
+            <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1">Search</label>
             <div className="relative group">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors" />
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-foreground/50 group-focus-within:text-blue-500 transition-colors" />
               <input 
                 type="text" 
                 placeholder="Name or NIK..." 
                 value={search}
                 onChange={e => { setSearch(e.target.value); setPage(1); }}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 placeholder:text-slate-400"
+                className="w-full bg-secondary border border-border rounded-xl pl-10 pr-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 placeholder:text-foreground/50"
               />
             </div>
           </div>
 
           <div className="space-y-2">
-            <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider ml-1">Status</label>
+            <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1">Status</label>
             <select 
               value={status} 
               onChange={e => { setStatus(e.target.value); setPage(1); }}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 appearance-none cursor-pointer"
+              className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 appearance-none cursor-pointer"
             >
               <option value="">All Status</option>
               <option value="PENDING">Pending</option>
@@ -170,11 +171,11 @@ const DirectorLeave = () => {
           </div>
 
           <div className="space-y-2">
-            <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider ml-1">Department</label>
+            <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1">Department</label>
             <select 
               value={dept} 
               onChange={e => { setDept(e.target.value); setPage(1); }}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 appearance-none cursor-pointer"
+              className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 appearance-none cursor-pointer"
             >
               <option value="">All Departments</option>
               {departments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
@@ -184,56 +185,56 @@ const DirectorLeave = () => {
       </div>
 
       {/* Data Table */}
-      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
-          <p className="text-xs font-semibold text-slate-500">
-            Showing <span className="text-slate-800 font-bold">{total}</span> records
+      <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-sm">
+        <div className="px-6 py-4 border-b border-border flex items-center justify-between bg-secondary">
+          <p className="text-xs font-semibold text-foreground/70">
+            Showing <span className="text-foreground font-bold">{total}</span> records
           </p>
         </div>
         
         <div className="overflow-x-auto overflow-y-auto max-h-[calc(100vh-400px)]">
           <table className="w-full text-left border-separate border-spacing-0">
             <thead className="sticky top-0 z-10">
-              <tr className="bg-slate-50 border-b border-slate-200">
+              <tr className="bg-secondary border-b border-border">
                 <th className="px-6 py-4">
                   <button onClick={() => handleSort('name')} className="flex items-center gap-2 group/btn">
-                    <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider group-hover/btn:text-blue-600 transition-colors">Personnel</span>
+                    <span className="text-xs font-semibold text-foreground/70 uppercase tracking-wider group-hover/btn:text-blue-600 transition-colors">Personnel</span>
                     <SortIcon column="name" />
                   </button>
                 </th>
                 <th className="px-4 py-4">
                   <button onClick={() => handleSort('type')} className="flex items-center gap-2 group/btn">
-                    <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider group-hover/btn:text-blue-600 transition-colors">Type</span>
+                    <span className="text-xs font-semibold text-foreground/70 uppercase tracking-wider group-hover/btn:text-blue-600 transition-colors">Type</span>
                     <SortIcon column="type" />
                   </button>
                 </th>
                 <th className="px-4 py-4">
                   <button onClick={() => handleSort('startDate')} className="flex items-center gap-2 group/btn">
-                    <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider group-hover/btn:text-blue-600 transition-colors">Date Range</span>
+                    <span className="text-xs font-semibold text-foreground/70 uppercase tracking-wider group-hover/btn:text-blue-600 transition-colors">Date Range</span>
                     <SortIcon column="startDate" />
                   </button>
                 </th>
                 <th className="px-4 py-4 text-center">
-                  <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Duration</span>
+                  <span className="text-xs font-semibold text-foreground/70 uppercase tracking-wider">Duration</span>
                 </th>
                 <th className="px-4 py-4">
-                  <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Reason</span>
+                  <span className="text-xs font-semibold text-foreground/70 uppercase tracking-wider">Reason</span>
                 </th>
                 <th className="px-6 py-4 text-center">
                   <button onClick={() => handleSort('status')} className="flex items-center gap-2 mx-auto group/btn">
-                    <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider group-hover/btn:text-blue-600 transition-colors">Status</span>
+                    <span className="text-xs font-semibold text-foreground/70 uppercase tracking-wider group-hover/btn:text-blue-600 transition-colors">Status</span>
                     <SortIcon column="status" />
                   </button>
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border">
               {isLoading ? (
                 <tr>
                   <td colSpan="6" className="text-center py-20">
                     <div className="flex flex-col items-center gap-4">
                       <Loader2 className="w-10 h-10 animate-spin text-blue-600" />
-                      <p className="text-sm text-slate-400">Loading...</p>
+                      <p className="text-sm text-foreground/50">Loading...</p>
                     </div>
                   </td>
                 </tr>
@@ -241,18 +242,18 @@ const DirectorLeave = () => {
                 <tr>
                   <td colSpan="6" className="text-center py-20">
                     <div className="flex flex-col items-center gap-4">
-                      <div className="w-16 h-16 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center">
-                        <FileText className="w-8 h-8 text-slate-300" />
+                      <div className="w-16 h-16 rounded-2xl bg-secondary border border-border flex items-center justify-center">
+                        <FileText className="w-8 h-8 text-foreground/40" />
                       </div>
                       <div>
-                        <p className="text-sm font-semibold text-slate-500">No records found</p>
-                        <p className="text-xs text-slate-400 mt-1">Try adjusting your filters</p>
+                        <p className="text-sm font-semibold text-foreground/70">No records found</p>
+                        <p className="text-xs text-foreground/50 mt-1">Try adjusting your filters</p>
                       </div>
                     </div>
                   </td>
                 </tr>
               ) : records.map((r) => {
-                const cfg = STATUS_CONFIG[r.status] || { label: r.status, color: 'bg-slate-50 text-slate-600 border-slate-200' };
+                const cfg = STATUS_CONFIG[r.status] || { label: r.status, color: 'bg-secondary text-foreground/80 border-border' };
                 return (
                   <tr key={r.id} className="group hover:bg-blue-50/50 transition-colors">
                     <td className="px-6 py-4">
@@ -261,29 +262,29 @@ const DirectorLeave = () => {
                           {(r.name || 'E').charAt(0)}
                         </div>
                         <div>
-                          <p className="font-semibold text-slate-800 text-sm group-hover:text-blue-600 transition-colors">{r.name}</p>
-                          <p className="text-xs text-slate-400 mt-0.5">{r.dept}</p>
+                          <p className="font-semibold text-foreground text-sm group-hover:text-blue-600 transition-colors">{r.name}</p>
+                          <p className="text-xs text-foreground/50 mt-0.5">{r.dept}</p>
                         </div>
                       </div>
                     </td>
                     <td className="px-4 py-4">
-                       <span className="px-3 py-1 rounded-lg bg-slate-50 text-slate-600 text-xs font-semibold border border-slate-200">
+                       <span className="px-3 py-1 rounded-lg bg-secondary text-foreground/80 text-xs font-semibold border border-border">
                         {LEAVE_TYPE_MAP[r.type] || r.type}
                       </span>
                     </td>
                     <td className="px-4 py-4">
-                      <div className="flex items-center gap-2 text-sm text-slate-700">
-                        <Calendar className="w-4 h-4 text-slate-400" />
+                      <div className="flex items-center gap-2 text-sm text-foreground">
+                        <Calendar className="w-4 h-4 text-foreground/50" />
                         {new Date(r.startDate).toLocaleDateString('id-ID', { day: '2-digit', month: 'short' })}
-                        <span className="text-slate-300">→</span>
+                        <span className="text-foreground/40">→</span>
                         {new Date(r.endDate).toLocaleDateString('id-ID', { day: '2-digit', month: 'short' })}
                       </div>
                     </td>
                     <td className="px-4 py-4 text-center">
-                      <span className="text-sm font-semibold text-slate-700 bg-slate-50 px-3 py-1 rounded-lg border border-slate-200">{Math.ceil((new Date(r.endDate) - new Date(r.startDate)) / (1000*60*60*24)) + 1}d</span>
+                      <span className="text-sm font-semibold text-foreground bg-secondary px-3 py-1 rounded-lg border border-border">{Math.ceil((new Date(r.endDate) - new Date(r.startDate)) / (1000*60*60*24)) + 1}d</span>
                     </td>
                     <td className="px-4 py-4">
-                      <p className="text-xs text-slate-500 max-w-[180px] truncate italic">"{r.reason}"</p>
+                      <p className="text-xs text-foreground/70 max-w-[180px] truncate italic">"{r.reason}"</p>
                     </td>
                     <td className="px-6 py-4 text-center">
                       <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border ${cfg.color}`}>
@@ -299,21 +300,21 @@ const DirectorLeave = () => {
 
         {/* Pagination */}
         {!isLoading && records.length > 0 && (
-          <div className="px-6 py-4 border-t border-slate-100 bg-slate-50 flex items-center justify-between">
-            <p className="text-xs text-slate-500 font-medium">
-              Page <span className="text-slate-800 font-bold">{page}</span> of <span className="text-slate-800 font-bold">{totalPages}</span>
+          <div className="px-6 py-4 border-t border-border bg-secondary flex items-center justify-between">
+            <p className="text-xs text-foreground/70 font-medium">
+              Page <span className="text-foreground font-bold">{page}</span> of <span className="text-foreground font-bold">{totalPages}</span>
             </p>
             <div className="flex gap-2">
               <button
                 disabled={page <= 1}
                 onClick={() => setPage(p => p - 1)}
-                className="w-8 h-8 flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-400 hover:bg-slate-50 disabled:opacity-20 transition-all">
+                className="w-8 h-8 flex items-center justify-center rounded-lg border border-border bg-card text-foreground/50 hover:bg-secondary disabled:opacity-20 transition-all">
                 <ChevronLeft className="w-4 h-4" />
               </button>
               <button
                 disabled={page >= totalPages}
                 onClick={() => setPage(p => p + 1)}
-                className="w-8 h-8 flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-400 hover:bg-slate-50 disabled:opacity-20 transition-all">
+                className="w-8 h-8 flex items-center justify-center rounded-lg border border-border bg-card text-foreground/50 hover:bg-secondary disabled:opacity-20 transition-all">
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>

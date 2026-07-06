@@ -9,6 +9,7 @@ import {
   FileSpreadsheet, Printer, FileText 
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
+import { writeFileWithDemo } from '../../utils/xlsxExport';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { isPresent, isAbsent } from '../../utils/statusUtils';
@@ -909,7 +910,7 @@ const Attendance = () => {
         const ws = XLSX.utils.json_to_sheet(exportData);
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, isIndo ? 'Rekapitulasi' : isKo ? '부서별 요약' : isZh ? '部门汇总' : 'Recapitulation');
-        XLSX.writeFile(wb, `${isIndo ? 'Rekap_Absensi_Per_Dept' : isKo ? '부서별_근태_요약' : isZh ? '部门考勤汇总' : 'Attendance_Recapitulation'}_${appliedFilters.period}_${new Date().toISOString().split('T')[0]}.xlsx`);
+        writeFileWithDemo(wb, `${isIndo ? 'Rekap_Absensi_Per_Dept' : isKo ? '부서별_근태_요약' : isZh ? '部门考勤汇总' : 'Attendance_Recapitulation'}_${appliedFilters.period}_${new Date().toISOString().split('T')[0]}.xlsx`);
         return;
       }
 
@@ -979,7 +980,7 @@ const Attendance = () => {
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, isIndo ? 'Kehadiran' : isKo ? '일별 근태' : isZh ? '每日考勤' : 'Attendance');
       const filePrefix = isIndo ? 'Laporan_Absensi' : isKo ? '근태_보고서' : isZh ? '考勤报告' : 'Attendance_Report';
-      XLSX.writeFile(wb, `${filePrefix}_${appliedFilters.period}_${new Date().toISOString().split('T')[0]}.xlsx`);
+      writeFileWithDemo(wb, `${filePrefix}_${appliedFilters.period}_${new Date().toISOString().split('T')[0]}.xlsx`);
     } catch (err) {
       console.error('Export error:', err);
       alert('Gagal export data: ' + err.message);
@@ -1228,9 +1229,9 @@ const Attendance = () => {
       <div className="print:hidden space-y-8">
         {/* Header */}
         <div className="px-1 space-y-3">
-          <div className="flex items-center gap-3 text-slate-500">
-            <div className="w-6 h-6 rounded-md bg-white border border-slate-200 flex items-center justify-center">
-              <LayoutDashboard className="w-3 h-3 text-slate-400" />
+          <div className="flex items-center gap-3 text-foreground/70">
+            <div className="w-6 h-6 rounded-md bg-card border border-border flex items-center justify-center">
+              <LayoutDashboard className="w-3 h-3 text-foreground/50" />
             </div>
             <span className="text-[10px] font-bold uppercase tracking-wider">{t('attendancePage.categoryTitle')}</span>
             <div className="w-1 h-1 rounded-full bg-slate-300" />
@@ -1238,7 +1239,7 @@ const Attendance = () => {
           </div>
           
           <div className="flex flex-col md:flex-row md:items-center justify-between w-full gap-4">
-            <h1 className="text-2xl xl:text-3xl font-bold text-slate-800 tracking-tight flex items-center gap-3 whitespace-nowrap">
+            <h1 className="text-2xl xl:text-3xl font-bold text-foreground tracking-tight flex items-center gap-3 whitespace-nowrap">
               <span>{t('attendancePage.title')}</span>
               <div className="px-3 py-1 rounded-lg bg-blue-50 border border-blue-100 text-blue-600 text-[10px] font-bold uppercase tracking-widest flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-blue-600 animate-pulse" />
@@ -1248,45 +1249,45 @@ const Attendance = () => {
 
             {/* Right Actions */}
             <div className="flex flex-row flex-wrap md:flex-nowrap items-center gap-3 w-full md:w-auto">
-              <div className="flex items-center gap-2 bg-slate-50 p-1 rounded-2xl border border-slate-200 shadow-sm shrink-0">
+              <div className="flex items-center gap-2 bg-secondary p-1 rounded-2xl border border-border shadow-sm shrink-0">
                 <button 
                   onClick={() => setRecalcModalOpen(true)}
                   disabled={isRecalculating}
-                  className="group flex items-center gap-2 bg-white px-4 py-2 rounded-xl text-[10px] sm:text-xs font-bold text-slate-600 hover:text-blue-600 hover:border-blue-200 transition-all border border-slate-200 shadow-sm active:scale-95 uppercase tracking-wider"
+                  className="group flex items-center gap-2 bg-card px-4 py-2 rounded-xl text-[10px] sm:text-xs font-bold text-foreground/80 hover:text-blue-600 hover:border-blue-200 transition-all border border-border shadow-sm active:scale-95 uppercase tracking-wider"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isRecalculating ? 'animate-spin' : 'group-hover:rotate-180 transition-transform duration-500'}`} /> 
                   <span>{t('attendancePage.btnSync')}</span>
                 </button>
                 <button 
                   onClick={() => setSwapModalOpen(true)}
-                  className="group flex items-center gap-2 bg-white px-4 py-2 rounded-xl text-[10px] sm:text-xs font-bold text-slate-600 hover:text-indigo-600 hover:border-indigo-200 transition-all border border-slate-200 shadow-sm active:scale-95 uppercase tracking-wider"
+                  className="group flex items-center gap-2 bg-card px-4 py-2 rounded-xl text-[10px] sm:text-xs font-bold text-foreground/80 hover:text-indigo-600 hover:border-indigo-200 transition-all border border-border shadow-sm active:scale-95 uppercase tracking-wider"
                 >
                   <RefreshCw className="w-3.5 h-3.5 group-hover:rotate-90 transition-transform duration-500" /> 
                   <span>{t('attendancePage.btnShift')}</span>
                 </button>
                 <button 
                   onClick={() => setImportOpen(true)}
-                  className="group flex items-center gap-2 bg-white px-4 py-2 rounded-xl text-[10px] sm:text-xs font-bold text-slate-600 hover:text-emerald-600 hover:border-emerald-200 transition-all border border-slate-200 shadow-sm active:scale-95 uppercase tracking-wider"
+                  className="group flex items-center gap-2 bg-card px-4 py-2 rounded-xl text-[10px] sm:text-xs font-bold text-foreground/80 hover:text-emerald-600 hover:border-emerald-200 transition-all border border-border shadow-sm active:scale-95 uppercase tracking-wider"
                 >
                   <Upload className="w-3.5 h-3.5 group-hover:-translate-y-0.5 transition-transform" /> 
                   <span>{t('attendancePage.btnUpload')}</span>
                 </button>
               </div>
               
-              <div className="flex items-center gap-2 bg-slate-50 p-1 rounded-2xl border border-slate-200 shadow-sm">
+              <div className="flex items-center gap-2 bg-secondary p-1 rounded-2xl border border-border shadow-sm">
                 <button 
                   onClick={openReportModal}
-                  className="w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center rounded-xl bg-white border border-slate-200 hover:bg-emerald-50 hover:border-emerald-200 hover:text-emerald-600 transition-all group shadow-sm"
+                  className="w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center rounded-xl bg-card border border-border hover:bg-emerald-50 hover:border-emerald-200 hover:text-emerald-600 transition-all group shadow-sm"
                   title={t('attendancePage.tooltipPrintDetail')}
                 >
-                  <Printer className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-500 group-hover:text-emerald-600 transition-all" />
+                  <Printer className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-foreground/70 group-hover:text-emerald-600 transition-all" />
                 </button>
                 <button 
                   onClick={handleExportPDF}
-                  className="w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center rounded-xl bg-white border border-slate-200 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-600 transition-all group shadow-sm"
+                  className="w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center rounded-xl bg-card border border-border hover:bg-rose-50 hover:border-rose-200 hover:text-rose-600 transition-all group shadow-sm"
                   title={t('attendancePage.tooltipExportPDF')}
                 >
-                  <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-500 group-hover:text-rose-600 transition-all" />
+                  <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-foreground/70 group-hover:text-rose-600 transition-all" />
                 </button>
                 <button 
                   onClick={handleExportExcel}
@@ -1334,13 +1335,13 @@ const Attendance = () => {
         />
 
         {/* Navigation Tabs (Detail / Recap) */}
-        <div className="flex border-b border-slate-200">
+        <div className="flex border-b border-border">
           <button
             onClick={() => setActiveViewTab('DETAIL')}
             className={`flex-1 sm:flex-initial px-6 py-3.5 transition-all text-center border-b-2 font-bold text-xs uppercase tracking-wider ${
               activeViewTab === 'DETAIL'
-                ? 'border-blue-600 text-blue-600 bg-white'
-                : 'border-transparent text-slate-500 hover:text-slate-800'
+                ? 'border-blue-600 text-blue-600 bg-card'
+                : 'border-transparent text-foreground/70 hover:text-foreground'
             }`}
           >
             {t('attendancePage.tabDetail')}
@@ -1349,8 +1350,8 @@ const Attendance = () => {
             onClick={() => setActiveViewTab('REKAPITULASI')}
             className={`flex-1 sm:flex-initial px-6 py-3.5 transition-all text-center border-b-2 font-bold text-xs uppercase tracking-wider ${
               activeViewTab === 'REKAPITULASI'
-                ? 'border-blue-600 text-blue-600 bg-white'
-                : 'border-transparent text-slate-500 hover:text-slate-800'
+                ? 'border-blue-600 text-blue-600 bg-card'
+                : 'border-transparent text-foreground/70 hover:text-foreground'
             }`}
           >
             {t('attendancePage.tabDeptRecap')}
@@ -1427,7 +1428,7 @@ const Attendance = () => {
 
       {/* Hidden Print Container for Attendance Report */}
       {printReports && printReports.length > 0 && (
-        <div className="hidden print:block fixed inset-0 bg-white z-[9999]">
+        <div className="hidden print:block fixed inset-0 bg-card z-[9999]">
           {printReports.map((report, idx) => (
             <div key={idx} style={{ pageBreakAfter: idx < printReports.length - 1 ? 'always' : 'auto' }}>
               <PrintableAttendanceReport 

@@ -74,12 +74,19 @@ class FaceRecognizer:
         db_matrix: np.ndarray = None,
         ids: list = None,
         threshold: float = None,
-        use_adaptive: bool = True
+        use_adaptive: bool = True,
+        margin: float = 0.0
     ) -> dict | None:
         """
         Match an embedding against the database of enrolled employees.
         Supports both fast NumPy vectorized matching and dict fallback.
         Applies adaptive thresholds depending on the number of embeddings.
+
+        margin > 0 mengaktifkan deteksi AMBIGU: bila skor terbaik dan skor
+        terbaik dari karyawan LAIN sama-sama lolos ambang dan selisihnya lebih
+        kecil dari margin, hasil ditandai {"ambiguous": True, ...}. Berguna untuk
+        wajah kembar/look-alike agar tidak salah atribusi (dialihkan ke verifikasi
+        manual oleh pemanggil, bukan auto-absen).
         """
         # Ensure query embedding is normalized
         emb_norm = np.linalg.norm(embedding)
@@ -109,10 +116,23 @@ class FaceRecognizer:
                 active_thresh = 0.60
 
             if best_score >= active_thresh:
-                return {
+                result = {
                     "employee_id": best_id,
                     "similarity": round(best_score, 4)
                 }
+                # Deteksi ambiguitas: bandingkan dengan skor terbaik dari karyawan LAIN.
+                if margin and margin > 0:
+                    ids_arr = np.array(ids)
+                    other_mask = ids_arr != best_id
+                    if other_mask.any():
+                        other_sims = similarities[other_mask]
+                        other_best = float(np.max(other_sims))
+                        if other_best >= active_thresh and (best_score - other_best) < margin:
+                            other_best_id = ids_arr[other_mask][int(np.argmax(other_sims))]
+                            result["ambiguous"] = True
+                            result["runner_up_id"] = str(other_best_id)
+                            result["runner_up_similarity"] = round(other_best, 4)
+                return result
             return None
 
         # 2. Fallback Dictionary Scan (Slow, but backward compatible)

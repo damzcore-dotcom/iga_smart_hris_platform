@@ -21,10 +21,10 @@ const NotFound = () => {
           404
         </h1>
 
-        <h2 className="text-2xl font-bold text-slate-800 mb-3">
+        <h2 className="text-2xl font-bold text-foreground mb-3">
           Halaman Tidak Ditemukan
         </h2>
-        <p className="text-slate-500 text-sm mb-10 leading-relaxed max-w-sm mx-auto">
+        <p className="text-foreground/70 text-sm mb-10 leading-relaxed max-w-sm mx-auto">
           Halaman yang Anda cari tidak ada atau telah dipindahkan. Silakan kembali ke halaman utama.
         </p>
 
@@ -32,7 +32,7 @@ const NotFound = () => {
         <div className="flex items-center justify-center gap-3">
           <button
             onClick={() => navigate(-1)}
-            className="inline-flex items-center gap-2 px-5 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-semibold text-sm transition-all"
+            className="inline-flex items-center gap-2 px-5 py-3 bg-secondary hover:bg-border text-foreground rounded-xl font-semibold text-sm transition-all"
           >
             <ArrowLeft className="w-4 h-4" />
             Kembali
@@ -47,7 +47,7 @@ const NotFound = () => {
         </div>
 
         {/* Footer */}
-        <p className="text-[10px] text-slate-400 mt-12 uppercase tracking-widest font-medium">
+        <p className="text-[10px] text-foreground/50 mt-12 uppercase tracking-widest font-medium">
           Smart HRIS Platform
         </p>
       </div>

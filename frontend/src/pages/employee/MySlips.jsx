@@ -104,14 +104,14 @@ const MySlips = () => {
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-5 duration-500 pb-20 print:hidden">
       {/* Header */}
-      <div className="bg-white px-4 py-4 flex items-center justify-between border-b border-slate-200 sticky top-0 z-10">
+      <div className="bg-card px-4 py-4 flex items-center justify-between border-b border-border sticky top-0 z-10">
         <div className="flex items-center gap-3">
-          <button onClick={() => navigate(-1)} className="w-10 h-10 flex items-center justify-center bg-slate-50 text-slate-600 rounded-xl border border-slate-200 active:scale-95 transition-all">
+          <button onClick={() => navigate(-1)} className="w-10 h-10 flex items-center justify-center bg-secondary text-foreground/80 rounded-xl border border-border active:scale-95 transition-all">
             <ChevronLeft className="w-5 h-5" />
           </button>
           <div>
-            <h1 className="text-lg font-bold text-slate-800">{t('employee.mySlipsPage.title')}</h1>
-            <p className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider">{t('employee.mySlipsPage.subtitle')}</p>
+            <h1 className="text-lg font-bold text-foreground">{t('employee.mySlipsPage.title')}</h1>
+            <p className="text-[10px] text-foreground/70 font-semibold uppercase tracking-wider">{t('employee.mySlipsPage.subtitle')}</p>
           </div>
         </div>
       </div>
@@ -122,45 +122,45 @@ const MySlips = () => {
             <Loader2 className="w-8 h-8 text-blue-600 animate-spin" />
           </div>
         ) : slips.length === 0 ? (
-          <div className="bg-white rounded-2xl p-8 text-center border border-slate-200 shadow-sm mt-4">
-            <div className="w-16 h-16 bg-slate-50 text-slate-300 rounded-full flex items-center justify-center mx-auto mb-4">
+          <div className="bg-card rounded-2xl p-8 text-center border border-border shadow-sm mt-4">
+            <div className="w-16 h-16 bg-secondary text-foreground/40 rounded-full flex items-center justify-center mx-auto mb-4">
               <Banknote className="w-8 h-8" />
             </div>
-            <p className="text-sm font-semibold text-slate-600">{t('employee.mySlipsPage.noSlips')}</p>
-            <p className="text-[10px] text-slate-400 mt-1">{t('employee.mySlipsPage.noSlipsDesc')}</p>
+            <p className="text-sm font-semibold text-foreground/80">{t('employee.mySlipsPage.noSlips')}</p>
+            <p className="text-[10px] text-foreground/50 mt-1">{t('employee.mySlipsPage.noSlipsDesc')}</p>
           </div>
         ) : (
           <div className="space-y-4">
             {slips.map((slip) => (
-              <div key={slip.id} className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden group">
-                <div className="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+              <div key={slip.id} className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden group">
+                <div className="p-4 border-b border-border flex justify-between items-center bg-secondary">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 bg-blue-100 text-blue-600 rounded-xl flex items-center justify-center">
                       <Calendar className="w-5 h-5" />
                     </div>
                     <div>
-                      <h3 className="font-bold text-slate-800">{slip.payroll?.periodName}</h3>
-                      <p className="text-[10px] font-semibold text-slate-500 uppercase">{t('employee.mySlipsPage.period')}</p>
+                      <h3 className="font-bold text-foreground">{slip.payroll?.periodName}</h3>
+                      <p className="text-[10px] font-semibold text-foreground/70 uppercase">{t('employee.mySlipsPage.period')}</p>
                     </div>
                   </div>
                   <div className="text-right">
                     <h3 className="font-bold text-blue-600 text-lg">Rp {slip.netPay?.toLocaleString('id-ID')}</h3>
-                    <p className="text-[10px] font-semibold text-slate-500 uppercase">{t('employee.mySlipsPage.totalReceived')}</p>
+                    <p className="text-[10px] font-semibold text-foreground/70 uppercase">{t('employee.mySlipsPage.totalReceived')}</p>
                   </div>
                 </div>
                 
                 <div className="p-4 grid grid-cols-2 gap-4 text-xs">
                   <div>
-                    <p className="text-slate-500 mb-0.5">{t('employee.mySlipsPage.baseSalary')}</p>
-                    <p className="font-bold text-slate-800">Rp {slip.baseSalary?.toLocaleString('id-ID')}</p>
+                    <p className="text-foreground/70 mb-0.5">{t('employee.mySlipsPage.baseSalary')}</p>
+                    <p className="font-bold text-foreground">Rp {slip.baseSalary?.toLocaleString('id-ID')}</p>
                   </div>
                   <div>
-                    <p className="text-slate-500 mb-0.5">{t('employee.mySlipsPage.totalDeduction')}</p>
+                    <p className="text-foreground/70 mb-0.5">{t('employee.mySlipsPage.totalDeduction')}</p>
                     <p className="font-bold text-red-500">-Rp {slip.totalDeduction?.toLocaleString('id-ID')}</p>
                   </div>
                 </div>
 
-                <div className="px-4 pb-3 text-center border-t border-slate-100/50 pt-2">
+                <div className="px-4 pb-3 text-center border-t border-border/50 pt-2">
                    <button 
                      onClick={() => toggleExpand(slip.id)}
                      className="text-[10px] font-bold text-blue-600 hover:text-blue-700 inline-flex items-center gap-1 py-1"
@@ -170,40 +170,40 @@ const MySlips = () => {
                  </div>
 
                  {expandedSlips[slip.id] && (
-                   <div className="px-4 pb-4 pt-3 border-t border-slate-100 bg-slate-50/50 space-y-3 text-xs animate-in slide-in-from-top-2 duration-200">
+                   <div className="px-4 pb-4 pt-3 border-t border-border bg-secondary/50 space-y-3 text-xs animate-in slide-in-from-top-2 duration-200">
                      <div>
-                       <p className="font-bold text-slate-700 border-b border-slate-200 pb-1 mb-1.5 uppercase text-[9px] tracking-wider">{t('employee.mySlipsPage.incomeDetails')}</p>
+                       <p className="font-bold text-foreground border-b border-border pb-1 mb-1.5 uppercase text-[9px] tracking-wider">{t('employee.mySlipsPage.incomeDetails')}</p>
                        <div className="space-y-1">
-                         <div className="flex justify-between text-slate-600">
+                         <div className="flex justify-between text-foreground/80">
                            <span>{slip.proRatedSalary < slip.baseSalary ? t('employee.mySlipsPage.proRated') : t('employee.mySlipsPage.baseSalary')}</span>
-                           <span className="font-semibold text-slate-800">Rp {slip.proRatedSalary?.toLocaleString('id-ID')}</span>
+                           <span className="font-semibold text-foreground">Rp {slip.proRatedSalary?.toLocaleString('id-ID')}</span>
                          </div>
                          {slip.allowances?.map((allow, idx) => (
-                           <div key={idx} className="flex justify-between text-slate-600">
+                           <div key={idx} className="flex justify-between text-foreground/80">
                              <span>{allow.name}</span>
-                             <span className="font-semibold text-slate-800">Rp {allow.value?.toLocaleString('id-ID')}</span>
+                             <span className="font-semibold text-foreground">Rp {allow.value?.toLocaleString('id-ID')}</span>
                            </div>
                          ))}
                          {slip.overtimePay > 0 && (
-                           <div className="flex justify-between text-slate-600">
+                           <div className="flex justify-between text-foreground/80">
                              <span>{t('employee.mySlipsPage.overtimeDetails', { hours: slip.overtimeHours })}</span>
-                             <span className="font-semibold text-slate-800">Rp {slip.overtimePay?.toLocaleString('id-ID')}</span>
+                             <span className="font-semibold text-foreground">Rp {slip.overtimePay?.toLocaleString('id-ID')}</span>
                            </div>
                          )}
                        </div>
                      </div>
 
                      <div>
-                       <p className="font-bold text-slate-700 border-b border-slate-200 pb-1 mb-1.5 uppercase text-[9px] tracking-wider">{t('employee.mySlipsPage.deductionDetails')}</p>
+                       <p className="font-bold text-foreground border-b border-border pb-1 mb-1.5 uppercase text-[9px] tracking-wider">{t('employee.mySlipsPage.deductionDetails')}</p>
                        <div className="space-y-1">
                          {slip.deductions?.map((deduct, idx) => (
-                           <div key={idx} className="flex justify-between text-slate-600">
+                           <div key={idx} className="flex justify-between text-foreground/80">
                              <span>{deduct.name}</span>
                              <span className="font-semibold text-red-500">-Rp {deduct.value?.toLocaleString('id-ID')}</span>
                            </div>
                          ))}
                          {slip.attendancePenalty > 0 && (
-                           <div className="flex justify-between text-slate-600">
+                           <div className="flex justify-between text-foreground/80">
                              <span>{t('employee.mySlipsPage.latenessDeduction')}</span>
                              <span className="font-semibold text-red-500">-Rp {slip.attendancePenalty?.toLocaleString('id-ID')}</span>
                            </div>
@@ -213,7 +213,7 @@ const MySlips = () => {
                    </div>
                  )}
 
-                <div className="p-4 border-t border-slate-100 bg-white grid grid-cols-2 gap-3">
+                <div className="p-4 border-t border-border bg-card grid grid-cols-2 gap-3">
                   <button 
                     onClick={() => handlePrint(slip)}
                     className="w-full py-2.5 bg-blue-50 hover:bg-blue-600 text-blue-600 hover:text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors border border-blue-100 hover:border-blue-600 active:scale-[0.98]"
@@ -235,7 +235,7 @@ const MySlips = () => {
 
       {/* Hidden Print Container for Slip */}
       {printDetail && (
-        <div className="hidden print:block fixed inset-0 bg-white z-[9999]">
+        <div className="hidden print:block fixed inset-0 bg-card z-[9999]">
           <PrintableSlip 
             detail={printDetail} 
             company={companySettings} 
@@ -246,7 +246,7 @@ const MySlips = () => {
 
       {/* Hidden Print Container for Attendance Report */}
       {printReport && (
-        <div className="hidden print:block fixed inset-0 bg-white z-[9999]">
+        <div className="hidden print:block fixed inset-0 bg-card z-[9999]">
           <PrintableAttendanceReport 
             detail={printReport} 
             logs={printLogs}

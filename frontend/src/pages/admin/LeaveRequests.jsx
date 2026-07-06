@@ -92,15 +92,15 @@ const AdminLeaveRequests = () => {
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 px-1">
         <div className="space-y-1">
-          <div className="flex items-center gap-3 text-slate-500">
-            <div className="w-6 h-6 rounded-md bg-white border border-slate-200 flex items-center justify-center">
-              <FileText className="w-3 h-3 text-slate-400" />
+          <div className="flex items-center gap-3 text-foreground/70">
+            <div className="w-6 h-6 rounded-md bg-card border border-border flex items-center justify-center">
+              <FileText className="w-3 h-3 text-foreground/50" />
             </div>
             <span className="text-[10px] font-bold uppercase tracking-wider">{t('leave.adminOversight')}</span>
             <div className="w-1 h-1 rounded-full bg-slate-300" />
             <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">{t('leave.leaveProtocols')}</span>
           </div>
-          <h1 className="text-3xl font-bold text-slate-800 tracking-tight flex items-center gap-4">
+          <h1 className="text-3xl font-bold text-foreground tracking-tight flex items-center gap-4">
             {t('leave.title')}
             <div className="px-3 py-1 rounded-lg bg-blue-50 border border-blue-100 text-blue-600 text-[10px] font-bold uppercase tracking-widest flex items-center gap-2">
               <div className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
@@ -112,7 +112,7 @@ const AdminLeaveRequests = () => {
         <div className="flex flex-wrap items-center gap-4">
           <button 
             onClick={() => setMassLeaveModalOpen(true)}
-            className="flex items-center gap-2 bg-white hover:bg-slate-50 border border-slate-200 px-6 py-3 rounded-xl text-xs font-bold text-slate-700 uppercase tracking-wider transition-all shadow-sm active:scale-95"
+            className="flex items-center gap-2 bg-card hover:bg-secondary border border-border px-6 py-3 rounded-xl text-xs font-bold text-foreground uppercase tracking-wider transition-all shadow-sm active:scale-95"
           >
             <Calendar className="w-4 h-4 text-blue-600" />
             {t('leave.massLeaveProtocolBtn')}
@@ -121,19 +121,19 @@ const AdminLeaveRequests = () => {
       </div>
 
       {/* Filter Matrix */}
-      <div className="bg-white p-8 border border-slate-200 shadow-sm rounded-3xl">
+      <div className="bg-card p-8 border border-border shadow-sm rounded-3xl">
         <div className="flex flex-wrap items-center justify-between gap-8">
           <div className="space-y-3">
-            <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">{t('leave.statusFilterLabel')}</label>
-            <div className="flex bg-slate-50 p-1.5 rounded-2xl border border-slate-100">
+            <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('leave.statusFilterLabel')}</label>
+            <div className="flex bg-secondary p-1.5 rounded-2xl border border-border">
               {['PENDING', 'APPROVED', 'REJECTED'].map((status) => (
                 <button
                   key={status}
                   onClick={() => setStatusFilter(status)}
                   className={`px-6 py-2.5 rounded-xl text-xs font-bold transition-all uppercase tracking-wider ${
                     statusFilter === status 
-                      ? 'bg-white text-blue-600 shadow-sm border border-slate-200 scale-105 relative z-10' 
-                      : 'text-slate-500 hover:text-slate-700'
+                      ? 'bg-card text-blue-600 shadow-sm border border-border scale-105 relative z-10' 
+                      : 'text-foreground/70 hover:text-foreground'
                   }`}
                 >
                   {t(`leave.status${status.charAt(0) + status.slice(1).toLowerCase()}`)}
@@ -144,12 +144,12 @@ const AdminLeaveRequests = () => {
 
           <div className="flex flex-wrap items-end gap-5 w-full lg:w-auto">
             <div className="space-y-3 min-w-[200px]">
-              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">{t('leave.unitScope')}</label>
+              <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('leave.unitScope')}</label>
               <div className="relative">
                 <select
                   value={deptFilter}
                   onChange={(e) => setDeptFilter(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-xl px-5 py-3.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 cursor-pointer appearance-none transition-all shadow-sm"
+                  className="w-full bg-card border border-border rounded-xl px-5 py-3.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 cursor-pointer appearance-none transition-all shadow-sm"
                 >
                   <option value="All">{t('leave.allDepartments')}</option>
                   {departments.map(d => (
@@ -157,21 +157,21 @@ const AdminLeaveRequests = () => {
                   ))}
                 </select>
                 <div className="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none">
-                  <Filter className="w-4 h-4 text-slate-400" />
+                  <Filter className="w-4 h-4 text-foreground/50" />
                 </div>
               </div>
             </div>
 
             <div className="space-y-3 flex-1 lg:flex-none lg:min-w-[280px]">
-              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">{t('leave.personnelSearch')}</label>
+              <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('leave.personnelSearch')}</label>
               <div className="relative group">
-                <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors" />
+                <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-foreground/50 group-focus-within:text-blue-500 transition-colors" />
                 <input 
                   type="text" 
                   placeholder={t('leave.searchPersonnelPlaceholder')} 
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-xl pl-11 pr-5 py-3.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all placeholder:text-slate-400 shadow-sm"
+                  className="w-full bg-card border border-border rounded-xl pl-11 pr-5 py-3.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all placeholder:text-foreground/50 shadow-sm"
                 />
               </div>
             </div>
@@ -180,13 +180,13 @@ const AdminLeaveRequests = () => {
       </div>
 
       {/* Global Request Queue */}
-      <div className="bg-white border border-slate-200 shadow-sm rounded-3xl overflow-hidden">
-        <div className="px-8 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+      <div className="bg-card border border-border shadow-sm rounded-3xl overflow-hidden">
+        <div className="px-8 py-5 border-b border-border flex items-center justify-between bg-secondary">
           <div className="flex items-center gap-3">
             <div className="w-2 h-2 rounded-full bg-blue-500 animate-pulse shadow-[0_0_8px_rgba(59,130,246,0.6)]" />
-            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-              {t('leave.requestStream')} <span className="text-slate-300 mx-3">|</span> 
-              {t('leave.activeEntries')} <span className="text-slate-800 ml-1 font-black">{list.length}</span>
+            <p className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">
+              {t('leave.requestStream')} <span className="text-foreground/40 mx-3">|</span> 
+              {t('leave.activeEntries')} <span className="text-foreground ml-1 font-black">{list.length}</span>
             </p>
           </div>
         </div>
@@ -194,7 +194,7 @@ const AdminLeaveRequests = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse whitespace-nowrap">
             <thead>
-              <tr className="bg-white text-slate-500 text-[10px] font-bold uppercase tracking-wider border-b border-slate-100">
+              <tr className="bg-card text-foreground/70 text-[10px] font-bold uppercase tracking-wider border-b border-border">
                 <th className="px-8 py-5 font-bold">{t('leave.personnelIdentity')}</th>
                 <th className="px-6 py-5 font-bold">{t('leave.protocolType')}</th>
                 <th className="px-6 py-5 font-bold">{t('leave.temporalRange')}</th>
@@ -203,13 +203,13 @@ const AdminLeaveRequests = () => {
                 <th className="px-8 py-5 font-bold text-right">{t('leave.operationalAction')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border">
               {isLoading ? (
                 <tr>
                   <td colSpan="6" className="text-center py-24">
                     <div className="flex flex-col items-center gap-4">
                       <Loader2 className="w-10 h-10 text-blue-600 animate-spin" />
-                      <p className="text-xs text-slate-500 font-bold uppercase tracking-wider animate-pulse">{t('leave.syncingRequest')}</p>
+                      <p className="text-xs text-foreground/70 font-bold uppercase tracking-wider animate-pulse">{t('leave.syncingRequest')}</p>
                     </div>
                   </td>
                 </tr>
@@ -217,23 +217,23 @@ const AdminLeaveRequests = () => {
                 <tr>
                   <td colSpan="6" className="text-center py-24">
                     <div className="flex flex-col items-center gap-5">
-                      <div className="w-16 h-16 rounded-2xl bg-slate-50 flex items-center justify-center border border-slate-100">
-                        <FileText className="w-8 h-8 text-slate-400" />
+                      <div className="w-16 h-16 rounded-2xl bg-secondary flex items-center justify-center border border-border">
+                        <FileText className="w-8 h-8 text-foreground/50" />
                       </div>
-                      <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">{t('leave.zeroRequests')}</p>
+                      <p className="text-xs font-bold text-foreground/70 uppercase tracking-wider">{t('leave.zeroRequests')}</p>
                     </div>
                   </td>
                 </tr>
               ) : list.map((item) => (
-                <tr key={item.id} className="group transition-all duration-200 hover:bg-slate-50/50">
+                <tr key={item.id} className="group transition-all duration-200 hover:bg-secondary/50">
                   <td className="px-8 py-4">
                     <div className="flex items-center gap-4">
                       <div className="w-10 h-10 bg-blue-50 border border-blue-100 rounded-xl flex items-center justify-center text-blue-600 font-bold text-sm shadow-sm group-hover:scale-110 group-hover:rotate-3 transition-all">
                         {item.employeeName[0].toUpperCase()}
                       </div>
                       <div className="flex flex-col">
-                        <span className="text-sm font-bold text-slate-800 tracking-tight group-hover:text-blue-600 transition-colors uppercase">{item.employeeName}</span>
-                        <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mt-0.5">{item.dept}</span>
+                        <span className="text-sm font-bold text-foreground tracking-tight group-hover:text-blue-600 transition-colors uppercase">{item.employeeName}</span>
+                        <span className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider mt-0.5">{item.dept}</span>
                       </div>
                     </div>
                   </td>
@@ -243,19 +243,19 @@ const AdminLeaveRequests = () => {
                     </span>
                   </td>
                   <td className="px-6 py-4">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-foreground/80 uppercase tracking-wider">
                       <span>{new Date(item.startDate).toLocaleDateString()}</span>
-                      <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                      <ChevronRight className="w-3.5 h-3.5 text-foreground/50" />
                       <span>{new Date(item.endDate).toLocaleDateString()}</span>
                     </div>
                   </td>
                   <td className="px-6 py-4">
-                    <p className="text-xs text-slate-600 max-w-xs truncate italic font-medium">"{item.reason}"</p>
+                    <p className="text-xs text-foreground/80 max-w-xs truncate italic font-medium">"{item.reason}"</p>
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-2">
-                      <Clock className="w-3.5 h-3.5 text-slate-400" />
-                      <span className="text-xs font-semibold text-slate-600 uppercase tracking-wider">{new Date(item.createdAt).toLocaleDateString()}</span>
+                      <Clock className="w-3.5 h-3.5 text-foreground/50" />
+                      <span className="text-xs font-semibold text-foreground/80 uppercase tracking-wider">{new Date(item.createdAt).toLocaleDateString()}</span>
                     </div>
                   </td>
                   <td className="px-8 py-4 text-right">
@@ -285,63 +285,63 @@ const AdminLeaveRequests = () => {
       {selectedRequest && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-300" onClick={() => setSelectedRequest(null)} />
-          <div className="bg-white w-full max-w-xl relative z-10 overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300 rounded-3xl">
-            <div className="px-8 py-6 bg-slate-50 border-b border-slate-100 flex justify-between items-center">
+          <div className="bg-card w-full max-w-xl relative z-10 overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300 rounded-3xl">
+            <div className="px-8 py-6 bg-secondary border-b border-border flex justify-between items-center">
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center border border-blue-100 shadow-sm">
                   <FileText className="w-6 h-6 text-blue-600" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-slate-800 text-lg uppercase tracking-tight">{t('leave.protocolReviewTitle')}</h3>
-                  <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mt-0.5">{t('leave.personnelTimeOffAudit')}</p>
+                  <h3 className="font-bold text-foreground text-lg uppercase tracking-tight">{t('leave.protocolReviewTitle')}</h3>
+                  <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider mt-0.5">{t('leave.personnelTimeOffAudit')}</p>
                 </div>
               </div>
-              <button onClick={() => setSelectedRequest(null)} className="w-10 h-10 flex items-center justify-center hover:bg-slate-200 rounded-xl transition-all">
-                <X className="w-5 h-5 text-slate-500" />
+              <button onClick={() => setSelectedRequest(null)} className="w-10 h-10 flex items-center justify-center hover:bg-border rounded-xl transition-all">
+                <X className="w-5 h-5 text-foreground/70" />
               </button>
             </div>
 
             <div className="p-8 space-y-8">
-              <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 space-y-6">
+              <div className="bg-secondary p-6 rounded-2xl border border-border space-y-6">
                 <div className="flex items-center gap-5">
-                  <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center border border-slate-200 text-blue-600 shadow-sm">
+                  <div className="w-12 h-12 bg-card rounded-xl flex items-center justify-center border border-border text-blue-600 shadow-sm">
                     <User className="w-6 h-6" />
                   </div>
                   <div>
-                    <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider block mb-1">{t('leave.authenticatedPersonnel')}</span>
-                    <span className="text-base font-bold text-slate-800 uppercase tracking-tight">{selectedRequest.employeeName}</span>
+                    <span className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider block mb-1">{t('leave.authenticatedPersonnel')}</span>
+                    <span className="text-base font-bold text-foreground uppercase tracking-tight">{selectedRequest.employeeName}</span>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-6 border-t border-slate-200 pt-6">
+                <div className="grid grid-cols-2 gap-6 border-t border-border pt-6">
                   <div>
-                    <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider block mb-2">{t('leave.temporalWindow')}</span>
+                    <span className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider block mb-2">{t('leave.temporalWindow')}</span>
                     <div className="flex items-center gap-2">
-                      <Calendar className="w-4 h-4 text-slate-400" />
-                      <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">{new Date(selectedRequest.startDate).toLocaleDateString()} — {new Date(selectedRequest.endDate).toLocaleDateString()}</span>
+                      <Calendar className="w-4 h-4 text-foreground/50" />
+                      <span className="text-xs font-bold text-foreground uppercase tracking-wider">{new Date(selectedRequest.startDate).toLocaleDateString()} — {new Date(selectedRequest.endDate).toLocaleDateString()}</span>
                     </div>
                   </div>
                   <div>
-                    <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider block mb-2">{t('leave.protocolType')}</span>
+                    <span className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider block mb-2">{t('leave.protocolType')}</span>
                     <span className={`inline-flex items-center px-3 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider border ${getStatusColor(selectedRequest.type)}`}>
                       {getStatusLabel(selectedRequest.type)}
                     </span>
                   </div>
                 </div>
 
-                <div className="border-t border-slate-200 pt-6">
-                  <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider block mb-2">{t('leave.submissionJustification')}</span>
-                  <div className="bg-white p-4 rounded-xl border border-slate-200 italic">
-                    <p className="text-sm text-slate-600 leading-relaxed">"{selectedRequest.reason}"</p>
+                <div className="border-t border-border pt-6">
+                  <span className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider block mb-2">{t('leave.submissionJustification')}</span>
+                  <div className="bg-card p-4 rounded-xl border border-border italic">
+                    <p className="text-sm text-foreground/80 leading-relaxed">"{selectedRequest.reason}"</p>
                   </div>
                 </div>
               </div>
 
               <div className="space-y-3">
-                <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">{t('leave.adminAnnotationLabel')}</label>
+                <label className="block text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('leave.adminAnnotationLabel')}</label>
                 <textarea 
                   placeholder={t('leave.decisionRationalePlaceholder')}
-                  className="w-full bg-white border border-slate-200 rounded-2xl px-5 py-4 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all min-h-[100px] resize-none placeholder:text-slate-400 shadow-sm"
+                  className="w-full bg-card border border-border rounded-2xl px-5 py-4 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all min-h-[100px] resize-none placeholder:text-foreground/50 shadow-sm"
                   value={reviewData.note}
                   onChange={(e) => setReviewData({...reviewData, note: e.target.value})}
                 />
@@ -372,30 +372,30 @@ const AdminLeaveRequests = () => {
       {isMassLeaveModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-300" onClick={() => !massLeaveMutation.isPending && setMassLeaveModalOpen(false)} />
-          <div className="bg-white w-full max-w-2xl relative z-10 overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300 rounded-3xl">
-            <div className="px-8 py-6 bg-slate-50 border-b border-slate-100 flex justify-between items-center">
+          <div className="bg-card w-full max-w-2xl relative z-10 overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300 rounded-3xl">
+            <div className="px-8 py-6 bg-secondary border-b border-border flex justify-between items-center">
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center border border-blue-100 shadow-sm">
                   <Calendar className="w-6 h-6 text-blue-600" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-slate-800 text-lg uppercase tracking-tight">{t('leave.massProtocolDeployTitle')}</h3>
-                  <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mt-0.5">{t('leave.globalAttendanceOverride')}</p>
+                  <h3 className="font-bold text-foreground text-lg uppercase tracking-tight">{t('leave.massProtocolDeployTitle')}</h3>
+                  <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider mt-0.5">{t('leave.globalAttendanceOverride')}</p>
                 </div>
               </div>
-              <button onClick={() => !massLeaveMutation.isPending && setMassLeaveModalOpen(false)} className="w-10 h-10 flex items-center justify-center hover:bg-slate-200 rounded-xl transition-all">
-                <X className="w-5 h-5 text-slate-500" />
+              <button onClick={() => !massLeaveMutation.isPending && setMassLeaveModalOpen(false)} className="w-10 h-10 flex items-center justify-center hover:bg-border rounded-xl transition-all">
+                <X className="w-5 h-5 text-foreground/70" />
               </button>
             </div>
 
             <div className="px-8 pt-5">
-              <div className="flex gap-8 border-b border-slate-200">
+              <div className="flex gap-8 border-b border-border">
                 {['Apply', 'History'].map(tab => (
                   <button 
                     key={tab}
                     onClick={() => setActiveMassTab(tab)}
                     className={`pb-4 text-[11px] font-bold uppercase tracking-wider transition-all relative ${
-                      activeMassTab === tab ? 'text-blue-600' : 'text-slate-500 hover:text-slate-700'
+                      activeMassTab === tab ? 'text-blue-600' : 'text-foreground/70 hover:text-foreground'
                     }`}
                   >
                     {tab === 'Apply' ? t('leave.tabApply') : t('leave.tabHistory')} {t('leave.deployTab')}
@@ -410,61 +410,61 @@ const AdminLeaveRequests = () => {
                 <div className="space-y-6">
                   <div className="grid grid-cols-2 gap-5">
                     <div className="space-y-2">
-                      <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">{t('leave.startDate')}</label>
+                      <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('leave.startDate')}</label>
                       <input 
                         type="date" 
                         value={massLeaveData.startDate}
                         onChange={(e) => setMassLeaveData({...massLeaveData, startDate: e.target.value})}
-                        className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm"
+                        className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm"
                       />
                     </div>
                     <div className="space-y-2">
-                      <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">{t('leave.endDate')}</label>
+                      <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('leave.endDate')}</label>
                       <input 
                         type="date" 
                         value={massLeaveData.endDate}
                         onChange={(e) => setMassLeaveData({...massLeaveData, endDate: e.target.value})}
-                        className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm"
+                        className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-5 items-center">
                     <div className="space-y-2">
-                      <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">{t('common.type')}</label>
+                      <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('common.type')}</label>
                       <div className="relative">
                         <select 
                           value={massLeaveData.type}
                           onChange={(e) => setMassLeaveData({...massLeaveData, type: e.target.value})}
-                          className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 cursor-pointer appearance-none transition-all shadow-sm"
+                          className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 cursor-pointer appearance-none transition-all shadow-sm"
                         >
                           <option value="Holiday">{t('leave.nationalHoliday')}</option>
                           <option value="Cuti">{t('leave.massLeaveQuota')}</option>
                         </select>
                         <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
-                          <Filter className="w-4 h-4 text-slate-400" />
+                          <Filter className="w-4 h-4 text-foreground/50" />
                         </div>
                       </div>
                     </div>
                     <div className="pt-6">
-                      <label className="flex items-center gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200 cursor-pointer transition-all hover:bg-slate-100">
+                      <label className="flex items-center gap-3 bg-secondary p-3 rounded-xl border border-border cursor-pointer transition-all hover:bg-secondary">
                         <input 
                           type="checkbox"
                           checked={massLeaveData.deductQuota}
                           onChange={(e) => setMassLeaveData({...massLeaveData, deductQuota: e.target.checked})}
-                          className="w-4 h-4 rounded-md border-slate-300 text-blue-600 focus:ring-blue-500 transition-all cursor-pointer"
+                          className="w-4 h-4 rounded-md border-border text-blue-600 focus:ring-blue-500 transition-all cursor-pointer"
                         />
-                        <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">{t('leave.deductQuotaLabel')}</span>
+                        <span className="text-xs font-bold text-foreground/80 uppercase tracking-wider">{t('leave.deductQuotaLabel')}</span>
                       </label>
                     </div>
                   </div>
 
                   <div className="space-y-2">
-                    <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider ml-1">{t('leave.reasonEventIdentifier')}</label>
+                    <label className="block text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('leave.reasonEventIdentifier')}</label>
                     <input 
                       type="text"
                       placeholder={t('leave.eventPlaceholder')}
-                      className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all placeholder:text-slate-400 shadow-sm"
+                      className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all placeholder:text-foreground/50 shadow-sm"
                       value={massLeaveData.reason}
                       onChange={(e) => setMassLeaveData({...massLeaveData, reason: e.target.value})}
                     />
@@ -477,11 +477,11 @@ const AdminLeaveRequests = () => {
                     </p>
                   </div>
 
-                  <div className="flex gap-4 pt-4 border-t border-slate-100">
+                  <div className="flex gap-4 pt-4 border-t border-border">
                     <button 
                       onClick={() => setMassLeaveModalOpen(false)}
                       disabled={massLeaveMutation.isPending}
-                      className="flex-1 py-3 text-xs font-bold text-slate-500 hover:text-slate-800 hover:bg-slate-50 rounded-xl uppercase tracking-wider transition-all"
+                      className="flex-1 py-3 text-xs font-bold text-foreground/70 hover:text-foreground hover:bg-secondary rounded-xl uppercase tracking-wider transition-all"
                     >
                       {t('common.cancel')}
                     </button>
@@ -499,26 +499,26 @@ const AdminLeaveRequests = () => {
                 <div className="space-y-3 max-h-[400px] overflow-y-auto pr-2">
                   {massLeaves.length === 0 ? (
                     <div className="text-center py-16">
-                      <div className="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center border border-slate-100 mx-auto mb-4">
-                        <Calendar className="w-8 h-8 text-slate-300" />
+                      <div className="w-16 h-16 bg-secondary rounded-2xl flex items-center justify-center border border-border mx-auto mb-4">
+                        <Calendar className="w-8 h-8 text-foreground/40" />
                       </div>
-                      <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">{t('leave.zeroDeploymentHistory')}</p>
+                      <p className="text-xs font-bold text-foreground/70 uppercase tracking-wider">{t('leave.zeroDeploymentHistory')}</p>
                     </div>
                   ) : massLeaves.map((leave) => (
-                    <div key={leave.id} className="bg-white rounded-xl p-5 border border-slate-200 hover:border-blue-300 hover:shadow-sm transition-all group">
+                    <div key={leave.id} className="bg-card rounded-xl p-5 border border-border hover:border-blue-300 hover:shadow-sm transition-all group">
                       <div className="flex justify-between items-start mb-3">
                         <span className={`px-2.5 py-1 rounded-md text-[9px] font-bold uppercase tracking-wider ${
                           leave.type === 'Holiday' ? 'bg-indigo-50 text-indigo-600 border border-indigo-100' : 'bg-orange-50 text-orange-600 border border-orange-100'
                         }`}>
                           {leave.type}
                         </span>
-                        <span className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">{new Date(leave.createdAt).toLocaleDateString()}</span>
+                        <span className="text-[10px] text-foreground/50 font-semibold uppercase tracking-wider">{new Date(leave.createdAt).toLocaleDateString()}</span>
                       </div>
-                      <h4 className="text-sm font-bold text-slate-800 uppercase tracking-tight mb-2 group-hover:text-blue-600 transition-colors">{leave.reason}</h4>
-                      <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                        <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                      <h4 className="text-sm font-bold text-foreground uppercase tracking-tight mb-2 group-hover:text-blue-600 transition-colors">{leave.reason}</h4>
+                      <div className="flex items-center gap-2 text-xs font-semibold text-foreground/70 uppercase tracking-wider">
+                        <Calendar className="w-3.5 h-3.5 text-foreground/50" />
                         <span>{new Date(leave.startDate).toLocaleDateString()}</span>
-                        <ChevronRight className="w-3 h-3 text-slate-300" />
+                        <ChevronRight className="w-3 h-3 text-foreground/40" />
                         <span>{new Date(leave.endDate).toLocaleDateString()}</span>
                       </div>
                     </div>

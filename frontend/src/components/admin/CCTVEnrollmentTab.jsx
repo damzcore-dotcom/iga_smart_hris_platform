@@ -20,8 +20,8 @@ const CCTVEnrollmentTab = ({ employee }) => {
 
   const phases = [
     { title: "Tatap Depan", desc: "Tatap lurus ke arah kamera", icon: "⬆️" },
-    { title: "Tengok Kiri", desc: "Tengokkan wajah ke arah kiri Anda", icon: "⬅️" },
-    { title: "Tengok Kanan", desc: "Tengokkan wajah ke arah kanan Anda", icon: "➡️" },
+    { title: "Tengok Kiri", desc: "Tengokkan wajah sedikit ke kiri (jangan berlebihan)", icon: "⬅️" },
+    { title: "Tengok Kanan", desc: "Tengokkan wajah sedikit ke kanan (jangan berlebihan)", icon: "➡️" },
     { title: "Tengok Atas", desc: "Angkat dagu sedikit ke atas", icon: "🔼" },
     { title: "Tengok Bawah", desc: "Tundukkan wajah sedikit ke bawah", icon: "🔽" },
   ];
@@ -192,6 +192,35 @@ const CCTVEnrollmentTab = ({ employee }) => {
 
     try {
       const dbIdVal = employee.dbId || employee.id;
+
+      // Proteksi duplikasi wajah: cek apakah wajah ini sangat mirip karyawan lain.
+      try {
+        const dupRes = await fetch(`${aiUrl}/enroll/check-duplicate`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ employee_id: dbIdVal, embeddings: allEmbeddings })
+        });
+        if (dupRes.ok) {
+          const dup = await dupRes.json();
+          if (dup.is_duplicate) {
+            const pct = Math.round((dup.similarity || 0) * 100);
+            const lanjut = window.confirm(
+              `PERINGATAN: Wajah ini sangat mirip (${pct}%) dengan karyawan "${dup.matched_name}".\n\n` +
+              `Ini bisa berarti orang yang sama didaftarkan dua kali, atau dua orang berwajah sangat mirip (mis. kembar). ` +
+              `Absensi CCTV berisiko tertukar.\n\nTetap simpan pendaftaran ini?`
+            );
+            if (!lanjut) {
+              setEnrollmentStatus(null);
+              setErrorMsg(`Pendaftaran dibatalkan: wajah mirip dengan ${dup.matched_name} (${pct}%).`);
+              return;
+            }
+          }
+        }
+      } catch (e) {
+        // Cek duplikat gagal (mis. AI Engine sibuk) — jangan blok penyimpanan.
+        console.warn('Lewati cek duplikat wajah:', e.message);
+      }
+
       await api.put(`/employees/${dbIdVal}`, {
         faceEmbeddingV2: allEmbeddings,
         faceSamples: allEmbeddings.length,
@@ -211,8 +240,8 @@ const CCTVEnrollmentTab = ({ employee }) => {
     return (
       <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
         <AlertCircle className="w-12 h-12 text-amber-500 mb-4" />
-        <h4 className="text-lg font-bold text-slate-800">Simpan Karyawan Dahulu</h4>
-        <p className="text-sm text-slate-500 mt-2">
+        <h4 className="text-lg font-bold text-foreground">Simpan Karyawan Dahulu</h4>
+        <p className="text-sm text-foreground/70 mt-2">
           Simpan data karyawan ini terlebih dahulu sebelum melakukan pendaftaran wajah CCTV.
         </p>
       </div>
@@ -226,17 +255,17 @@ const CCTVEnrollmentTab = ({ employee }) => {
           <ScanFace className="w-5 h-5" /> Registrasi CCTV Face (InsightFace)
         </h4>
 
-        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs text-slate-600">
-          <strong className="text-slate-800">Cara Kerja:</strong> Sistem akan memandu Anda mengambil foto wajah dari 5 sisi.
+        <div className="bg-secondary border border-border rounded-2xl p-4 text-xs text-foreground/80">
+          <strong className="text-foreground">Cara Kerja:</strong> Sistem akan memandu Anda mengambil foto wajah dari 5 sisi.
           Setiap foto <strong>langsung diverifikasi</strong> oleh AI Engine. Jika gagal, Anda bisa klik "Ulangi" tanpa perlu mulai dari awal.
         </div>
 
         {/* Camera Preview */}
-        <div className="relative bg-slate-900 rounded-2xl overflow-hidden aspect-video border border-slate-200 shadow-sm">
+        <div className="relative bg-slate-900 rounded-2xl overflow-hidden aspect-video border border-border shadow-sm">
           <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
           
           {!cameraActive && (
-            <div className="absolute inset-0 bg-slate-900 flex flex-col items-center justify-center text-slate-400 space-y-3 z-20">
+            <div className="absolute inset-0 bg-slate-900 flex flex-col items-center justify-center text-foreground/50 space-y-3 z-20">
               <Camera className="w-12 h-12 opacity-50" />
               <p className="text-sm font-medium">Kamera belum aktif</p>
             </div>
@@ -260,9 +289,9 @@ const CCTVEnrollmentTab = ({ employee }) => {
                   </span>
                 )}
                 {phaseState === 'verifying' && (
-                  <div className="bg-white/90 rounded-2xl px-8 py-5 text-center backdrop-blur shadow-2xl">
+                  <div className="bg-card/90 rounded-2xl px-8 py-5 text-center backdrop-blur shadow-2xl">
                     <Loader2 className="w-10 h-10 animate-spin text-blue-600 mx-auto mb-2" />
-                    <p className="text-sm font-bold text-slate-800">Memverifikasi wajah...</p>
+                    <p className="text-sm font-bold text-foreground">Memverifikasi wajah...</p>
                   </div>
                 )}
                 {phaseState === 'success' && (
@@ -295,9 +324,9 @@ const CCTVEnrollmentTab = ({ employee }) => {
             <div key={p.title} className="flex flex-col items-center gap-1">
               <div className={`w-14 h-2 rounded-full transition-all duration-300 ${
                 idx < capturedImages.length ? 'bg-emerald-500' : 
-                idx === phaseIndex ? 'bg-blue-500 animate-pulse' : 'bg-slate-200'
+                idx === phaseIndex ? 'bg-blue-500 animate-pulse' : 'bg-border'
               }`} />
-              <span className="text-[9px] text-slate-400 font-medium">{p.title.split(' ')[1] || 'Depan'}</span>
+              <span className="text-[9px] text-foreground/50 font-medium">{p.title.split(' ')[1] || 'Depan'}</span>
             </div>
           ))}
         </div>
@@ -324,7 +353,7 @@ const CCTVEnrollmentTab = ({ employee }) => {
                 </button>
               )}
               <button type="button" onClick={stopCamera}
-                className="px-6 py-3 bg-slate-100 text-slate-600 rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-slate-200 transition-all">
+                className="px-6 py-3 bg-secondary text-foreground/80 rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-border transition-all">
                 Matikan
               </button>
             </>
@@ -351,7 +380,7 @@ const CCTVEnrollmentTab = ({ employee }) => {
         {/* Thumbnails */}
         {capturedImages.length > 0 && (
           <div>
-            <p className="text-xs text-slate-500 mb-2 font-medium">Foto terverifikasi ({capturedImages.length}/{phases.length})</p>
+            <p className="text-xs text-foreground/70 mb-2 font-medium">Foto terverifikasi ({capturedImages.length}/{phases.length})</p>
             <div className="flex gap-2 flex-wrap">
               {capturedImages.map((img, i) => (
                 <div key={i} className="relative">

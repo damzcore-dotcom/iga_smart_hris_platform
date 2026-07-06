@@ -332,19 +332,19 @@ const ShiftRoster = () => {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+      <div className="bg-card p-6 rounded-2xl shadow-sm border border-border">
         <h2 className="text-xl font-bold flex items-center gap-3 mb-4">
           <Calendar className="text-blue-600"/> {t('shiftRoster.setupTitle')}
         </h2>
 
         {/* Tab Navigation */}
-        <div className="flex border-b border-slate-200 mb-6">
+        <div className="flex border-b border-border mb-6">
           <button
             onClick={() => setActiveTab('manual')}
             className={`py-3 px-6 font-bold text-sm border-b-2 transition-all ${
               activeTab === 'manual'
                 ? 'border-blue-600 text-blue-600'
-                : 'border-transparent text-slate-500 hover:text-slate-700'
+                : 'border-transparent text-foreground/70 hover:text-foreground'
             }`}
           >
             {t('shiftRoster.tabManual')}
@@ -354,7 +354,7 @@ const ShiftRoster = () => {
             className={`py-3 px-6 font-bold text-sm border-b-2 transition-all ${
               activeTab === 'auto'
                 ? 'border-blue-600 text-blue-600'
-                : 'border-transparent text-slate-500 hover:text-slate-700'
+                : 'border-transparent text-foreground/70 hover:text-foreground'
             }`}
           >
             {t('shiftRoster.tabAuto')}
@@ -366,25 +366,25 @@ const ShiftRoster = () => {
             {/* Step 1: Shift & Date Config */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
               <div>
-                <label className="text-xs font-bold text-slate-500 uppercase">{t('shiftRoster.targetShiftLabel')}</label>
-                <select value={targetShift} onChange={(e) => setTargetShift(e.target.value)} className="w-full mt-2 p-3 border rounded-xl bg-slate-50">
+                <label className="text-xs font-bold text-foreground/70 uppercase">{t('shiftRoster.targetShiftLabel')}</label>
+                <select value={targetShift} onChange={(e) => setTargetShift(e.target.value)} className="w-full mt-2 p-3 border rounded-xl bg-secondary">
                    <option value="">{t('shiftRoster.selectShiftPlaceholder')}</option>
                    {shifts.map(s => <option key={s.id} value={s.id}>{s.name} ({s.startTime}-{s.endTime})</option>)}
                 </select>
               </div>
               <div>
-                <label className="text-xs font-bold text-slate-500 uppercase">{t('shiftRoster.startDate')}</label>
-                <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className="w-full mt-2 p-3 border rounded-xl bg-slate-50" />
+                <label className="text-xs font-bold text-foreground/70 uppercase">{t('shiftRoster.startDate')}</label>
+                <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className="w-full mt-2 p-3 border rounded-xl bg-secondary" />
               </div>
               <div>
-                <label className="text-xs font-bold text-slate-500 uppercase">{t('shiftRoster.endDate')}</label>
-                <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className="w-full mt-2 p-3 border rounded-xl bg-slate-50" />
+                <label className="text-xs font-bold text-foreground/70 uppercase">{t('shiftRoster.endDate')}</label>
+                <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className="w-full mt-2 p-3 border rounded-xl bg-secondary" />
               </div>
             </div>
 
             {/* Step 2: Employee Select header with search and filter */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4 pt-4 border-t border-slate-100">
-              <h3 className="font-bold text-slate-800 flex items-center gap-2">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4 pt-4 border-t border-border">
+              <h3 className="font-bold text-foreground flex items-center gap-2">
                 <Users className="w-5 h-5 text-blue-600"/> {t('shiftRoster.selectEmployee')}
               </h3>
               <div className="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
@@ -393,12 +393,12 @@ const ShiftRoster = () => {
                   placeholder={t('shiftRoster.searchEmpPlaceholder')}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full sm:w-64 p-2.5 text-sm border border-slate-200 rounded-xl bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
+                  className="w-full sm:w-64 p-2.5 text-sm border border-border rounded-xl bg-secondary focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
                 />
                 <select
                   value={deptFilter}
                   onChange={(e) => setDeptFilter(e.target.value)}
-                  className="w-full sm:w-56 p-2.5 text-sm border border-slate-200 rounded-xl bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all text-slate-700"
+                  className="w-full sm:w-56 p-2.5 text-sm border border-border rounded-xl bg-secondary focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all text-foreground"
                 >
                   <option value="">{t('shiftRoster.allDepts')}</option>
                   {departments.map((dept) => (
@@ -411,9 +411,9 @@ const ShiftRoster = () => {
             </div>
 
             {/* Employee Table */}
-            <div className="border border-slate-200 rounded-xl overflow-hidden mb-6 h-64 overflow-y-auto">
+            <div className="border border-border rounded-xl overflow-hidden mb-6 h-64 overflow-y-auto">
               <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 sticky top-0">
+                <thead className="bg-secondary sticky top-0">
                   <tr>
                     <th className="p-3 w-16 text-center">
                       <input 
@@ -422,15 +422,15 @@ const ShiftRoster = () => {
                         checked={filteredEmployees.length > 0 && filteredEmployees.every(emp => selectedEmployees.has(emp.dbId.toString()))} 
                       />
                     </th>
-                    <th className="p-3 uppercase text-xs font-bold text-slate-500">{t('shiftRoster.nameHeader')}</th>
-                    <th className="p-3 uppercase text-xs font-bold text-slate-500">{t('shiftRoster.deptHeader')}</th>
-                    <th className="p-3 uppercase text-xs font-bold text-slate-500">{t('shiftRoster.originalShiftHeader')}</th>
+                    <th className="p-3 uppercase text-xs font-bold text-foreground/70">{t('shiftRoster.nameHeader')}</th>
+                    <th className="p-3 uppercase text-xs font-bold text-foreground/70">{t('shiftRoster.deptHeader')}</th>
+                    <th className="p-3 uppercase text-xs font-bold text-foreground/70">{t('shiftRoster.originalShiftHeader')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {empLoading ? (
                     <tr>
-                      <td colSpan={4} className="p-8 text-center text-slate-500">
+                      <td colSpan={4} className="p-8 text-center text-foreground/70">
                         <div className="flex items-center justify-center gap-2">
                           <Loader2 className="w-5 h-5 text-blue-600 animate-spin" />
                           <span>{t('shiftRoster.loadingEmployees')}</span>
@@ -439,13 +439,13 @@ const ShiftRoster = () => {
                     </tr>
                   ) : filteredEmployees.length === 0 ? (
                     <tr>
-                      <td colSpan={4} className="p-8 text-center text-slate-500">
+                      <td colSpan={4} className="p-8 text-center text-foreground/70">
                         {t('shiftRoster.noEmployees')}
                       </td>
                     </tr>
                   ) : (
                     filteredEmployees.map(emp => (
-                      <tr key={emp.dbId} className="border-t hover:bg-slate-50 transition-colors">
+                      <tr key={emp.dbId} className="border-t hover:bg-secondary transition-colors">
                         <td className="p-3 text-center">
                           <input 
                             type="checkbox" 
@@ -455,7 +455,7 @@ const ShiftRoster = () => {
                         </td>
                         <td className="p-3 font-semibold">{emp.name}</td>
                         <td className="p-3">{emp.department?.name}</td>
-                        <td className="p-3 text-slate-500">{emp.shift?.name || t('shiftRoster.defaultText')}</td>
+                        <td className="p-3 text-foreground/70">{emp.shift?.name || t('shiftRoster.defaultText')}</td>
                       </tr>
                     ))
                   )}
@@ -476,17 +476,17 @@ const ShiftRoster = () => {
             {/* Tab 2: Generator Otomatis */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
               <div>
-                <label className="text-xs font-bold text-slate-500 uppercase">{t('shiftRoster.startDate')}</label>
-                <input type="date" value={autoStartDate} onChange={e => setAutoStartDate(e.target.value)} className="w-full mt-2 p-3 border rounded-xl bg-slate-50" />
+                <label className="text-xs font-bold text-foreground/70 uppercase">{t('shiftRoster.startDate')}</label>
+                <input type="date" value={autoStartDate} onChange={e => setAutoStartDate(e.target.value)} className="w-full mt-2 p-3 border rounded-xl bg-secondary" />
               </div>
               <div>
-                <label className="text-xs font-bold text-slate-500 uppercase">{t('shiftRoster.endDate')}</label>
-                <input type="date" value={autoEndDate} onChange={e => setAutoEndDate(e.target.value)} className="w-full mt-2 p-3 border rounded-xl bg-slate-50" />
+                <label className="text-xs font-bold text-foreground/70 uppercase">{t('shiftRoster.endDate')}</label>
+                <input type="date" value={autoEndDate} onChange={e => setAutoEndDate(e.target.value)} className="w-full mt-2 p-3 border rounded-xl bg-secondary" />
               </div>
             </div>
 
             <div className="flex justify-between items-center mb-6">
-              <h3 className="text-lg font-bold text-slate-800">{t('shiftRoster.groupListTitle')}</h3>
+              <h3 className="text-lg font-bold text-foreground">{t('shiftRoster.groupListTitle')}</h3>
               <button
                 type="button"
                 onClick={applySecurityPreset}
@@ -497,29 +497,29 @@ const ShiftRoster = () => {
             </div>
 
             {autoGroups.map((group) => (
-              <div key={group.id} className="bg-slate-50 p-5 rounded-2xl border border-slate-200 mb-6 relative">
+              <div key={group.id} className="bg-secondary p-5 rounded-2xl border border-border mb-6 relative">
                 <button
                   type="button"
                   onClick={() => handleRemoveGroup(group.id)}
-                  className="absolute top-4 right-4 text-red-500 hover:text-red-700 p-1 rounded-full hover:bg-slate-100 transition-colors"
+                  className="absolute top-4 right-4 text-red-500 hover:text-red-700 p-1 rounded-full hover:bg-secondary transition-colors"
                 >
                   <Trash2 className="w-4 h-4"/>
                 </button>
 
                 <div className="mb-4">
-                  <label className="text-xs font-bold text-slate-500 uppercase">{t('shiftRoster.groupNameLabel')}</label>
+                  <label className="text-xs font-bold text-foreground/70 uppercase">{t('shiftRoster.groupNameLabel')}</label>
                   <input
                     type="text"
                     value={group.name}
                     onChange={(e) => handleGroupNameChange(group.id, e.target.value)}
                     placeholder={t('shiftRoster.groupNamePlaceholder')}
-                    className="w-full mt-1.5 p-2.5 border rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all text-sm font-semibold border-slate-200"
+                    className="w-full mt-1.5 p-2.5 border rounded-lg bg-card focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all text-sm font-semibold border-border"
                   />
                 </div>
 
                 <div className="mb-4">
                   <div className="flex justify-between items-center mb-2">
-                    <label className="text-xs font-bold text-slate-500 uppercase">{t('shiftRoster.cyclePatternLabel')}</label>
+                    <label className="text-xs font-bold text-foreground/70 uppercase">{t('shiftRoster.cyclePatternLabel')}</label>
                     <div className="flex gap-3">
                       <button
                         type="button"
@@ -541,12 +541,12 @@ const ShiftRoster = () => {
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
                     {group.pattern.map((dayShiftId, dayIdx) => (
-                      <div key={dayIdx} className="bg-white p-2.5 rounded-xl border border-slate-200 shadow-sm flex flex-col gap-1.5 text-center">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase">{t('shiftRoster.dayNum', { num: dayIdx + 1 })}</span>
+                      <div key={dayIdx} className="bg-card p-2.5 rounded-xl border border-border shadow-sm flex flex-col gap-1.5 text-center">
+                        <span className="text-[10px] font-bold text-foreground/50 uppercase">{t('shiftRoster.dayNum', { num: dayIdx + 1 })}</span>
                         <select
                           value={dayShiftId || ""}
                           onChange={(e) => handlePatternShiftChange(group.id, dayIdx, e.target.value)}
-                          className="p-1.5 border rounded-lg text-xs bg-slate-50 focus:ring-2 focus:ring-blue-500 w-full font-medium"
+                          className="p-1.5 border rounded-lg text-xs bg-secondary focus:ring-2 focus:ring-blue-500 w-full font-medium"
                         >
                           <option value="">{t('shiftRoster.offShift')}</option>
                           {shifts.map(s => (
@@ -558,9 +558,9 @@ const ShiftRoster = () => {
                   </div>
                 </div>
 
-                <div className="mt-4 pt-4 border-t border-slate-200">
+                <div className="mt-4 pt-4 border-t border-border">
                   <div className="flex justify-between items-center mb-2">
-                    <label className="text-xs font-bold text-slate-500 uppercase">{t('shiftRoster.groupMembers', { count: group.employeeIds.size })}</label>
+                    <label className="text-xs font-bold text-foreground/70 uppercase">{t('shiftRoster.groupMembers', { count: group.employeeIds.size })}</label>
                     <button
                       type="button"
                       onClick={() => toggleEmployeeSelector(group.id)}
@@ -587,24 +587,24 @@ const ShiftRoster = () => {
                       ) : null;
                     })}
                     {group.employeeIds.size === 0 && (
-                      <span className="text-xs text-slate-400 italic">{t('shiftRoster.noMembers')}</span>
+                      <span className="text-xs text-foreground/50 italic">{t('shiftRoster.noMembers')}</span>
                     )}
                   </div>
 
                   {expandedGroupSelector === group.id && (
-                    <div className="bg-white border border-slate-200 rounded-xl p-3.5 mt-2 shadow-inner">
+                    <div className="bg-card border border-border rounded-xl p-3.5 mt-2 shadow-inner">
                       <div className="flex gap-3 mb-3">
                         <input
                           type="text"
                           placeholder={t('shiftRoster.searchPlaceholder')}
                           value={groupSearchQuery}
                           onChange={(e) => setGroupSearchQuery(e.target.value)}
-                          className="w-full p-2 border border-slate-200 rounded-lg text-xs bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          className="w-full p-2 border border-border rounded-lg text-xs bg-secondary focus:outline-none focus:ring-2 focus:ring-blue-500"
                         />
                         <select
                           value={groupDeptFilter}
                           onChange={(e) => setGroupDeptFilter(e.target.value)}
-                          className="p-2 border border-slate-200 rounded-lg text-xs bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-700"
+                          className="p-2 border border-border rounded-lg text-xs bg-secondary focus:outline-none focus:ring-2 focus:ring-blue-500 text-foreground"
                         >
                           <option value="">{t('shiftRoster.allDepts')}</option>
                           {departments.map((dept) => (
@@ -615,7 +615,7 @@ const ShiftRoster = () => {
                         </select>
                       </div>
 
-                      <div className="max-h-40 overflow-y-auto border border-slate-100 rounded-lg divide-y divide-slate-100 text-xs">
+                      <div className="max-h-40 overflow-y-auto border border-border rounded-lg divide-y divide-border text-xs">
                         {employees
                           .filter(emp => {
                             const matchDept = !groupDeptFilter || emp.departmentId?.toString() === groupDeptFilter;
@@ -629,7 +629,7 @@ const ShiftRoster = () => {
                             const belongsToOtherGroup = autoGroups.some(g => g.id !== group.id && g.employeeIds.has(emp.dbId));
                             
                             return (
-                              <div key={emp.dbId} className={`p-2 flex items-center justify-between hover:bg-slate-50 ${belongsToOtherGroup ? 'opacity-50' : ''}`}>
+                              <div key={emp.dbId} className={`p-2 flex items-center justify-between hover:bg-secondary ${belongsToOtherGroup ? 'opacity-50' : ''}`}>
                                 <label className="flex items-center gap-2 font-medium w-full cursor-pointer">
                                   <input
                                     type="checkbox"
@@ -639,8 +639,8 @@ const ShiftRoster = () => {
                                     className="rounded text-blue-600 focus:ring-blue-500"
                                   />
                                   <div>
-                                    <span className="font-bold text-slate-700">{emp.name}</span>
-                                    <span className="text-slate-400 ml-1">({emp.employeeCode} - {emp.department?.name})</span>
+                                    <span className="font-bold text-foreground">{emp.name}</span>
+                                    <span className="text-foreground/50 ml-1">({emp.employeeCode} - {emp.department?.name})</span>
                                   </div>
                                 </label>
                                 {belongsToOtherGroup && (
@@ -658,11 +658,11 @@ const ShiftRoster = () => {
               </div>
             ))}
 
-            <div className="flex gap-4 justify-between items-center mt-6 pt-4 border-t border-slate-200">
+            <div className="flex gap-4 justify-between items-center mt-6 pt-4 border-t border-border">
               <button
                 type="button"
                 onClick={handleAddNewGroup}
-                className="border border-blue-500 text-blue-600 hover:bg-blue-50 px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-1.5 transition-all shadow-sm bg-white animate-pulse"
+                className="border border-blue-500 text-blue-600 hover:bg-blue-50 px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-1.5 transition-all shadow-sm bg-card animate-pulse"
               >
                 {t('shiftRoster.addNewGroup')}
               </button>
@@ -681,21 +681,21 @@ const ShiftRoster = () => {
       </div>
 
       {/* Roster History List */}
-      <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+      <div className="bg-card p-6 rounded-2xl shadow-sm border border-border">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
-          <h3 className="font-bold text-slate-800">{t('shiftRoster.activeRollingTitle')}</h3>
+          <h3 className="font-bold text-foreground">{t('shiftRoster.activeRollingTitle')}</h3>
           <div className="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
             <input
               type="text"
               placeholder={t('shiftRoster.searchHistoryPlaceholder')}
               value={historySearch}
               onChange={(e) => setHistorySearch(e.target.value)}
-              className="w-full sm:w-60 p-2 text-xs border border-slate-200 rounded-xl bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all font-medium text-slate-700"
+              className="w-full sm:w-60 p-2 text-xs border border-border rounded-xl bg-secondary focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all font-medium text-foreground"
             />
             <select
               value={historyDept}
               onChange={(e) => setHistoryDept(e.target.value)}
-              className="w-full sm:w-48 p-2 text-xs border border-slate-200 rounded-xl bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all text-slate-700 font-medium"
+              className="w-full sm:w-48 p-2 text-xs border border-border rounded-xl bg-secondary focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all text-foreground font-medium"
             >
               <option value="">{t('shiftRoster.allDepts')}</option>
               {historyDepartments.map((deptName) => (
@@ -707,20 +707,20 @@ const ShiftRoster = () => {
           </div>
         </div>
 
-        <div className="border border-slate-200 rounded-xl overflow-hidden overflow-x-auto">
+        <div className="border border-border rounded-xl overflow-hidden overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50">
+            <thead className="bg-secondary">
               <tr>
-                <th className="p-3 font-bold text-slate-500">{t('shiftRoster.historyEmployee')}</th>
-                <th className="p-3 font-bold text-slate-500">{t('shiftRoster.historyShift')}</th>
-                <th className="p-3 font-bold text-slate-500">{t('shiftRoster.historyDateRange')}</th>
-                <th className="p-3 font-bold text-slate-500">{t('shiftRoster.historyAction')}</th>
+                <th className="p-3 font-bold text-foreground/70">{t('shiftRoster.historyEmployee')}</th>
+                <th className="p-3 font-bold text-foreground/70">{t('shiftRoster.historyShift')}</th>
+                <th className="p-3 font-bold text-foreground/70">{t('shiftRoster.historyDateRange')}</th>
+                <th className="p-3 font-bold text-foreground/70">{t('shiftRoster.historyAction')}</th>
               </tr>
             </thead>
             <tbody>
               {overridesLoading ? (
                 <tr>
-                  <td colSpan={4} className="p-8 text-center text-slate-500">
+                  <td colSpan={4} className="p-8 text-center text-foreground/70">
                     <div className="flex items-center justify-center gap-2">
                       <Loader2 className="w-5 h-5 text-blue-600 animate-spin" />
                       <span>{t('shiftRoster.loadingHistory')}</span>
@@ -729,19 +729,19 @@ const ShiftRoster = () => {
                 </tr>
               ) : filteredOverrides.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="p-8 text-center text-slate-500">
+                  <td colSpan={4} className="p-8 text-center text-foreground/70">
                     {t('shiftRoster.noHistory')}
                   </td>
                 </tr>
               ) : (
                 filteredOverrides.map(ov => (
-                  <tr key={ov.id} className="border-t hover:bg-slate-50 transition-colors">
+                  <tr key={ov.id} className="border-t hover:bg-secondary transition-colors">
                     <td className="p-3 font-semibold">
                       <div>{ov.employee?.name}</div>
-                      <div className="text-[10px] text-slate-400 font-medium">{ov.employee?.department?.name || t('shiftRoster.noDept')}</div>
+                      <div className="text-[10px] text-foreground/50 font-medium">{ov.employee?.department?.name || t('shiftRoster.noDept')}</div>
                     </td>
                     <td className="p-3 text-blue-600 font-bold">{ov.shift?.name}</td>
-                    <td className="p-3 text-slate-600">
+                    <td className="p-3 text-foreground/80">
                        {new Date(ov.startDate).toLocaleDateString()} {t('shiftRoster.dateTo')} {new Date(ov.endDate).toLocaleDateString()}
                     </td>
                     <td className="p-3">

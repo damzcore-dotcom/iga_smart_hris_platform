@@ -10,6 +10,7 @@ import {
   CheckCircle2, XCircle, Clock, Stethoscope, Briefcase, Database, Settings as SettingsIcon, Lock
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
+import { writeFileWithDemo } from '../../utils/xlsxExport';
 
 const STATUS_OPTIONS = [
   { val: 'PRESENT', label: 'Hadir', color: 'bg-emerald-50 text-emerald-700 border-emerald-200', active: 'bg-emerald-500 text-white border-emerald-600', icon: CheckCircle2 },
@@ -204,7 +205,7 @@ const DailyWorkerAttendance = () => {
     ws['!cols'] = wscols;
 
     const filePrefix = isIndo ? 'Rekap_Upah_BHL' : isKo ? 'BHL_급여_요약' : isZh ? 'BHL_工资汇总' : 'BHL_Wage_Summary';
-    XLSX.writeFile(wb, `${filePrefix}_${selectedMonth}.xlsx`);
+    writeFileWithDemo(wb, `${filePrefix}_${selectedMonth}.xlsx`);
   };
 
   const isLoading = empLoading || attLoading;
@@ -222,28 +223,28 @@ const DailyWorkerAttendance = () => {
       
       {/* Header */}
       <div className="px-1 space-y-3">
-        <div className="flex items-center gap-3 text-slate-500">
-          <div className="w-6 h-6 rounded-md bg-white border border-slate-200 flex items-center justify-center">
-            <HardHat className="w-3 h-3 text-emerald-500" />
+        <div className="flex items-center gap-3 text-foreground/70">
+          <div className="w-6 h-6 rounded-md bg-card border border-border flex items-center justify-center">
+            <HardHat className="w-3 h-3 text-primary" />
           </div>
           <span className="text-[10px] font-bold uppercase tracking-wider">{t('dailyWorker.filters.search')}</span>
           <div className="w-1 h-1 rounded-full bg-slate-300" />
-          <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider">{t('dailyWorker.tag', 'BHL Massal')}</span>
+          <span className="text-[10px] font-bold text-primary uppercase tracking-wider">{t('dailyWorker.tag', 'BHL Massal')}</span>
         </div>
         
         <div className="flex flex-col md:flex-row md:items-center justify-between w-full gap-4">
           <div>
-            <h1 className="text-2xl xl:text-3xl font-bold text-slate-800 tracking-tight flex items-center gap-3">
+            <h1 className="text-2xl xl:text-3xl font-bold text-foreground tracking-tight flex items-center gap-3">
               {t('dailyWorker.title')}
             </h1>
-            <p className="text-xs text-slate-500 mt-1">{t('dailyWorker.subtitle')}</p>
+            <p className="text-xs text-foreground/70 mt-1">{t('dailyWorker.subtitle')}</p>
           </div>
           
-          <div className="flex items-center bg-slate-100 p-1 rounded-xl">
+          <div className="flex items-center bg-secondary p-1 rounded-xl">
             <button 
               onClick={() => setActiveTab('INPUT')}
               className={`px-6 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${
-                activeTab === 'INPUT' ? 'bg-white text-emerald-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+                activeTab === 'INPUT' ? 'bg-primary-light text-primary shadow-sm' : 'text-foreground/70 hover:text-foreground'
               }`}
             >
               {t('dailyWorker.tabs.input')}
@@ -251,7 +252,7 @@ const DailyWorkerAttendance = () => {
             <button 
               onClick={() => setActiveTab('MASTER')}
               className={`px-6 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 ${
-                activeTab === 'MASTER' ? 'bg-white text-emerald-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+                activeTab === 'MASTER' ? 'bg-primary-light text-primary shadow-sm' : 'text-foreground/70 hover:text-foreground'
               }`}
             >
               <Users className="w-3.5 h-3.5" />
@@ -260,7 +261,7 @@ const DailyWorkerAttendance = () => {
             <button 
               onClick={() => setActiveTab('MONTHLY_GRID')}
               className={`px-6 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 ${
-                activeTab === 'MONTHLY_GRID' ? 'bg-white text-emerald-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+                activeTab === 'MONTHLY_GRID' ? 'bg-primary-light text-primary shadow-sm' : 'text-foreground/70 hover:text-foreground'
               }`}
             >
               <Calendar className="w-3.5 h-3.5" />
@@ -269,7 +270,7 @@ const DailyWorkerAttendance = () => {
             <button 
               onClick={() => setActiveTab('HISTORY')}
               className={`px-6 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 ${
-                activeTab === 'HISTORY' ? 'bg-white text-emerald-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+                activeTab === 'HISTORY' ? 'bg-primary-light text-primary shadow-sm' : 'text-foreground/70 hover:text-foreground'
               }`}
             >
               <History className="w-3.5 h-3.5" />
@@ -278,16 +279,16 @@ const DailyWorkerAttendance = () => {
             <button
               onClick={() => setActiveTab('PAYROLL')}
               className={`px-6 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 ${
-                activeTab === 'PAYROLL' ? 'bg-white text-emerald-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+                activeTab === 'PAYROLL' ? 'bg-primary-light text-primary shadow-sm' : 'text-foreground/70 hover:text-foreground'
               }`}
             >
               <Lock className="w-3.5 h-3.5" />
-              Penggajian Final
+              {t('dailyWorker.tabs.finalPayroll')}
             </button>
             <button
               onClick={() => setActiveTab('SETTINGS')}
               className={`px-6 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 ${
-                activeTab === 'SETTINGS' ? 'bg-white text-emerald-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+                activeTab === 'SETTINGS' ? 'bg-primary-light text-primary shadow-sm' : 'text-foreground/70 hover:text-foreground'
               }`}
             >
               <SettingsIcon className="w-3.5 h-3.5" />
@@ -330,7 +331,7 @@ const DailyWorkerAttendance = () => {
         };
 
         const renderStatusBadge = (status) => {
-          if (!status) return <span className="text-slate-300 font-normal">-</span>;
+          if (!status) return <span className="text-foreground/40 font-normal">-</span>;
           switch (status) {
             case 'PRESENT':
             case 'LATE':
@@ -345,7 +346,7 @@ const DailyWorkerAttendance = () => {
             case 'MANGKIR':
               return <span className="w-5 h-5 rounded-full bg-rose-500 text-white flex items-center justify-center text-[10px] font-black shadow-sm" title={t('dailyWorker.statuses.absent')}>A</span>;
             default:
-              return <span className="text-slate-300 font-normal">-</span>;
+              return <span className="text-foreground/40 font-normal">-</span>;
           }
         };
 
@@ -423,7 +424,7 @@ const DailyWorkerAttendance = () => {
           ws['!cols'] = wscols;
 
           const filePrefix = isIndo ? 'Laporan_Kehadiran_BHL' : isKo ? 'BHL_출석_보고서' : isZh ? 'BHL_出勤报告' : 'BHL_Attendance_Report';
-          XLSX.writeFile(wb, `${filePrefix}_${yearMonthStr}.xlsx`);
+          writeFileWithDemo(wb, `${filePrefix}_${yearMonthStr}.xlsx`);
         };
 
         const rawGridList = historyData?.data || [];
@@ -444,55 +445,55 @@ const DailyWorkerAttendance = () => {
         return (
           <div className="space-y-6">
             {/* Filters Bar for Grid */}
-            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <div className="bg-card p-5 rounded-2xl border border-border shadow-sm">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div className="flex flex-wrap items-center gap-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-100 flex items-center justify-center">
-                      <Calendar className="w-4 h-4 text-emerald-600" />
+                    <div className="w-8 h-8 rounded-lg bg-primary-light border border-border flex items-center justify-center">
+                      <Calendar className="w-4 h-4 text-primary" />
                     </div>
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">{t('dailyWorker.filters.targetMonth')}</label>
+                    <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">{t('dailyWorker.filters.targetMonth')}</label>
                   </div>
-                  <div className="flex items-center bg-slate-50 p-1.5 rounded-xl border border-slate-200">
+                  <div className="flex items-center bg-secondary p-1.5 rounded-xl border border-border">
                     <input 
                       type="month"
                       value={selectedMonth}
                       onChange={(e) => setSelectedDate(e.target.value + '-01')}
-                      className="bg-transparent px-4 py-1 text-xs font-bold text-slate-700 outline-none uppercase tracking-wider"
+                      className="bg-transparent px-4 py-1 text-xs font-bold text-foreground outline-none uppercase tracking-wider"
                     />
                   </div>
                 </div>
 
                 <button
                   onClick={() => handleExportMonthlyGrid(filteredGridList, days, selectedMonth)}
-                  className="bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all ml-auto self-end shadow-sm"
+                  className="bg-card text-primary border border-border hover:bg-primary-light px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all ml-auto self-end shadow-sm"
                 >
                   <FileDown className="w-4 h-4" /> {t('dailyWorker.filters.exportGrid')}
                 </button>
               </div>
 
               {/* Advanced Filters */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-5 bg-slate-50/50 p-4 rounded-xl border border-slate-100">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-5 bg-secondary/50 p-4 rounded-xl border border-border">
                 <div className="space-y-1.5">
-                  <label className="text-[9px] font-bold text-slate-500 uppercase tracking-wider ml-1">{t('dailyWorker.filters.searchGrid')}</label>
+                  <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('dailyWorker.filters.searchGrid')}</label>
                   <div className="relative group">
-                    <Search className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-emerald-500 transition-colors" />
+                    <Search className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 text-foreground/50 group-focus-within:text-primary transition-colors" />
                     <input 
                       type="text" 
                       placeholder={t('dailyWorker.filters.searchGridPlaceholder')} 
                       value={searchGrid}
                       onChange={(e) => setSearchGrid(e.target.value)}
-                      className="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-[10px] font-bold text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500 placeholder:text-slate-400 shadow-sm transition-all uppercase tracking-wider"
+                      className="w-full bg-card border border-border rounded-xl pl-9 pr-3 py-2 text-[10px] font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-primary placeholder:text-foreground/50 shadow-sm transition-all uppercase tracking-wider"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[9px] font-bold text-slate-500 uppercase tracking-wider ml-1">{t('dailyWorker.filters.department')}</label>
+                  <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('dailyWorker.filters.department')}</label>
                   <select 
                     value={deptGrid}
                     onChange={(e) => { setDeptGrid(e.target.value); setSecGrid(''); }}
-                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-[10px] font-bold text-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500 cursor-pointer shadow-sm uppercase tracking-wider"
+                    className="w-full bg-card border border-border rounded-xl px-3 py-2 text-[10px] font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer shadow-sm uppercase tracking-wider"
                   >
                     <option value="">{t('dailyWorker.filters.allDepartments')}</option>
                     {[...new Set(rawGridList.map(e => e.department).filter(Boolean))].map(d => (
@@ -502,11 +503,11 @@ const DailyWorkerAttendance = () => {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[9px] font-bold text-slate-500 uppercase tracking-wider ml-1">{t('dailyWorker.filters.section')}</label>
+                  <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('dailyWorker.filters.section')}</label>
                   <select 
                     value={secGrid}
                     onChange={(e) => setSecGrid(e.target.value)}
-                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-[10px] font-bold text-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500 cursor-pointer shadow-sm uppercase tracking-wider"
+                    className="w-full bg-card border border-border rounded-xl px-3 py-2 text-[10px] font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer shadow-sm uppercase tracking-wider"
                   >
                     <option value="">{t('dailyWorker.filters.allSections')}</option>
                     {[...new Set(rawGridList.filter(e => !deptGrid || e.department === deptGrid).map(e => e.section).filter(Boolean))].map(s => (
@@ -518,11 +519,11 @@ const DailyWorkerAttendance = () => {
             </div>
 
             {/* Grid Presensi */}
-            <div className="bg-white border border-slate-200 shadow-sm overflow-hidden rounded-2xl">
-              <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+            <div className="bg-card border border-border shadow-sm overflow-hidden rounded-2xl">
+              <div className="px-6 py-4 border-b border-border flex items-center justify-between bg-secondary/50">
                 <div className="flex items-center gap-3">
-                  <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+                  <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+                  <p className="text-[10px] font-bold text-foreground/70 uppercase tracking-widest">
                     {t('dailyWorker.table.infoDetail', { count: filteredGridList.length })}
                   </p>
                 </div>
@@ -530,31 +531,31 @@ const DailyWorkerAttendance = () => {
 
               <div className="overflow-x-auto min-h-[300px]">
                 <table className="w-full text-left text-xs border-collapse">
-                  <thead className="bg-slate-50 border-b border-slate-200">
-                    <tr className="text-slate-500 text-[10px] font-bold uppercase tracking-wider">
-                      <th className="px-4 py-3 border-r border-slate-200 w-10 text-center bg-slate-50">{t('dailyWorker.table.no')}</th>
-                      <th className="px-4 py-3 border-r border-slate-200 w-48 bg-slate-50">{t('dailyWorker.table.employee')}</th>
-                      <th className="px-3 py-3 border-r border-slate-200 bg-slate-50">{t('dailyWorker.table.department')}</th>
-                      <th className="px-3 py-3 border-r border-slate-200 bg-slate-50">{t('dailyWorker.table.section')}</th>
+                  <thead className="bg-secondary border-b border-border">
+                    <tr className="text-foreground/70 text-[10px] font-bold uppercase tracking-wider">
+                      <th className="px-4 py-3 border-r border-border w-10 text-center bg-secondary">{t('dailyWorker.table.no')}</th>
+                      <th className="px-4 py-3 border-r border-border w-48 bg-secondary">{t('dailyWorker.table.employee')}</th>
+                      <th className="px-3 py-3 border-r border-border bg-secondary">{t('dailyWorker.table.department')}</th>
+                      <th className="px-3 py-3 border-r border-border bg-secondary">{t('dailyWorker.table.section')}</th>
                       
                       {days.map(day => (
-                        <th key={day} className="px-1 py-3 text-center border-r border-slate-100 min-w-[28px] max-w-[28px]">{day}</th>
+                        <th key={day} className="px-1 py-3 text-center border-r border-border min-w-[28px] max-w-[28px]">{day}</th>
                       ))}
-                      <th className="px-2 py-3 text-center border-l border-r border-slate-200 bg-emerald-50 text-emerald-800 font-bold min-w-[36px]" title="Hadir (H)">H</th>
-                      <th className="px-2 py-3 text-center border-r border-slate-200 bg-purple-50 text-purple-800 font-bold min-w-[36px]" title="Setengah Hari (½)">½</th>
-                      <th className="px-2 py-3 text-center border-r border-slate-200 bg-blue-50 text-blue-800 font-bold min-w-[36px]" title="Sakit (S)">S</th>
-                      <th className="px-2 py-3 text-center border-r border-slate-200 bg-amber-50 text-amber-800 font-bold min-w-[36px]" title="Izin (I)">I</th>
-                      <th className="px-2 py-3 text-center border-r border-slate-200 bg-rose-50 text-rose-800 font-bold min-w-[36px]" title="Alpa / Mangkir (A)">A</th>
-                      <th className="px-2 py-3 text-center bg-slate-100 text-slate-800 font-bold min-w-[50px]" title="Hari Kerja Efektif">Efk</th>
+                      <th className="px-2 py-3 text-center border-l border-r border-border bg-emerald-50 text-emerald-800 font-bold min-w-[36px]" title="Hadir (H)">H</th>
+                      <th className="px-2 py-3 text-center border-r border-border bg-purple-50 text-purple-800 font-bold min-w-[36px]" title="Setengah Hari (½)">½</th>
+                      <th className="px-2 py-3 text-center border-r border-border bg-blue-50 text-blue-800 font-bold min-w-[36px]" title="Sakit (S)">S</th>
+                      <th className="px-2 py-3 text-center border-r border-border bg-amber-50 text-amber-800 font-bold min-w-[36px]" title="Izin (I)">I</th>
+                      <th className="px-2 py-3 text-center border-r border-border bg-rose-50 text-rose-800 font-bold min-w-[36px]" title="Alpa / Mangkir (A)">A</th>
+                      <th className="px-2 py-3 text-center bg-secondary text-foreground font-bold min-w-[50px]" title="Hari Kerja Efektif">Efk</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-border">
                     {historyLoading ? (
                       <tr>
                         <td colSpan={days.length + 10} className="text-center py-20">
                           <div className="flex flex-col items-center gap-3">
-                            <Loader2 className="w-8 h-8 animate-spin text-emerald-600" />
-                            <p className="text-xs font-bold text-slate-400">{t('dailyWorker.table.loadingGrid')}</p>
+                            <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                            <p className="text-xs font-bold text-foreground/50">{t('dailyWorker.table.loadingGrid')}</p>
                           </div>
                         </td>
                       </tr>
@@ -562,38 +563,38 @@ const DailyWorkerAttendance = () => {
                       <tr>
                         <td colSpan={days.length + 10} className="text-center py-20">
                           <HardHat className="w-12 h-12 text-slate-200 mx-auto mb-3" />
-                          <p className="text-sm font-bold text-slate-400">{t('dailyWorker.table.noEmployees')}</p>
+                          <p className="text-sm font-bold text-foreground/50">{t('dailyWorker.table.noEmployees')}</p>
                         </td>
                       </tr>
                     ) : (
                       filteredGridList.map((emp, index) => (
-                        <tr key={emp.employeeId} className="hover:bg-slate-50 transition-colors">
-                          <td className="px-4 py-2 text-center text-slate-400 border-r border-slate-200 font-medium">{index + 1}</td>
-                          <td className="px-4 py-2 border-r border-slate-200 font-bold text-slate-800 uppercase">
+                        <tr key={emp.employeeId} className="hover:bg-secondary transition-colors">
+                          <td className="px-4 py-2 text-center text-foreground/50 border-r border-border font-medium">{index + 1}</td>
+                          <td className="px-4 py-2 border-r border-border font-bold text-foreground uppercase">
                             <div className="flex flex-col">
                               <span>{emp.name}</span>
-                              <span className="text-[9px] text-slate-500 font-medium">{emp.employeeCode}</span>
+                              <span className="text-[9px] text-foreground/70 font-medium">{emp.employeeCode}</span>
                             </div>
                           </td>
-                          <td className="px-3 py-2 border-r border-slate-200 font-semibold text-slate-600">{emp.department}</td>
-                          <td className="px-3 py-2 border-r border-slate-200 font-semibold text-slate-600">{emp.section || '-'}</td>
+                          <td className="px-3 py-2 border-r border-border font-semibold text-foreground/80">{emp.department}</td>
+                          <td className="px-3 py-2 border-r border-border font-semibold text-foreground/80">{emp.section || '-'}</td>
                           
                           {days.map(day => {
                             const status = getDayStatus(emp, day, selectedMonth);
                             return (
-                              <td key={day} className="p-1 border-r border-slate-100 text-center align-middle">
+                              <td key={day} className="p-1 border-r border-border text-center align-middle">
                                 <div className="flex items-center justify-center">
                                   {renderStatusBadge(status)}
                                 </div>
                               </td>
                             );
                           })}
-                          <td className="px-2 py-2 text-center border-l border-r border-slate-200 font-bold text-emerald-700 bg-emerald-50/20">{emp.workingDays}</td>
-                          <td className="px-2 py-2 text-center border-r border-slate-200 font-bold text-purple-700 bg-purple-50/20">{emp.halfDays}</td>
-                          <td className="px-2 py-2 text-center border-r border-slate-200 font-bold text-blue-700 bg-blue-50/20">{emp.sickDays}</td>
-                          <td className="px-2 py-2 text-center border-r border-slate-200 font-bold text-amber-700 bg-amber-50/20">{emp.leaveDays}</td>
-                          <td className="px-2 py-2 text-center border-r border-slate-200 font-bold text-rose-700 bg-rose-50/20">{emp.absentDays}</td>
-                          <td className="px-2 py-2 text-center font-bold text-slate-800 bg-slate-50">{emp.effectiveDays}</td>
+                          <td className="px-2 py-2 text-center border-l border-r border-border font-bold text-emerald-700 bg-emerald-50/20">{emp.workingDays}</td>
+                          <td className="px-2 py-2 text-center border-r border-border font-bold text-purple-700 bg-purple-50/20">{emp.halfDays}</td>
+                          <td className="px-2 py-2 text-center border-r border-border font-bold text-blue-700 bg-blue-50/20">{emp.sickDays}</td>
+                          <td className="px-2 py-2 text-center border-r border-border font-bold text-amber-700 bg-amber-50/20">{emp.leaveDays}</td>
+                          <td className="px-2 py-2 text-center border-r border-border font-bold text-rose-700 bg-rose-50/20">{emp.absentDays}</td>
+                          <td className="px-2 py-2 text-center font-bold text-foreground bg-secondary">{emp.effectiveDays}</td>
                         </tr>
                       ))
                     )}
@@ -603,8 +604,8 @@ const DailyWorkerAttendance = () => {
             </div>
 
             {/* Legend Guide */}
-            <div className="bg-white p-4 rounded-xl border border-slate-200 flex flex-wrap items-center gap-6 text-[10px] font-bold text-slate-500 uppercase shadow-sm">
-              <span className="text-slate-400">{t('dailyWorker.legend.title')}</span>
+            <div className="bg-card p-4 rounded-xl border border-border flex flex-wrap items-center gap-6 text-[10px] font-bold text-foreground/70 uppercase shadow-sm">
+              <span className="text-foreground/50">{t('dailyWorker.legend.title')}</span>
               <div className="flex items-center gap-1.5">
                 <span className="w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[9px] font-black">H</span>
                 <span>{t('dailyWorker.legend.present')}</span>
@@ -626,7 +627,7 @@ const DailyWorkerAttendance = () => {
                 <span>{t('dailyWorker.legend.absent')}</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="text-slate-400 font-normal">-</span>
+                <span className="text-foreground/50 font-normal">-</span>
                 <span>{t('dailyWorker.legend.off')}</span>
               </div>
             </div>
@@ -636,31 +637,31 @@ const DailyWorkerAttendance = () => {
 
       {activeTab === 'HISTORY' && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-white p-6 rounded-2xl border border-slate-200 flex items-center gap-4 shadow-sm">
-            <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-600">
+          <div className="bg-card p-6 rounded-2xl border border-border flex items-center gap-4 shadow-sm">
+            <div className="w-12 h-12 rounded-full bg-secondary flex items-center justify-center text-foreground/80">
               <Users className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t('dailyWorker.stats.totalEmployees')}</p>
-              <h3 className="text-2xl font-black text-slate-800">{historyData?.totals?.totalEmployees || 0}</h3>
+              <p className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider">{t('dailyWorker.stats.totalEmployees')}</p>
+              <h3 className="text-2xl font-black text-foreground">{historyData?.totals?.totalEmployees || 0}</h3>
             </div>
           </div>
-          <div className="bg-white p-6 rounded-2xl border border-slate-200 flex items-center gap-4 shadow-sm">
+          <div className="bg-card p-6 rounded-2xl border border-border flex items-center gap-4 shadow-sm">
             <div className="w-12 h-12 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-600">
               <CheckCircle2 className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t('dailyWorker.stats.totalWorkingDays')}</p>
-              <h3 className="text-2xl font-black text-slate-800">{historyData?.totals?.totalWorkingDays || 0} <span className="text-sm font-medium text-slate-400">${t('dailyWorker.stats.days')}</span></h3>
+              <p className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider">{t('dailyWorker.stats.totalWorkingDays')}</p>
+              <h3 className="text-2xl font-black text-foreground">{historyData?.totals?.totalWorkingDays || 0} <span className="text-sm font-medium text-foreground/50">${t('dailyWorker.stats.days')}</span></h3>
             </div>
           </div>
-          <div className="bg-white p-6 rounded-2xl border border-slate-200 flex items-center gap-4 shadow-sm">
+          <div className="bg-card p-6 rounded-2xl border border-border flex items-center gap-4 shadow-sm">
             <div className="w-12 h-12 rounded-full bg-amber-50 flex items-center justify-center text-amber-600">
               <FileDown className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t('dailyWorker.stats.totalEstimatedWage')}</p>
-              <h3 className="text-2xl font-black text-slate-800">
+              <p className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider">{t('dailyWorker.stats.totalEstimatedWage')}</p>
+              <h3 className="text-2xl font-black text-foreground">
                 Rp {(historyData?.totals?.totalWage || 0).toLocaleString('id-ID')}
               </h3>
             </div>
@@ -673,16 +674,16 @@ const DailyWorkerAttendance = () => {
           <div 
             onClick={() => setStatusFilter('')}
             className={`cursor-pointer transition-all p-4 rounded-2xl flex flex-col items-center justify-center gap-1 shadow-sm text-center border ${
-              statusFilter === '' ? 'ring-2 ring-slate-500 bg-slate-50/50 border-slate-400 scale-98 shadow-inner' : 'bg-white border-slate-200 hover:border-slate-300 hover:-translate-y-0.5'
+              statusFilter === '' ? 'ring-2 ring-slate-500 bg-secondary/50 border-slate-400 scale-98 shadow-inner' : 'bg-card border-border hover:border-border hover:-translate-y-0.5'
             }`}
           >
-            <span className="text-2xl font-black text-slate-800">{currentStats.total}</span>
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t('dailyWorker.stats.registered')}</span>
+            <span className="text-2xl font-black text-foreground">{currentStats.total}</span>
+            <span className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider">{t('dailyWorker.stats.registered')}</span>
           </div>
           <div 
             onClick={() => setStatusFilter(prev => prev === 'PRESENT' ? '' : 'PRESENT')}
             className={`cursor-pointer transition-all p-4 rounded-2xl flex flex-col items-center justify-center gap-1 shadow-sm text-center border ${
-              statusFilter === 'PRESENT' ? 'ring-2 ring-emerald-500 bg-emerald-50/50 border-emerald-400 scale-98 shadow-inner' : 'bg-white border-emerald-200 hover:border-emerald-300 bg-emerald-50/30 hover:-translate-y-0.5'
+              statusFilter === 'PRESENT' ? 'ring-2 ring-emerald-500 bg-emerald-50/50 border-emerald-400 scale-98 shadow-inner' : 'bg-card border-emerald-200 hover:border-emerald-300 bg-emerald-50/30 hover:-translate-y-0.5'
             }`}
           >
             <span className="text-2xl font-black text-emerald-600">{currentStats.present}</span>
@@ -691,7 +692,7 @@ const DailyWorkerAttendance = () => {
           <div 
             onClick={() => setStatusFilter(prev => prev === 'ABSENT' ? '' : 'ABSENT')}
             className={`cursor-pointer transition-all p-4 rounded-2xl flex flex-col items-center justify-center gap-1 shadow-sm text-center border ${
-              statusFilter === 'ABSENT' ? 'ring-2 ring-rose-500 bg-rose-50/50 border-rose-400 scale-98 shadow-inner' : 'bg-white border-rose-200 hover:border-rose-300 bg-rose-50/30 hover:-translate-y-0.5'
+              statusFilter === 'ABSENT' ? 'ring-2 ring-rose-500 bg-rose-50/50 border-rose-400 scale-98 shadow-inner' : 'bg-card border-rose-200 hover:border-rose-300 bg-rose-50/30 hover:-translate-y-0.5'
             }`}
           >
             <span className="text-2xl font-black text-rose-600">{currentStats.absent}</span>
@@ -700,7 +701,7 @@ const DailyWorkerAttendance = () => {
           <div 
             onClick={() => setStatusFilter(prev => prev === 'OTHER' ? '' : 'OTHER')}
             className={`cursor-pointer transition-all p-4 rounded-2xl flex flex-col items-center justify-center gap-1 shadow-sm text-center border ${
-              statusFilter === 'OTHER' ? 'ring-2 ring-amber-500 bg-amber-50/50 border-amber-400 scale-98 shadow-inner' : 'bg-white border-amber-200 hover:border-amber-300 bg-amber-50/30 hover:-translate-y-0.5'
+              statusFilter === 'OTHER' ? 'ring-2 ring-amber-500 bg-amber-50/50 border-amber-400 scale-98 shadow-inner' : 'bg-card border-amber-200 hover:border-amber-300 bg-amber-50/30 hover:-translate-y-0.5'
             }`}
           >
             <span className="text-2xl font-black text-amber-600">{currentStats.other}</span>
@@ -712,21 +713,21 @@ const DailyWorkerAttendance = () => {
       {/* Advanced Filter Bar & Main Grid - Only in INPUT or HISTORY tabs */}
       {(activeTab === 'INPUT' || activeTab === 'HISTORY') && (
         <>
-          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <div className="bg-card p-5 rounded-2xl border border-border shadow-sm">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
               <div className="flex items-center gap-6">
                 <div className="flex items-center gap-3 min-w-max">
-                  <div className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-100 flex items-center justify-center">
-                    <Calendar className="w-4 h-4 text-emerald-600" />
+                  <div className="w-8 h-8 rounded-lg bg-primary-light border border-border flex items-center justify-center">
+                    <Calendar className="w-4 h-4 text-primary" />
                   </div>
-                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">{t('dailyWorker.filters.targetDate')}</label>
+                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">{t('dailyWorker.filters.targetDate')}</label>
                 </div>
-                <div className="flex items-center bg-slate-50 p-1.5 rounded-xl border border-slate-200">
+                <div className="flex items-center bg-secondary p-1.5 rounded-xl border border-border">
                   <input 
                     type="date"
                     value={selectedDate}
                     onChange={(e) => setSelectedDate(e.target.value)}
-                    className="bg-transparent px-4 py-2 text-sm font-bold text-slate-700 outline-none uppercase tracking-wider"
+                    className="bg-transparent px-4 py-2 text-sm font-bold text-foreground outline-none uppercase tracking-wider"
                   />
                 </div>
               </div>
@@ -734,7 +735,7 @@ const DailyWorkerAttendance = () => {
               {activeTab === 'HISTORY' && (
                 <button
                   onClick={handleExportHistory}
-                  className="bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all"
+                  className="bg-card text-primary border border-border hover:bg-primary-light px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all"
                 >
                   <FileDown className="w-4 h-4" /> {t('dailyWorker.filters.exportExcel')}
                 </button>
@@ -742,17 +743,17 @@ const DailyWorkerAttendance = () => {
             </div>
 
             {activeTab === 'INPUT' && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6 items-end bg-slate-50/50 p-5 rounded-2xl border border-slate-100">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6 items-end bg-secondary/50 p-5 rounded-2xl border border-border">
                 <div className="space-y-2">
-                  <label className="text-[9px] font-bold text-slate-500 uppercase tracking-wider ml-1">{t('dailyWorker.filters.search')}</label>
+                  <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('dailyWorker.filters.search')}</label>
                   <div className="relative group">
-                    <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-emerald-500 transition-colors" />
+                    <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-foreground/50 group-focus-within:text-primary transition-colors" />
                     <input 
                       type="text" 
                       placeholder={t('dailyWorker.filters.searchPlaceholder')} 
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
-                      className="w-full bg-white border border-slate-200 rounded-xl pl-11 pr-4 py-3 text-[10px] font-bold text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500 placeholder:text-slate-400 shadow-sm transition-all uppercase tracking-wider"
+                      className="w-full bg-card border border-border rounded-xl pl-11 pr-4 py-3 text-[10px] font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-primary placeholder:text-foreground/50 shadow-sm transition-all uppercase tracking-wider"
                     />
                   </div>
                 </div>
@@ -783,17 +784,17 @@ const DailyWorkerAttendance = () => {
                   }
                 ].map((field, idx) => (
                   <div key={idx} className="space-y-2">
-                    <label className="text-[9px] font-bold text-slate-500 uppercase tracking-wider ml-1">{field.label}</label>
+                    <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{field.label}</label>
                     <div className="relative">
                       <select 
                         value={field.val}
                         onChange={(e) => field.setter(e.target.value)}
-                        className="w-full bg-white border border-slate-200 rounded-xl pl-4 pr-10 py-3 text-[10px] font-bold text-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500 cursor-pointer appearance-none uppercase tracking-wider shadow-sm truncate transition-all"
+                        className="w-full bg-card border border-border rounded-xl pl-4 pr-10 py-3 text-[10px] font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer appearance-none uppercase tracking-wider shadow-sm truncate transition-all"
                       >
                         <option value="">{t('dailyWorker.filters.globalArchive')}</option>
                         {field.opts.map((o, i) => <option key={i} value={o}>{o}</option>)}
                       </select>
-                      <Filter className="w-3.5 h-3.5 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <Filter className="w-3.5 h-3.5 text-foreground/50 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                     </div>
                   </div>
                 ))}
@@ -801,11 +802,11 @@ const DailyWorkerAttendance = () => {
             )}
           </div>
 
-          <div className="bg-white border border-slate-200 shadow-sm overflow-hidden rounded-2xl relative">
-            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+          <div className="bg-card border border-border shadow-sm overflow-hidden rounded-2xl relative">
+            <div className="px-6 py-4 border-b border-border flex items-center justify-between bg-secondary/50">
               <div className="flex items-center gap-3">
-                <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+                <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+                <p className="text-[10px] font-bold text-foreground/70 uppercase tracking-widest">
                   {activeTab === 'INPUT' 
                     ? t('dailyWorker.table.infoInput', { count: filteredEmployees.length })
                     : t('dailyWorker.table.infoPayroll', { month: selectedMonth, count: (historyData?.data || []).length })
@@ -816,8 +817,8 @@ const DailyWorkerAttendance = () => {
 
             <div className="overflow-x-auto min-h-[400px]">
               <table className="w-full text-left whitespace-nowrap">
-                <thead className="bg-slate-50 border-b border-slate-100">
-                  <tr className="text-slate-500 text-[10px] font-bold uppercase tracking-wider">
+                <thead className="bg-secondary border-b border-border">
+                  <tr className="text-foreground/70 text-[10px] font-bold uppercase tracking-wider">
                     <th className="px-6 py-4 w-12 text-center">{t('dailyWorker.table.no')}</th>
                     <th className="px-6 py-4">{t('dailyWorker.table.employee')}</th>
                     <th className="px-4 py-4">{t('dailyWorker.table.department')}</th>
@@ -833,13 +834,13 @@ const DailyWorkerAttendance = () => {
                     )}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-border">
                   {(activeTab === 'INPUT' ? isLoading : historyLoading) ? (
                     <tr>
                       <td colSpan={activeTab === 'INPUT' ? 4 : 6} className="text-center py-20">
                         <div className="flex flex-col items-center gap-3">
-                          <Loader2 className="w-8 h-8 animate-spin text-emerald-600" />
-                          <p className="text-xs font-bold text-slate-400">{t('dailyWorker.table.loading')}</p>
+                          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                          <p className="text-xs font-bold text-foreground/50">{t('dailyWorker.table.loading')}</p>
                         </div>
                       </td>
                     </tr>
@@ -848,23 +849,23 @@ const DailyWorkerAttendance = () => {
                       <tr>
                         <td colSpan={4} className="text-center py-20">
                           <HardHat className="w-12 h-12 text-slate-200 mx-auto mb-3" />
-                          <p className="text-sm font-bold text-slate-400">{t('dailyWorker.table.noEmployees')}</p>
-                          <p className="text-xs text-slate-400 mt-1">{t('dailyWorker.table.noEmployeesSub')}</p>
+                          <p className="text-sm font-bold text-foreground/50">{t('dailyWorker.table.noEmployees')}</p>
+                          <p className="text-xs text-foreground/50 mt-1">{t('dailyWorker.table.noEmployeesSub')}</p>
                         </td>
                       </tr>
                     ) : (
                       filteredEmployees.map((emp, index) => {
                         const currentStatus = statusInputs[emp.dbId];
                         return (
-                          <tr key={emp.dbId} className="hover:bg-slate-50 transition-colors group">
-                            <td className="px-6 py-4 text-center text-xs text-slate-400 font-medium">{index + 1}</td>
+                          <tr key={emp.dbId} className="hover:bg-secondary transition-colors group">
+                            <td className="px-6 py-4 text-center text-xs text-foreground/50 font-medium">{index + 1}</td>
                             <td className="px-6 py-4">
                               <div className="flex flex-col">
-                                <span className="text-xs font-bold text-slate-800 uppercase">{emp.name}</span>
-                                <span className="text-[10px] text-slate-500">{emp.employeeCode || emp.id}</span>
+                                <span className="text-xs font-bold text-foreground uppercase">{emp.name}</span>
+                                <span className="text-[10px] text-foreground/70">{emp.employeeCode || emp.id}</span>
                               </div>
                             </td>
-                            <td className="px-4 py-4 text-xs font-medium text-slate-600">
+                            <td className="px-4 py-4 text-xs font-medium text-foreground/80">
                               {emp.department?.name || emp.dept || 'UMUM'}
                             </td>
                             <td className="px-6 py-3 bg-emerald-50/10 group-hover:bg-emerald-50/30 transition-colors">
@@ -898,30 +899,30 @@ const DailyWorkerAttendance = () => {
                   ) : (
                     (historyData?.data || []).length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="text-center py-20 text-slate-400">
+                        <td colSpan={6} className="text-center py-20 text-foreground/50">
                           {t('dailyWorker.table.noDataMonth')}
                         </td>
                       </tr>
                     ) : (
                       (historyData?.data || []).map((emp, index) => (
-                        <tr key={emp.employeeId} className="hover:bg-slate-50 transition-colors">
-                          <td className="px-6 py-4 text-center text-xs text-slate-400 font-medium">{index + 1}</td>
+                        <tr key={emp.employeeId} className="hover:bg-secondary transition-colors">
+                          <td className="px-6 py-4 text-center text-xs text-foreground/50 font-medium">{index + 1}</td>
                           <td className="px-6 py-4">
                             <div className="flex flex-col">
-                              <span className="text-xs font-bold text-slate-800 uppercase">{emp.name}</span>
-                              <span className="text-[10px] text-slate-500">{emp.employeeCode}</span>
+                              <span className="text-xs font-bold text-foreground uppercase">{emp.name}</span>
+                              <span className="text-[10px] text-foreground/70">{emp.employeeCode}</span>
                             </div>
                           </td>
-                          <td className="px-4 py-4 text-xs font-medium text-slate-600">
+                          <td className="px-4 py-4 text-xs font-medium text-foreground/80">
                             {emp.department}
                           </td>
                           <td className="px-6 py-4 text-center">
                             <div className="flex flex-col items-center">
-                              <span className="text-sm font-bold text-slate-800">{emp.effectiveDays}</span>
-                              <span className="text-[9px] text-slate-400">(Hadir {emp.workingDays}, Setengah {emp.halfDays})</span>
+                              <span className="text-sm font-bold text-foreground">{emp.effectiveDays}</span>
+                              <span className="text-[9px] text-foreground/50">(Hadir {emp.workingDays}, Setengah {emp.halfDays})</span>
                             </div>
                           </td>
-                          <td className="px-6 py-4 text-right text-sm font-medium text-slate-600">
+                          <td className="px-6 py-4 text-right text-sm font-medium text-foreground/80">
                             Rp {(emp.dailyRate || 0).toLocaleString('id-ID')}
                           </td>
                           <td className="px-6 py-4 text-right text-sm font-black text-emerald-600 bg-emerald-50/30">
@@ -940,14 +941,14 @@ const DailyWorkerAttendance = () => {
 
       {/* Floating Save Bar - Only in INPUT mode and has employees */}
       {activeTab === 'INPUT' && filteredEmployees.length > 0 && (
-        <div className="fixed bottom-0 left-0 lg:left-64 right-0 bg-white border-t border-slate-200 shadow-[0_-10px_40px_rgba(0,0,0,0.05)] p-4 px-6 flex items-center justify-between z-40 floating-save-bar">
+        <div className="fixed bottom-0 left-0 lg:left-64 right-0 bg-card border-t border-border shadow-[0_-10px_40px_rgba(0,0,0,0.05)] p-4 px-6 flex items-center justify-between z-40 floating-save-bar">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center">
-               <AlertCircle className="w-5 h-5 text-emerald-600" />
+            <div className="w-10 h-10 rounded-full bg-primary-light flex items-center justify-center">
+               <AlertCircle className="w-5 h-5 text-primary" />
             </div>
             <div>
-              <p className="text-[10px] font-bold text-slate-500 uppercase">{t('dailyWorker.floatingSave.title')}</p>
-              <p className="text-sm font-bold text-slate-800">
+              <p className="text-[10px] font-bold text-foreground/70 uppercase">{t('dailyWorker.floatingSave.title')}</p>
+              <p className="text-sm font-bold text-foreground">
                 {Object.keys(statusInputs).filter(k => statusInputs[k]).length} Karyawan akan di-update
               </p>
             </div>
@@ -956,7 +957,7 @@ const DailyWorkerAttendance = () => {
           <button
             onClick={handleSaveAll}
             disabled={saveMutation.isPending}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white px-8 py-3 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 shadow-lg hover:shadow-xl hover:shadow-emerald-500/20 active:scale-95 transition-all outline-none"
+            className="bg-primary hover:bg-primary-dark text-white px-8 py-3 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 shadow-lg hover:shadow-xl hover:shadow-primary/20 active:scale-95 transition-all outline-none"
           >
             {saveMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             <span>{t('dailyWorker.floatingSave.btnSave')}</span>

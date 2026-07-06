@@ -55,7 +55,10 @@
     "info": "Informasi",
     "device": "Perangkat",
     "yes": "Ya",
-    "no": "Tidak"
+    "no": "Tidak",
+    "searchHint": "Ketik minimal 2 huruf untuk mencari karyawan…",
+    "noSearchResults": "Tidak ada karyawan yang cocok.",
+    "noSearchResultsFor": "Tidak ada hasil untuk \"{{query}}\"."
   },
   "navigation": {
     "groups": {
@@ -66,7 +69,8 @@
       "cctv": "CCTV Deteksi Wajah",
       "fingerprint": "Sidik Jari",
       "system": "IT & Sistem",
-      "superAdmin": "Super Admin"
+      "superAdmin": "Super Admin",
+      "devicesBiometric": "Perangkat & Biometrik"
     },
     "dashboard": "Dashboard",
     "announcements": "Pengumuman",
@@ -613,7 +617,7 @@
     "securityNoticeDesc": "Cadangan database berisi data karyawan yang sensitif dan deskriptor biometrik wajah. Simpan file-file ini di lokasi yang aman dan terenkripsi. Jangan pernah membagikan file cadangan melalui saluran yang tidak terenkripsi. Hanya Super Admin yang boleh memiliki akses ke alat ini.",
     "exportingDataTitle": "Mengekspor Data",
     "exportingDataWarn": "Harap jangan tutup jendela ini atau menyegarkan halaman.",
-    "statusGeneratingBackup": "Menghasilkan snapshot database dari 37 tabel...",
+    "statusGeneratingBackup": "Menghasilkan snapshot database dari 43 tabel...",
     "restoringDataTitle": "Memulihkan Data",
     "restoringDataWarn": "Harap jangan tutup jendela ini atau menyegarkan halaman.",
     "alertExportFailed": "Ekspor gagal: {{message}}",
@@ -807,11 +811,11 @@
       },
       "left": {
         "title": "Tengok Kiri",
-        "desc": "Tengokkan wajah ke arah kiri Anda"
+        "desc": "Tengokkan wajah sedikit ke kiri (jangan berlebihan)"
       },
       "right": {
         "title": "Tengok Kanan",
-        "desc": "Tengokkan wajah ke arah kanan Anda"
+        "desc": "Tengokkan wajah sedikit ke kanan (jangan berlebihan)"
       },
       "top": {
         "title": "Tengok Atas",
@@ -1080,7 +1084,8 @@
       "records": "records",
       "prev": "Prev",
       "next": "Next",
-      "pageOf": "Halaman {{page}} dari {{total}}"
+      "pageOf": "Halaman {{page}} dari {{total}}",
+      "statusInactive": "Nonaktif"
     },
     "modal": {
       "editTitle": "Ubah Data Karyawan BHL",
@@ -1396,7 +1401,8 @@
       "master": "Master Data BHL",
       "detail": "Detail Kehadiran",
       "payroll": "Rekap Upah",
-      "settings": "Pengaturan"
+      "settings": "Pengaturan",
+      "finalPayroll": "Penggajian Final"
     },
     "alerts": {
       "saveSuccess": "Data BHL berhasil disimpan!",
@@ -1471,7 +1477,8 @@
       "updatedCount": "{{count}} Karyawan akan di-update",
       "btnSave": "Simpan Absen BHL",
       "saving": "Menyimpan..."
-    }
+    },
+    "tag": "BHL Massal"
   },
   "payrollSettings": {
     "title": "Pengaturan Penggajian (Payroll Settings)",
@@ -1481,6 +1488,7 @@
       "matrix": "Matriks Tunjangan",
       "overtime": "Aturan Lembur",
       "assign": "Assign Gaji",
+      "tax": "Pajak & BPJS",
       "umk": "Gaji UMK/UMR"
     },
     "componentsTab": {
@@ -1546,6 +1554,16 @@
       "inactive": "NONAKTIF",
       "addRule": "Tambah Aturan",
       "editRule": "Edit Aturan",
+      "calculationTitle": "CARA PERHITUNGAN LEMBUR",
+      "modeLabel": "Mode",
+      "modeAuto": "Otomatis (dari jam pulang)",
+      "modeManual": "Manual (input SPL)",
+      "ratePerDayType": "Tarif per jenis hari",
+      "rateDayType": "Beda per jenis hari (ikut aturan di bawah)",
+      "rateFlat": "Samaratakan (satu multiplier)",
+      "flatMultiplier": "Multiplier samarata",
+      "hourlyDivisor": "Pembagi jam (default 173)",
+      "calculationNote": "Mode \"Beda per jenis hari\" memakai aturan tarif (WORKDAY/WEEKEND/HOLIDAY) di tabel bawah — bisa diisi sesuai aturan pemerintah atau regulasi perusahaan Anda.",
       "table": {
         "dayType": "Tipe Hari",
         "name": "Nama Aturan",
@@ -1575,7 +1593,28 @@
         "toggleError": "Gagal update config",
         "saveError": "Gagal menyimpan aturan",
         "deleteConfirm": "Yakin ingin menghapus aturan lembur ini?",
-        "deleteError": "Gagal menghapus aturan"
+        "deleteError": "Gagal menghapus aturan",
+        "configSaveError": "Gagal menyimpan pengaturan."
+      }
+    },
+    "taxTab": {
+      "title": "Pajak (PPh 21) & Iuran BPJS",
+      "subtitle": "Nilai regulasi bisa berubah tiap tahun — sesuaikan di sini agar perhitungan tetap akurat.",
+      "pph21Label": "PPH 21",
+      "pph21Active": "Aktif (dipotong)",
+      "pph21Inactive": "Nonaktif",
+      "positionExpenseRate": "Tarif biaya jabatan (0.05 = 5%)",
+      "positionExpenseMax": "Maks. biaya jabatan / bulan (Rp)",
+      "pph21Note": "Metode saat ini: progresif disetahunkan (PTKP & tarif UU HPP 2022). Metode TER bulanan (2024) dapat ditambahkan terpisah bila diperlukan.",
+      "bpjsLabel": "IURAN BPJS",
+      "bpjsApplyMode": "Penerapan BPJS",
+      "bpjsByNumber": "Hanya yang punya nomor kartu",
+      "bpjsAll": "Semua karyawan",
+      "bpjsKesMaxSalary": "Batas gaji BPJS Kesehatan (Rp)",
+      "jpMaxSalary": "Batas gaji JP (Rp)",
+      "bpjsRateNote": "Tarif: Kes 1%/4%, JHT 2%/3,7%, JP 1%/2%, JKK 0,24%, JKM 0,3%.",
+      "alerts": {
+        "saveError": "Gagal menyimpan pengaturan."
       }
     },
     "assignTab": {
@@ -1673,7 +1712,21 @@
       "AttendanceBuilder": "Laporan Presensi",
       "IDCardBuilder": "Desain Kartu ID",
       "Permissions": "Hak Akses Admin",
-      "License": "Lisensi Sistem"
+      "License": "Lisensi Sistem",
+      "Appearance": "Tampilan & Tema"
+    },
+    "appearance": {
+      "title": "Tampilan Antarmuka",
+      "subtitle": "Pengaturan Tema Sistem",
+      "themeLabel": "Pilih Tema Sistem",
+      "themes": {
+        "warm": "Warm Rust (Bawaan)",
+        "clean": "Clean Minimalist",
+        "ocean": "Ocean Teal",
+        "midnight": "Midnight Indigo",
+        "meridianLight": "Meridian Light",
+        "meridianDark": "Meridian Dark"
+      }
     },
     "general": {
       "title": "Enterprise Identity",
@@ -1700,6 +1753,8 @@
       "newCameraBtn": "TAMBAH KAMERA",
       "empty": "Belum ada kamera yang terdaftar.",
       "deleteConfirm": "Yakin ingin menghapus kamera ini? Awas: Riwayat absen dari kamera ini akan kehilangan referensi kameranya.",
+      "saveFailed": "Gagal menyimpan kamera. Silakan coba lagi.",
+      "deleteFailed": "Gagal menghapus kamera. Silakan coba lagi.",
       "testSuccess": "Koneksi ke kamera berhasil!",
       "testFailed": "Koneksi gagal: ",
       "form": {
@@ -1841,6 +1896,8 @@
       "holidayOtMax": "Maks. Jam Libur",
       "alerts": {
         "deleteConfirm": "Permanen hapus protokol shift ini?",
+        "deleteConfirmWithEmployees": "PERINGATAN: Shift ini masih dipakai oleh {{count}} karyawan. Jika dihapus, penugasan shift {{count}} karyawan tersebut akan hilang (unassigned). Lanjutkan hapus?",
+        "deleteFailed": "Gagal menghapus shift.",
         "deleted": "Shift berhasil dihapus!",
         "created": "Shift berhasil dibuat!",
         "updated": "Shift berhasil diperbarui!"
@@ -2804,5 +2861,49 @@
       "guideNoCover": "Lepaskan kacamata atau masker",
       "guideCenterFace": "Posisikan wajah tepat di tengah frame"
     }
+  },
+  "bhlPayroll": {
+    "back": "Kembali",
+    "lockBtn": "Kunci (Final)",
+    "deleteBtn": "Hapus",
+    "detailTitle": "Penggajian BHL — {{period}}",
+    "statusDraft": "Draf",
+    "statusFinal": "Final",
+    "statusFinalLocked": "Final (terkunci)",
+    "summary": "{{count}} pekerja · total upah {{wage}}",
+    "lockedBy": "dikunci oleh {{name}}",
+    "detailColWorker": "Pekerja",
+    "detailColPresent": "Hadir",
+    "detailColHalf": "½ Hari",
+    "detailColEffective": "Efektif",
+    "detailColRate": "Tarif/hari",
+    "detailColTotal": "Total Upah",
+    "detailColSlip": "Slip",
+    "viewSlipTitle": "Lihat slip",
+    "confirmFinalize": "Kunci penggajian ini? Setelah final tidak bisa diubah.",
+    "confirmDelete": "Hapus draf ini?",
+    "generatePanelTitle": "Buat / Perbarui Penggajian BHL",
+    "generatePanelDesc": "Ambil snapshot upah dari absensi bulan terpilih. Draf bisa diperbarui; setelah dikunci (Final) tidak berubah lagi walau absensi lama diedit.",
+    "monthLabel": "Bulan",
+    "generateBtn": "Buat / Perbarui Draf",
+    "historyTitle": "Riwayat Penggajian BHL",
+    "empty": "Belum ada penggajian BHL. Buat draf di atas.",
+    "colPeriod": "Periode",
+    "colStatus": "Status",
+    "colWorkers": "Pekerja",
+    "colTotalWage": "Total Upah",
+    "colAction": "Aksi",
+    "viewBtn": "Lihat",
+    "slipTitle": "Slip Upah BHL",
+    "slipHeader": "SLIP UPAH HARIAN (BHL)",
+    "slipPeriod": "Periode {{period}}",
+    "slipName": "Nama",
+    "slipNikDept": "NIK / Departemen",
+    "slipPresent": "Hari hadir",
+    "slipHalf": "Setengah hari",
+    "slipEffective": "Hari efektif",
+    "slipRate": "Tarif / hari",
+    "slipTotal": "TOTAL UPAH",
+    "slipNote": "BHL tidak termasuk lembur, potongan keterlambatan, BPJS, maupun PPh."
   }
 }

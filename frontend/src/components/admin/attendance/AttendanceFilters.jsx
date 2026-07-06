@@ -107,16 +107,16 @@ const AttendanceFilters = ({ onApply, isLoading, currentSearch, initialFilters }
   };
 
   return (
-    <div className="bg-white p-6 border border-slate-200 shadow-sm rounded-2xl">
+    <div className="bg-card p-6 border border-border shadow-sm rounded-2xl">
       <div className="space-y-6">
         <div className="flex flex-col lg:flex-row lg:items-center gap-6">
           <div className="flex items-center gap-3 min-w-max">
             <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center">
               <Calendar className="w-4 h-4 text-blue-600" />
             </div>
-            <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">{t('attendancePage.filterTimeRange')}:</label>
+            <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">{t('attendancePage.filterTimeRange')}:</label>
           </div>
-          <div className="flex bg-slate-50 p-1 rounded-xl border border-slate-200">
+          <div className="flex bg-secondary p-1 rounded-xl border border-border">
             {['Today', 'This Week', 'This Month', 'Custom'].map((period) => (
               <button
                 key={period}
@@ -124,8 +124,8 @@ const AttendanceFilters = ({ onApply, isLoading, currentSearch, initialFilters }
                 onClick={() => setFilterDate(period)}
                 className={`px-5 py-2 rounded-lg text-xs font-bold transition-all uppercase tracking-wider ${
                   filterDate === period 
-                    ? 'bg-white text-blue-600 shadow-sm border border-slate-200 relative z-10' 
-                    : 'text-slate-500 hover:text-slate-800'
+                    ? 'bg-card text-blue-600 shadow-sm border border-border relative z-10' 
+                    : 'text-foreground/70 hover:text-foreground'
                 }`}
               >
                 {period === 'Today' ? t('attendancePage.filterToday') : period === 'This Week' ? t('attendancePage.filterThisWeek') : period === 'This Month' ? t('attendancePage.filterThisMonth') : t('attendancePage.filterSelectDate')}
@@ -139,31 +139,31 @@ const AttendanceFilters = ({ onApply, isLoading, currentSearch, initialFilters }
                 type="date" 
                 value={customStart}
                 onChange={(e) => setCustomStart(e.target.value)}
-                className="bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none shadow-sm"
+                className="bg-card border border-border rounded-xl px-4 py-2.5 text-xs font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none shadow-sm"
               />
-              <ArrowRight className="w-4 h-4 text-slate-400" />
+              <ArrowRight className="w-4 h-4 text-foreground/50" />
               <input 
                 type="date" 
                 value={customEnd}
                 onChange={(e) => setCustomEnd(e.target.value)}
-                className="bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none shadow-sm"
+                className="bg-card border border-border rounded-xl px-4 py-2.5 text-xs font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none shadow-sm"
               />
             </div>
           )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7 gap-4 items-end bg-slate-50 p-5 rounded-2xl border border-slate-100">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7 gap-4 items-end bg-secondary p-5 rounded-2xl border border-border">
           <div className="space-y-2 lg:col-span-1 xl:col-span-1">
-            <label className="text-[9px] font-bold text-slate-500 uppercase tracking-wider ml-1">{t('attendancePage.filterSearch')}</label>
+            <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('attendancePage.filterSearch')}</label>
             <div className="relative group">
-              <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors" />
+              <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-foreground/50 group-focus-within:text-blue-500 transition-colors" />
               <input 
                 type="text" 
                 placeholder={t('attendancePage.placeholderSearch')} 
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleApply()}
-                className="w-full bg-white border border-slate-200 rounded-xl pl-11 pr-4 py-3 text-xs font-bold text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all placeholder:text-slate-400 shadow-sm"
+                className="w-full bg-card border border-border rounded-xl pl-11 pr-4 py-3 text-xs font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all placeholder:text-foreground/50 shadow-sm"
               />
             </div>
           </div>
@@ -175,36 +175,36 @@ const AttendanceFilters = ({ onApply, isLoading, currentSearch, initialFilters }
             { label: t('attendancePage.filterStatus'), val: filterStatus, setter: setFilterStatus, opts: masterOptions.statuses.map(s => ({ v: s, l: translateStatus(s, i18n.language) || s })) }
           ].map((field, idx) => (
             <div key={idx} className="space-y-2">
-              <label className="text-[9px] font-bold text-slate-500 uppercase tracking-wider ml-1">{field.label}</label>
+              <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{field.label}</label>
               <div className="relative">
                 <select 
                   value={field.val}
                   onChange={(e) => { field.setter(e.target.value); field.onChg?.(); }}
-                  className="w-full bg-white border border-slate-200 rounded-xl pl-4 pr-10 py-3 text-[10px] font-bold text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 cursor-pointer appearance-none uppercase tracking-wider transition-all shadow-sm truncate"
+                  className="w-full bg-card border border-border rounded-xl pl-4 pr-10 py-3 text-[10px] font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 cursor-pointer appearance-none uppercase tracking-wider transition-all shadow-sm truncate"
                 >
                   <option value="">{t('attendancePage.semua')}</option>
                   {field.opts.map((o, i) => <option key={i} value={o.v}>{o.l}</option>)}
                 </select>
                 <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
-                  <Filter className="w-3.5 h-3.5 text-slate-400" />
+                  <Filter className="w-3.5 h-3.5 text-foreground/50" />
                 </div>
               </div>
             </div>
           ))}
 
           <div className="space-y-2">
-            <label className="text-[9px] font-bold text-slate-500 uppercase tracking-wider ml-1">Cabang / Lokasi</label>
+            <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">Cabang / Lokasi</label>
             <div className="relative">
               <select 
                 value={filterLocation}
                 onChange={(e) => setFilterLocation(e.target.value)}
-                className="w-full bg-white border border-slate-200 rounded-xl pl-4 pr-10 py-3 text-[10px] font-bold text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 cursor-pointer appearance-none uppercase tracking-wider transition-all shadow-sm truncate"
+                className="w-full bg-card border border-border rounded-xl pl-4 pr-10 py-3 text-[10px] font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 cursor-pointer appearance-none uppercase tracking-wider transition-all shadow-sm truncate"
               >
                 <option value="">Semua Cabang</option>
                 {locations.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
               </select>
               <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
-                <Filter className="w-3.5 h-3.5 text-slate-400" />
+                <Filter className="w-3.5 h-3.5 text-foreground/50" />
               </div>
             </div>
           </div>

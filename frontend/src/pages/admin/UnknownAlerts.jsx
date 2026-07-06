@@ -102,11 +102,11 @@ const UnknownAlerts = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-3">
+          <h1 className="text-2xl font-bold text-foreground flex items-center gap-3">
             <Shield className="w-7 h-7 text-amber-600" />
             {t('unknownAlerts.title')}
           </h1>
-          <p className="text-sm text-slate-500 mt-1">{t('unknownAlerts.subtitle')}</p>
+          <p className="text-sm text-foreground/70 mt-1">{t('unknownAlerts.subtitle')}</p>
         </div>
 
         {/* Bulk Delete Button */}
@@ -132,7 +132,7 @@ const UnknownAlerts = () => {
             className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 ${
               filter === tab.key
                 ? `bg-${tab.color}-100 text-${tab.color}-800 border border-${tab.color}-200`
-                : 'bg-white text-slate-500 border border-slate-200 hover:bg-slate-50'
+                : 'bg-card text-foreground/70 border border-border hover:bg-secondary'
             }`}
           >
             <tab.icon className="w-4 h-4" />
@@ -142,23 +142,23 @@ const UnknownAlerts = () => {
       </div>
 
       {/* Date Range Filter Bar */}
-      <div className="flex flex-wrap items-center gap-4 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+      <div className="flex flex-wrap items-center gap-4 bg-card p-4 rounded-xl border border-border shadow-sm">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">{t('unknownAlerts.startDate')}:</span>
+          <span className="text-xs font-semibold text-foreground/70 uppercase tracking-wider">{t('unknownAlerts.startDate')}:</span>
           <input
             type="date"
             value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
-            className="px-3 py-1.5 border border-slate-200 rounded-lg text-sm text-slate-700 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none"
+            className="px-3 py-1.5 border border-border rounded-lg text-sm text-foreground focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none"
           />
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">{t('unknownAlerts.endDate')}:</span>
+          <span className="text-xs font-semibold text-foreground/70 uppercase tracking-wider">{t('unknownAlerts.endDate')}:</span>
           <input
             type="date"
             value={endDate}
             onChange={(e) => setEndDate(e.target.value)}
-            className="px-3 py-1.5 border border-slate-200 rounded-lg text-sm text-slate-700 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none"
+            className="px-3 py-1.5 border border-border rounded-lg text-sm text-foreground focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none"
           />
         </div>
         {(startDate || endDate) && (
@@ -186,22 +186,22 @@ const UnknownAlerts = () => {
       {isLoading ? (
         <div className="flex justify-center py-16"><Loader2 className="w-8 h-8 animate-spin text-blue-500" /></div>
       ) : alerts.length === 0 ? (
-        <div className="bg-white rounded-xl border border-slate-200 p-12 text-center">
+        <div className="bg-card rounded-xl border border-border p-12 text-center">
           <CheckCircle className="w-12 h-12 text-green-400 mx-auto mb-3" />
-          <h3 className="font-semibold text-slate-700">{t('unknownAlerts.noAlerts')}</h3>
-          <p className="text-sm text-slate-400">{t('unknownAlerts.noAlertsDesc')}</p>
+          <h3 className="font-semibold text-foreground">{t('unknownAlerts.noAlerts')}</h3>
+          <p className="text-sm text-foreground/50">{t('unknownAlerts.noAlertsDesc')}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {alerts.map(alert => (
             <div
               key={alert.id}
-              className={`bg-white rounded-xl border shadow-sm overflow-hidden transition-all hover:shadow-md ${
+              className={`bg-card rounded-xl border shadow-sm overflow-hidden transition-all hover:shadow-md ${
                 alert.resolved ? 'border-green-200' : 'border-amber-200'
               }`}
             >
               {/* Photo */}
-              <div className="aspect-square bg-slate-100 relative group">
+              <div className="aspect-square bg-secondary relative group">
                 {alert.photoUrl ? (
                   <img
                     src={getFileUrl(alert.photoUrl)}
@@ -210,7 +210,7 @@ const UnknownAlerts = () => {
                     onError={(e) => { e.target.src = ''; e.target.classList.add('hidden'); }}
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-slate-300">
+                  <div className="w-full h-full flex items-center justify-center text-foreground/40">
                     <AlertTriangle className="w-16 h-16" />
                   </div>
                 )}
@@ -234,11 +234,11 @@ const UnknownAlerts = () => {
 
               {/* Info */}
               <div className="p-3 space-y-2">
-                <div className="flex items-center gap-2 text-xs text-slate-500">
+                <div className="flex items-center gap-2 text-xs text-foreground/70">
                   <Camera className="w-3 h-3" />
                   {alert.camera?.name || alert.cameraId}
                 </div>
-                <div className="flex items-center gap-2 text-xs text-slate-500">
+                <div className="flex items-center gap-2 text-xs text-foreground/70">
                   <Clock className="w-3 h-3" />
                   {new Date(alert.eventTime).toLocaleString('id-ID')}
                 </div>
@@ -265,9 +265,9 @@ const UnknownAlerts = () => {
       {/* Resolve Modal */}
       {selectedAlert && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4 animate-in fade-in zoom-in-95 duration-200">
-            <h3 className="font-bold text-lg text-slate-800">{t('unknownAlerts.handleAlertTitle', { id: selectedAlert.id })}</h3>
-            <p className="text-sm text-slate-500">
+          <div className="bg-card rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4 animate-in fade-in zoom-in-95 duration-200">
+            <h3 className="font-bold text-lg text-foreground">{t('unknownAlerts.handleAlertTitle', { id: selectedAlert.id })}</h3>
+            <p className="text-sm text-foreground/70">
               {t('unknownAlerts.camera')}: {selectedAlert.camera?.name || selectedAlert.cameraId}<br />
               {t('unknownAlerts.time')}: {new Date(selectedAlert.eventTime).toLocaleString('id-ID')}
             </p>
@@ -276,7 +276,7 @@ const UnknownAlerts = () => {
               value={resolveNote}
               onChange={(e) => setResolveNote(e.target.value)}
               placeholder={t('unknownAlerts.notesPlaceholder')}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm resize-none h-24 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 outline-none"
+              className="w-full px-3 py-2 border border-border rounded-lg text-sm resize-none h-24 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 outline-none"
             />
 
             <div className="flex gap-3">
@@ -290,7 +290,7 @@ const UnknownAlerts = () => {
               </button>
               <button
                 onClick={() => { setSelectedAlert(null); setResolveNote(''); }}
-                className="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-200"
+                className="px-4 py-2 bg-secondary text-foreground rounded-lg text-sm font-medium hover:bg-border"
               >
                 {t('common.cancel')}
               </button>
@@ -301,17 +301,17 @@ const UnknownAlerts = () => {
       {/* Delete Confirmation Modal */}
       {selectedDeleteAlert && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4 animate-in fade-in zoom-in-95 duration-200">
+          <div className="bg-card rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4 animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center gap-3 text-rose-600">
               <AlertTriangle className="w-6 h-6 animate-pulse" />
               <h3 className="font-bold text-lg">{t('unknownAlerts.deleteAlert')}</h3>
             </div>
             
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-foreground/80">
               {t('unknownAlerts.deleteAlertConfirm')}
             </p>
 
-            <div className="bg-slate-50 p-3 rounded-lg border border-slate-100 text-xs text-slate-500">
+            <div className="bg-secondary p-3 rounded-lg border border-border text-xs text-foreground/70">
               {t('unknownAlerts.camera')}: {selectedDeleteAlert.camera?.name || selectedDeleteAlert.cameraId}<br />
               {t('unknownAlerts.time')}: {new Date(selectedDeleteAlert.eventTime).toLocaleString('id-ID')}
             </div>
@@ -327,7 +327,7 @@ const UnknownAlerts = () => {
               </button>
               <button
                 onClick={() => setSelectedDeleteAlert(null)}
-                className="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-200"
+                className="px-4 py-2 bg-secondary text-foreground rounded-lg text-sm font-medium hover:bg-border"
               >
                 {t('common.cancel')}
               </button>
@@ -339,13 +339,13 @@ const UnknownAlerts = () => {
       {/* Bulk Delete Confirmation Modal */}
       {confirmDeleteAllResolved && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4 animate-in fade-in zoom-in-95 duration-200">
+          <div className="bg-card rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4 animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center gap-3 text-rose-600">
               <AlertTriangle className="w-6 h-6 animate-pulse" />
               <h3 className="font-bold text-lg">{t('unknownAlerts.deleteAllResolved')}</h3>
             </div>
             
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-foreground/80">
               {t('unknownAlerts.deleteAllResolvedConfirm')}
             </p>
 
@@ -360,7 +360,7 @@ const UnknownAlerts = () => {
               </button>
               <button
                 onClick={() => setConfirmDeleteAllResolved(false)}
-                className="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-200"
+                className="px-4 py-2 bg-secondary text-foreground rounded-lg text-sm font-medium hover:bg-border"
               >
                 {t('common.cancel')}
               </button>
@@ -372,13 +372,13 @@ const UnknownAlerts = () => {
       {/* Period Delete Confirmation Modal */}
       {confirmDeletePeriod && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4 animate-in fade-in zoom-in-95 duration-200">
+          <div className="bg-card rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4 animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center gap-3 text-rose-600">
               <AlertTriangle className="w-6 h-6 animate-pulse" />
               <h3 className="font-bold text-lg">{t('unknownAlerts.deletePeriod')}</h3>
             </div>
             
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-foreground/80">
               {t('unknownAlerts.deletePeriodConfirm', {
                 start: startDate ? new Date(startDate).toLocaleDateString('id-ID') : 'Awal',
                 end: endDate ? new Date(endDate).toLocaleDateString('id-ID') : 'Akhir'
@@ -396,7 +396,7 @@ const UnknownAlerts = () => {
               </button>
               <button
                 onClick={() => setConfirmDeletePeriod(false)}
-                className="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-200"
+                className="px-4 py-2 bg-secondary text-foreground rounded-lg text-sm font-medium hover:bg-border"
               >
                 {t('common.cancel')}
               </button>
@@ -407,7 +407,7 @@ const UnknownAlerts = () => {
 
       {/* Toast Alert */}
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 px-4 py-3 rounded-xl shadow-lg border animate-in slide-in-from-bottom-5 duration-300 bg-white border-slate-200 text-slate-700">
+        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 px-4 py-3 rounded-xl shadow-lg border animate-in slide-in-from-bottom-5 duration-300 bg-card border-border text-foreground">
           {toast.type === 'error' ? (
             <XCircle className="w-5 h-5 text-rose-500" />
           ) : (

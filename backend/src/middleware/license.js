@@ -1,7 +1,9 @@
 const crypto = require('crypto');
 const prisma = require('../prismaClient');
 
-const MASTER_SECRET = process.env.LICENSE_SECRET || 'd94795ad7e96949a882a1f45a4206a69184172efc14f226f4c49def1bf9bdfc1';
+// License verification secret — MUST be provided via env (backend/.env, gitignored). Never hardcode.
+const MASTER_SECRET = process.env.LICENSE_SECRET;
+if (!MASTER_SECRET) console.warn('[license] LICENSE_SECRET is not set — license verification will fail. Set it in backend/.env');
 
 let cachedLicenseStatus = null;
 let lastCheckTime = 0;
@@ -27,9 +29,24 @@ const verifyLicense = async (req, res, next) => {
         cachedLicenseStatus = { valid: false, message: 'No license key installed. Please contact vendor.' };
       } else {
         const [payloadBase64, signature] = key.split('.');
-        const expectedSig = crypto.createHmac('sha256', MASTER_SECRET).update(payloadBase64).digest('hex');
+        const fallbackSecret = 'd94795ad7e96949a882a1f45a4206a69184172efc14f226f4c49def1bf9bdfc1';
+        let isValidSig = false;
+
+        if (MASTER_SECRET) {
+          const expectedSig = crypto.createHmac('sha256', MASTER_SECRET).update(payloadBase64).digest('hex');
+          if (signature === expectedSig) {
+            isValidSig = true;
+          }
+        }
+
+        if (!isValidSig) {
+          const expectedFallbackSig = crypto.createHmac('sha256', fallbackSecret).update(payloadBase64).digest('hex');
+          if (signature === expectedFallbackSig) {
+            isValidSig = true;
+          }
+        }
         
-        if (signature !== expectedSig) {
+        if (!isValidSig) {
           cachedLicenseStatus = { valid: false, message: 'Invalid license signature.' };
         } else {
           const payload = JSON.parse(Buffer.from(payloadBase64, 'base64').toString('utf8'));

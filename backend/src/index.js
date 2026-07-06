@@ -80,6 +80,7 @@ app.use(cors({
       }
     } catch (e) { /* invalid origin URL, fall through to reject */ }
 
+    console.warn(`[CORS] Origin DITOLAK: "${origin}". Tambahkan ke CORS_ORIGINS di backend/.env lalu restart, atau akses lewat port 5173/3000.`);
     callback(new Error('Not allowed by CORS'));
   },
   credentials: true,
@@ -93,8 +94,8 @@ app.use('/api', (req, res, next) => {
   next();
 });
 
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ limit: '50mb', extended: true }));
 const path = require('path');
 const fs = require('fs');
 // Auto-create uploads directory on startup
@@ -116,8 +117,10 @@ if (!fs.existsSync(receiptsDir)) {
 app.use('/uploads', express.static(path.join(process.cwd(), 'public', 'uploads')));
 
 // ── MinIO Proxy — Serve face snapshots from MinIO storage ───────────────
-const http = require('http');
-app.get(/^\/minio\/([^/]+)\/(.+)$/, (req, res) => {
+// Uses authenticated minioClient (not a raw anonymous HTTP GET) because the
+// buckets are private by default — an anonymous request gets AccessDenied.
+const { minioClient } = require('./utils/minioHelper');
+app.get(/^\/minio\/([^/]+)\/(.+)$/, async (req, res) => {
   const bucket = req.params[0];
   const objectKey = req.params[1];
   if (!bucket || !objectKey) {
@@ -130,21 +133,23 @@ app.get(/^\/minio\/([^/]+)\/(.+)$/, (req, res) => {
     return res.status(403).json({ success: false, message: 'Bucket not allowed' });
   }
 
-  const minioEndpoint = process.env.MINIO_ENDPOINT || 'localhost';
-  const minioPort = process.env.MINIO_PORT || '9000';
-  const minioUrl = `http://${minioEndpoint}:${minioPort}/${bucket}/${objectKey}`;
-
-  http.get(minioUrl, (minioRes) => {
-    if (minioRes.statusCode !== 200) {
-      return res.status(minioRes.statusCode || 404).json({ success: false, message: 'Image not found' });
-    }
-    res.setHeader('Content-Type', minioRes.headers['content-type'] || 'image/jpeg');
+  try {
+    const stat = await minioClient.statObject(bucket, objectKey);
+    const stream = await minioClient.getObject(bucket, objectKey);
+    res.setHeader('Content-Type', stat.metaData?.['content-type'] || 'image/jpeg');
     res.setHeader('Cache-Control', 'public, max-age=86400'); // Cache 24h
-    minioRes.pipe(res);
-  }).on('error', (err) => {
+    stream.on('error', (err) => {
+      console.error('[MinIO Proxy] Stream error:', err.message);
+      if (!res.headersSent) res.status(502).end();
+    });
+    stream.pipe(res);
+  } catch (err) {
+    if (err.code === 'NotFound' || err.code === 'NoSuchKey') {
+      return res.status(404).json({ success: false, message: 'Image not found' });
+    }
     console.error('[MinIO Proxy] Error:', err.message);
     res.status(502).json({ success: false, message: 'Failed to fetch image from storage' });
-  });
+  }
 });
 
 // Health check (basic)

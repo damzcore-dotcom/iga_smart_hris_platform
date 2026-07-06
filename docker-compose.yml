@@ -26,7 +26,7 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-smart_attendance}
     ports:
-      - "5000:5000"
+      - "5050:5050"
     depends_on:
       - postgres
     restart: unless-stopped
@@ -59,7 +59,7 @@ services:
       - "8002:8001"
     environment:
       - REDIS_URL=redis://redis:6379
-      - SMART_ATTENDANCE_URL=http://host.docker.internal:5000
+      - SMART_ATTENDANCE_URL=http://host.docker.internal:5050
       - BRIDGE_API_KEY=${INTERNAL_BRIDGE_KEY}
       - AI_DEVICE=${AI_DEVICE:-cpu}
       - MIN_RECOGNITION_SCORE=${MIN_RECOGNITION_SCORE}
@@ -70,7 +70,7 @@ services:
       - CAMERA_CONFIG=/app/config/cameras.yaml
       - OPENCV_FFMPEG_CAPTURE_OPTIONS=rtsp_transport;tcp|stimeout;5000000
       - PYTHONUNBUFFERED=1
-      - LIVENESS_ENABLED=true
+      - LIVENESS_ENABLED=${LIVENESS_ENABLED:-false}
       - TZ=Asia/Jakarta
       - DETECTION_SIZE=960,960
       - FRAME_SKIP=10
@@ -96,7 +96,7 @@ services:
       - "8002:8001"
     environment:
       - REDIS_URL=redis://redis:6379
-      - SMART_ATTENDANCE_URL=http://host.docker.internal:5000
+      - SMART_ATTENDANCE_URL=http://host.docker.internal:5050
       - BRIDGE_API_KEY=${INTERNAL_BRIDGE_KEY}
       - AI_DEVICE=cuda
       - MIN_RECOGNITION_SCORE=${MIN_RECOGNITION_SCORE}
@@ -107,7 +107,7 @@ services:
       - CAMERA_CONFIG=/app/config/cameras.yaml
       - OPENCV_FFMPEG_CAPTURE_OPTIONS=rtsp_transport;tcp|stimeout;5000000
       - PYTHONUNBUFFERED=1
-      - LIVENESS_ENABLED=true
+      - LIVENESS_ENABLED=${LIVENESS_ENABLED:-false}
       - TZ=Asia/Jakarta
       - DETECTION_SIZE=960,960
       - FRAME_SKIP=10

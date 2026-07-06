@@ -326,7 +326,7 @@ const Login = () => {
       default:
         if (faceGuideStatus === 'detected') return { text: `Wajah Terdeteksi — Auto-capture ${Math.min(stableCountRef.current, 5)}/5...`, color: 'text-emerald-500', icon: <CheckCircle2 className="w-4 h-4" /> };
         if (faceGuideStatus === 'not-detected') return { text: 'Posisikan wajah di tengah frame', color: 'text-orange-500', icon: <AlertCircle className="w-4 h-4" /> };
-        return { text: 'Siap Untuk Scan', color: 'text-slate-400', icon: <ScanFace className="w-4 h-4" /> };
+        return { text: 'Siap Untuk Scan', color: 'text-foreground/50', icon: <ScanFace className="w-4 h-4" /> };
     }
   };
 
@@ -334,7 +334,7 @@ const Login = () => {
   const isBusy = scanStatus === 'detecting' || scanStatus === 'verifying' || scanStatus === 'success';
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 sm:p-6 md:p-8 relative overflow-hidden font-sans bg-[#F6F3EC] text-slate-800">
+    <div className="min-h-screen flex items-center justify-center p-4 sm:p-6 md:p-8 relative overflow-hidden font-sans bg-[#F6F3EC] text-foreground">
       
       {/* Light & Vibrant background glowing blobs */}
       <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-sky-400/15 rounded-full blur-[130px] animate-pulse pointer-events-none" style={{ animationDuration: '8s' }} />
@@ -350,7 +350,7 @@ const Login = () => {
       </div>
 
       {/* Centered Glassmorphic Card */}
-      <div className="w-full max-w-[450px] bg-white/90 backdrop-blur-2xl border border-slate-200/60 rounded-[2.5rem] p-8 sm:p-10 md:p-12 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.08)] z-10 relative">
+      <div className="w-full max-w-[450px] bg-card/90 backdrop-blur-2xl border border-border/60 rounded-[2.5rem] p-8 sm:p-10 md:p-12 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.08)] z-10 relative">
         <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-slate-200/50 to-transparent" />
         
         <div className="relative z-10 w-full">
@@ -359,19 +359,19 @@ const Login = () => {
             <div className="w-[180px] h-[70px] flex items-center justify-center mb-4 p-1 hover:scale-105 duration-300 transition-transform">
               <AppLogo className="w-full h-full object-contain filter drop-shadow-sm" />
             </div>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-800 text-center tracking-tight leading-tight max-w-[320px]">{publicSettings.companyName}</h1>
+            <h1 className="text-xl sm:text-2xl font-black text-foreground text-center tracking-tight leading-tight max-w-[320px]">{publicSettings.companyName}</h1>
             <span className="text-[10px] font-black tracking-widest text-blue-600 uppercase bg-blue-50/60 px-3 py-1 rounded-full border border-blue-100/50 mt-2.5 backdrop-blur-sm">{t('login.subtitle')}</span>
           </div>
 
           {/* Segmented Control Tabs */}
-          <div className="flex p-1 bg-slate-200/40 border border-slate-300/20 rounded-2xl mb-8 relative backdrop-blur-sm">
+          <div className="flex p-1 bg-border/40 border border-border/20 rounded-2xl mb-8 relative backdrop-blur-sm">
             <button
               onClick={() => setLoginMode('credentials')}
               type="button"
               className={`flex-1 flex items-center justify-center gap-2 py-3.5 rounded-xl text-xs font-bold transition-all duration-300 cursor-pointer ${
                 loginMode === 'credentials' 
-                  ? 'bg-white text-blue-600 shadow-sm border border-slate-200/10' 
-                  : 'text-slate-500 hover:text-slate-800'
+                  ? 'bg-card text-blue-600 shadow-sm border border-border/10' 
+                  : 'text-foreground/70 hover:text-foreground'
               }`}
             >
               <LogIn className="w-4 h-4" />
@@ -386,8 +386,8 @@ const Login = () => {
               type="button"
               className={`flex-1 flex items-center justify-center gap-2 py-3.5 rounded-xl text-xs font-bold transition-all duration-300 cursor-pointer ${
                 loginMode === 'face' 
-                  ? 'bg-white text-blue-600 shadow-sm border border-slate-200/10' 
-                  : 'text-slate-500 hover:text-slate-800'
+                  ? 'bg-card text-blue-600 shadow-sm border border-border/10' 
+                  : 'text-foreground/70 hover:text-foreground'
               }`}
             >
               <ScanFace className="w-4 h-4" />
@@ -400,9 +400,9 @@ const Login = () => {
             <form onSubmit={handleCredentialLogin} className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
               <div className="space-y-5">
                 <div className="group">
-                  <label className="block text-xs font-bold text-slate-500 mb-2 ml-1">{t('login.username')}</label>
+                  <label className="block text-xs font-bold text-foreground/70 mb-2 ml-1">{t('login.username')}</label>
                   <div className="relative">
-                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-600 transition-colors duration-300">
+                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-foreground/50 group-focus-within:text-blue-600 transition-colors duration-300">
                       <User className="w-5 h-5" />
                     </div>
                     <input
@@ -411,15 +411,15 @@ const Login = () => {
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
                       required
-                      className="w-full bg-white/60 hover:bg-white/80 focus:bg-white border border-slate-200/80 focus:border-blue-500 rounded-2xl pl-12 pr-4 py-4 focus:outline-none focus:ring-4 focus:ring-blue-500/10 text-slate-800 placeholder:text-slate-400/80 transition-all duration-300 shadow-sm"
+                      className="w-full bg-card/60 hover:bg-card/80 focus:bg-card border border-border/80 focus:border-blue-500 rounded-2xl pl-12 pr-4 py-4 focus:outline-none focus:ring-4 focus:ring-blue-500/10 text-foreground placeholder:text-foreground/50/80 transition-all duration-300 shadow-sm"
                     />
                   </div>
                 </div>
 
                 <div className="group">
-                  <label className="block text-xs font-bold text-slate-500 mb-2 ml-1">{t('login.password')}</label>
+                  <label className="block text-xs font-bold text-foreground/70 mb-2 ml-1">{t('login.password')}</label>
                   <div className="relative">
-                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-600 transition-colors duration-300">
+                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-foreground/50 group-focus-within:text-blue-600 transition-colors duration-300">
                       <ShieldCheck className="w-5 h-5" />
                     </div>
                     <input
@@ -428,7 +428,7 @@ const Login = () => {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
-                      className="w-full bg-white/60 hover:bg-white/80 focus:bg-white border border-slate-200/80 focus:border-blue-500 rounded-2xl pl-12 pr-4 py-4 focus:outline-none focus:ring-4 focus:ring-blue-500/10 text-slate-800 placeholder:text-slate-400/80 tracking-widest transition-all duration-300 shadow-sm"
+                      className="w-full bg-card/60 hover:bg-card/80 focus:bg-card border border-border/80 focus:border-blue-500 rounded-2xl pl-12 pr-4 py-4 focus:outline-none focus:ring-4 focus:ring-blue-500/10 text-foreground placeholder:text-foreground/50/80 tracking-widest transition-all duration-300 shadow-sm"
                     />
                   </div>
                 </div>
@@ -457,7 +457,7 @@ const Login = () => {
                   <button 
                     type="button" 
                     onClick={handleForgotPassword}
-                    className="text-slate-400 hover:text-blue-600 text-xs font-bold transition-colors duration-200 cursor-pointer"
+                    className="text-foreground/50 hover:text-blue-600 text-xs font-bold transition-colors duration-200 cursor-pointer"
                   >
                     {t('login.forgotPassword')}
                   </button>
@@ -469,8 +469,8 @@ const Login = () => {
               <div className="w-20 h-20 bg-blue-100/70 text-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-6 group-hover:scale-105 transition-transform duration-500 shadow-inner">
                 <ScanFace className="w-10 h-10" />
               </div>
-              <h3 className="text-lg font-bold text-slate-800 mb-2">{t('login.biometricTitle')}</h3>
-              <p className="text-sm text-slate-500 mb-8 leading-relaxed max-w-[280px] mx-auto">{t('login.biometricDesc')}</p>
+              <h3 className="text-lg font-bold text-foreground mb-2">{t('login.biometricTitle')}</h3>
+              <p className="text-sm text-foreground/70 mb-8 leading-relaxed max-w-[280px] mx-auto">{t('login.biometricDesc')}</p>
               <button
                 onClick={() => setIsScanning(true)}
                 type="button"
@@ -482,7 +482,7 @@ const Login = () => {
           )}
 
           {/* Copyright footer */}
-          <p className="text-center text-[10px] text-slate-500 mt-8 pt-4 border-t border-slate-200/50">
+          <p className="text-center text-[10px] text-foreground/70 mt-8 pt-4 border-t border-border/50">
             {t('login.copyright')}
           </p>
         </div>
@@ -495,7 +495,7 @@ const Login = () => {
             {/* Close Button */}
             <button 
               onClick={closeScan}
-              className="absolute top-5 right-5 z-20 w-9 h-9 flex items-center justify-center rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 transition-all duration-200"
+              className="absolute top-5 right-5 z-20 w-9 h-9 flex items-center justify-center rounded-full bg-secondary hover:bg-border text-foreground/70 transition-all duration-200"
             >
               <X className="w-4 h-4" />
             </button>
@@ -505,8 +505,8 @@ const Login = () => {
               <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-blue-50 mb-4">
                 <ScanFace className="w-6 h-6 text-blue-600" />
               </div>
-              <h2 className="text-xl font-bold text-slate-800 mb-1">Verifikasi Wajah</h2>
-              <p className="text-sm text-slate-500">Posisikan wajah Anda di dalam frame</p>
+              <h2 className="text-xl font-bold text-foreground mb-1">Verifikasi Wajah</h2>
+              <p className="text-sm text-foreground/70">Posisikan wajah Anda di dalam frame</p>
             </div>
 
             {/* Camera Area */}
@@ -524,7 +524,7 @@ const Login = () => {
                 </div>
 
                 {/* Camera Feed */}
-                <div className="aspect-square rounded-2xl overflow-hidden bg-slate-100 relative">
+                <div className="aspect-square rounded-2xl overflow-hidden bg-secondary relative">
                   {scanStatus !== 'success' ? (
                     <Webcam
                       audio={false}
@@ -555,7 +555,7 @@ const Login = () => {
                       )}
                       {/* Auto-capture progress bar */}
                       {faceGuideStatus === 'detected' && stableCountRef.current > 0 && (
-                        <div className="absolute bottom-2 left-4 right-4 h-1.5 bg-white/30 rounded-full overflow-hidden">
+                        <div className="absolute bottom-2 left-4 right-4 h-1.5 bg-card/30 rounded-full overflow-hidden">
                           <div className="h-full bg-emerald-400 rounded-full transition-all duration-500" style={{ width: `${Math.min((stableCountRef.current / 5) * 100, 100)}%` }} />
                         </div>
                       )}
@@ -582,12 +582,12 @@ const Login = () => {
             </div>
 
             {/* Scanning Instructions/Tips */}
-            <div className="mx-8 mb-2 p-4 bg-slate-50 rounded-2xl border border-slate-100">
+            <div className="mx-8 mb-2 p-4 bg-secondary rounded-2xl border border-border">
               <div className="flex items-center gap-2 mb-2 text-blue-600">
                 <ShieldCheck className="w-4 h-4" />
                 <span className="text-[10px] font-bold uppercase tracking-widest">Tips Pemindaian</span>
               </div>
-              <ul className="text-[10px] text-slate-500 space-y-1.5 font-medium">
+              <ul className="text-[10px] text-foreground/70 space-y-1.5 font-medium">
                 <li className="flex items-start gap-2">
                   <div className="w-1 h-1 rounded-full bg-blue-400 mt-1" />
                   Posisikan wajah tepat di tengah bingkai biru.
@@ -622,7 +622,7 @@ const Login = () => {
             <div className="px-8 pb-8 pt-3 flex gap-3">
               <button
                 onClick={closeScan}
-                className="flex-1 px-5 py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition-all duration-200"
+                className="flex-1 px-5 py-3.5 rounded-xl bg-secondary hover:bg-border text-foreground font-semibold text-sm transition-all duration-200"
               >
                 Batal
               </button>
@@ -654,11 +654,11 @@ const Login = () => {
       {/* ─── Force Password Change Modal ─── */}
       {showChangePassword && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(8px)' }}>
-          <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl p-8 animate-in fade-in zoom-in-95 duration-300 relative">
+          <div className="w-full max-w-md bg-card rounded-3xl shadow-2xl p-8 animate-in fade-in zoom-in-95 duration-300 relative">
             {/* Close Button */}
             <button 
               onClick={handleCloseChangePassword}
-              className="absolute top-5 right-5 z-20 w-9 h-9 flex items-center justify-center rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 transition-all duration-200 cursor-pointer"
+              className="absolute top-5 right-5 z-20 w-9 h-9 flex items-center justify-center rounded-full bg-secondary hover:bg-border text-foreground/70 transition-all duration-200 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -668,13 +668,13 @@ const Login = () => {
               <div className="w-16 h-16 bg-amber-100 text-amber-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
                 <ShieldCheck className="w-8 h-8" />
               </div>
-              <h2 className="text-xl font-bold text-slate-800">Ubah Password Anda</h2>
-              <p className="text-sm text-slate-500 mt-2">Demi keamanan, Anda wajib mengganti password default sebelum melanjutkan.</p>
+              <h2 className="text-xl font-bold text-foreground">Ubah Password Anda</h2>
+              <p className="text-sm text-foreground/70 mt-2">Demi keamanan, Anda wajib mengganti password default sebelum melanjutkan.</p>
             </div>
 
             <form onSubmit={handleChangePassword} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-500 mb-2 ml-1">Password Baru</label>
+                <label className="block text-xs font-semibold text-foreground/70 mb-2 ml-1">Password Baru</label>
                 <input
                   type="password"
                   placeholder="Minimal 6 karakter"
@@ -682,11 +682,11 @@ const Login = () => {
                   onChange={(e) => setNewPassword(e.target.value)}
                   required
                   minLength={6}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3.5 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-400 text-slate-800 placeholder:text-slate-400 transition-all"
+                  className="w-full bg-secondary border border-border rounded-xl px-4 py-3.5 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-400 text-foreground placeholder:text-foreground/50 transition-all"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-500 mb-2 ml-1">Konfirmasi Password Baru</label>
+                <label className="block text-xs font-semibold text-foreground/70 mb-2 ml-1">Konfirmasi Password Baru</label>
                 <input
                   type="password"
                   placeholder="Ketik ulang password baru"
@@ -694,7 +694,7 @@ const Login = () => {
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   required
                   minLength={6}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3.5 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-400 text-slate-800 placeholder:text-slate-400 transition-all"
+                  className="w-full bg-secondary border border-border rounded-xl px-4 py-3.5 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-400 text-foreground placeholder:text-foreground/50 transition-all"
                 />
               </div>
 
@@ -709,7 +709,7 @@ const Login = () => {
                 <button
                   type="button"
                   onClick={handleCloseChangePassword}
-                  className="flex-1 px-5 py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition-all duration-200 cursor-pointer"
+                  className="flex-1 px-5 py-3.5 rounded-xl bg-secondary hover:bg-border text-foreground font-semibold text-sm transition-all duration-200 cursor-pointer"
                 >
                   Batal
                 </button>
@@ -727,7 +727,7 @@ const Login = () => {
               </div>
             </form>
 
-            <p className="text-[10px] text-slate-400 text-center mt-4">
+            <p className="text-[10px] text-foreground/50 text-center mt-4">
               Password lama Anda tidak akan bisa digunakan lagi setelah diubah.
             </p>
           </div>

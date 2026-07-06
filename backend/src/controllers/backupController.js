@@ -123,31 +123,38 @@ const restoreData = async (req, res) => {
         }
       }
 
-      // 3. Reset PostgreSQL sequences to avoid ID collision
-      const tablesWithSequences = models.filter(m => m !== 'camera');
-      console.log('Resetting PostgreSQL sequences...');
-      for (const model of tablesWithSequences) {
-        try {
-          // Dynamic PostgreSQL DO block to safely reset table ID sequence only if it exists
-          await tx.$executeRawUnsafe(`
-            DO $$
-            DECLARE
-                seq_name text;
-            BEGIN
-                seq_name := pg_get_serial_sequence('"${model}"', 'id');
-                IF seq_name IS NOT NULL THEN
-                    EXECUTE format('SELECT setval(%L, coalesce((SELECT max(id) FROM "${model}"), 1))', seq_name);
-                END IF;
-            END $$;
-          `);
-        } catch (seqErr) {
-          console.warn(`Could not reset sequence for model ${model}:`, seqErr.message);
-        }
-      }
     }, {
       maxWait: 60000, // 60 seconds to wait to acquire transaction
       timeout: 300000 // 5 minutes timeout for large restores
     });
+
+    // 3. Reset PostgreSQL sequences to avoid ID collision (run OUTSIDE transaction to prevent transaction poisoning)
+    const isPg = process.env.DATABASE_URL?.startsWith('postgres') || process.env.DATABASE_URL?.startsWith('postgresql');
+    if (isPg) {
+      console.log('Resetting PostgreSQL sequences outside transaction...');
+      const tablesWithSequences = models.filter(m => m !== 'camera');
+      const getPascalCase = (name) => name.charAt(0).toUpperCase() + name.slice(1);
+      
+      for (const model of tablesWithSequences) {
+        const tableName = getPascalCase(model);
+        try {
+          // Dynamic PostgreSQL DO block to safely reset table ID sequence only if it exists
+          await prisma.$executeRawUnsafe(`
+            DO $$
+            DECLARE
+                seq_name text;
+            BEGIN
+                seq_name := pg_get_serial_sequence('"${tableName}"', 'id');
+                IF seq_name IS NOT NULL THEN
+                    EXECUTE format('SELECT setval(%L, coalesce((SELECT max(id) FROM "${tableName}"), 1))', seq_name);
+                END IF;
+            END $$;
+          `);
+        } catch (seqErr) {
+          console.warn(`Could not reset sequence for table ${tableName}:`, seqErr.message);
+        }
+      }
+    }
 
     // Record Audit Log
     if (req.user) {

@@ -133,7 +133,7 @@
     │  Database name              : (tekan Enter)              │
     │                                                         │
     │  STEP 3: Konfigurasi Server                             │
-    │  Backend port [5000]        : (tekan Enter)              │
+    │  Backend port [5050]        : (tekan Enter)              │
     │  Frontend URL(s)            : (tekan Enter)              │
     │  Frontend port [5173]       : (tekan Enter)              │
     │  Backend API URL            : (tekan Enter)              │
@@ -152,7 +152,7 @@
     Frontend URL(s) : http://192.168.1.100:5173
 
     Dan pada "Backend API URL":
-    Backend API URL  : http://192.168.1.100:5000
+    Backend API URL  : http://192.168.1.100:5050
 
     Untuk mengetahui IP server, buka CMD dan ketik: ipconfig
     Lihat bagian "IPv4 Address"
@@ -267,7 +267,7 @@
    4. Browse ke lokasi node.exe
    5. Centang Private dan Public
    Atau jalankan di CMD (Administrator):
-   netsh advfirewall firewall add rule name="Smart Attendance Backend" dir=in action=allow protocol=TCP localport=5000
+   netsh advfirewall firewall add rule name="Smart Attendance Backend" dir=in action=allow protocol=TCP localport=5050
    netsh advfirewall firewall add rule name="Smart Attendance Frontend" dir=in action=allow protocol=TCP localport=5173
 
  ❌ Database error setelah update

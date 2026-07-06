@@ -29,7 +29,7 @@ const LicenseFooter = () => {
         ? 'bg-red-50 text-red-600 border-t border-red-100' 
         : isWarning 
           ? 'bg-amber-50 text-amber-700 border-t border-amber-100' 
-          : 'bg-slate-50 text-slate-400 border-t border-slate-100'
+          : 'bg-secondary text-foreground/50 border-t border-border'
     }`}>
       {!license.valid || license.expired ? (
         <>

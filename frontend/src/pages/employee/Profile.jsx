@@ -145,8 +145,8 @@ const Profile = () => {
       {/* Profile Header */}
       <div className="flex flex-col items-center text-center pt-6">
         <div className="relative mb-5">
-          <div className="w-28 h-28 rounded-full border-2 border-slate-200 p-1 bg-white shadow-lg relative">
-            <div className="w-full h-full rounded-full overflow-hidden bg-slate-50 border border-slate-100">
+          <div className="w-28 h-28 rounded-full border-2 border-border p-1 bg-card shadow-lg relative">
+            <div className="w-full h-full rounded-full overflow-hidden bg-secondary border border-border">
               <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${employee.name || 'user'}`} alt="profile" className="w-full h-full object-cover" />
             </div>
           </div>
@@ -160,7 +160,7 @@ const Profile = () => {
             </div>
           )}
         </div>
-        <h2 className="text-2xl font-bold text-slate-800">{employee.name || t('employee.profilePage.staffMember', 'Staff Member')}</h2>
+        <h2 className="text-2xl font-bold text-foreground">{employee.name || t('employee.profilePage.staffMember', 'Staff Member')}</h2>
         <p className="text-blue-600 font-semibold text-xs uppercase tracking-wider mt-1">{employee.position || t('employee.profilePage.operationalPersonnel', 'Operational Personnel')}</p>
         
         {hasFaceData ? (
@@ -178,24 +178,24 @@ const Profile = () => {
 
       {/* Info Cards */}
       <div className="grid grid-cols-1 gap-3 px-1">
-        <div className="bg-white p-5 flex items-center gap-5 border border-slate-200 rounded-2xl hover:border-blue-200 transition-all shadow-sm">
+        <div className="bg-card p-5 flex items-center gap-5 border border-border rounded-2xl hover:border-blue-200 transition-all shadow-sm">
           <div className="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600 shrink-0 border border-blue-100">
             <Mail className="w-5 h-5" />
           </div>
           <div className="flex-1 overflow-hidden">
-            <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">Email</p>
-            <p className="text-sm font-semibold text-slate-800 truncate">{employee.email || t('employee.profilePage.notSet')}</p>
+            <p className="text-[10px] font-semibold text-foreground/50 uppercase tracking-wider mb-0.5">Email</p>
+            <p className="text-sm font-semibold text-foreground truncate">{employee.email || t('employee.profilePage.notSet')}</p>
           </div>
         </div>
-        <div className="bg-white p-5 flex items-center gap-5 border border-slate-200 rounded-2xl hover:border-blue-200 transition-all shadow-sm">
+        <div className="bg-card p-5 flex items-center gap-5 border border-border rounded-2xl hover:border-blue-200 transition-all shadow-sm">
           <div className="w-12 h-12 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600 shrink-0 border border-emerald-100">
             <Phone className="w-5 h-5" />
           </div>
           <div className="flex-1 overflow-hidden">
-            <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">{t('employee.profilePage.phone')}</p>
-            <p className="text-sm font-semibold text-slate-800 truncate">{employee.phone || t('employee.profilePage.notSet')}</p>
+            <p className="text-[10px] font-semibold text-foreground/50 uppercase tracking-wider mb-0.5">{t('employee.profilePage.phone')}</p>
+            <p className="text-sm font-semibold text-foreground truncate">{employee.phone || t('employee.profilePage.notSet')}</p>
           </div>
-          <button onClick={() => triggerEdit('phone', t('employee.profilePage.phone'))} className="p-2 text-slate-400 hover:text-blue-600 transition-all">
+          <button onClick={() => triggerEdit('phone', t('employee.profilePage.phone'))} className="p-2 text-foreground/50 hover:text-blue-600 transition-all">
             <Edit2 className="w-4 h-4" />
           </button>
         </div>
@@ -203,15 +203,15 @@ const Profile = () => {
 
       {/* Menu */}
       <div className="space-y-3 px-1">
-        <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider px-1">{t('dashboard.settings', 'Pengaturan')}</h3>
-        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+        <h3 className="text-xs font-semibold text-foreground/50 uppercase tracking-wider px-1">{t('dashboard.settings', 'Pengaturan')}</h3>
+        <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-sm">
           {menuItems.map((item, idx) => {
             const Icon = item.icon;
             return (
               <button 
                 key={item.name} 
                 onClick={item.action || (() => navigate(item.path))}
-                className={`w-full flex items-center justify-between p-5 hover:bg-slate-50 transition-all duration-200 group ${idx !== menuItems.length - 1 ? 'border-b border-slate-100' : ''}`}
+                className={`w-full flex items-center justify-between p-5 hover:bg-secondary transition-all duration-200 group ${idx !== menuItems.length - 1 ? 'border-b border-border' : ''}`}
               >
                 <div className="flex items-center gap-4">
                   <div className={`w-10 h-10 rounded-xl flex items-center justify-center border transition-all duration-300 ${
@@ -219,9 +219,9 @@ const Profile = () => {
                   }`}>
                     <Icon className="w-5 h-5" />
                   </div>
-                  <span className="font-semibold text-slate-700 text-sm">{item.name}</span>
+                  <span className="font-semibold text-foreground text-sm">{item.name}</span>
                 </div>
-                <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-blue-500 transition-all duration-300 group-hover:translate-x-0.5" />
+                <ChevronRight className="w-4 h-4 text-foreground/40 group-hover:text-blue-500 transition-all duration-300 group-hover:translate-x-0.5" />
               </button>
             );
           })}
@@ -230,15 +230,15 @@ const Profile = () => {
 
       {/* Language / Bahasa */}
       <div className="space-y-3 px-1">
-        <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider px-1">{t('employee.profilePage.appLanguage', 'Bahasa / Language')}</h3>
-        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 flex items-center justify-between gap-4">
+        <h3 className="text-xs font-semibold text-foreground/50 uppercase tracking-wider px-1">{t('employee.profilePage.appLanguage', 'Bahasa / Language')}</h3>
+        <div className="bg-card border border-border rounded-2xl shadow-sm p-5 flex items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className="w-10 h-10 rounded-xl flex items-center justify-center border bg-blue-50 border-blue-100 text-blue-600">
               <Globe className="w-5 h-5" />
             </div>
             <div>
-              <p className="font-semibold text-slate-700 text-sm">{t('employee.profilePage.appLanguageSubtitle', 'Bahasa Aplikasi')}</p>
-              <p className="text-[11px] text-slate-400">Indonesia • English • 中文 • 한국어</p>
+              <p className="font-semibold text-foreground text-sm">{t('employee.profilePage.appLanguageSubtitle', 'Bahasa Aplikasi')}</p>
+              <p className="text-[11px] text-foreground/50">Indonesia • English • 中文 • 한국어</p>
             </div>
           </div>
           <LanguageSelector dropUp />
@@ -260,150 +260,150 @@ const Profile = () => {
       {showPersonalInfo && (
         <div className="fixed inset-0 z-[100] flex flex-col justify-end">
           <div className="absolute inset-0 bg-black/30 backdrop-blur-sm animate-in fade-in duration-300" onClick={() => setShowPersonalInfo(false)} />
-          <div className="relative bg-white border-t border-slate-200 rounded-t-3xl p-8 space-y-5 animate-in slide-in-from-bottom-20 duration-500 shadow-2xl max-h-[85vh] overflow-y-auto">
-            <div className="w-12 h-1 bg-slate-200 rounded-full mx-auto mb-2" onClick={() => setShowPersonalInfo(false)} />
+          <div className="relative bg-card border-t border-border rounded-t-3xl p-8 space-y-5 animate-in slide-in-from-bottom-20 duration-500 shadow-2xl max-h-[85vh] overflow-y-auto">
+            <div className="w-12 h-1 bg-border rounded-full mx-auto mb-2" onClick={() => setShowPersonalInfo(false)} />
             <div className="flex justify-between items-center mb-4">
               <div>
-                <h3 className="text-xl font-bold text-slate-800">{t('employee.profilePage.personalInfo')}</h3>
-                <p className="text-xs text-slate-400 mt-0.5">{t('employee.profilePage.subtitle')}</p>
+                <h3 className="text-xl font-bold text-foreground">{t('employee.profilePage.personalInfo')}</h3>
+                <p className="text-xs text-foreground/50 mt-0.5">{t('employee.profilePage.subtitle')}</p>
               </div>
-              <button onClick={() => setShowPersonalInfo(false)} className="w-10 h-10 flex items-center justify-center bg-slate-50 hover:bg-slate-100 rounded-xl text-slate-400 hover:text-slate-700 transition-all border border-slate-200">
+              <button onClick={() => setShowPersonalInfo(false)} className="w-10 h-10 flex items-center justify-center bg-secondary hover:bg-secondary rounded-xl text-foreground/50 hover:text-foreground transition-all border border-border">
                 <X className="w-5 h-5" />
               </button>
             </div>
             
             <div className="grid grid-cols-1 gap-3">
               {/* NIK */}
-              <div className="flex items-center gap-4 p-4 bg-slate-50 border border-slate-100 rounded-xl">
+              <div className="flex items-center gap-4 p-4 bg-secondary border border-border rounded-xl">
                 <div className="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600 border border-blue-100"><Hash className="w-5 h-5" /></div>
                 <div>
-                  <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">{t('employee.profilePage.nik')}</p>
-                  <p className="text-sm font-bold text-slate-800">{employee.employeeCode || t('employee.profilePage.notSet')}</p>
+                  <p className="text-[10px] font-semibold text-foreground/50 uppercase tracking-wider mb-0.5">{t('employee.profilePage.nik')}</p>
+                  <p className="text-sm font-bold text-foreground">{employee.employeeCode || t('employee.profilePage.notSet')}</p>
                 </div>
               </div>
               
               {/* Department */}
-              <div className="flex items-center gap-4 p-4 bg-slate-50 border border-slate-100 rounded-xl">
+              <div className="flex items-center gap-4 p-4 bg-secondary border border-border rounded-xl">
                 <div className="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600 border border-emerald-100"><Briefcase className="w-5 h-5" /></div>
                 <div>
-                  <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">{t('employee.profilePage.department')}</p>
-                  <p className="text-sm font-bold text-slate-800">{employee.department || t('employee.profilePage.notSet', 'Umum')}</p>
+                  <p className="text-[10px] font-semibold text-foreground/50 uppercase tracking-wider mb-0.5">{t('employee.profilePage.department')}</p>
+                  <p className="text-sm font-bold text-foreground">{employee.department || t('employee.profilePage.notSet', 'Umum')}</p>
                 </div>
               </div>
               
               {/* Position */}
-              <div className="flex items-center gap-4 p-4 bg-slate-50 border border-slate-100 rounded-xl">
+              <div className="flex items-center gap-4 p-4 bg-secondary border border-border rounded-xl">
                 <div className="w-10 h-10 bg-amber-50 rounded-xl flex items-center justify-center text-amber-600 border border-amber-100"><User className="w-5 h-5" /></div>
                 <div>
-                  <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">{t('employee.profilePage.position')}</p>
-                  <p className="text-sm font-bold text-slate-800">{employee.position || t('employee.profilePage.notSet', 'Staff')}</p>
+                  <p className="text-[10px] font-semibold text-foreground/50 uppercase tracking-wider mb-0.5">{t('employee.profilePage.position')}</p>
+                  <p className="text-sm font-bold text-foreground">{employee.position || t('employee.profilePage.notSet', 'Staff')}</p>
                 </div>
               </div>
               
               {/* Shift */}
-              <div className="flex items-center gap-4 p-4 bg-slate-50 border border-slate-100 rounded-xl">
+              <div className="flex items-center gap-4 p-4 bg-secondary border border-border rounded-xl">
                 <div className="w-10 h-10 bg-violet-50 rounded-xl flex items-center justify-center text-violet-600 border border-violet-100"><ClockIcon className="w-5 h-5" /></div>
                 <div>
-                  <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">{t('employee.profilePage.shift')}</p>
-                  <p className="text-sm font-bold text-slate-800">{employee.shift?.name || t('employee.profilePage.notSet', 'Default')} ({employee.shift?.startTime} - {employee.shift?.endTime})</p>
+                  <p className="text-[10px] font-semibold text-foreground/50 uppercase tracking-wider mb-0.5">{t('employee.profilePage.shift')}</p>
+                  <p className="text-sm font-bold text-foreground">{employee.shift?.name || t('employee.profilePage.notSet', 'Default')} ({employee.shift?.startTime} - {employee.shift?.endTime})</p>
                 </div>
               </div>
               
               {/* Join Date */}
-              <div className="flex items-center gap-4 p-4 bg-slate-50 border border-slate-100 rounded-xl">
+              <div className="flex items-center gap-4 p-4 bg-secondary border border-border rounded-xl">
                 <div className="w-10 h-10 bg-indigo-50 rounded-xl flex items-center justify-center text-indigo-600 border border-indigo-100"><Calendar className="w-5 h-5" /></div>
                 <div>
-                  <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">{t('employee.profilePage.joinDate')}</p>
-                  <p className="text-sm font-bold text-slate-800">{employee.joinDate ? new Date(employee.joinDate).toLocaleDateString(i18n.language || 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : t('employee.profilePage.notSet')}</p>
+                  <p className="text-[10px] font-semibold text-foreground/50 uppercase tracking-wider mb-0.5">{t('employee.profilePage.joinDate')}</p>
+                  <p className="text-sm font-bold text-foreground">{employee.joinDate ? new Date(employee.joinDate).toLocaleDateString(i18n.language || 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : t('employee.profilePage.notSet')}</p>
                 </div>
               </div>
               
               {/* Employment Status */}
-              <div className="flex items-center gap-4 p-4 bg-slate-50 border border-slate-100 rounded-xl">
+              <div className="flex items-center gap-4 p-4 bg-secondary border border-border rounded-xl">
                 <div className="w-10 h-10 bg-sky-50 rounded-xl flex items-center justify-center text-sky-600 border border-sky-100"><ShieldCheck className="w-5 h-5" /></div>
                 <div>
-                  <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">{t('employee.profilePage.employmentStatus')}</p>
-                  <p className="text-sm font-bold text-slate-800">{getEmploymentStatusTranslation(employee.employmentStatus)}</p>
+                  <p className="text-[10px] font-semibold text-foreground/50 uppercase tracking-wider mb-0.5">{t('employee.profilePage.employmentStatus')}</p>
+                  <p className="text-sm font-bold text-foreground">{getEmploymentStatusTranslation(employee.employmentStatus)}</p>
                 </div>
               </div>
               
               {/* Birth Date */}
-              <div className="flex items-center gap-4 p-4 bg-slate-50 border border-slate-100 rounded-xl">
+              <div className="flex items-center gap-4 p-4 bg-secondary border border-border rounded-xl">
                 <div className="w-10 h-10 bg-fuchsia-50 rounded-xl flex items-center justify-center text-fuchsia-600 border border-fuchsia-100"><User className="w-5 h-5" /></div>
                 <div>
-                  <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">{t('employee.profilePage.birthDate')}</p>
-                  <p className="text-sm font-bold text-slate-800">{employee.birthDate ? new Date(employee.birthDate).toLocaleDateString(i18n.language || 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : t('employee.profilePage.notSet')}</p>
+                  <p className="text-[10px] font-semibold text-foreground/50 uppercase tracking-wider mb-0.5">{t('employee.profilePage.birthDate')}</p>
+                  <p className="text-sm font-bold text-foreground">{employee.birthDate ? new Date(employee.birthDate).toLocaleDateString(i18n.language || 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : t('employee.profilePage.notSet')}</p>
                 </div>
               </div>
               
               {/* Address */}
-              <div className="flex items-center gap-4 p-4 bg-slate-50 border border-slate-100 rounded-xl relative group">
+              <div className="flex items-center gap-4 p-4 bg-secondary border border-border rounded-xl relative group">
                 <div className="w-10 h-10 bg-rose-50 rounded-xl flex items-center justify-center text-rose-600 border border-rose-100"><MapPin className="w-5 h-5" /></div>
                 <div className="flex-1">
-                  <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">{t('employee.profilePage.address')}</p>
-                  <p className="text-sm font-bold text-slate-800">{employee.address || t('employee.profilePage.notSet')}</p>
+                  <p className="text-[10px] font-semibold text-foreground/50 uppercase tracking-wider mb-0.5">{t('employee.profilePage.address')}</p>
+                  <p className="text-sm font-bold text-foreground">{employee.address || t('employee.profilePage.notSet')}</p>
                 </div>
-                <button onClick={() => triggerEdit('address', t('employee.profilePage.address'))} className="p-2 text-slate-400 hover:text-blue-600 transition-all">
+                <button onClick={() => triggerEdit('address', t('employee.profilePage.address'))} className="p-2 text-foreground/50 hover:text-blue-600 transition-all">
                   <Edit2 className="w-4 h-4" />
                 </button>
               </div>
               
               {/* Religion */}
-              <div className="flex items-center gap-4 p-4 bg-slate-50 border border-slate-100 rounded-xl relative group">
+              <div className="flex items-center gap-4 p-4 bg-secondary border border-border rounded-xl relative group">
                 <div className="w-10 h-10 bg-indigo-50 rounded-xl flex items-center justify-center text-indigo-600 border border-indigo-100"><User className="w-5 h-5" /></div>
                 <div className="flex-1">
-                  <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">{t('employee.profilePage.religion')}</p>
-                  <p className="text-sm font-bold text-slate-800">{getReligionTranslation(employee.religion)}</p>
+                  <p className="text-[10px] font-semibold text-foreground/50 uppercase tracking-wider mb-0.5">{t('employee.profilePage.religion')}</p>
+                  <p className="text-sm font-bold text-foreground">{getReligionTranslation(employee.religion)}</p>
                 </div>
-                <button onClick={() => triggerEdit('religion', t('employee.profilePage.religion'))} className="p-2 text-slate-400 hover:text-blue-600 transition-all">
+                <button onClick={() => triggerEdit('religion', t('employee.profilePage.religion'))} className="p-2 text-foreground/50 hover:text-blue-600 transition-all">
                   <Edit2 className="w-4 h-4" />
                 </button>
               </div>
  
               {/* Marital Status */}
-              <div className="flex items-center gap-4 p-4 bg-slate-50 border border-slate-100 rounded-xl relative group">
+              <div className="flex items-center gap-4 p-4 bg-secondary border border-border rounded-xl relative group">
                 <div className="w-10 h-10 bg-pink-50 rounded-xl flex items-center justify-center text-pink-600 border border-pink-100"><User className="w-5 h-5" /></div>
                 <div className="flex-1">
-                  <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">{t('employee.profilePage.maritalStatus')}</p>
-                  <p className="text-sm font-bold text-slate-800">{getMaritalStatusTranslation(employee.maritalStatus)}</p>
+                  <p className="text-[10px] font-semibold text-foreground/50 uppercase tracking-wider mb-0.5">{t('employee.profilePage.maritalStatus')}</p>
+                  <p className="text-sm font-bold text-foreground">{getMaritalStatusTranslation(employee.maritalStatus)}</p>
                 </div>
-                <button onClick={() => triggerEdit('maritalStatus', t('employee.profilePage.maritalStatus'))} className="p-2 text-slate-400 hover:text-blue-600 transition-all">
+                <button onClick={() => triggerEdit('maritalStatus', t('employee.profilePage.maritalStatus'))} className="p-2 text-foreground/50 hover:text-blue-600 transition-all">
                   <Edit2 className="w-4 h-4" />
                 </button>
               </div>
  
               {/* Number of Children */}
-              <div className="flex items-center gap-4 p-4 bg-slate-50 border border-slate-100 rounded-xl relative group">
+              <div className="flex items-center gap-4 p-4 bg-secondary border border-border rounded-xl relative group">
                 <div className="w-10 h-10 bg-teal-50 rounded-xl flex items-center justify-center text-teal-600 border border-teal-100"><Hash className="w-5 h-5" /></div>
                 <div className="flex-1">
-                  <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">{t('employee.profilePage.numberOfChildren')}</p>
-                  <p className="text-sm font-bold text-slate-800">{employee.numberOfChildren !== null ? employee.numberOfChildren : '0'}</p>
+                  <p className="text-[10px] font-semibold text-foreground/50 uppercase tracking-wider mb-0.5">{t('employee.profilePage.numberOfChildren')}</p>
+                  <p className="text-sm font-bold text-foreground">{employee.numberOfChildren !== null ? employee.numberOfChildren : '0'}</p>
                 </div>
-                <button onClick={() => triggerEdit('numberOfChildren', t('employee.profilePage.numberOfChildren'))} className="p-2 text-slate-400 hover:text-blue-600 transition-all">
+                <button onClick={() => triggerEdit('numberOfChildren', t('employee.profilePage.numberOfChildren'))} className="p-2 text-foreground/50 hover:text-blue-600 transition-all">
                   <Edit2 className="w-4 h-4" />
                 </button>
               </div>
  
               {/* Spouse Name */}
-              <div className="flex items-center gap-4 p-4 bg-slate-50 border border-slate-100 rounded-xl relative group">
+              <div className="flex items-center gap-4 p-4 bg-secondary border border-border rounded-xl relative group">
                 <div className="w-10 h-10 bg-cyan-50 rounded-xl flex items-center justify-center text-cyan-600 border border-cyan-100"><User className="w-5 h-5" /></div>
                 <div className="flex-1">
-                  <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">{t('employee.profilePage.spouseName')}</p>
-                  <p className="text-sm font-bold text-slate-800">{employee.spouseName || t('employee.profilePage.noneOrNotSet')}</p>
+                  <p className="text-[10px] font-semibold text-foreground/50 uppercase tracking-wider mb-0.5">{t('employee.profilePage.spouseName')}</p>
+                  <p className="text-sm font-bold text-foreground">{employee.spouseName || t('employee.profilePage.noneOrNotSet')}</p>
                 </div>
-                <button onClick={() => triggerEdit('spouseName', t('employee.profilePage.spouseName'))} className="p-2 text-slate-400 hover:text-blue-600 transition-all">
+                <button onClick={() => triggerEdit('spouseName', t('employee.profilePage.spouseName'))} className="p-2 text-foreground/50 hover:text-blue-600 transition-all">
                   <Edit2 className="w-4 h-4" />
                 </button>
               </div>
  
               {/* Emergency Contact */}
-              <div className="flex items-center gap-4 p-4 bg-slate-50 border border-slate-100 rounded-xl relative group">
+              <div className="flex items-center gap-4 p-4 bg-secondary border border-border rounded-xl relative group">
                 <div className="w-10 h-10 bg-orange-50 rounded-xl flex items-center justify-center text-orange-600 border border-orange-100"><Phone className="w-5 h-5" /></div>
                 <div className="flex-1">
-                  <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">{t('employee.profilePage.emergencyContact')}</p>
-                  <p className="text-sm font-bold text-slate-800">{employee.emergencyContact || t('employee.profilePage.notSet')}</p>
+                  <p className="text-[10px] font-semibold text-foreground/50 uppercase tracking-wider mb-0.5">{t('employee.profilePage.emergencyContact')}</p>
+                  <p className="text-sm font-bold text-foreground">{employee.emergencyContact || t('employee.profilePage.notSet')}</p>
                 </div>
-                <button onClick={() => triggerEdit('emergencyContact', t('employee.profilePage.emergencyContact'))} className="p-2 text-slate-400 hover:text-blue-600 transition-all">
+                <button onClick={() => triggerEdit('emergencyContact', t('employee.profilePage.emergencyContact'))} className="p-2 text-foreground/50 hover:text-blue-600 transition-all">
                   <Edit2 className="w-4 h-4" />
                 </button>
               </div>
@@ -418,43 +418,43 @@ const Profile = () => {
       {editingField && (
         <div className="fixed inset-0 z-[150] flex flex-col justify-end">
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setEditingField(null)} />
-          <div className="relative bg-white border-t border-slate-200 rounded-t-3xl p-6 space-y-4 animate-in slide-in-from-bottom-20 duration-500 shadow-2xl max-h-[85vh] overflow-y-auto">
-            <div className="w-12 h-1 bg-slate-200 rounded-full mx-auto mb-2" onClick={() => setEditingField(null)} />
+          <div className="relative bg-card border-t border-border rounded-t-3xl p-6 space-y-4 animate-in slide-in-from-bottom-20 duration-500 shadow-2xl max-h-[85vh] overflow-y-auto">
+            <div className="w-12 h-1 bg-border rounded-full mx-auto mb-2" onClick={() => setEditingField(null)} />
             <div className="flex justify-between items-center mb-2">
               <div>
-                <h3 className="text-lg font-bold text-slate-800">{t('employee.profilePage.editCorrectionTitle', { label: editingField.label })}</h3>
-                <p className="text-xs text-slate-400">{t('employee.profilePage.editCorrectionDesc')}</p>
+                <h3 className="text-lg font-bold text-foreground">{t('employee.profilePage.editCorrectionTitle', { label: editingField.label })}</h3>
+                <p className="text-xs text-foreground/50">{t('employee.profilePage.editCorrectionDesc')}</p>
               </div>
-              <button onClick={() => setEditingField(null)} className="w-9 h-9 flex items-center justify-center bg-slate-50 hover:bg-slate-100 rounded-xl text-slate-400 hover:text-slate-700 transition-all border border-slate-200">
+              <button onClick={() => setEditingField(null)} className="w-9 h-9 flex items-center justify-center bg-secondary hover:bg-secondary rounded-xl text-foreground/50 hover:text-foreground transition-all border border-border">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <form onSubmit={handleEditSubmit} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">{t('employee.profilePage.newValue')}</label>
+                <label className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider block">{t('employee.profilePage.newValue')}</label>
                 <input
                   type={editingField.fieldName === 'numberOfChildren' ? 'number' : 'text'}
                   value={editNewValue}
                   onChange={e => setEditNewValue(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 text-slate-800 font-semibold"
+                  className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 text-foreground font-semibold"
                   placeholder={t('employee.profilePage.newValuePlaceholder', 'Masukkan {{label}} baru...', { label: editingField.label })}
                   required
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">{t('employee.profilePage.supportingDoc')}</label>
-                <div className="border border-slate-200 rounded-xl p-3 bg-slate-50 flex items-center justify-between">
+                <label className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider block">{t('employee.profilePage.supportingDoc')}</label>
+                <div className="border border-border rounded-xl p-3 bg-secondary flex items-center justify-between">
                   <input
                     type="file"
                     accept=".pdf,.png,.jpg,.jpeg"
                     onChange={e => setEditFile(e.target.files[0])}
-                    className="text-xs text-slate-600 file:mr-3 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-[10px] file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                    className="text-xs text-foreground/80 file:mr-3 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-[10px] file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
                   />
                   {editFile && <span className="text-[10px] text-emerald-600 font-bold">{t('employee.profilePage.selected', 'Terpilih')}</span>}
                 </div>
-                <p className="text-[10px] text-slate-400 mt-1">{t('employee.profilePage.supportingDocHint')}</p>
+                <p className="text-[10px] text-foreground/50 mt-1">{t('employee.profilePage.supportingDocHint')}</p>
               </div>
 
               <button
@@ -481,7 +481,7 @@ const Profile = () => {
         </div>
       )}
 
-      <p className="text-center text-[10px] text-slate-300 font-medium pb-8">
+      <p className="text-center text-[10px] text-foreground/40 font-medium pb-8">
         Smart HRIS Platform v1.0.9
       </p>
     </div>

@@ -105,7 +105,20 @@ const update = async (req, res) => {
 const remove = async (req, res) => {
   try {
     const { id } = req.params;
-    await prisma.shift.delete({ where: { id: parseInt(id) } });
+    const shiftId = parseInt(id);
+
+    // Cegah hapus shift yang masih dipakai karyawan — relasi Employee.shiftId
+    // bersifat ON DELETE SET NULL, jadi tanpa guard ini semua karyawan yang
+    // memakai shift ini akan diam-diam kehilangan penugasan shift-nya.
+    const employeeCount = await prisma.employee.count({ where: { shiftId } });
+    if (employeeCount > 0) {
+      return res.status(409).json({
+        success: false,
+        message: `Shift ini masih dipakai oleh ${employeeCount} karyawan. Pindahkan karyawan ke shift lain terlebih dahulu sebelum menghapus.`
+      });
+    }
+
+    await prisma.shift.delete({ where: { id: shiftId } });
     res.json({ success: true, message: 'Shift deleted' });
   } catch (err) {
     handleControllerError(res, err, 'scheduleController');

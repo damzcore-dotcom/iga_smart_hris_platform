@@ -214,28 +214,28 @@ const FaceCheck = () => {
         <div className="flex items-center gap-4">
           <button 
             onClick={() => navigate(-1)} 
-            className="w-10 h-10 flex items-center justify-center bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-all shadow-sm"
+            className="w-10 h-10 flex items-center justify-center bg-card border border-border hover:bg-secondary rounded-xl transition-all shadow-sm"
           >
-            <ArrowLeft className="w-5 h-5 text-slate-500" />
+            <ArrowLeft className="w-5 h-5 text-foreground/70" />
           </button>
           <div>
-            <h1 className="text-xl font-bold text-slate-800">{t('employee.faceCheckPage.title')}</h1>
+            <h1 className="text-xl font-bold text-foreground">{t('employee.faceCheckPage.title')}</h1>
             <p className="text-xs text-blue-600 font-semibold">{t('employee.faceCheckPage.subtitle')}</p>
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col items-center text-center">
+          <div className="bg-card p-4 rounded-2xl border border-border shadow-sm flex flex-col items-center text-center">
             <Clock className="w-5 h-5 text-blue-600 mb-2" />
-            <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider mb-0.5">{t('common.time', 'Waktu')}</p>
-            <p className="font-bold text-slate-800 text-sm">
+            <p className="text-[10px] text-foreground/50 font-semibold uppercase tracking-wider mb-0.5">{t('common.time', 'Waktu')}</p>
+            <p className="font-bold text-foreground text-sm">
               {currentTime.toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
             </p>
           </div>
-          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col items-center text-center">
-            <MapPin className={`w-5 h-5 mb-2 transition-colors ${coords ? 'text-emerald-600' : 'text-slate-300'}`} />
-            <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider mb-0.5">{t('employee.schedulePage.workLocation', 'Lokasi')}</p>
-            <p className={`font-bold text-[10px] truncate w-full ${coords ? 'text-slate-800' : 'text-slate-300'}`}>
+          <div className="bg-card p-4 rounded-2xl border border-border shadow-sm flex flex-col items-center text-center">
+            <MapPin className={`w-5 h-5 mb-2 transition-colors ${coords ? 'text-emerald-600' : 'text-foreground/40'}`} />
+            <p className="text-[10px] text-foreground/50 font-semibold uppercase tracking-wider mb-0.5">{t('employee.schedulePage.workLocation', 'Lokasi')}</p>
+            <p className={`font-bold text-[10px] truncate w-full ${coords ? 'text-foreground' : 'text-foreground/40'}`}>
               {coords ? `${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}` : t('employee.faceCheckPage.establishingGps', 'Establishing...')}
             </p>
             {coords && (
@@ -244,16 +244,16 @@ const FaceCheck = () => {
           </div>
         </div>
 
-        <div className="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden flex flex-col items-center">
-          <div className={`relative w-full max-w-[260px] aspect-square rounded-2xl overflow-hidden bg-slate-100 border-2 shadow-inner transition-all duration-500 ${
+        <div className="bg-card p-8 rounded-2xl border border-border shadow-sm relative overflow-hidden flex flex-col items-center">
+          <div className={`relative w-full max-w-[260px] aspect-square rounded-2xl overflow-hidden bg-secondary border-2 shadow-inner transition-all duration-500 ${
             scanStatus === 'success' ? 'border-emerald-400' :
             scanStatus === 'error' ? 'border-rose-400' :
             faceGuideStatus === 'detected' ? 'border-emerald-400' :
             faceGuideStatus === 'not-detected' ? 'border-orange-400' :
-            'border-slate-200'
+            'border-border'
           }`} style={faceGuideStatus === 'detected' && scanStatus === 'ready' ? { boxShadow: '0 0 20px rgba(52,211,153,0.25)' } : {}}>
             {!modelsLoaded ? (
-              <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-400 gap-3">
+              <div className="absolute inset-0 flex flex-col items-center justify-center text-foreground/50 gap-3">
                 <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
                 <p className="text-xs font-semibold">{t('employee.faceCheckPage.loadingModels')}</p>
               </div>
@@ -297,7 +297,7 @@ const FaceCheck = () => {
                 )}
                 {/* Auto-capture progress bar */}
                 {faceGuideStatus === 'detected' && stableCountRef.current > 0 && (
-                  <div className="absolute bottom-2 left-4 right-4 h-1.5 bg-white/30 rounded-full overflow-hidden">
+                  <div className="absolute bottom-2 left-4 right-4 h-1.5 bg-card/30 rounded-full overflow-hidden">
                     <div className="h-full bg-emerald-400 rounded-full transition-all duration-500" style={{ width: `${Math.min((stableCountRef.current / 5) * 100, 100)}%` }} />
                   </div>
                 )}
@@ -311,7 +311,7 @@ const FaceCheck = () => {
               scanStatus === 'error' ? 'text-rose-600' : 
               faceGuideStatus === 'detected' ? 'text-emerald-600' :
               faceGuideStatus === 'not-detected' ? 'text-orange-500' :
-              'text-slate-400'
+              'text-foreground/50'
             }`}>
               {scanStatus === 'success' ? <CheckCircle2 className="w-4 h-4" /> : 
                scanStatus === 'error' ? <AlertCircle className="w-4 h-4" /> : 
@@ -354,11 +354,11 @@ const FaceCheck = () => {
         </div>
 
         <div className="bg-blue-50 p-5 rounded-2xl border border-blue-100 border-l-4 border-l-blue-500">
-          <h3 className="font-bold text-slate-800 text-xs mb-3 flex items-center gap-2">
+          <h3 className="font-bold text-foreground text-xs mb-3 flex items-center gap-2">
             <AlertCircle className="w-4 h-4 text-blue-600" />
             {t('employee.faceCheckPage.guidelines')}
           </h3>
-          <ul className="text-xs text-slate-600 space-y-2 leading-relaxed">
+          <ul className="text-xs text-foreground/80 space-y-2 leading-relaxed">
             <li className="flex gap-2"><span className="text-blue-600">•</span> {t('employee.faceCheckPage.guideLighting')}</li>
             <li className="flex gap-2"><span className="text-blue-600">•</span> {t('employee.faceCheckPage.guideNoCover')}</li>
             <li className="flex gap-2"><span className="text-blue-600">•</span> {t('employee.faceCheckPage.guideCenterFace')}</li>

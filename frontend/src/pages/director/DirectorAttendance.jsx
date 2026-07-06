@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { direkturAPI } from '../../services/api';
 import * as XLSX from 'xlsx';
+import { writeFileWithDemo } from '../../utils/xlsxExport';
 
 const STATUS_MAP = {
   'PRESENT': 'Present',
@@ -95,7 +96,7 @@ const STATUS_CONFIG = {
   'SAKIT': { label: 'Medical', color: 'bg-blue-50 text-blue-700 border-blue-200', dot: 'bg-blue-500', icon: AlertCircle },
   'IZIN': { label: 'Permit', color: 'bg-sky-50 text-sky-700 border-sky-200', dot: 'bg-sky-500', icon: AlertCircle },
   'CUTI': { label: 'Leave', color: 'bg-purple-50 text-purple-700 border-purple-200', dot: 'bg-purple-500', icon: AlertCircle },
-  'HOLIDAY': { label: 'Holiday', color: 'bg-slate-100 text-slate-700 border-slate-200', dot: 'bg-slate-500', icon: AlertCircle },
+  'HOLIDAY': { label: 'Holiday', color: 'bg-secondary text-foreground border-border', dot: 'bg-slate-500', icon: AlertCircle },
   'EARLY_DEPARTURE': { label: 'Early Departure', color: 'bg-blue-50 text-blue-600 border-blue-200', dot: 'bg-blue-500', icon: AlertCircle },
 };
 
@@ -147,7 +148,7 @@ const formatLateAccumulation = (minutes, lang = 'id') => {
 };
 
 const SortIcon = ({ column, sortBy, order }) => {
-  if (sortBy !== column) return <ArrowUpDown className="w-3 h-3 text-slate-300" />;
+  if (sortBy !== column) return <ArrowUpDown className="w-3 h-3 text-foreground/40" />;
   return order === 'asc' ? <ArrowUp className="w-3 h-3 text-blue-500" /> : <ArrowDown className="w-3 h-3 text-blue-500" />;
 };
 
@@ -360,7 +361,7 @@ const DirectorAttendance = () => {
         const ws = XLSX.utils.json_to_sheet(exportData);
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, isIndo ? 'Rekapitulasi' : isKo ? '부서별 요약' : isZh ? '部门汇总' : 'Recapitulation');
-        XLSX.writeFile(wb, `Rekap_Absensi_Per_Dept_Director_${new Date().toISOString().split('T')[0]}.xlsx`);
+        writeFileWithDemo(wb, `Rekap_Absensi_Per_Dept_Director_${new Date().toISOString().split('T')[0]}.xlsx`);
         return;
       }
 
@@ -421,7 +422,7 @@ const DirectorAttendance = () => {
       const ws = XLSX.utils.json_to_sheet(rows);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Attendance Summary');
-      XLSX.writeFile(wb, `Rekap_Absensi_Director_${new Date().toISOString().split('T')[0]}.xlsx`);
+      writeFileWithDemo(wb, `Rekap_Absensi_Director_${new Date().toISOString().split('T')[0]}.xlsx`);
     } catch (err) {
       console.error('Export error:', err);
       alert('Gagal export data: ' + err.message);
@@ -435,8 +436,8 @@ const DirectorAttendance = () => {
       {/* Header */}
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-slate-800 tracking-tight">Attendance Analytics</h1>
-          <p className="text-sm text-slate-500 mt-1 flex items-center gap-2">
+          <h1 className="text-3xl font-bold text-foreground tracking-tight">Attendance Analytics</h1>
+          <p className="text-sm text-foreground/70 mt-1 flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-blue-500" />
             Enterprise-wide temporal monitoring (Director View)
           </p>
@@ -466,10 +467,10 @@ const DirectorAttendance = () => {
           {/* Visual Analytics Widget Grid */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Widget 1: Attendance Rate Gauge */}
-            <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between gap-6 hover:shadow-md transition-all">
+            <div className="bg-card p-6 rounded-2xl border border-border shadow-sm flex items-center justify-between gap-6 hover:shadow-md transition-all">
               <div className="space-y-2">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">{t('attendancePage.attendanceRate')}</span>
-                <p className="text-3xl font-black text-slate-800 tracking-tight mt-1">
+                <span className="text-[10px] font-bold text-foreground/50 uppercase tracking-widest block">{t('attendancePage.attendanceRate')}</span>
+                <p className="text-3xl font-black text-foreground tracking-tight mt-1">
                   {(() => {
                     const totalHadir = (summary.hadir || 0) + (summary.telat || 0);
                     const totalExcludeOff = (total || 0) - ((summary.holiday || 0) + (summary.cuti || 0) + (summary.sakit || 0) + (summary.izin || 0));
@@ -509,10 +510,10 @@ const DirectorAttendance = () => {
             </div>
 
             {/* Widget 2: Lateness Rate Gauge */}
-            <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between gap-6 hover:shadow-md transition-all">
+            <div className="bg-card p-6 rounded-2xl border border-border shadow-sm flex items-center justify-between gap-6 hover:shadow-md transition-all">
               <div className="space-y-2">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">{t('attendancePage.lateRatio')}</span>
-                <p className="text-3xl font-black text-slate-800 tracking-tight mt-1">
+                <span className="text-[10px] font-bold text-foreground/50 uppercase tracking-widest block">{t('attendancePage.lateRatio')}</span>
+                <p className="text-3xl font-black text-foreground tracking-tight mt-1">
                   {(() => {
                     const totalLateDays = (summary.telat || 0);
                     const totalDays = (total || 0);
@@ -555,11 +556,11 @@ const DirectorAttendance = () => {
             <div className={`p-6 rounded-2xl border flex items-center justify-between gap-6 hover:shadow-md transition-all ${
               records.filter(isAnomaly).length > 0 
                 ? 'bg-amber-50/50 border-amber-200 animate-pulse' 
-                : 'bg-white border-slate-200'
+                : 'bg-card border-border'
             }`}>
               <div className="space-y-2">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">{t('attendancePage.anomalies')}</span>
-                <p className="text-3xl font-black text-slate-800 tracking-tight mt-1">
+                <span className="text-[10px] font-bold text-foreground/50 uppercase tracking-widest block">{t('attendancePage.anomalies')}</span>
+                <p className="text-3xl font-black text-foreground tracking-tight mt-1">
                   {records.filter(isAnomaly).length} {t('attendancePage.records', { count: records.filter(isAnomaly).length })}
                 </p>
                 <button 
@@ -601,10 +602,10 @@ const DirectorAttendance = () => {
                 <div 
                   key={item.key} 
                   onClick={() => handleCardClick(item.key)}
-                  className={`bg-white p-4 rounded-2xl border shadow-sm flex flex-col gap-3 hover:shadow-md hover:border-blue-300 hover:-translate-y-0.5 cursor-pointer active:scale-95 transition-all duration-200 group ${
+                  className={`bg-card p-4 rounded-2xl border shadow-sm flex flex-col gap-3 hover:shadow-md hover:border-blue-300 hover:-translate-y-0.5 cursor-pointer active:scale-95 transition-all duration-200 group ${
                     isActive 
                       ? 'ring-2 ring-blue-500/50 border-blue-400 bg-blue-50/10' 
-                      : 'border-slate-200'
+                      : 'border-border'
                   }`}
                 >
                   <div className="flex justify-between items-start">
@@ -616,11 +617,11 @@ const DirectorAttendance = () => {
                     )}
                   </div>
                   <div>
-                    <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">{item.label}</p>
-                    <p className="text-lg font-bold text-slate-800 leading-tight">{item.value}</p>
+                    <p className="text-[9px] font-bold text-foreground/50 uppercase tracking-widest mb-1">{item.label}</p>
+                    <p className="text-lg font-bold text-foreground leading-tight">{item.value}</p>
                   </div>
                   <div className="pt-2 border-t border-slate-50">
-                    <p className="text-[8px] font-bold text-slate-400 uppercase tracking-wider">{item.desc}</p>
+                    <p className="text-[8px] font-bold text-foreground/50 uppercase tracking-wider">{item.desc}</p>
                   </div>
                 </div>
               );
@@ -629,16 +630,16 @@ const DirectorAttendance = () => {
 
           {/* Personal Accumulation Card */}
           {isSingleEmployee && records.length > 0 && (
-            <div className="bg-white border-2 border-rose-500 rounded-[2rem] p-8 relative overflow-hidden shadow-xl shadow-rose-100/50 animate-in slide-in-from-bottom-4 duration-700">
+            <div className="bg-card border-2 border-rose-500 rounded-[2rem] p-8 relative overflow-hidden shadow-xl shadow-rose-100/50 animate-in slide-in-from-bottom-4 duration-700">
               <div className="flex flex-col md:flex-row items-center justify-between gap-8 relative z-10">
                 <div className="flex items-center gap-6">
                   <div className="w-20 h-20 rounded-3xl bg-rose-50 flex items-center justify-center shadow-inner border border-rose-100 group">
                     <Clock className="w-10 h-10 text-rose-500 group-hover:scale-110 transition-transform" />
                   </div>
                   <div className="space-y-1">
-                    <p className="text-xs font-black text-slate-400 uppercase tracking-[0.2em] mb-1">{t('attendancePage.personalLate')}</p>
+                    <p className="text-xs font-black text-foreground/50 uppercase tracking-[0.2em] mb-1">{t('attendancePage.personalLate')}</p>
                     <div className="flex items-baseline gap-2">
-                      <h2 className="text-5xl font-black text-slate-800 tracking-tighter">
+                      <h2 className="text-5xl font-black text-foreground tracking-tighter">
                         {formatLateAccumulation(summary.totalLate, i18n.language)}
                       </h2>
                     </div>
@@ -649,15 +650,15 @@ const DirectorAttendance = () => {
                   </div>
                 </div>
                 
-                <div className="h-24 w-px bg-slate-100 hidden md:block" />
+                <div className="h-24 w-px bg-secondary hidden md:block" />
 
                 <div className="text-right flex flex-col items-end">
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-2">{t('attendancePage.employeeProfile')}</p>
-                  <h3 className="text-4xl font-black text-slate-800 uppercase tracking-tight">
+                  <p className="text-[10px] font-black text-foreground/50 uppercase tracking-[0.2em] mb-2">{t('attendancePage.employeeProfile')}</p>
+                  <h3 className="text-4xl font-black text-foreground uppercase tracking-tight">
                     {records[0].name}
                   </h3>
                   <div className="flex items-center gap-2 mt-2">
-                    <span className="px-3 py-1 rounded-full bg-slate-100 text-[10px] font-black text-slate-500 uppercase tracking-widest">{records[0].employeeCode}</span>
+                    <span className="px-3 py-1 rounded-full bg-secondary text-[10px] font-black text-foreground/70 uppercase tracking-widest">{records[0].employeeCode}</span>
                     <span className="px-3 py-1 rounded-full bg-blue-50 text-[10px] font-black text-blue-600 uppercase tracking-widest border border-blue-100">{records[0].dept}</span>
                   </div>
                 </div>
@@ -671,15 +672,15 @@ const DirectorAttendance = () => {
       )}
 
       {/* Data Table */}
-      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+      <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-sm">
         {/* Primary View Tab Controls */}
-        <div className="flex border-b border-slate-100 bg-slate-50/50 print:hidden text-[11px] font-bold uppercase tracking-wider">
+        <div className="flex border-b border-border bg-secondary/50 print:hidden text-[11px] font-bold uppercase tracking-wider">
           <button
             onClick={() => setActiveViewTab('DETAIL')}
             className={`flex-1 sm:flex-initial px-6 py-3.5 transition-all text-center border-b-2 ${
               activeViewTab === 'DETAIL'
-                ? 'border-blue-600 text-blue-600 bg-white'
-                : 'border-transparent text-slate-500 hover:text-slate-800'
+                ? 'border-blue-600 text-blue-600 bg-card'
+                : 'border-transparent text-foreground/70 hover:text-foreground'
             }`}
           >
             {t('attendancePage.tabDetail')}
@@ -688,23 +689,23 @@ const DirectorAttendance = () => {
             onClick={() => setActiveViewTab('REKAPITULASI')}
             className={`flex-1 sm:flex-initial px-6 py-3.5 transition-all text-center border-b-2 ${
               activeViewTab === 'REKAPITULASI'
-                ? 'border-blue-600 text-blue-600 bg-white'
-                : 'border-transparent text-slate-500 hover:text-slate-800'
+                ? 'border-blue-600 text-blue-600 bg-card'
+                : 'border-transparent text-foreground/70 hover:text-foreground'
             }`}
           >
             {t('attendancePage.tabDeptRecap')}
           </button>
         </div>
 
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
-          <p className="text-xs font-semibold text-slate-500">
+        <div className="px-6 py-4 border-b border-border flex items-center justify-between bg-secondary">
+          <p className="text-xs font-semibold text-foreground/70">
             {activeViewTab === 'DETAIL' ? (
               <>
-                {t('attendancePage.showing')} <span className="text-slate-800 font-bold">{showOnlyAnomalies ? displayedRecords.length : total}</span> {t('attendancePage.records')}
+                {t('attendancePage.showing')} <span className="text-foreground font-bold">{showOnlyAnomalies ? displayedRecords.length : total}</span> {t('attendancePage.records')}
               </>
             ) : (
               <>
-                {t('attendancePage.showing')} <span className="text-slate-800 font-bold">{rekapData.length}</span> {t('attendancePage.records')}
+                {t('attendancePage.showing')} <span className="text-foreground font-bold">{rekapData.length}</span> {t('attendancePage.records')}
               </>
             )}
           </p>
@@ -714,7 +715,7 @@ const DirectorAttendance = () => {
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 !showOnlyAnomalies 
                   ? 'bg-blue-600 text-white shadow-sm' 
-                  : 'bg-white text-slate-500 hover:text-slate-800 border border-slate-200'
+                  : 'bg-card text-foreground/70 hover:text-foreground border border-border'
               }`}
             >
               {t('attendancePage.semua')}
@@ -724,7 +725,7 @@ const DirectorAttendance = () => {
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
                 showOnlyAnomalies 
                   ? 'bg-amber-600 text-white shadow-sm' 
-                  : 'bg-white text-slate-500 hover:text-slate-800 border border-slate-200'
+                  : 'bg-card text-foreground/70 hover:text-foreground border border-border'
               }`}
             >
               <AlertCircle className="w-3.5 h-3.5" />
@@ -735,14 +736,14 @@ const DirectorAttendance = () => {
             <button 
               disabled={appliedFilters.page <= 1} 
               onClick={() => setAppliedFilters(prev => ({ ...prev, page: prev.page - 1 }))}
-              className="w-8 h-8 flex items-center justify-center rounded-lg bg-white border border-slate-200 text-slate-400 disabled:opacity-20 hover:bg-slate-50 transition-all shadow-sm active:scale-90"
+              className="w-8 h-8 flex items-center justify-center rounded-lg bg-card border border-border text-foreground/50 disabled:opacity-20 hover:bg-secondary transition-all shadow-sm active:scale-90"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
             <button 
               disabled={appliedFilters.page >= totalPages} 
               onClick={() => setAppliedFilters(prev => ({ ...prev, page: prev.page + 1 }))}
-              className="w-8 h-8 flex items-center justify-center rounded-lg bg-white border border-slate-200 text-slate-400 disabled:opacity-20 hover:bg-slate-50 transition-all shadow-sm active:scale-90"
+              className="w-8 h-8 flex items-center justify-center rounded-lg bg-card border border-border text-foreground/50 disabled:opacity-20 hover:bg-secondary transition-all shadow-sm active:scale-90"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -752,62 +753,62 @@ const DirectorAttendance = () => {
         {activeViewTab === 'DETAIL' ? (
           <div className="overflow-x-auto max-h-[800px] custom-scrollbar">
             <table className="w-full text-left whitespace-nowrap border-separate border-spacing-0">
-              <thead className="sticky top-0 z-40 bg-slate-50">
-                <tr className="bg-slate-50 border-b border-slate-200">
-                  <th className="px-6 py-3 md:sticky left-0 top-0 z-50 bg-slate-50 border-b border-slate-200 border-r border-slate-200 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)]">
+              <thead className="sticky top-0 z-40 bg-secondary">
+                <tr className="bg-secondary border-b border-border">
+                  <th className="px-6 py-3 md:sticky left-0 top-0 z-50 bg-secondary border-b border-border border-r border-border shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)]">
                     <button onClick={() => handleSort('name')} className="flex items-center gap-2 group/btn">
-                      <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">{t('attendancePage.employeeName')}</span>
+                      <span className="text-[10px] font-bold text-foreground/70 uppercase tracking-widest">{t('attendancePage.employeeName')}</span>
                       <SortIcon column="name" sortBy={appliedFilters.sortBy} order={appliedFilters.order} />
                     </button>
                   </th>
-                  <th className="px-4 py-3 border-b border-slate-200">
+                  <th className="px-4 py-3 border-b border-border">
                     <button onClick={() => handleSort('dept')} className="flex items-center gap-2 group/btn">
-                      <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">{t('attendancePage.department')}</span>
+                      <span className="text-[10px] font-bold text-foreground/70 uppercase tracking-widest">{t('attendancePage.department')}</span>
                       <SortIcon column="dept" sortBy={appliedFilters.sortBy} order={appliedFilters.order} />
                     </button>
                   </th>
-                  <th className="px-4 py-3 border-b border-slate-200">
+                  <th className="px-4 py-3 border-b border-border">
                     <button onClick={() => handleSort('date')} className="flex items-center gap-2 group/btn">
-                      <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">{t('attendancePage.date')}</span>
+                      <span className="text-[10px] font-bold text-foreground/70 uppercase tracking-widest">{t('attendancePage.date')}</span>
                       <SortIcon column="date" sortBy={appliedFilters.sortBy} order={appliedFilters.order} />
                     </button>
                   </th>
-                  <th className="px-4 py-3 border-b border-slate-200 text-center text-[10px] font-bold text-slate-500 uppercase tracking-widest">{t('attendancePage.method')}</th>
-                  <th className="px-4 py-3 border-b border-slate-200 text-center text-[10px] font-bold text-slate-500 uppercase tracking-widest">{t('attendancePage.checkIn')}</th>
-                  <th className="px-4 py-3 border-b border-slate-200 text-center text-[10px] font-bold text-slate-500 uppercase tracking-widest">{t('attendancePage.checkOut')}</th>
-                  <th className="px-4 py-3 border-b border-slate-200 text-center text-[10px] font-bold text-slate-500 uppercase tracking-widest">{t('attendancePage.late')}</th>
-                  <th className="px-6 py-3 md:sticky right-0 top-0 z-50 bg-slate-50 border-b border-slate-200 border-l border-slate-200 text-center shadow-[-2px_0_5px_-2px_rgba(0,0,0,0.05)]">
+                  <th className="px-4 py-3 border-b border-border text-center text-[10px] font-bold text-foreground/70 uppercase tracking-widest">{t('attendancePage.method')}</th>
+                  <th className="px-4 py-3 border-b border-border text-center text-[10px] font-bold text-foreground/70 uppercase tracking-widest">{t('attendancePage.checkIn')}</th>
+                  <th className="px-4 py-3 border-b border-border text-center text-[10px] font-bold text-foreground/70 uppercase tracking-widest">{t('attendancePage.checkOut')}</th>
+                  <th className="px-4 py-3 border-b border-border text-center text-[10px] font-bold text-foreground/70 uppercase tracking-widest">{t('attendancePage.late')}</th>
+                  <th className="px-6 py-3 md:sticky right-0 top-0 z-50 bg-secondary border-b border-border border-l border-border text-center shadow-[-2px_0_5px_-2px_rgba(0,0,0,0.05)]">
                     <button onClick={() => handleSort('status')} className="flex items-center gap-2 mx-auto group/btn">
-                      <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">{t('attendancePage.status')}</span>
+                      <span className="text-[10px] font-bold text-foreground/70 uppercase tracking-widest">{t('attendancePage.status')}</span>
                       <SortIcon column="status" sortBy={appliedFilters.sortBy} order={appliedFilters.order} />
                     </button>
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-border">
                 {isLoading ? (
                   <tr><td colSpan="8" className="py-24 text-center">
                     <div className="flex flex-col items-center gap-4">
                       <Loader2 className="w-10 h-10 animate-spin text-blue-600" />
-                      <p className="text-xs font-bold text-slate-400 uppercase tracking-widest animate-pulse">{t('attendancePage.msgLoading')}</p>
+                      <p className="text-xs font-bold text-foreground/50 uppercase tracking-widest animate-pulse">{t('attendancePage.msgLoading')}</p>
                     </div>
                   </td></tr>
                 ) : records.length === 0 ? (
                   <tr><td colSpan="8" className="py-24 text-center">
                     <div className="flex flex-col items-center gap-5 opacity-40">
-                      <Calendar className="w-16 h-16 text-slate-300" />
-                      <p className="text-base font-bold text-slate-800">{t('attendancePage.msgNoData')}</p>
+                      <Calendar className="w-16 h-16 text-foreground/40" />
+                      <p className="text-base font-bold text-foreground">{t('attendancePage.msgNoData')}</p>
                     </div>
                   </td></tr>
                 ) : displayedRecords.map((r, idx) => {
                   const initials = r.name.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
                   const avatarColor = AVATAR_COLORS[r.name.charCodeAt(0) % AVATAR_COLORS.length];
-                  const cfg = STATUS_CONFIG[r.status] || { label: r.status, color: 'bg-slate-50 text-slate-600 border-slate-200', dot: 'bg-slate-400', icon: AlertCircle };
+                  const cfg = STATUS_CONFIG[r.status] || { label: r.status, color: 'bg-secondary text-foreground/80 border-border', dot: 'bg-slate-400', icon: AlertCircle };
                   const Icon = cfg.icon;
 
                   return (
                     <tr key={`${r.id}-${idx}`} className="group hover:bg-blue-50/40 transition-colors duration-200">
-                      <td className="px-6 py-2 md:sticky left-0 z-20 bg-white group-hover:bg-blue-50/50 transition-colors border-r border-slate-100 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.02)]">
+                      <td className="px-6 py-2 md:sticky left-0 z-20 bg-card group-hover:bg-blue-50/50 transition-colors border-r border-border shadow-[2px_0_5px_-2px_rgba(0,0,0,0.02)]">
                         <div className="flex items-center gap-3 min-w-[200px]">
                           <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-[10px] border shrink-0 ${avatarColor}`}>
                             {initials}
@@ -815,26 +816,26 @@ const DirectorAttendance = () => {
                           <div>
                             <p 
                               onClick={() => handleApplyFilters({ search: r.name })}
-                              className="font-bold text-slate-800 text-sm uppercase tracking-tight leading-none cursor-pointer hover:text-blue-600 hover:underline decoration-blue-500/30 transition-all"
+                              className="font-bold text-foreground text-sm uppercase tracking-tight leading-none cursor-pointer hover:text-blue-600 hover:underline decoration-blue-500/30 transition-all"
                             >
                               {r.name}
                             </p>
-                            <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mt-1">{r.employeeCode}</p>
+                            <p className="text-[10px] text-foreground/50 font-bold uppercase tracking-wider mt-1">{r.employeeCode}</p>
                           </div>
                         </div>
                       </td>
                       <td className="px-4 py-2">
-                        <span className="text-xs font-bold text-slate-700 block truncate max-w-[150px]">{r.dept || '-'}</span>
-                        <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mt-0.5">{r.position || '-'}</p>
+                        <span className="text-xs font-bold text-foreground block truncate max-w-[150px]">{r.dept || '-'}</span>
+                        <p className="text-[10px] text-foreground/50 font-bold uppercase tracking-wider mt-0.5">{r.position || '-'}</p>
                       </td>
                       <td className="px-4 py-2 whitespace-nowrap">
-                         <span className="text-xs font-semibold text-slate-700 bg-slate-50 px-2.5 py-0.5 rounded-md border border-slate-200">
+                         <span className="text-xs font-semibold text-foreground bg-secondary px-2.5 py-0.5 rounded-md border border-border">
                           {formatDate(r.date, i18n.language)}
                          </span>
                       </td>
                       <td className="px-4 py-2 text-center">
                         {(!r.checkIn && !r.checkOut) ? (
-                          <span className="text-slate-400">—</span>
+                          <span className="text-foreground/50">—</span>
                         ) : (r.mode === 'Face CCTV' || r.source === 'face_cctv') ? (
                           <span className="inline-flex items-center gap-1.5 bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-lg text-[10px] font-bold border border-indigo-100 shadow-sm" title="Face Detection via CCTV">
                             <Camera className="w-3 h-3 text-indigo-500" />
@@ -856,14 +857,14 @@ const DirectorAttendance = () => {
                             Fingered
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 bg-slate-50 text-slate-600 px-2 py-0.5 rounded-lg text-[10px] font-bold border border-slate-200 shadow-sm" title="Manual / Koreksi HRD">
-                            <Edit2 className="w-3 h-3 text-slate-400" />
+                          <span className="inline-flex items-center gap-1.5 bg-secondary text-foreground/80 px-2 py-0.5 rounded-lg text-[10px] font-bold border border-border shadow-sm" title="Manual / Koreksi HRD">
+                            <Edit2 className="w-3 h-3 text-foreground/50" />
                             Manual
                           </span>
                         )}
                       </td>
-                      <td className="px-4 py-2 text-center text-sm font-bold text-slate-800">{formatTime(r.checkIn)}</td>
-                      <td className="px-4 py-2 text-center text-sm font-bold text-slate-800">{formatTime(r.checkOut)}</td>
+                      <td className="px-4 py-2 text-center text-sm font-bold text-foreground">{formatTime(r.checkIn)}</td>
+                      <td className="px-4 py-2 text-center text-sm font-bold text-foreground">{formatTime(r.checkOut)}</td>
                       <td className="px-4 py-2 text-center">
                         {(r.status?.toUpperCase() === 'LATE' || r.status === 'Terlambat' || r.status === 'Late') && r.lateMinutes > 0 ? (
                           <div className="flex items-center justify-center gap-1.5">
@@ -873,13 +874,13 @@ const DirectorAttendance = () => {
                         ) : (r.status?.toUpperCase() === 'MANGKIR' || r.status?.toUpperCase() === 'MISSING' || r.status === 'Mangkir') ? (
                           <div className="flex items-center justify-center gap-1.5">
                             <div className="w-1.5 h-1.5 bg-slate-400 rounded-full" />
-                            <span className="text-xs font-bold text-slate-500">+{ (r.lateMinutes || 0) + ((r.lateMinutes || 0) === 0 ? 30 : 0) }m</span>
+                            <span className="text-xs font-bold text-foreground/70">+{ (r.lateMinutes || 0) + ((r.lateMinutes || 0) === 0 ? 30 : 0) }m</span>
                           </div>
                         ) : (
                           <span className="text-slate-200 font-black">—</span>
                         )}
                       </td>
-                      <td className="px-6 py-2 md:sticky right-0 z-20 bg-white group-hover:bg-blue-50/50 transition-colors border-l border-slate-100 text-center shadow-[-2px_0_5px_-2px_rgba(0,0,0,0.02)]">
+                      <td className="px-6 py-2 md:sticky right-0 z-20 bg-card group-hover:bg-blue-50/50 transition-colors border-l border-border text-center shadow-[-2px_0_5px_-2px_rgba(0,0,0,0.02)]">
                         <span className={`inline-flex items-center gap-1.5 px-3 py-0.5 rounded-lg text-[10px] font-black border uppercase tracking-wider ${cfg.color}`}>
                           {cfg.label}
                         </span>
@@ -893,8 +894,8 @@ const DirectorAttendance = () => {
         ) : (
           <div className="relative overflow-x-auto overflow-y-visible min-h-[400px] pb-48 hide-scrollbar custom-scrollbar animate-in fade-in duration-300">
             <table className="w-full text-left border-separate border-spacing-0">
-              <thead className="sticky top-0 z-30 bg-slate-50 border-b border-slate-200">
-                <tr className="text-slate-500 text-[10px] font-bold uppercase tracking-wider bg-slate-50">
+              <thead className="sticky top-0 z-30 bg-secondary border-b border-border">
+                <tr className="text-foreground/70 text-[10px] font-bold uppercase tracking-wider bg-secondary">
                   <th className="px-6 py-3 text-center">{rekapHeaders.no}</th>
                   <th className="px-6 py-3">{rekapHeaders.employee}</th>
                   <th className="px-6 py-3">{rekapHeaders.dept}</th>
@@ -910,13 +911,13 @@ const DirectorAttendance = () => {
                   <th className="px-6 py-3 text-center">{rekapHeaders.totalLate}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-border">
                 {isRekapLoading ? (
                   <tr>
                     <td colSpan="13" className="text-center py-24">
                       <div className="flex flex-col items-center gap-4">
                         <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
-                        <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest animate-pulse">{t('attendancePage.msgLoading')}</p>
+                        <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-widest animate-pulse">{t('attendancePage.msgLoading')}</p>
                       </div>
                     </td>
                   </tr>
@@ -924,8 +925,8 @@ const DirectorAttendance = () => {
                   <tr>
                     <td colSpan="13" className="text-center py-24">
                       <div className="flex flex-col items-center gap-4 opacity-70">
-                        <Calendar className="w-16 h-16 text-slate-300" />
-                        <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">{t('attendancePage.msgNoData')}</p>
+                        <Calendar className="w-16 h-16 text-foreground/40" />
+                        <p className="text-[10px] font-bold text-foreground/70 uppercase tracking-widest">{t('attendancePage.msgNoData')}</p>
                       </div>
                     </td>
                   </tr>
@@ -935,36 +936,36 @@ const DirectorAttendance = () => {
                     const rate = totalExcludeOff > 0 ? Math.round((row.present / totalExcludeOff) * 100) : 100;
                     
                     return (
-                      <tr key={index} className="group transition-all duration-300 hover:bg-blue-50/50 bg-white">
-                        <td className="px-6 py-3 text-xs font-semibold text-slate-500 text-center border-b border-slate-100">{index + 1}</td>
-                        <td className="px-6 py-3 border-b border-slate-100">
+                      <tr key={index} className="group transition-all duration-300 hover:bg-blue-50/50 bg-card">
+                        <td className="px-6 py-3 text-xs font-semibold text-foreground/70 text-center border-b border-border">{index + 1}</td>
+                        <td className="px-6 py-3 border-b border-border">
                           <div className="flex flex-col">
-                            <span className="text-xs font-bold text-slate-800 uppercase">{row.name}</span>
-                            <span className="text-[9px] text-slate-500 font-semibold uppercase mt-0.5">{row.employeeCode}</span>
+                            <span className="text-xs font-bold text-foreground uppercase">{row.name}</span>
+                            <span className="text-[9px] text-foreground/70 font-semibold uppercase mt-0.5">{row.employeeCode}</span>
                           </div>
                         </td>
-                        <td className="px-6 py-3 border-b border-slate-100">
-                          <span className="px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold border border-slate-200 uppercase tracking-widest shadow-sm">
+                        <td className="px-6 py-3 border-b border-border">
+                          <span className="px-2.5 py-1 rounded-md bg-secondary text-foreground text-[10px] font-bold border border-border uppercase tracking-widest shadow-sm">
                             {row.dept}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-[10px] font-bold text-slate-700 uppercase tracking-wider border-b border-slate-100">
+                        <td className="px-4 py-3 text-[10px] font-bold text-foreground uppercase tracking-wider border-b border-border">
                           {row.section || '—'}
                         </td>
-                        <td className="px-4 py-3 text-center text-xs font-bold text-slate-800 border-b border-slate-100">{row.total}</td>
-                        <td className="px-4 py-3 text-center text-xs font-bold text-emerald-600 border-b border-slate-100">{row.present}</td>
+                        <td className="px-4 py-3 text-center text-xs font-bold text-foreground border-b border-border">{row.total}</td>
+                        <td className="px-4 py-3 text-center text-xs font-bold text-emerald-600 border-b border-border">{row.present}</td>
                         
                         {/* Terlambat Column with Tooltip */}
-                        <td className="relative group/tooltip px-4 py-3 text-center text-xs font-bold text-amber-600 cursor-help border-b border-slate-100">
+                        <td className="relative group/tooltip px-4 py-3 text-center text-xs font-bold text-amber-600 cursor-help border-b border-border">
                           <span className={row.late > 0 ? "underline decoration-dotted decoration-amber-450" : ""}>{row.late}</span>
                           {row.late > 0 && (
                             <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 hidden group-hover/tooltip:block bg-slate-900/95 backdrop-blur text-white text-[10px] p-3 rounded-xl shadow-xl border border-slate-700 z-50 min-w-[220px] pointer-events-auto transition-all duration-200">
-                              <p className="font-extrabold border-b border-slate-700 pb-1 mb-1.5 text-[9px] uppercase tracking-wider text-amber-450">{tooltipLabels.lateTitle}</p>
+                              <p className="font-extrabold border-b border-slate-700 pb-1 mb-1.5 text-[9px] uppercase tracking-wider text-amber-400">{tooltipLabels.lateTitle}</p>
                               <div className="space-y-1 text-left max-h-[150px] overflow-y-auto custom-scrollbar">
                                 {row.lateDetails.map((d, i) => (
                                   <div key={i} className="flex items-center justify-between gap-3 py-0.5 border-b border-slate-800 last:border-0">
                                     <span className="font-bold text-slate-200">{formatDate(d.date, i18n.language)}</span>
-                                    <span className="text-slate-400 text-[9px]">IN {d.checkIn || '--:--'}</span>
+                                    <span className="text-foreground/50 text-[9px]">IN {d.checkIn || '--:--'}</span>
                                     <span className="text-amber-400 font-extrabold text-[9px]">+{d.lateMinutes}m</span>
                                   </div>
                                 ))}
@@ -974,16 +975,16 @@ const DirectorAttendance = () => {
                         </td>
                         
                         {/* Pulang Cepat Column with Tooltip */}
-                        <td className="relative group/tooltip px-4 py-3 text-center text-xs font-bold text-blue-600 cursor-help border-b border-slate-100">
+                        <td className="relative group/tooltip px-4 py-3 text-center text-xs font-bold text-blue-600 cursor-help border-b border-border">
                           <span className={row.pulangCepat > 0 ? "underline decoration-dotted decoration-blue-400" : ""}>{row.pulangCepat || 0}</span>
                           {row.pulangCepat > 0 && (
                             <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 hidden group-hover/tooltip:block bg-slate-900/95 backdrop-blur text-white text-[10px] p-3 rounded-xl shadow-xl border border-slate-700 z-50 min-w-[220px] pointer-events-auto transition-all duration-200">
                               <p className="font-extrabold border-b border-slate-700 pb-1 mb-1.5 text-[9px] uppercase tracking-wider text-blue-400">{tooltipLabels.earlyTitle}</p>
                               <div className="space-y-1 text-left max-h-[150px] overflow-y-auto custom-scrollbar">
                                 {row.pulangCepatDetails.map((d, i) => (
-                                  <div key={i} className="flex justify-between gap-4 py-0.5 border-b border-slate-850 last:border-0">
-                                    <span className="font-bold text-slate-250">{formatDate(d.date, i18n.language)}</span>
-                                    <span className="text-slate-400">({d.checkOut || '--:--'} / Jdwl: {d.shiftEnd || '17:00'})</span>
+                                  <div key={i} className="flex justify-between gap-4 py-0.5 border-b border-slate-800 last:border-0">
+                                    <span className="font-bold text-slate-200">{formatDate(d.date, i18n.language)}</span>
+                                    <span className="text-foreground/50">({d.checkOut || '--:--'} / Jdwl: {d.shiftEnd || '17:00'})</span>
                                   </div>
                                 ))}
                               </div>
@@ -992,16 +993,16 @@ const DirectorAttendance = () => {
                         </td>
                         
                         {/* Mangkir Column with Tooltip */}
-                        <td className="relative group/tooltip px-4 py-3 text-center text-xs font-bold text-orange-600 cursor-help border-b border-slate-100">
+                        <td className="relative group/tooltip px-4 py-3 text-center text-xs font-bold text-orange-600 cursor-help border-b border-border">
                           <span className={row.mangkir > 0 ? "underline decoration-dotted decoration-orange-400" : ""}>{row.mangkir}</span>
                           {row.mangkir > 0 && (
                             <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 hidden group-hover/tooltip:block bg-slate-900/95 backdrop-blur text-white text-[10px] p-3 rounded-xl shadow-xl border border-slate-700 z-50 min-w-[220px] pointer-events-auto transition-all duration-200">
                               <p className="font-extrabold border-b border-slate-700 pb-1 mb-1.5 text-[9px] uppercase tracking-wider text-orange-400">{tooltipLabels.mangkirTitle}</p>
                               <div className="space-y-1 text-left max-h-[150px] overflow-y-auto custom-scrollbar">
                                 {row.mangkirDetails.map((d, i) => (
-                                  <div key={i} className="flex justify-between gap-4 py-0.5 border-b border-slate-850 last:border-0">
-                                    <span className="font-bold text-slate-250">{formatDate(d.date, i18n.language)}</span>
-                                    <span className="text-slate-400">({d.checkIn || '--:--'} - {d.checkOut || '--:--'})</span>
+                                  <div key={i} className="flex justify-between gap-4 py-0.5 border-b border-slate-800 last:border-0">
+                                    <span className="font-bold text-slate-200">{formatDate(d.date, i18n.language)}</span>
+                                    <span className="text-foreground/50">({d.checkIn || '--:--'} - {d.checkOut || '--:--'})</span>
                                   </div>
                                 ))}
                               </div>
@@ -1010,16 +1011,16 @@ const DirectorAttendance = () => {
                         </td>
 
                         {/* Alpa Column with Tooltip */}
-                        <td className="relative group/tooltip px-4 py-3 text-center text-xs font-bold text-rose-600 cursor-help border-b border-slate-100">
+                        <td className="relative group/tooltip px-4 py-3 text-center text-xs font-bold text-rose-600 cursor-help border-b border-border">
                           <span className={row.absent > 0 ? "underline decoration-dotted decoration-rose-450" : ""}>{row.absent}</span>
                           {row.absent > 0 && (
                             <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 hidden group-hover/tooltip:block bg-slate-900/95 backdrop-blur text-white text-[10px] p-3 rounded-xl shadow-xl border border-slate-700 z-50 min-w-[220px] pointer-events-auto transition-all duration-200">
                               <p className="font-extrabold border-b border-slate-700 pb-1 mb-1.5 text-[9px] uppercase tracking-wider text-rose-400">{tooltipLabels.absentTitle}</p>
                               <div className="space-y-1 text-left max-h-[150px] overflow-y-auto custom-scrollbar">
                                 {row.absentDetails.map((d, i) => (
-                                  <div key={i} className="flex justify-between gap-4 py-0.5 border-b border-slate-850 last:border-0">
-                                    <span className="font-bold text-slate-250">{formatDate(d.date, i18n.language)}</span>
-                                    <span className="text-rose-455">Alpa</span>
+                                  <div key={i} className="flex justify-between gap-4 py-0.5 border-b border-slate-800 last:border-0">
+                                    <span className="font-bold text-slate-200">{formatDate(d.date, i18n.language)}</span>
+                                    <span className="text-rose-400">Alpa</span>
                                   </div>
                                 ))}
                               </div>
@@ -1028,15 +1029,15 @@ const DirectorAttendance = () => {
                         </td>
 
                         {/* Cuti/Sakit/Izin Column with Tooltip */}
-                        <td className="relative group/tooltip px-4 py-3 text-center text-xs font-bold text-slate-500 cursor-help border-b border-slate-100">
+                        <td className="relative group/tooltip px-4 py-3 text-center text-xs font-bold text-foreground/70 cursor-help border-b border-border">
                           <span className={row.other > 0 ? "underline decoration-dotted decoration-slate-400" : ""}>{row.other}</span>
                           {row.other > 0 && (
                             <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 hidden group-hover/tooltip:block bg-slate-900/95 backdrop-blur text-white text-[10px] p-3 rounded-xl shadow-xl border border-slate-700 z-50 min-w-[220px] pointer-events-auto transition-all duration-200">
                               <p className="font-extrabold border-b border-slate-700 pb-1 mb-1.5 text-[9px] uppercase tracking-wider text-blue-400">{tooltipLabels.otherTitle}</p>
                               <div className="space-y-1 text-left max-h-[150px] overflow-y-auto custom-scrollbar">
                                 {row.otherDetails.map((d, i) => (
-                                  <div key={i} className="flex justify-between gap-4 py-0.5 border-b border-slate-850 last:border-0">
-                                    <span className="font-bold text-slate-250">{formatDate(d.date, i18n.language)}</span>
+                                  <div key={i} className="flex justify-between gap-4 py-0.5 border-b border-slate-800 last:border-0">
+                                    <span className="font-bold text-slate-200">{formatDate(d.date, i18n.language)}</span>
                                     <span className="text-blue-400 font-extrabold uppercase text-[8px] tracking-wider bg-blue-950 px-1.5 py-0.5 rounded border border-blue-900">{translateStatus(d.status, lang)}</span>
                                   </div>
                                 ))}
@@ -1045,7 +1046,7 @@ const DirectorAttendance = () => {
                           )}
                         </td>
 
-                        <td className="px-6 py-3 text-center border-b border-slate-100">
+                        <td className="px-6 py-3 text-center border-b border-border">
                           <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider border ${
                             rate >= 95 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
                             rate >= 90 ? 'bg-blue-50 text-blue-700 border-blue-200' :
@@ -1055,7 +1056,7 @@ const DirectorAttendance = () => {
                             {rate}%
                           </span>
                         </td>
-                        <td className="px-6 py-3 text-center text-xs font-bold text-rose-600 border-b border-slate-100">
+                        <td className="px-6 py-3 text-center text-xs font-bold text-rose-600 border-b border-border">
                           {row.totalLateMinutes > 0 ? formatLateAccumulation(row.totalLateMinutes, i18n.language) : '—'}
                         </td>
                       </tr>
@@ -1116,24 +1117,24 @@ const FilterBar = ({ onApply, isLoading, currentSearch, currentStatus }) => {
   };
 
   return (
-    <div className="bg-white p-6 border border-slate-200 shadow-sm rounded-2xl">
+    <div className="bg-card p-6 border border-border shadow-sm rounded-2xl">
       <div className="space-y-6">
         <div className="flex flex-col lg:flex-row lg:items-center gap-6">
           <div className="flex items-center gap-3 min-w-max">
             <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center">
               <Calendar className="w-4 h-4 text-blue-600" />
             </div>
-            <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">{t('attendancePage.temporalScope')}</label>
+            <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">{t('attendancePage.temporalScope')}</label>
           </div>
-          <div className="flex bg-slate-50 p-1 rounded-xl border border-slate-200">
+          <div className="flex bg-secondary p-1 rounded-xl border border-border">
             {['Today', 'This Week', 'This Month', 'Custom'].map((period) => (
               <button
                 key={period}
                 onClick={() => setFilterDate(period)}
                 className={`px-5 py-2 rounded-lg text-xs font-bold transition-all uppercase tracking-wider ${
                   filterDate === period 
-                    ? 'bg-white text-blue-600 shadow-sm border border-slate-200 relative z-10' 
-                    : 'text-slate-500 hover:text-slate-800'
+                    ? 'bg-card text-blue-600 shadow-sm border border-border relative z-10' 
+                    : 'text-foreground/70 hover:text-foreground'
                 }`}
               >
                 {period === 'Today' ? t('attendancePage.today') : period === 'This Week' ? t('attendancePage.week') : period === 'This Month' ? t('attendancePage.month') : t('attendancePage.manual')}
@@ -1147,31 +1148,31 @@ const FilterBar = ({ onApply, isLoading, currentSearch, currentStatus }) => {
                 type="date" 
                 value={customStart}
                 onChange={(e) => setCustomStart(e.target.value)}
-                className="bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500 appearance-none shadow-sm"
+                className="bg-card border border-border rounded-xl px-4 py-2.5 text-xs font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 appearance-none shadow-sm"
               />
-              <ArrowRight className="w-4 h-4 text-slate-400" />
+              <ArrowRight className="w-4 h-4 text-foreground/50" />
               <input 
                 type="date" 
                 value={customEnd}
                 onChange={(e) => setCustomEnd(e.target.value)}
-                className="bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500 appearance-none shadow-sm"
+                className="bg-card border border-border rounded-xl px-4 py-2.5 text-xs font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 appearance-none shadow-sm"
               />
             </div>
           )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 items-end bg-slate-50 p-5 rounded-2xl border border-slate-100">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 items-end bg-secondary p-5 rounded-2xl border border-border">
           <div className="space-y-2">
-            <label className="text-[9px] font-bold text-slate-500 uppercase tracking-wider ml-1">{t('attendancePage.personnelFilter')}</label>
+            <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('attendancePage.personnelFilter')}</label>
             <div className="relative group">
-              <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors" />
+              <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-foreground/50 group-focus-within:text-blue-500 transition-colors" />
               <input 
                 type="text" 
                 placeholder={t('attendancePage.idSequence')} 
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleApply()}
-                className="w-full bg-white border border-slate-200 rounded-xl pl-11 pr-4 py-3 text-xs font-bold text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500 placeholder:text-slate-400 shadow-sm transition-all"
+                className="w-full bg-card border border-border rounded-xl pl-11 pr-4 py-3 text-xs font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 placeholder:text-foreground/50 shadow-sm transition-all"
               />
             </div>
           </div>
@@ -1183,17 +1184,17 @@ const FilterBar = ({ onApply, isLoading, currentSearch, currentStatus }) => {
             { label: t('attendancePage.status'), val: filterStatus, setter: setFilterStatus, opts: (masterOptions.statuses || []).map(s => ({ v: s, l: STATUS_MAP[s] || s })) }
           ].map((field, idx) => (
             <div key={idx} className="space-y-2">
-              <label className="text-[9px] font-bold text-slate-500 uppercase tracking-wider ml-1">{field.label}</label>
+              <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{field.label}</label>
               <div className="relative">
                 <select 
                   value={field.val}
                   onChange={(e) => { field.setter(e.target.value); field.onChg?.(); }}
-                  className="w-full bg-white border border-slate-200 rounded-xl pl-4 pr-10 py-3 text-[10px] font-bold text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer appearance-none uppercase tracking-wider shadow-sm truncate transition-all"
+                  className="w-full bg-card border border-border rounded-xl pl-4 pr-10 py-3 text-[10px] font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer appearance-none uppercase tracking-wider shadow-sm truncate transition-all"
                 >
                   <option value="">{t('attendancePage.globalArchive')}</option>
                   {field.opts.map((o, i) => <option key={i} value={o.v}>{o.l}</option>)}
                 </select>
-                <Filter className="w-3.5 h-3.5 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Filter className="w-3.5 h-3.5 text-foreground/50 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
             </div>
           ))}

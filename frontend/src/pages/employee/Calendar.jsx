@@ -148,32 +148,32 @@ const Calendar = () => {
       <div className="flex items-center gap-4">
         <button 
           onClick={() => navigate('/employee')}
-          className="p-2 hover:bg-slate-100 rounded-xl text-slate-500 transition-colors"
+          className="p-2 hover:bg-secondary rounded-xl text-foreground/70 transition-colors"
         >
           <ArrowLeft className="w-6 h-6" />
         </button>
         <div>
-          <h1 className="text-xl font-bold text-slate-800">{t('employee.calendarPage.title')}</h1>
-          <p className="text-xs text-slate-400 mt-0.5">{t('employee.calendarPage.subtitle')}</p>
+          <h1 className="text-xl font-bold text-foreground">{t('employee.calendarPage.title')}</h1>
+          <p className="text-xs text-foreground/50 mt-0.5">{t('employee.calendarPage.subtitle')}</p>
         </div>
       </div>
 
       {/* Month Navigation */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+      <div className="bg-card border border-border rounded-2xl p-5 shadow-sm">
         <div className="flex items-center justify-between mb-5">
           <button
             onClick={goToPrev}
-            className="w-10 h-10 flex items-center justify-center bg-slate-50 hover:bg-slate-100 rounded-xl text-slate-500 transition-colors border border-slate-200"
+            className="w-10 h-10 flex items-center justify-center bg-secondary hover:bg-secondary rounded-xl text-foreground/70 transition-colors border border-border"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
           <button onClick={goToToday} className="text-center">
-            <h2 className="text-lg font-bold text-slate-800 capitalize">{getLocalizedMonthName(currentMonth, currentYear)}</h2>
-            <p className="text-xs text-slate-400">{currentYear}</p>
+            <h2 className="text-lg font-bold text-foreground capitalize">{getLocalizedMonthName(currentMonth, currentYear)}</h2>
+            <p className="text-xs text-foreground/50">{currentYear}</p>
           </button>
           <button
             onClick={goToNext}
-            className="w-10 h-10 flex items-center justify-center bg-slate-50 hover:bg-slate-100 rounded-xl text-slate-500 transition-colors border border-slate-200"
+            className="w-10 h-10 flex items-center justify-center bg-secondary hover:bg-secondary rounded-xl text-foreground/70 transition-colors border border-border"
           >
             <ChevronRight className="w-5 h-5" />
           </button>
@@ -191,7 +191,7 @@ const Calendar = () => {
                 <div 
                   key={day} 
                   className={`text-center text-[10px] font-bold uppercase tracking-wider py-2 ${
-                    day === 'Sun' || day === 'Sat' ? 'text-rose-400' : 'text-slate-400'
+                    day === 'Sun' || day === 'Sat' ? 'text-rose-400' : 'text-foreground/50'
                   }`}
                 >
                   {day}
@@ -209,8 +209,8 @@ const Calendar = () => {
                 const { day, isWeekend, holiday, isToday, activeShift } = cell;
                 const isHoliday = !!holiday;
 
-                let bgClass = 'bg-white hover:bg-slate-50 border border-slate-100';
-                let textClass = 'text-slate-700';
+                let bgClass = 'bg-card hover:bg-secondary border border-border';
+                let textClass = 'text-foreground';
                 let dotClass = '';
 
                 if (isHoliday) {
@@ -218,8 +218,8 @@ const Calendar = () => {
                   textClass = 'text-rose-600 font-bold';
                   dotClass = 'bg-rose-500';
                 } else if (isWeekend) {
-                  bgClass = 'bg-slate-50 border border-slate-100';
-                  textClass = 'text-slate-400';
+                  bgClass = 'bg-secondary border border-border';
+                  textClass = 'text-foreground/50';
                   dotClass = 'bg-slate-300';
                 }
 
@@ -241,11 +241,11 @@ const Calendar = () => {
                     {activeShift && (
                       <span className={`text-[8px] font-bold tracking-tight uppercase px-1 py-0.5 rounded truncate max-w-full ${
                         isToday 
-                          ? 'bg-white/20 text-white' 
+                          ? 'bg-card/20 text-white' 
                           : activeShift.isOverride
                             ? 'bg-amber-100 text-amber-800 font-black border border-amber-200'
                             : abbrev === 'OFF'
-                              ? 'bg-slate-100 text-slate-400'
+                              ? 'bg-secondary text-foreground/50'
                               : 'bg-blue-50 text-blue-600'
                       }`}>
                         {abbrev}
@@ -281,17 +281,17 @@ const Calendar = () => {
 
         return (
           <div className="space-y-3">
-            <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider px-1">
+            <h3 className="text-xs font-semibold text-foreground/50 uppercase tracking-wider px-1">
               {t('employee.calendarPage.holidaysThisMonth')}
             </h3>
             {monthHolidays.map((h) => (
-              <div key={h.id || h.date} className="bg-white border border-slate-200 rounded-2xl p-4 flex items-center gap-4 shadow-sm">
+              <div key={h.id || h.date} className="bg-card border border-border rounded-2xl p-4 flex items-center gap-4 shadow-sm">
                 <div className="w-11 h-11 bg-rose-50 rounded-xl flex items-center justify-center text-rose-500 border border-rose-100 shrink-0">
                   <CalendarDays className="w-5 h-5" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-bold text-slate-800 truncate">{h.name}</p>
-                  <p className="text-[10px] text-slate-400 font-medium mt-0.5">
+                  <p className="text-sm font-bold text-foreground truncate">{h.name}</p>
+                  <p className="text-[10px] text-foreground/50 font-medium mt-0.5">
                     {new Date(h.date).toLocaleDateString(i18n.language || 'id-ID', { weekday: 'long', day: 'numeric', month: 'long' })}
                   </p>
                 </div>
@@ -302,40 +302,40 @@ const Calendar = () => {
       })()}
 
       {/* Legend */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
-        <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{t('employee.calendarPage.legend')}</h3>
+      <div className="bg-card border border-border rounded-2xl p-5 shadow-sm space-y-4">
+        <h3 className="text-xs font-semibold text-foreground/50 uppercase tracking-wider">{t('employee.calendarPage.legend')}</h3>
         <div className="flex flex-wrap gap-4">
           <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded-md bg-white border border-slate-200" />
-            <span className="text-xs text-slate-600">{t('employee.calendarPage.workingDay')}</span>
+            <div className="w-4 h-4 rounded-md bg-card border border-border" />
+            <span className="text-xs text-foreground/80">{t('employee.calendarPage.workingDay')}</span>
           </div>
           <div className="flex items-center gap-2">
             <div className="w-4 h-4 rounded-md bg-rose-50 border border-rose-200" />
-            <span className="text-xs text-slate-600">{t('employee.calendarPage.holiday')}</span>
+            <span className="text-xs text-foreground/80">{t('employee.calendarPage.holiday')}</span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded-md bg-slate-100 border border-slate-200" />
-            <span className="text-xs text-slate-600">{t('employee.calendarPage.weekend')}</span>
+            <div className="w-4 h-4 rounded-md bg-secondary border border-border" />
+            <span className="text-xs text-foreground/80">{t('employee.calendarPage.weekend')}</span>
           </div>
           <div className="flex items-center gap-2">
             <div className="w-4 h-4 rounded-md bg-blue-600 border border-blue-600" />
-            <span className="text-xs text-slate-600">{t('employee.calendarPage.today')}</span>
+            <span className="text-xs text-foreground/80">{t('employee.calendarPage.today')}</span>
           </div>
         </div>
-        <div className="pt-2 border-t border-slate-100">
-          <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">{t('employee.calendarPage.shiftIndicators')}</h4>
+        <div className="pt-2 border-t border-border">
+          <h4 className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider mb-2">{t('employee.calendarPage.shiftIndicators')}</h4>
           <div className="flex flex-wrap gap-3">
             <div className="flex items-center gap-1.5">
               <span className="text-[8px] font-bold bg-blue-50 text-blue-600 px-1 py-0.5 rounded border border-blue-100">D / SP</span>
-              <span className="text-[10px] text-slate-500">{t('employee.calendarPage.baseShiftDesc')}</span>
+              <span className="text-[10px] text-foreground/70">{t('employee.calendarPage.baseShiftDesc')}</span>
             </div>
             <div className="flex items-center gap-1.5">
               <span className="text-[8px] font-bold bg-amber-100 text-amber-800 border border-amber-200 px-1 py-0.5 rounded">SP</span>
-              <span className="text-[10px] text-slate-500">{t('employee.calendarPage.overriddenShiftDesc')}</span>
+              <span className="text-[10px] text-foreground/70">{t('employee.calendarPage.overriddenShiftDesc')}</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="text-[8px] font-bold bg-slate-100 text-slate-400 px-1 py-0.5 rounded">OFF</span>
-              <span className="text-[10px] text-slate-500">{t('employee.calendarPage.offShiftDesc')}</span>
+              <span className="text-[8px] font-bold bg-secondary text-foreground/50 px-1 py-0.5 rounded">OFF</span>
+              <span className="text-[10px] text-foreground/70">{t('employee.calendarPage.offShiftDesc')}</span>
             </div>
           </div>
         </div>

@@ -97,12 +97,20 @@ const startCronJobs = () => {
           const settingsList = await prisma.settings.findMany();
           const syncSettings = deviceSync.loadSyncSettings(settingsList);
 
-          // Cutoff incremental: proses log sejak last sync atau sejak awal hari (mana yang lebih baru)
+          // Cutoff dengan JENDELA BACKFILL: jangan pernah reset ke 00:00 hari ini saja —
+          // itu membuat hari yang terlewat (sync gagal / PC mati / device offline) hilang
+          // permanen, dan checkout sore hari-kemarin (setelah sync pagi) ikut terpotong.
+          // Kita mundur beberapa hari; merge di persistAttendanceRecords idempoten (masuk
+          // paling awal, pulang paling akhir, proteksi HRD/cuti) jadi reproses log lama aman.
           const lastSyncDate = device.lastSync ? new Date(device.lastSync) : null;
-          const todayStart = new Date();
-          todayStart.setHours(0, 0, 0, 0);
-          const cutoffTime = lastSyncDate && lastSyncDate > todayStart ? lastSyncDate : todayStart;
-          console.log(`[Cron] Filtering logs newer than: ${cutoffTime.toISOString()}`);
+          const BACKFILL_DAYS = 3;
+          const backfillStart = new Date();
+          backfillStart.setDate(backfillStart.getDate() - BACKFILL_DAYS);
+          backfillStart.setHours(0, 0, 0, 0);
+          // Ambil yang lebih AWAL antara lastSync dan jendela backfill agar gap panjang
+          // (device offline berhari-hari) tetap tertutup saat kembali online.
+          const cutoffTime = lastSyncDate && lastSyncDate < backfillStart ? lastSyncDate : backfillStart;
+          console.log(`[Cron] Filtering logs newer than: ${cutoffTime.toISOString()} (backfill ${BACKFILL_DAYS} hari)`);
 
           // Override roster untuk rentang yang diproses (agar konsisten dgn tarik absensi manual)
           const overrides = await prisma.employeeShiftOverride.findMany({

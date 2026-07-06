@@ -55,7 +55,10 @@
     "info": "信息",
     "device": "设备",
     "yes": "是",
-    "no": "否"
+    "no": "否",
+    "searchHint": "请输入至少2个字符以搜索员工…",
+    "noSearchResults": "未找到匹配的员工。",
+    "noSearchResultsFor": "未找到 \"{{query}}\" 的结果。"
   },
   "navigation": {
     "groups": {
@@ -66,7 +69,8 @@
       "cctv": "CCTV人脸识别",
       "fingerprint": "指纹设备",
       "system": "系统设置",
-      "superAdmin": "超级管理员"
+      "superAdmin": "超级管理员",
+      "devicesBiometric": "设备与生物识别"
     },
     "dashboard": "仪表板",
     "announcements": "公告通知",
@@ -804,11 +808,11 @@
       },
       "left": {
         "title": "向左看",
-        "desc": "将脸转向您的左侧"
+        "desc": "将脸稍微转向左侧（不要转太多）"
       },
       "right": {
         "title": "向右看",
-        "desc": "将脸转向您的右侧"
+        "desc": "将脸稍微转向右侧（不要转太多）"
       },
       "top": {
         "title": "向上看",
@@ -1069,7 +1073,8 @@
       "records": "条记录",
       "prev": "上一页",
       "next": "下一页",
-      "pageOf": "第 {{page}} 页，共 {{total}} 页"
+      "pageOf": "第 {{page}} 页，共 {{total}} 页",
+      "statusInactive": "停用"
     },
     "modal": {
       "editTitle": "编辑 BHL 员工",
@@ -1385,7 +1390,8 @@
       "master": "日薪工主数据",
       "detail": "考勤详情",
       "payroll": "工资汇总",
-      "settings": "设置"
+      "settings": "设置",
+      "finalPayroll": "最终工资"
     },
     "alerts": {
       "saveSuccess": "日薪工考勤保存成功！",
@@ -1460,7 +1466,8 @@
       "updatedCount": "将更新 {{count}} 名员工",
       "btnSave": "保存日薪工考勤",
       "saving": "保存中..."
-    }
+    },
+    "tag": "批量 BHL"
   },
   "payrollSettings": {
     "title": "工资设置 (Payroll Settings)",
@@ -1470,6 +1477,7 @@
       "matrix": "津贴矩阵",
       "overtime": "加班规则",
       "assign": "薪资分配",
+      "tax": "税务与社保",
       "umk": "最低工资 (UMK/UMR)"
     },
     "componentsTab": {
@@ -1535,6 +1543,16 @@
       "inactive": "禁用",
       "addRule": "添加规则",
       "editRule": "编辑规则",
+      "calculationTitle": "加班费计算方式",
+      "modeLabel": "模式",
+      "modeAuto": "自动（根据下班时间）",
+      "modeManual": "手动（SPL 输入）",
+      "ratePerDayType": "按日类型计费",
+      "rateDayType": "按日类型区分（遵循下方规则）",
+      "rateFlat": "统一费率（单一倍率）",
+      "flatMultiplier": "统一倍率",
+      "hourlyDivisor": "小时除数（默认 173）",
+      "calculationNote": "\"按日类型区分\" 模式使用下方表格中的费率规则 (WORKDAY/WEEKEND/HOLIDAY) —— 可根据政府法规或公司规定填写。",
       "table": {
         "dayType": "日期类型",
         "name": "规则名称",
@@ -1564,7 +1582,28 @@
         "toggleError": "更新配置失败",
         "saveError": "保存规则失败",
         "deleteConfirm": "确定要删除此加班规则吗？",
-        "deleteError": "删除规则失败"
+        "deleteError": "删除规则失败",
+        "configSaveError": "保存设置失败。"
+      }
+    },
+    "taxTab": {
+      "title": "个人所得税 (PPh 21) 与社保缴纳",
+      "subtitle": "法规数值可能每年调整 —— 请在此处更新以确保计算准确。",
+      "pph21Label": "PPH 21",
+      "pph21Active": "启用（已扣除）",
+      "pph21Inactive": "未启用",
+      "positionExpenseRate": "职位费用税率 (0.05 = 5%)",
+      "positionExpenseMax": "每月最高职位费用 (Rp)",
+      "pph21Note": "当前方法：年化累进制 (PTKP 与 HPP 法 2022 税率)。月度 TER 方法 (2024) 可根据需要单独添加。",
+      "bpjsLabel": "社保缴纳 (BPJS)",
+      "bpjsApplyMode": "BPJS 适用范围",
+      "bpjsByNumber": "仅持有社保卡号的员工",
+      "bpjsAll": "所有员工",
+      "bpjsKesMaxSalary": "BPJS 健康保险工资上限 (Rp)",
+      "jpMaxSalary": "养老保险工资上限 (Rp)",
+      "bpjsRateNote": "费率：健康险 1%/4%，JHT 2%/3.7%，JP 1%/2%，JKK 0.24%，JKM 0.3%。",
+      "alerts": {
+        "saveError": "保存设置失败。"
       }
     },
     "assignTab": {
@@ -1662,7 +1701,21 @@
       "AttendanceBuilder": "考勤报表设置",
       "IDCardBuilder": "卡片模板",
       "Permissions": "管理员权限",
-      "License": "系统授权"
+      "License": "系统授权",
+      "Appearance": "外观和主题"
+    },
+    "appearance": {
+      "title": "界面外观",
+      "subtitle": "系统主题设置",
+      "themeLabel": "选择系统主题",
+      "themes": {
+        "warm": "温暖铁锈 (默认)",
+        "clean": "极简干净",
+        "ocean": "海洋青色",
+        "midnight": "午夜靛蓝",
+        "meridianLight": "子午线 (浅色)",
+        "meridianDark": "子午线 (深色)"
+      }
     },
     "general": {
       "title": "企业身份标识",
@@ -1689,6 +1742,8 @@
       "newCameraBtn": "添加摄像机",
       "empty": "暂无已注册的摄像机。",
       "deleteConfirm": "确定要删除此摄像机吗？警告：与该摄像机相关联的考勤历史记录将失去摄像机引用。",
+      "saveFailed": "保存摄像机失败，请重试。",
+      "deleteFailed": "删除摄像机失败，请重试。",
       "testSuccess": "摄像机连接测试成功！",
       "testFailed": "连接失败: ",
       "form": {
@@ -1823,6 +1878,8 @@
       "holidayOtMax": "最大节假日加班时长",
       "alerts": {
         "deleteConfirm": "确定要永久删除此班次方案吗？",
+        "deleteConfirmWithEmployees": "警告：此班次目前仍有 {{count}} 名员工在使用。删除后，这 {{count}} 名员工的班次分配将被取消。是否继续？",
+        "deleteFailed": "删除班次失败。",
         "deleted": "班次已删除！",
         "created": "班次创建成功！",
         "updated": "班次成功更新！"
@@ -2782,5 +2839,49 @@
       "guideNoCover": "取下眼镜或口罩等面部遮挡物",
       "guideCenterFace": "将面部居中置于框内"
     }
+  },
+  "bhlPayroll": {
+    "back": "返回",
+    "lockBtn": "锁定（最终）",
+    "deleteBtn": "删除",
+    "detailTitle": "BHL 工资单 — {{period}}",
+    "statusDraft": "草稿",
+    "statusFinal": "最终",
+    "statusFinalLocked": "最终（已锁定）",
+    "summary": "{{count}} 名工人 · 工资总额 {{wage}}",
+    "lockedBy": "由 {{name}} 锁定",
+    "detailColWorker": "工人",
+    "detailColPresent": "出勤",
+    "detailColHalf": "半天",
+    "detailColEffective": "有效",
+    "detailColRate": "日薪",
+    "detailColTotal": "工资总额",
+    "detailColSlip": "工资单",
+    "viewSlipTitle": "查看工资单",
+    "confirmFinalize": "锁定此工资单？最终确定后将无法修改。",
+    "confirmDelete": "删除此草稿？",
+    "generatePanelTitle": "创建 / 更新 BHL 工资单",
+    "generatePanelDesc": "从所选月份的考勤生成工资快照。草稿可以刷新；锁定（最终）后即使编辑历史考勤也不再变化。",
+    "monthLabel": "月份",
+    "generateBtn": "创建 / 更新草稿",
+    "historyTitle": "BHL 工资单历史",
+    "empty": "暂无 BHL 工资单。请在上方创建草稿。",
+    "colPeriod": "周期",
+    "colStatus": "状态",
+    "colWorkers": "工人",
+    "colTotalWage": "工资总额",
+    "colAction": "操作",
+    "viewBtn": "查看",
+    "slipTitle": "BHL 工资单",
+    "slipHeader": "日工资单（BHL）",
+    "slipPeriod": "周期 {{period}}",
+    "slipName": "姓名",
+    "slipNikDept": "工号 / 部门",
+    "slipPresent": "出勤天数",
+    "slipHalf": "半天数",
+    "slipEffective": "有效天数",
+    "slipRate": "日薪",
+    "slipTotal": "工资总额",
+    "slipNote": "BHL 不包括加班、迟到扣款、BPJS 和个人所得税。"
   }
 }

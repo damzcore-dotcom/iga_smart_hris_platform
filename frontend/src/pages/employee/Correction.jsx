@@ -93,11 +93,11 @@ const Correction = () => {
       <div className="flex items-center gap-4">
         <button 
           onClick={() => navigate('/employee')}
-          className="p-2 hover:bg-slate-100 rounded-xl text-slate-500 transition-colors"
+          className="p-2 hover:bg-secondary rounded-xl text-foreground/70 transition-colors"
         >
           <ChevronLeft className="w-6 h-6" />
         </button>
-        <h1 className="text-xl font-bold text-slate-800">{t('employee.correctionPage.title')}</h1>
+        <h1 className="text-xl font-bold text-foreground">{t('employee.correctionPage.title')}</h1>
       </div>
 
       <div className="bg-amber-50 border border-amber-100 p-4 rounded-2xl flex gap-3">
@@ -111,27 +111,27 @@ const Correction = () => {
         <div className="space-y-4">
           <div className="card p-4 space-y-4">
             <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 px-1">{t('employee.correctionPage.dateLabel')}</label>
+              <label className="block text-[10px] font-bold text-foreground/50 uppercase tracking-widest mb-1.5 px-1">{t('employee.correctionPage.dateLabel')}</label>
               <div className="relative">
-                <Calendar className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Calendar className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-foreground/50" />
                 <input 
                   type="date" 
                   required
                   value={formData.date}
-                  className="w-full bg-slate-50 border border-slate-100 rounded-xl pl-10 pr-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  className="w-full bg-secondary border border-border rounded-xl pl-10 pr-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
                   onChange={(e) => setFormData({...formData, date: e.target.value})}
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 px-1">{t('employee.correctionPage.typeLabel')}</label>
+              <label className="block text-[10px] font-bold text-foreground/50 uppercase tracking-widest mb-1.5 px-1">{t('employee.correctionPage.typeLabel')}</label>
               <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
                   onClick={() => setFormData({...formData, type: 'In'})}
                   className={`py-3 rounded-xl font-bold text-sm border-2 transition-all ${
-                    formData.type === 'In' ? 'border-primary bg-primary/5 text-primary' : 'border-slate-50 bg-slate-50 text-slate-500'
+                    formData.type === 'In' ? 'border-primary bg-primary/5 text-primary' : 'border-slate-50 bg-secondary text-foreground/70'
                   }`}
                 >
                   {t('employee.correctionPage.checkIn')}
@@ -140,7 +140,7 @@ const Correction = () => {
                   type="button"
                   onClick={() => setFormData({...formData, type: 'Out'})}
                   className={`py-3 rounded-xl font-bold text-sm border-2 transition-all ${
-                    formData.type === 'Out' ? 'border-primary bg-primary/5 text-primary' : 'border-slate-50 bg-slate-50 text-slate-500'
+                    formData.type === 'Out' ? 'border-primary bg-primary/5 text-primary' : 'border-slate-50 bg-secondary text-foreground/70'
                   }`}
                 >
                   {t('employee.correctionPage.checkOut')}
@@ -149,14 +149,14 @@ const Correction = () => {
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 px-1">{t('employee.correctionPage.actualTime')}</label>
+              <label className="block text-[10px] font-bold text-foreground/50 uppercase tracking-widest mb-1.5 px-1">{t('employee.correctionPage.actualTime')}</label>
               <div className="relative">
-                <Clock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Clock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-foreground/50" />
                 <input 
                   type="time" 
                   required
                   value={formData.time}
-                  className="w-full bg-slate-50 border border-slate-100 rounded-xl pl-10 pr-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  className="w-full bg-secondary border border-border rounded-xl pl-10 pr-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
                   onChange={(e) => setFormData({...formData, time: e.target.value})}
                 />
               </div>
@@ -164,14 +164,14 @@ const Correction = () => {
           </div>
 
           <div className="card p-4">
-            <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 px-1">{t('employee.correctionPage.reasonLabel')}</label>
+            <label className="block text-[10px] font-bold text-foreground/50 uppercase tracking-widest mb-1.5 px-1">{t('employee.correctionPage.reasonLabel')}</label>
             <div className="relative">
-              <FileText className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
+              <FileText className="w-4 h-4 absolute left-3 top-3 text-foreground/50" />
               <textarea 
                 required
                 value={formData.reason}
                 placeholder={t('employee.correctionPage.reasonPlaceholder')}
-                className="w-full bg-slate-50 border border-slate-100 rounded-xl pl-10 pr-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 min-h-[120px]"
+                className="w-full bg-secondary border border-border rounded-xl pl-10 pr-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 min-h-[120px]"
                 onChange={(e) => setFormData({...formData, reason: e.target.value})}
               ></textarea>
             </div>
@@ -193,21 +193,21 @@ const Correction = () => {
       </form>
 
       {/* Riwayat Koreksi Section */}
-      <div className="space-y-4 pt-6 border-t border-slate-200">
-        <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider px-1">{t('employee.correctionPage.historyTitle')}</h3>
+      <div className="space-y-4 pt-6 border-t border-border">
+        <h3 className="text-sm font-bold text-foreground uppercase tracking-wider px-1">{t('employee.correctionPage.historyTitle')}</h3>
         
         {historyLoading ? (
           <div className="flex justify-center py-8">
             <Loader2 className="w-6 h-6 animate-spin text-primary" />
           </div>
         ) : historyList.length === 0 ? (
-          <div className="py-8 text-center border border-dashed border-slate-200 rounded-2xl bg-slate-50">
-            <p className="text-xs text-slate-400">{t('employee.correctionPage.noHistory')}</p>
+          <div className="py-8 text-center border border-dashed border-border rounded-2xl bg-secondary">
+            <p className="text-xs text-foreground/50">{t('employee.correctionPage.noHistory')}</p>
           </div>
         ) : (
           <div className="space-y-3">
             {historyList.map((item) => (
-              <div key={item.id} className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4 hover:border-blue-200 transition-all duration-300 animate-in fade-in duration-300">
+              <div key={item.id} className="bg-card border border-border rounded-2xl p-5 shadow-sm space-y-4 hover:border-blue-200 transition-all duration-300 animate-in fade-in duration-300">
                 <div className="flex justify-between items-start">
                   <div>
                     <span className={`text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-md border ${
@@ -215,7 +215,7 @@ const Correction = () => {
                     }`}>
                       Check {item.type}
                     </span>
-                    <p className="text-[10px] font-medium text-slate-400 mt-2">{t('employee.correctionPage.filed')}: {new Date(item.createdAt).toLocaleDateString(i18n.language)}</p>
+                    <p className="text-[10px] font-medium text-foreground/50 mt-2">{t('employee.correctionPage.filed')}: {new Date(item.createdAt).toLocaleDateString(i18n.language)}</p>
                   </div>
                   <span className={`px-2.5 py-1 rounded-md text-[10px] font-bold border uppercase tracking-wider ${
                     item.status === 'PENDING' ? 'bg-amber-50 text-amber-700 border-amber-200' :
@@ -226,27 +226,27 @@ const Correction = () => {
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4 bg-slate-50 border border-slate-100 rounded-xl p-4">
+                <div className="grid grid-cols-2 gap-4 bg-secondary border border-border rounded-xl p-4">
                   <div>
-                    <span className="text-[9px] text-slate-400 uppercase font-bold tracking-wider">{t('employee.correctionPage.dateCol')}</span>
-                    <p className="text-xs font-bold text-slate-700 mt-0.5">{item.date}</p>
+                    <span className="text-[9px] text-foreground/50 uppercase font-bold tracking-wider">{t('employee.correctionPage.dateCol')}</span>
+                    <p className="text-xs font-bold text-foreground mt-0.5">{item.date}</p>
                   </div>
                   <div className="text-right">
-                    <span className="text-[9px] text-slate-400 uppercase font-bold tracking-wider">{t('employee.correctionPage.timeCol')}</span>
-                    <p className="text-xs font-bold text-slate-700 mt-0.5">{item.time}</p>
+                    <span className="text-[9px] text-foreground/50 uppercase font-bold tracking-wider">{t('employee.correctionPage.timeCol')}</span>
+                    <p className="text-xs font-bold text-foreground mt-0.5">{item.time}</p>
                   </div>
                 </div>
 
-                <div className="p-3.5 bg-slate-50 border border-slate-100 rounded-xl">
-                  <span className="text-[9px] text-slate-400 uppercase font-bold tracking-wider block mb-1">{t('employee.correctionPage.reasonCol')}</span>
-                  <p className="text-xs text-slate-600 leading-relaxed italic">"{item.reason}"</p>
+                <div className="p-3.5 bg-secondary border border-border rounded-xl">
+                  <span className="text-[9px] text-foreground/50 uppercase font-bold tracking-wider block mb-1">{t('employee.correctionPage.reasonCol')}</span>
+                  <p className="text-xs text-foreground/80 leading-relaxed italic">"{item.reason}"</p>
                 </div>
 
                 {item.reviewNote && (
-                  <div className="pt-3 border-t border-slate-100">
+                  <div className="pt-3 border-t border-border">
                     <span className="text-[9px] text-blue-600 uppercase font-bold tracking-wider block mb-1">{t('employee.correctionPage.reviewerNote')}</span>
                     <div className="p-3 bg-blue-50 border border-blue-100 rounded-xl">
-                      <p className="text-xs text-slate-700 leading-relaxed">{item.reviewNote}</p>
+                      <p className="text-xs text-foreground leading-relaxed">{item.reviewNote}</p>
                     </div>
                   </div>
                 )}
