@@ -1,5 +1,6 @@
 const prisma = require('../prismaClient');
-const { calculateLateness, resolveStatus, parsePenaltySettings, getJakartaTimeParts } = require('../utils/lateCalculator');
+const { calculateLateness, resolveStatus, parsePenaltySettings, getJakartaTimeParts, getShiftEndForDate, isRestDay, evaluateAttendance } = require('../utils/lateCalculator');
+const { parseOvertimeSettings, computeOvertimeHours } = require('../utils/overtimeCalculator');
 const { toUTCMidnight, parseUTCDate, getUTCToday, getUTCYesterday, getUTCStartOfWeek, getUTCStartOfMonth, getUTCEndOfDay, VALID_STATUSES, MANGKIR_PENALTY_MINUTES } = require('../utils/dateHelper');
 const { getDistance } = require('../utils/geo');
 const XLSX = require('xlsx');
@@ -12,48 +13,9 @@ const { uploadBase64ToMinio } = require('../utils/minioHelper');
 const { handleControllerError } = require('../middleware/validate');
 
 // ─── Overtime helpers ─────────────────────────────────────────────
-/**
- * Apakah suatu tanggal merupakan hari libur/istirahat bagi karyawan.
- * Prioritas: override kalender (WORKDAY/HOLIDAY) > Sabtu shift OFF > di luar working days.
- */
-function isRestDay(dateObj, { workingDays, calendarOverride, effectiveShift }) {
-  if (calendarOverride) {
-    if (calendarOverride.type === 'WORKDAY') return false;
-    if (calendarOverride.type === 'HOLIDAY') return true;
-  }
-  const day = dateObj.getUTCDay();
-  if (day === 6 && effectiveShift) {
-    return effectiveShift.saturdayType === 'OFF';
-  }
-  return !workingDays.includes(day);
-}
-
-/**
- * Bulatkan jam lembur ke kelipatan menit tertentu (DOWN/NEAREST/UP).
- * roundingMinutes <= 0 berarti tanpa pembulatan.
- */
-function roundOvertime(hours, roundingMinutes, mode) {
-  if (!roundingMinutes || roundingMinutes <= 0) {
-    return parseFloat(hours.toFixed(2));
-  }
-  const totalMin = hours * 60;
-  let rounded;
-  if (mode === 'UP') rounded = Math.ceil(totalMin / roundingMinutes) * roundingMinutes;
-  else if (mode === 'NEAREST') rounded = Math.round(totalMin / roundingMinutes) * roundingMinutes;
-  else rounded = Math.floor(totalMin / roundingMinutes) * roundingMinutes; // DOWN (default)
-  return parseFloat((rounded / 60).toFixed(2));
-}
-
-/**
- * Durasi istirahat (menit) dari shift, mis. 12:00–13:00 => 60.
- */
-function breakDurationMinutes(shift) {
-  if (!shift || !shift.breakStart || !shift.breakEnd) return 0;
-  const [bsH, bsM] = shift.breakStart.split(':').map(Number);
-  const [beH, beM] = shift.breakEnd.split(':').map(Number);
-  const diff = (beH * 60 + beM) - (bsH * 60 + bsM);
-  return diff > 0 ? diff : 0;
-}
+// isRestDay & getShiftEndForDate → utils/lateCalculator.
+// roundOvertime, breakDurationMinutes, computeOvertimeHours → utils/overtimeCalculator.
+// Semua bersumber tunggal agar konsisten dengan jalur Fingerprint & CCTV.
 
 /**
  * GET /api/attendance
@@ -569,16 +531,17 @@ const checkIn = async (req, res) => {
 
     // Calculate lateness
     const shiftStart = effectiveShift?.startTime || '08:00';
-    let shiftEnd = effectiveShift?.endTime || '17:00';
+    // Jam pulang efektif (aturan Sabtu shift) — sumber tunggal di lateCalculator.
+    const shiftEnd = getShiftEndForDate(effectiveShift, today, { isSaturdayHalfDay, satCheckoutTime });
     const gracePeriod = effectiveShift ? effectiveShift.gracePeriod : globalGracePeriod;
 
-    // Apply Saturday Shift rules (hari pekan dihitung di WIB, lepas dari TZ proses)
-    if (getJakartaTimeParts(now).weekday === 6) {
-      const satType = effectiveShift?.saturdayType || (isSaturdayHalfDay ? 'HALF_DAY' : 'FULL_DAY');
-      if (satType === 'HALF_DAY') {
-        shiftEnd = effectiveShift?.saturdayEndTime || satCheckoutTime;
-      }
-    }
+    // Hari libur (Sabtu OFF / di luar hari kerja / override kalender) → tanpa penalti keterlambatan.
+    const workingDays = (() => {
+      try { return JSON.parse(settings.find(s => s.key === 'workingDays')?.value || '[1,2,3,4,5]'); }
+      catch { return [1, 2, 3, 4, 5]; }
+    })();
+    const calendarOverride = await prisma.companyCalendar.findFirst({ where: { date: today } });
+    const restDay = isRestDay(today, { workingDays, calendarOverride, effectiveShift });
 
     // Aturan Presensi: jendela check-in [jam masuk - checkinEarlyMinutes, jam pulang efektif].
     // Admin/Super Admin dikecualikan agar tetap bisa melakukan koreksi/uji coba manual.
@@ -608,12 +571,12 @@ const checkIn = async (req, res) => {
     }
 
     const { penaltyRules, roundingConfig } = parsePenaltySettings(settings);
-    const { lateMinutes, status: lateStatus } = calculateLateness(now, shiftStart, gracePeriod, shiftEnd, roundingConfig);
-
-    // Initial status for check-in is either PRESENT, LATE, or MANGKIR (if day ends)
-    // But since this is a real-time check-in, if we don't have check-out yet, 
-    // we show current status. resolveStatus will handle MANGKIR if we re-check later.
-    const status = resolveStatus(now, existing?.checkOut, lateStatus, today, penaltyRules, shiftEnd, shiftStart);
+    // Evaluasi seragam (menekan keterlambatan bila hari libur). resolveStatus akan
+    // menangani MANGKIR saat re-check pada tahap berikutnya.
+    const { lateMinutes, status } = evaluateAttendance({
+      checkIn: now, checkOut: existing?.checkOut || null, dateObj: today,
+      shiftStart, shiftEnd, gracePeriod, penaltyRules, roundingConfig, restDay,
+    });
 
     const attendance = await prisma.attendance.upsert({
       where: { employeeId_date: { employeeId, date: today } },
@@ -741,110 +704,44 @@ const checkOut = async (req, res) => {
 
     // Recalculate status now that we have both checkIn and checkOut
     const shiftStart = effectiveShift?.startTime || '08:00';
-    let shiftEnd = effectiveShift?.endTime || '17:00';
+    // Jam pulang efektif (aturan Sabtu shift) — sumber tunggal di lateCalculator.
+    const shiftEnd = getShiftEndForDate(effectiveShift, attendanceDate, { isSaturdayHalfDay, satCheckoutTime });
     const gracePeriod = effectiveShift ? effectiveShift.gracePeriod : (parseInt(settingsList.find(s => s.key === 'gracePeriod')?.value || '15', 10));
-    
-    // If today is Saturday (6) override shiftEnd according to Saturday Shift Protocol
-    const dayOfWeek = attendanceDate.getUTCDay();
-    if (dayOfWeek === 6) {
-      const satType = effectiveShift?.saturdayType || (isSaturdayHalfDay ? 'HALF_DAY' : 'FULL_DAY');
-      if (satType === 'HALF_DAY') {
-        shiftEnd = effectiveShift?.saturdayEndTime || satCheckoutTime;
-      }
-    }
 
-    let lateStatus = 'PRESENT';
-    let lateMinutes = 0;
-    
+    // Hari libur (Sabtu OFF / di luar hari kerja / override kalender) → tanpa penalti keterlambatan
+    // sekaligus dihitung sebagai lembur hari libur di blok bawah.
+    const restDay = isRestDay(attendanceDate, { workingDays, calendarOverride, effectiveShift });
+
     const { penaltyRules, roundingConfig } = parsePenaltySettings(settingsList);
+    const { lateMinutes, status: finalStatus } = evaluateAttendance({
+      checkIn: attendance.checkIn, checkOut: now, dateObj: attendance.date,
+      shiftStart, shiftEnd, gracePeriod, penaltyRules, roundingConfig, restDay,
+    });
 
-    if (attendance.checkIn) {
-      const calc = calculateLateness(attendance.checkIn, shiftStart, gracePeriod, shiftEnd, roundingConfig);
-      lateStatus = calc.status;
-      lateMinutes = calc.lateMinutes;
-    }
+    // ─── Hitung Lembur sesuai Pengaturan Lembur perusahaan (engine bersama) ───
+    const otSettings = parseOvertimeSettings(settingsList);
+    let overtimeHours;
 
-    const finalStatus = resolveStatus(attendance.checkIn, now, lateStatus, attendance.date, penaltyRules, shiftEnd, shiftStart);
-
-    // ─── Hitung Lembur sesuai Pengaturan Lembur perusahaan ───
-    let overtimeHours = 0;
-
-    // Mode lembur (kompatibel mundur dengan flag lama autoCalculateOvertime)
-    const legacyAutoOt = settingsList.find(s => s.key === 'autoCalculateOvertime')?.value;
-    const overtimeMode = legacyAutoOt === 'false'
-      ? 'MANUAL'
-      : (settingsList.find(s => s.key === 'overtimeMode')?.value || 'AUTO');
-
-    // Parameter mode Otomatis
-    const otMinMinutes = parseInt(settingsList.find(s => s.key === 'overtimeMinMinutes')?.value || '30', 10);
-    const otRoundingMin = parseInt(settingsList.find(s => s.key === 'overtimeRoundingMinutes')?.value || '30', 10);
-    const otRoundingMode = settingsList.find(s => s.key === 'overtimeRoundingMode')?.value || 'DOWN';
-    const otDeductBreak = settingsList.find(s => s.key === 'overtimeDeductBreak')?.value === 'true';
-    const otMaxPerDay = parseFloat(settingsList.find(s => s.key === 'overtimeMaxPerDay')?.value || '4');
-    const holidayOtEnabled = settingsList.find(s => s.key === 'holidayOvertimeEnabled')?.value !== 'false';
-    const holidayOtCalcMode = settingsList.find(s => s.key === 'holidayOvertimeCalcMode')?.value || 'FULL_WORKED';
-    const holidayOtStartTime = settingsList.find(s => s.key === 'holidayOvertimeStartTime')?.value || '08:00';
-    const holidayOtMaxHours = parseFloat(settingsList.find(s => s.key === 'holidayOvertimeMaxHours')?.value || '12');
-
-    // Hitung jam pulang shift yang diharapkan (untuk lembur hari kerja). Mendukung shift malam lintas tengah malam.
-    const [startHour, startMinute] = shiftStart.split(':').map(Number);
-    const [endHour, endMinute] = shiftEnd.split(':').map(Number);
-    const startMins = startHour * 60 + startMinute;
-    const endMins = endHour * 60 + endMinute;
-    let targetEndMinutes = endMins;
-    if (endMins < startMins) targetEndMinutes += 24 * 60; // shift malam
-    const expectedEnd = new Date(new Date(attendance.date).getTime() + (targetEndMinutes - timezoneOffset) * 60000);
-
-    if (overtimeMode === 'MANUAL') {
+    if (otSettings.overtimeMode === 'MANUAL') {
       // Mode Manual: lembur diinput via SPL (bulk-overtime). Jangan timpa di sini.
       overtimeHours = attendance.overtimeHours || 0;
     } else {
-      // Mode Otomatis
-      const restDay = isRestDay(attendanceDate, { workingDays, calendarOverride, effectiveShift });
-      if (restDay) {
-        if (holidayOtEnabled) {
-          let mins;
-          if (holidayOtCalcMode === 'AFTER_TIME') {
-            const [hH, hM] = holidayOtStartTime.split(':').map(Number);
-            const holidayStart = new Date(new Date(attendance.date).getTime() + (hH * 60 + hM - timezoneOffset) * 60000);
-            mins = (now.getTime() - holidayStart.getTime()) / 60000;
-          } else { // FULL_WORKED: seluruh durasi kerja
-            mins = (now.getTime() - attendance.checkIn.getTime()) / 60000;
-          }
-          if (otDeductBreak) mins -= breakDurationMinutes(effectiveShift);
-          const h = roundOvertime(Math.max(0, mins / 60), otRoundingMin, otRoundingMode);
-          overtimeHours = Math.min(h, holidayOtMaxHours);
-        } else {
-          overtimeHours = 0;
-        }
-      } else if (now > expectedEnd) {
-        // Hari kerja normal
-        const mins = (now.getTime() - expectedEnd.getTime()) / 60000;
-        if (mins >= otMinMinutes) {
-          const h = roundOvertime(mins / 60, otRoundingMin, otRoundingMode);
-          overtimeHours = Math.min(h, otMaxPerDay);
-        }
-      }
-
-      // Terapkan batas lembur per bulan (jika diset > 0). Jumlahkan lembur bulan berjalan
-      // di luar record hari ini, lalu sisakan kuota untuk hari ini saja.
-      const otMaxPerMonth = parseFloat(settingsList.find(s => s.key === 'overtimeMaxPerMonth')?.value || '0');
-      if (otMaxPerMonth > 0 && overtimeHours > 0) {
+      // Mode Otomatis — batas per-bulan butuh total lembur bulan berjalan di luar record ini.
+      let monthSoFar = 0;
+      if (otSettings.otMaxPerMonth > 0) {
         const monthStart = getUTCStartOfMonth(attendanceDate);
         const monthEnd = new Date(monthStart);
         monthEnd.setUTCMonth(monthEnd.getUTCMonth() + 1);
         const monthAgg = await prisma.attendance.aggregate({
-          where: {
-            employeeId,
-            date: { gte: monthStart, lt: monthEnd },
-            id: { not: attendance.id }
-          },
+          where: { employeeId, date: { gte: monthStart, lt: monthEnd }, id: { not: attendance.id } },
           _sum: { overtimeHours: true }
         });
-        const monthSoFar = monthAgg._sum.overtimeHours || 0;
-        const remainingQuota = Math.max(0, otMaxPerMonth - monthSoFar);
-        overtimeHours = Math.min(overtimeHours, remainingQuota);
+        monthSoFar = monthAgg._sum.overtimeHours || 0;
       }
+      overtimeHours = computeOvertimeHours({
+        checkIn: attendance.checkIn, checkOut: now, dateObj: attendance.date,
+        shiftStart, shiftEnd, restDay, effectiveShift, otSettings, timezoneOffset, monthSoFar,
+      });
     }
 
     const updated = await prisma.attendance.update({
@@ -1088,6 +985,7 @@ const importFromExcel = async (req, res) => {
     const isSaturdayHalfDay = settingsList.find(s => s.key === 'saturdayHalfDay')?.value === 'true';
     const satCheckoutTime = settingsList.find(s => s.key === 'saturdayCheckoutTime')?.value || '13:00';
     const globalGracePeriod = parseInt(settingsList.find(s => s.key === 'gracePeriod')?.value || '15', 10);
+    const workingDays = (() => { try { return JSON.parse(settingsList.find(s => s.key === 'workingDays')?.value || '[1,2,3,4,5]'); } catch { return [1, 2, 3, 4, 5]; } })();
 
     const allOverrides = await prisma.employeeShiftOverride.findMany({
       include: { shift: true }
@@ -1303,17 +1201,10 @@ const importFromExcel = async (req, res) => {
         const effectiveShift = rosterShift || emp.shift || null;
 
         const shiftStart = effectiveShift?.startTime || '08:00';
-        let shiftEnd = effectiveShift?.endTime || '17:00';
+        const shiftEnd = getShiftEndForDate(effectiveShift, dateObj, { isSaturdayHalfDay, satCheckoutTime });
         const gracePeriod = effectiveShift ? effectiveShift.gracePeriod : globalGracePeriod;
-
-        const recordDate = new Date(dateObj);
-        const dayOfWeek = recordDate.getUTCDay();
-        if (dayOfWeek === 6) {
-          const satType = effectiveShift?.saturdayType || (isSaturdayHalfDay ? 'HALF_DAY' : 'FULL_DAY');
-          if (satType === 'HALF_DAY') {
-            shiftEnd = effectiveShift?.saturdayEndTime || satCheckoutTime;
-          }
-        }
+        // Impor massal tidak query kalender per-tanggal → calendarOverride null (perilaku lama dipertahankan).
+        const restDay = isRestDay(dateObj, { workingDays, calendarOverride: null, effectiveShift });
 
         // H1 FIX / HRD protection: Skip records that were manually corrected by HRD
         const existingRecord = existingMap.get(`${entry.employeeId}_${dateStr}`);
@@ -1340,15 +1231,10 @@ const importFromExcel = async (req, res) => {
           }
         }
 
-        let lateStatus = 'PRESENT';
-        let lateMinutes = 0;
-        if (mergedCheckIn) {
-          const calc = calculateLateness(mergedCheckIn, shiftStart, gracePeriod, shiftEnd, roundingConfig);
-          lateStatus = calc.status;
-          lateMinutes = calc.lateMinutes;
-        }
-
-        const status = resolveStatus(mergedCheckIn, mergedCheckOut, lateStatus, dateObj, penaltyRules, shiftEnd, shiftStart);
+        const { lateMinutes, status } = evaluateAttendance({
+          checkIn: mergedCheckIn, checkOut: mergedCheckOut, dateObj,
+          shiftStart, shiftEnd, gracePeriod, penaltyRules, roundingConfig, restDay,
+        });
 
         // Mode: hanya beri label mesin bila mesin benar-benar menyumbang punch; jika tidak, pertahankan mode lama
         const machineHasPunch = !!(entry.checkIn || entry.checkOut);
@@ -1489,6 +1375,7 @@ const recalculate = async (req, res) => {
     const isSaturdayHalfDay = settingsList.find(s => s.key === 'saturdayHalfDay')?.value === 'true';
     const satCheckoutTime = settingsList.find(s => s.key === 'saturdayCheckoutTime')?.value || '13:00';
     const globalGracePeriod = parseInt(settingsList.find(s => s.key === 'gracePeriod')?.value || '15', 10);
+    const workingDays = (() => { try { return JSON.parse(settingsList.find(s => s.key === 'workingDays')?.value || '[1,2,3,4,5]'); } catch { return [1, 2, 3, 4, 5]; } })();
 
     const overrides = await prisma.employeeShiftOverride.findMany({
       where: {
@@ -1521,27 +1408,14 @@ const recalculate = async (req, res) => {
       const effectiveShift = rosterShift || record.employee.shift || null;
 
       const shiftStart = effectiveShift?.startTime || '08:00';
-      let shiftEnd = effectiveShift?.endTime || '17:00';
+      const shiftEnd = getShiftEndForDate(effectiveShift, new Date(record.date), { isSaturdayHalfDay, satCheckoutTime });
       const gracePeriod = effectiveShift ? effectiveShift.gracePeriod : globalGracePeriod;
+      const restDay = isRestDay(new Date(record.date), { workingDays, calendarOverride: null, effectiveShift });
 
-      const recordDate = new Date(record.date);
-      const dayOfWeek = recordDate.getUTCDay();
-      if (dayOfWeek === 6) {
-        const satType = effectiveShift?.saturdayType || (isSaturdayHalfDay ? 'HALF_DAY' : 'FULL_DAY');
-        if (satType === 'HALF_DAY') {
-          shiftEnd = effectiveShift?.saturdayEndTime || satCheckoutTime;
-        }
-      }
-
-      let lateStatus = 'PRESENT';
-      let lateMinutes = 0;
-      if (record.checkIn) {
-        const calc = calculateLateness(record.checkIn, shiftStart, gracePeriod, shiftEnd, roundingConfig);
-        lateStatus = calc.status;
-        lateMinutes = calc.lateMinutes;
-      }
-      
-      const finalStatus = resolveStatus(record.checkIn, record.checkOut, lateStatus, record.date, penaltyRules, shiftEnd, shiftStart);
+      const { lateMinutes, status: finalStatus } = evaluateAttendance({
+        checkIn: record.checkIn, checkOut: record.checkOut, dateObj: record.date,
+        shiftStart, shiftEnd, gracePeriod, penaltyRules, roundingConfig, restDay,
+      });
       
       // Update if status or lateMinutes changed
       if (record.status !== finalStatus || record.lateMinutes !== lateMinutes) {
@@ -1602,6 +1476,7 @@ const swapDays = async (req, res) => {
     const isSaturdayHalfDay = settingsList.find(s => s.key === 'saturdayHalfDay')?.value === 'true';
     const satCheckoutTime = settingsList.find(s => s.key === 'saturdayCheckoutTime')?.value || '13:00';
     const globalGracePeriod = parseInt(settingsList.find(s => s.key === 'gracePeriod')?.value || '15', 10);
+    const workingDays = (() => { try { return JSON.parse(settingsList.find(s => s.key === 'workingDays')?.value || '[1,2,3,4,5]'); } catch { return [1, 2, 3, 4, 5]; } })();
 
     const overrides = await prisma.employeeShiftOverride.findMany({
       where: {
@@ -1641,26 +1516,14 @@ const swapDays = async (req, res) => {
         const effectiveShift = rosterShift || src.employee.shift || null;
 
         const shiftStart = effectiveShift?.startTime || '08:00';
-        let shiftEnd = effectiveShift?.endTime || '17:00';
+        const shiftEnd = getShiftEndForDate(effectiveShift, tStart, { isSaturdayHalfDay, satCheckoutTime });
         const gracePeriod = effectiveShift ? effectiveShift.gracePeriod : globalGracePeriod;
+        const restDay = isRestDay(tStart, { workingDays, calendarOverride: null, effectiveShift });
 
-        const dayOfWeek = tStart.getUTCDay();
-        if (dayOfWeek === 6) {
-          const satType = effectiveShift?.saturdayType || (isSaturdayHalfDay ? 'HALF_DAY' : 'FULL_DAY');
-          if (satType === 'HALF_DAY') {
-            shiftEnd = effectiveShift?.saturdayEndTime || satCheckoutTime;
-          }
-        }
-
-        let lateStatus = 'PRESENT';
-        let lateMinutes = 0;
-        if (newCheckIn) {
-          const calc = calculateLateness(newCheckIn, shiftStart, gracePeriod, shiftEnd, roundingConfig);
-          lateStatus = calc.status;
-          lateMinutes = calc.lateMinutes;
-        }
-
-        const newStatus = resolveStatus(newCheckIn, newCheckOut, lateStatus, tStart, penaltyRules, shiftEnd, shiftStart);
+        const { lateMinutes, status: newStatus } = evaluateAttendance({
+          checkIn: newCheckIn, checkOut: newCheckOut, dateObj: tStart,
+          shiftStart, shiftEnd, gracePeriod, penaltyRules, roundingConfig, restDay,
+        });
 
         // Remove any conflicting records on target date
         await tx.attendance.deleteMany({
@@ -1910,6 +1773,7 @@ const update = async (req, res) => {
     const isSaturdayHalfDay = settingsList.find(s => s.key === 'saturdayHalfDay')?.value === 'true';
     const satCheckoutTime = settingsList.find(s => s.key === 'saturdayCheckoutTime')?.value || '13:00';
     const globalGracePeriod = parseInt(settingsList.find(s => s.key === 'gracePeriod')?.value || '15', 10);
+    const workingDays = (() => { try { return JSON.parse(settingsList.find(s => s.key === 'workingDays')?.value || '[1,2,3,4,5]'); } catch { return [1, 2, 3, 4, 5]; } })();
     const timezoneOffset = parseInt(settingsList.find(s => s.key === 'timezoneOffset')?.value || '420', 10);
 
     const dateStart = new Date(oldRecord.date);
@@ -1967,31 +1831,19 @@ const update = async (req, res) => {
     const finalStatusType = status || oldRecord.status;
     if (!['SAKIT', 'IZIN', 'CUTI', 'HOLIDAY'].includes(finalStatusType)) {
       const shiftStart = effectiveShift?.startTime || '08:00';
-      let shiftEnd = effectiveShift?.endTime || '17:00';
+      const shiftEnd = getShiftEndForDate(effectiveShift, new Date(oldRecord.date), { isSaturdayHalfDay, satCheckoutTime });
       const gracePeriod = effectiveShift ? effectiveShift.gracePeriod : globalGracePeriod;
-      
-      const recordDate = new Date(oldRecord.date);
-      const dayOfWeek = recordDate.getUTCDay();
-      if (dayOfWeek === 6) {
-        const satType = effectiveShift?.saturdayType || (isSaturdayHalfDay ? 'HALF_DAY' : 'FULL_DAY');
-        if (satType === 'HALF_DAY') {
-          shiftEnd = effectiveShift?.saturdayEndTime || satCheckoutTime;
-        }
-      }
+      const restDay = isRestDay(new Date(oldRecord.date), { workingDays, calendarOverride: null, effectiveShift });
 
       const finalIn = 'checkIn' in updateData ? updateData.checkIn : oldRecord.checkIn;
       const finalOut = 'checkOut' in updateData ? updateData.checkOut : oldRecord.checkOut;
-      
-      let lateStatus = 'PRESENT';
-      let lateMins = 0;
-      if (finalIn) {
-        const calc = calculateLateness(finalIn, shiftStart, gracePeriod, shiftEnd, updateRoundingConfig);
-        lateStatus = calc.status;
-        lateMins = calc.lateMinutes;
-      }
-      
+
+      const { lateMinutes: lateMins, status: updatedStatus } = evaluateAttendance({
+        checkIn: finalIn, checkOut: finalOut, dateObj: oldRecord.date,
+        shiftStart, shiftEnd, gracePeriod, penaltyRules: updatePenaltyRules, roundingConfig: updateRoundingConfig, restDay,
+      });
       updateData.lateMinutes = lateMins;
-      updateData.status = resolveStatus(finalIn, finalOut, lateStatus, oldRecord.date, updatePenaltyRules, shiftEnd, shiftStart);
+      updateData.status = updatedStatus;
     }
 
     const record = await prisma.$transaction(async (tx) => {

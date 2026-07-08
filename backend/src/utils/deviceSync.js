@@ -11,7 +11,8 @@
  *  - Label seragam: mode 'Fingerprint', source 'fingerprint'.
  */
 const prisma = require('../prismaClient');
-const { calculateLateness, resolveStatus, parsePenaltySettings } = require('./lateCalculator');
+const { parsePenaltySettings, getShiftEndForDate, isRestDay, evaluateAttendance } = require('./lateCalculator');
+const { parseOvertimeSettings, computeOvertimeHours } = require('./overtimeCalculator');
 
 const MACHINE_MODE = 'Fingerprint';
 const MACHINE_SOURCE = 'fingerprint';
@@ -40,21 +41,59 @@ function loadSyncSettings(settingsList) {
     isSaturdayHalfDay: settingsList.find(s => s.key === 'saturdayHalfDay')?.value === 'true',
     satCheckoutTime: settingsList.find(s => s.key === 'saturdayCheckoutTime')?.value || '13:00',
     globalGracePeriod: parseInt(settingsList.find(s => s.key === 'gracePeriod')?.value || '15', 10),
+    workingDays: (() => {
+      try { return JSON.parse(settingsList.find(s => s.key === 'workingDays')?.value || '[1,2,3,4,5]'); }
+      catch { return [1, 2, 3, 4, 5]; }
+    })(),
+    otSettings: parseOvertimeSettings(settingsList),
+    timezoneOffset: parseInt(settingsList.find(s => s.key === 'timezoneOffset')?.value || '420', 10),
   };
 }
 
+// Saat satu PIN/kode dipakai >1 karyawan (duplikat), pilih secara DETERMINISTIK:
+// ACTIVE mengalahkan non-ACTIVE; bila status sama, id terkecil (record asli, bukan duplikat batch baru).
+// Ini menggantikan perilaku "last-wins" lama yang acak & bisa salah-atribusi absensi ke record TERMINATED.
+function _preferEmployee(current, candidate) {
+  if (!current) return candidate;
+  if (!candidate) return current;
+  const curActive = current.status === 'ACTIVE';
+  const canActive = candidate.status === 'ACTIVE';
+  if (curActive !== canActive) return curActive ? current : candidate;
+  return current.id <= candidate.id ? current : candidate;
+}
+
 // Indeks karyawan untuk pencocokan PIN mesin: fingerPrintId (utama) → employeeCode/idNumber (fallback).
+// Mengembalikan juga daftar PIN ambigu (dipakai >1 karyawan) agar bisa diperingatkan saat sync.
 function buildEmployeeIndex(employees) {
   const empByFingerPrint = {};
   const empByCode = {};
   const empById = {};
+  const fpCandidates = {}; // fingerPrintId -> [karyawan]
   for (const e of employees) {
     empById[e.id] = e;
-    if (e.fingerPrintId) empByFingerPrint[String(e.fingerPrintId).trim()] = e;
-    if (e.employeeCode) empByCode[String(e.employeeCode).trim()] = e;
-    if (e.idNumber) empByCode[String(e.idNumber).trim()] = e;
+    if (e.fingerPrintId) {
+      const k = String(e.fingerPrintId).trim();
+      (fpCandidates[k] = fpCandidates[k] || []).push(e);
+      empByFingerPrint[k] = _preferEmployee(empByFingerPrint[k], e);
+    }
+    if (e.employeeCode) {
+      const k = String(e.employeeCode).trim();
+      empByCode[k] = _preferEmployee(empByCode[k], e);
+    }
+    if (e.idNumber) {
+      const k = String(e.idNumber).trim();
+      empByCode[k] = _preferEmployee(empByCode[k], e);
+    }
   }
-  return { empByFingerPrint, empByCode, empById };
+  // PIN yang dipakai >1 karyawan → duplikasi data; dilaporkan lewat diagnostics.
+  const duplicateFingerPrints = Object.entries(fpCandidates)
+    .filter(([, arr]) => arr.length > 1)
+    .map(([fingerPrintId, arr]) => ({
+      fingerPrintId,
+      chosenId: empByFingerPrint[fingerPrintId]?.id ?? null,
+      employees: arr.map(e => ({ id: e.id, name: e.name, status: e.status, employeeCode: e.employeeCode })),
+    }));
+  return { empByFingerPrint, empByCode, empById, duplicateFingerPrints };
 }
 
 // Peta override shift roster: `${employeeId}_YYYY-MM-DD` -> shift
@@ -78,7 +117,7 @@ function buildOverrideMap(overrides) {
  */
 function buildAttendanceRecords({ logs, index, overrideMap, settings, filterStart = null, filterEnd = null }) {
   const { empByFingerPrint, empByCode } = index;
-  const { penaltyRules, roundingConfig, isSaturdayHalfDay, satCheckoutTime, globalGracePeriod } = settings;
+  const { penaltyRules, roundingConfig, isSaturdayHalfDay, satCheckoutTime, globalGracePeriod, workingDays, otSettings, timezoneOffset } = settings;
 
   const grouped = {};
   let totalLogs = 0;
@@ -131,13 +170,11 @@ function buildAttendanceRecords({ logs, index, overrideMap, settings, filterStar
     const effectiveShift = overrideShift || emp.shift || null;
 
     const shiftStart = effectiveShift?.startTime || '08:00';
-    let shiftEnd = effectiveShift?.endTime || '17:00';
+    // Jam pulang efektif (menerapkan aturan Sabtu shift) — sumber tunggal di lateCalculator.
+    const shiftEnd = getShiftEndForDate(effectiveShift, entry.date, { isSaturdayHalfDay, satCheckoutTime });
     const gracePeriod = effectiveShift ? effectiveShift.gracePeriod : globalGracePeriod;
-
-    if (entry.date.getUTCDay() === 6) {
-      const satType = effectiveShift?.saturdayType || (isSaturdayHalfDay ? 'HALF_DAY' : 'FULL_DAY');
-      if (satType === 'HALF_DAY') shiftEnd = effectiveShift?.saturdayEndTime || satCheckoutTime;
-    }
+    // Hari libur (Sabtu OFF / di luar hari kerja) → tanpa penalti keterlambatan.
+    const restDay = isRestDay(entry.date, { workingDays, effectiveShift });
 
     entry.scans.sort((a, b) => a.time - b.time);
     const earliestScan = entry.scans[0];
@@ -165,10 +202,21 @@ function buildAttendanceRecords({ logs, index, overrideMap, settings, filterStar
       checkOut = latest;
     }
 
-    const calc = checkIn
-      ? calculateLateness(checkIn, shiftStart, gracePeriod, shiftEnd, roundingConfig)
-      : { lateMinutes: 0, status: 'MANGKIR' };
-    const status = resolveStatus(checkIn, checkOut, calc.status, entry.date, penaltyRules, shiftEnd, shiftStart);
+    const { lateMinutes, status } = evaluateAttendance({
+      checkIn, checkOut, dateObj: entry.date,
+      shiftStart, shiftEnd, gracePeriod, penaltyRules, roundingConfig, restDay,
+    });
+    const calc = { lateMinutes, status };
+
+    // Lembur otomatis HANYA bila mode = AUTO. Mode MANUAL → lembur lewat SPL (jangan hitung/timpa).
+    // Batas per-bulan tidak diterapkan pada sync massal (biarkan default 0); jalur live tetap menegakkannya.
+    let overtimeHours;
+    if (otSettings && otSettings.overtimeMode !== 'MANUAL' && checkIn && checkOut) {
+      overtimeHours = computeOvertimeHours({
+        checkIn, checkOut, dateObj: entry.date, shiftStart, shiftEnd, restDay,
+        effectiveShift, otSettings, timezoneOffset, monthSoFar: 0,
+      });
+    }
 
     let finalMode = MACHINE_MODE;
     const vm = earliestScan.verifyMode;
@@ -187,10 +235,19 @@ function buildAttendanceRecords({ logs, index, overrideMap, settings, filterStar
       shiftStart,
       shiftEnd,
       gracePeriod,
+      restDay,
+      overtimeHours, // undefined bila mode MANUAL → tidak menimpa OT yang ada
     });
   }
 
-  return { records, diagnostics: { totalLogs, logsInRange, logsMatched, unmatchedPins } };
+  const duplicateFingerPrints = index.duplicateFingerPrints || [];
+  if (duplicateFingerPrints.length > 0) {
+    console.warn(`[DeviceSync] PERINGATAN: ${duplicateFingerPrints.length} PIN dipakai >1 karyawan (duplikat). ` +
+      `Absensi diarahkan ke record ACTIVE/id-terkecil. Perlu pembersihan data. Contoh: ` +
+      duplicateFingerPrints.slice(0, 5).map(d => `PIN ${d.fingerPrintId}→id ${d.chosenId} (dari ${d.employees.length})`).join(', '));
+  }
+
+  return { records, diagnostics: { totalLogs, logsInRange, logsMatched, unmatchedPins, duplicateFingerPrints } };
 }
 
 // Record yang TIDAK boleh ditimpa sync mesin: koreksi manual HRD atau status cuti/izin/sakit.
@@ -240,17 +297,22 @@ async function persistAttendanceRecords(records, { penaltyRules, roundingConfig 
           ? (existing.checkOut ? (recOut > existing.checkOut ? recOut : existing.checkOut) : recOut)
           : existing.checkOut;
 
-        const calc = mergedCheckIn
-          ? calculateLateness(mergedCheckIn, record.shiftStart, record.gracePeriod, record.shiftEnd, roundingConfig)
-          : { lateMinutes: 0, status: 'MANGKIR' };
-        lateMins = calc.lateMinutes;
-        finalStatus = resolveStatus(mergedCheckIn, mergedCheckOut, calc.status, record.date, penaltyRules, record.shiftEnd, record.shiftStart);
+        const evalResult = evaluateAttendance({
+          checkIn: mergedCheckIn, checkOut: mergedCheckOut, dateObj: record.date,
+          shiftStart: record.shiftStart, shiftEnd: record.shiftEnd, gracePeriod: record.gracePeriod,
+          penaltyRules, roundingConfig, restDay: record.restDay === true,
+        });
+        lateMins = evalResult.lateMinutes;
+        finalStatus = evalResult.status;
       }
 
+      // overtimeHours hanya ditulis bila mode AUTO (record.overtimeHours terdefinisi);
+      // mode MANUAL membiarkannya (preservasi lembur SPL yang sudah ada).
+      const otField = record.overtimeHours !== undefined ? { overtimeHours: record.overtimeHours } : {};
       await prisma.attendance.upsert({
         where: { employeeId_date: { employeeId: record.employeeId, date: record.date } },
-        update: { checkIn: mergedCheckIn, checkOut: mergedCheckOut, status: finalStatus, lateMinutes: lateMins, mode: record.mode || MACHINE_MODE, source: MACHINE_SOURCE },
-        create: { employeeId: record.employeeId, date: record.date, checkIn: recIn, checkOut: recOut, status: record.status, lateMinutes: record.lateMinutes, mode: record.mode || MACHINE_MODE, source: MACHINE_SOURCE },
+        update: { checkIn: mergedCheckIn, checkOut: mergedCheckOut, status: finalStatus, lateMinutes: lateMins, mode: record.mode || MACHINE_MODE, source: MACHINE_SOURCE, ...otField },
+        create: { employeeId: record.employeeId, date: record.date, checkIn: recIn, checkOut: recOut, status: record.status, lateMinutes: record.lateMinutes, mode: record.mode || MACHINE_MODE, source: MACHINE_SOURCE, ...otField },
       });
       saved++;
       savedEmployees.add(record.employeeId);

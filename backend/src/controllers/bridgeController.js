@@ -3,7 +3,8 @@ const { deleteMinioObject } = require('../utils/minioHelper');
 const { recordAuditLog } = require('./auditLogController');
 const { handleControllerError } = require('../middleware/validate');
 const { parseUTCDate } = require('../utils/dateHelper');
-const { calculateLateness, parsePenaltySettings } = require('../utils/lateCalculator');
+const { parsePenaltySettings, getShiftEndForDate, isRestDay, evaluateAttendance } = require('../utils/lateCalculator');
+const { parseOvertimeSettings, computeOvertimeHours } = require('../utils/overtimeCalculator');
 const crypto = require('crypto');
 
 // Cache timeout for attendance sync preview
@@ -145,18 +146,39 @@ const postCheckin = async (req, res) => {
       return res.json({ success: true, ignored: true, message: 'Outside scheduled capture times (Shift / Global)' });
     }
 
+    // Konteks aturan shift — dipakai bersama untuk check-in maupun checkout (engine seragam).
+    let ctx = null;
+    if (activeShift) {
+      const settingsList = await prisma.settings.findMany();
+      const { penaltyRules, roundingConfig } = parsePenaltySettings(settingsList);
+      const otSettings = parseOvertimeSettings(settingsList);
+      const isSaturdayHalfDay = settingsList.find(s => s.key === 'saturdayHalfDay')?.value === 'true';
+      const satCheckoutTime = settingsList.find(s => s.key === 'saturdayCheckoutTime')?.value || '13:00';
+      let workingDays;
+      try { workingDays = JSON.parse(settingsList.find(s => s.key === 'workingDays')?.value || '[1,2,3,4,5]'); }
+      catch { workingDays = [1, 2, 3, 4, 5]; }
+      const calendarOverride = await prisma.companyCalendar.findFirst({ where: { date: attendanceDate } });
+      ctx = {
+        penaltyRules, roundingConfig, otSettings,
+        timezoneOffset: parseInt(settingsList.find(s => s.key === 'timezoneOffset')?.value || '420', 10),
+        shiftStart: activeShift.startTime || '08:00',
+        // Jam pulang efektif (aturan Sabtu shift) + deteksi hari libur — seragam dgn jalur lain.
+        shiftEnd: getShiftEndForDate(activeShift, attendanceDate, { isSaturdayHalfDay, satCheckoutTime }),
+        gracePeriod: activeShift.gracePeriod ?? 15,
+        restDay: isRestDay(attendanceDate, { workingDays, calendarOverride, effectiveShift: activeShift }),
+      };
+    }
+
     let lateMinutes = 0;
     let lateStatus = status === 'LATE' ? 'LATE' : 'PRESENT';
-    if (isCheckInPeriod && activeShift) {
-      const settingsList = await prisma.settings.findMany();
-      const { roundingConfig } = parsePenaltySettings(settingsList);
-      const gracePeriod = activeShift.gracePeriod ?? 15;
-      const shiftStart = activeShift.startTime || '08:00';
-      const shiftEnd = activeShift.endTime || '17:00';
-      
-      const calc = calculateLateness(eventTime, shiftStart, gracePeriod, shiftEnd, roundingConfig);
-      lateMinutes = calc.lateMinutes;
-      lateStatus = calc.status;
+    if (isCheckInPeriod && ctx) {
+      const evalRes = evaluateAttendance({
+        checkIn: eventTime, checkOut: null, dateObj: attendanceDate,
+        shiftStart: ctx.shiftStart, shiftEnd: ctx.shiftEnd, gracePeriod: ctx.gracePeriod,
+        penaltyRules: ctx.penaltyRules, roundingConfig: ctx.roundingConfig, restDay: ctx.restDay,
+      });
+      lateMinutes = evalRes.lateMinutes;
+      lateStatus = evalRes.status;
     }
 
     const existing = await prisma.attendance.findUnique({
@@ -211,6 +233,36 @@ const postCheckin = async (req, res) => {
         updateData.checkoutCameraId = cameraId;
         updateData.notes = notes ? (existing.notes ? `${existing.notes} | ${notes}` : notes) : existing.notes;
         type = 'CHECKOUT';
+
+        if (ctx) {
+          // Re-evaluasi status final + lembur secara SERAGAM dgn jalur lain.
+          const evalOut = evaluateAttendance({
+            checkIn: existing.checkIn, checkOut: eventTime, dateObj: attendanceDate,
+            shiftStart: ctx.shiftStart, shiftEnd: ctx.shiftEnd, gracePeriod: ctx.gracePeriod,
+            penaltyRules: ctx.penaltyRules, roundingConfig: ctx.roundingConfig, restDay: ctx.restDay,
+          });
+          updateData.status = evalOut.status;
+          updateData.lateMinutes = evalOut.lateMinutes;
+
+          // Lembur otomatis HANYA bila mode = AUTO (mode MANUAL → lewat SPL, jangan timpa).
+          if (ctx.otSettings.overtimeMode !== 'MANUAL') {
+            let monthSoFar = 0;
+            if (ctx.otSettings.otMaxPerMonth > 0) {
+              const monthStart = new Date(Date.UTC(attendanceDate.getUTCFullYear(), attendanceDate.getUTCMonth(), 1));
+              const monthEnd = new Date(monthStart); monthEnd.setUTCMonth(monthEnd.getUTCMonth() + 1);
+              const agg = await prisma.attendance.aggregate({
+                where: { employeeId, date: { gte: monthStart, lt: monthEnd }, id: { not: existing.id } },
+                _sum: { overtimeHours: true }
+              });
+              monthSoFar = agg._sum.overtimeHours || 0;
+            }
+            updateData.overtimeHours = computeOvertimeHours({
+              checkIn: existing.checkIn, checkOut: eventTime, dateObj: attendanceDate,
+              shiftStart: ctx.shiftStart, shiftEnd: ctx.shiftEnd, restDay: ctx.restDay,
+              effectiveShift: activeShift, otSettings: ctx.otSettings, timezoneOffset: ctx.timezoneOffset, monthSoFar,
+            });
+          }
+        }
       }
 
       if (Object.keys(updateData).length > 0) {

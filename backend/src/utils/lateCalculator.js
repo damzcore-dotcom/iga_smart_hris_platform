@@ -234,6 +234,83 @@ function resolveStatus(
   return currentStatus; // Either PRESENT or LATE
 }
 
+/**
+ * Tentukan jam pulang efektif untuk sebuah tanggal, menerapkan aturan Sabtu shift.
+ * SATU sumber kebenaran untuk logika Sabtu yang sebelumnya diduplikasi di banyak controller.
+ *
+ * Prioritas: saturdayType per-shift > fallback global (isSaturdayHalfDay) > FULL_DAY.
+ * @param {object|null} effectiveShift - shift efektif (override > shift karyawan)
+ * @param {Date} dateObj - tanggal absensi (UTC-midnight dari tanggal WIB)
+ * @param {{ isSaturdayHalfDay?: boolean, satCheckoutTime?: string }} globals
+ * @returns {string} shiftEnd "HH:mm" yang sudah disesuaikan
+ */
+function getShiftEndForDate(effectiveShift, dateObj, { isSaturdayHalfDay = false, satCheckoutTime = '13:00' } = {}) {
+  let shiftEnd = effectiveShift?.endTime || '17:00';
+  if (dateObj && dateObj.getUTCDay() === 6) {
+    const satType = effectiveShift?.saturdayType || (isSaturdayHalfDay ? 'HALF_DAY' : 'FULL_DAY');
+    if (satType === 'HALF_DAY') shiftEnd = effectiveShift?.saturdayEndTime || satCheckoutTime;
+  }
+  return shiftEnd;
+}
+
+/**
+ * Apakah tanggal ini hari libur/istirahat bagi karyawan (bukan hari kerja).
+ * Prioritas: override kalender (WORKDAY/HOLIDAY) > Sabtu shift OFF > di luar working days.
+ * SATU sumber kebenaran — dipakai bersama oleh semua jalur absensi & tampilan.
+ */
+function isRestDay(dateObj, { workingDays = [1, 2, 3, 4, 5], calendarOverride = null, effectiveShift = null } = {}) {
+  if (calendarOverride) {
+    if (calendarOverride.type === 'WORKDAY') return false;
+    if (calendarOverride.type === 'HOLIDAY') return true;
+  }
+  const day = dateObj.getUTCDay();
+  if (day === 6 && effectiveShift) {
+    return effectiveShift.saturdayType === 'OFF';
+  }
+  return !workingDays.includes(day);
+}
+
+/**
+ * Evaluasi status & keterlambatan absensi secara SERAGAM untuk semua jalur tangkapan
+ * (Face ponsel/web, Face CCTV, Fingerprint). Menuntaskan inkonsistensi antar-jalur.
+ *
+ * Kunci: pada HARI LIBUR (restDay) tidak ada penalti keterlambatan — kehadiran bersifat
+ * sukarela/lembur hari libur, sehingga tidak boleh ditandai LATE.
+ *
+ * @returns {{ lateMinutes: number, status: string }}
+ */
+function evaluateAttendance({
+  checkIn,
+  checkOut = null,
+  dateObj = null,
+  shiftStart = '08:00',
+  shiftEnd = '17:00',
+  gracePeriod = 15,
+  penaltyRules = null,
+  roundingConfig = { enabled: true, interval: 30 },
+  restDay = false,
+}) {
+  // Hari libur (Sabtu OFF / di luar hari kerja / override kalender): kehadiran bersifat
+  // sukarela/lembur hari libur → TIDAK ada penalti keterlambatan, mangkir, maupun pulang cepat.
+  // Record ABSENT pada hari libur akan direlabel HOLIDAY di lapisan tampilan.
+  if (restDay) {
+    return { lateMinutes: 0, status: checkIn ? 'PRESENT' : 'ABSENT' };
+  }
+
+  let lateMinutes = 0;
+  let baseStatus;
+  if (!checkIn) {
+    baseStatus = 'MANGKIR';
+  } else {
+    const calc = calculateLateness(checkIn, shiftStart, gracePeriod, shiftEnd, roundingConfig);
+    lateMinutes = calc.lateMinutes;
+    baseStatus = calc.status;
+  }
+
+  const status = resolveStatus(checkIn, checkOut, baseStatus, dateObj, penaltyRules, shiftEnd, shiftStart);
+  return { lateMinutes, status };
+}
+
 function parsePenaltySettings(settingsList) {
   const settingsMap = {};
   if (Array.isArray(settingsList)) {
@@ -260,5 +337,5 @@ function parsePenaltySettings(settingsList) {
   };
 }
 
-module.exports = { calculateLateness, resolveStatus, isEarlyDeparture, isShiftStillActive, parsePenaltySettings, getJakartaTimeParts };
+module.exports = { calculateLateness, resolveStatus, isEarlyDeparture, isShiftStillActive, parsePenaltySettings, getJakartaTimeParts, getShiftEndForDate, isRestDay, evaluateAttendance };
 

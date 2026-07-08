@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { employeeAPI, attendanceAPI, settingsAPI, getFileUrl } from '../../services/api';
@@ -21,6 +21,7 @@ const OvertimeSPL = () => {
   
   const [overtimeInputs, setOvertimeInputs] = useState({}); // { empId: "2.5" }
   const [reasonInputs, setReasonInputs] = useState({}); // { empId: "Alasan lembur" }
+  const [selectedIds, setSelectedIds] = useState(() => new Set()); // dbId karyawan yang tercentang (ikut disimpan)
   const [settings, setSettings] = useState({ overtimeMaxPerDay: 4, overtimeMaxPerMonth: 40 });
   
   const [bulkHours, setBulkHours] = useState('');
@@ -37,11 +38,13 @@ const OvertimeSPL = () => {
     const newHours = { ...overtimeInputs };
     const newReasons = { ...reasonInputs };
     
+    // Hanya isi karyawan yang tercentang (sesuai form SPL yang diterima HRD)
     filteredEmployees.forEach(emp => {
+      if (!selectedIds.has(emp.dbId)) return;
       if (bulkHours) newHours[emp.dbId] = bulkHours;
       if (bulkReason) newReasons[emp.dbId] = bulkReason;
     });
-    
+
     setOvertimeInputs(newHours);
     setReasonInputs(newReasons);
   };
@@ -140,6 +143,52 @@ const OvertimeSPL = () => {
     }
   }, [attendanceData, employeesData]);
 
+  // Default: semua karyawan hadir otomatis tercentang. Reset saat tanggal / data / filter kehadiran berubah.
+  useEffect(() => {
+    if (!employeesData?.data) return;
+    const base = employeesData.data.filter(e => {
+      if (!onlyPresent) return true;
+      return attendanceData?.data?.some(att =>
+        (att.employeeId === e.dbId || att.employeeCode === e.id) &&
+        (att.checkIn || att.checkOut || ['PRESENT', 'LATE'].includes(att.status))
+      );
+    });
+    setSelectedIds(new Set(base.map(e => e.dbId)));
+  }, [employeesData, attendanceData, onlyPresent, selectedDate]);
+
+  // Karyawan yang jam lemburnya SUDAH tersimpan di DB pada tanggal terpilih (untuk peringatan hapus saat di-uncheck)
+  const savedOtIds = new Set();
+  (attendanceData?.data || []).forEach(att => {
+    if (att.overtimeHours && parseFloat(att.overtimeHours) > 0) {
+      const emp = (employeesData?.data || []).find(e => e.dbId === att.employeeId || e.id === att.employeeCode);
+      if (emp) savedOtIds.add(emp.dbId);
+    }
+  });
+
+  const toggleSelect = (id) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const setGroupSelected = (ids, checked) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      ids.forEach(id => { if (checked) next.add(id); else next.delete(id); });
+      return next;
+    });
+  };
+
+  // Centang / lepas SEMUA karyawan hadir (global, mengabaikan filter tampilan)
+  const handleSelectAllGlobal = () => {
+    setSelectedIds(new Set(baseEmployeesForDate.map(e => e.dbId)));
+  };
+  const handleDeselectAllGlobal = () => {
+    setSelectedIds(new Set());
+  };
+
   const handleInputChange = (empId, val) => {
     setOvertimeInputs(prev => ({ ...prev, [empId]: val }));
   };
@@ -167,29 +216,43 @@ const OvertimeSPL = () => {
 
   const handleSaveAll = () => {
     const records = [];
+    const removals = []; // karyawan yang di-uncheck TAPI lemburnya sudah tersimpan -> di-nol-kan
     let hasExceededLimit = false;
 
-    Object.keys(overtimeInputs).forEach(empId => {
-      const eId = parseInt(empId);
-      if (isNaN(eId)) return; // safeguard
+    // Basis: semua karyawan hadir pada tanggal ini (filter dept/section/cari hanya untuk tampilan,
+    // jadi mengganti filter tidak menghapus data karyawan lain).
+    baseEmployeesForDate.forEach(emp => {
+      const id = emp.dbId;
+      const checked = selectedIds.has(id);
+      const val = overtimeInputs[id];
+      const hours = parseFloat(val);
+      const hasHours = val !== undefined && val !== null && val !== '' && !isNaN(hours) && hours > 0;
 
-      const val = overtimeInputs[empId];
-      if (val !== undefined && val !== null && val !== '') {
-        const hours = parseFloat(val);
-        if (hours > settings.overtimeMaxPerDay) {
-          hasExceededLimit = true;
-        }
-        records.push({
-          employeeId: eId,
-          overtimeHours: hours,
-          reason: reasonInputs[empId] || ''
-        });
+      if (checked && hasHours) {
+        if (hours > settings.overtimeMaxPerDay) hasExceededLimit = true;
+        records.push({ employeeId: id, overtimeHours: hours, reason: reasonInputs[id] || '' });
+      } else if (!checked && savedOtIds.has(id)) {
+        // Uncheck karyawan yang sudah punya lembur tersimpan = koreksi (hapus/nol-kan)
+        removals.push({ employeeId: id, overtimeHours: 0, reason: reasonInputs[id] || '' });
       }
     });
 
-    if (records.length === 0) {
+    if (records.length === 0 && removals.length === 0) {
       alert(t("overtimeSpl.alerts.noInput"));
       return;
+    }
+
+    // PERINGATAN: konfirmasi sebelum menghapus jam lembur yang sudah tersimpan
+    if (removals.length > 0) {
+      const names = removals
+        .map(r => (baseEmployeesForDate.find(e => e.dbId === r.employeeId)?.name) || `ID ${r.employeeId}`)
+        .join(', ');
+      if (!window.confirm(
+        `PERINGATAN: ${removals.length} karyawan yang centangnya dilepas sudah memiliki jam lembur tersimpan pada ${selectedDate}.\n\n` +
+        `Menyimpan akan MENGHAPUS (set 0) jam lembur mereka:\n${names}\n\nLanjutkan?`
+      )) {
+        return;
+      }
     }
 
     if (hasExceededLimit) {
@@ -204,9 +267,34 @@ const OvertimeSPL = () => {
 
     saveMutation.mutate({
       date: selectedDate,
-      records,
+      records: [...records, ...removals],
       overtimeAttachment: splFileBase64 || null
     });
+  };
+
+  const handleExportChecked = () => {
+    const checkedEmployees = baseEmployeesForDate.filter(e => selectedIds.has(e.dbId));
+    if (checkedEmployees.length === 0) {
+      alert('Tidak ada karyawan yang tercentang untuk diekspor.');
+      return;
+    }
+
+    const exportData = checkedEmployees.map((emp, idx) => ({
+      'No': idx + 1,
+      'NIK': emp.employeeCode || emp.id || '',
+      'Nama Karyawan': emp.name,
+      'Departemen': emp.department?.name || emp.dept || 'UMUM',
+      'Bagian': emp.section || '-',
+      'Jabatan': emp.position || '-',
+      'Jam Lembur': parseFloat(overtimeInputs[emp.dbId]) || 0,
+      'Alasan': reasonInputs[emp.dbId] || ''
+    }));
+
+    const ws = XLSX.utils.json_to_sheet(exportData);
+    ws['!cols'] = [{ wch: 5 }, { wch: 15 }, { wch: 25 }, { wch: 20 }, { wch: 18 }, { wch: 18 }, { wch: 12 }, { wch: 30 }];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Daftar SPL Tercentang');
+    writeFileWithDemo(wb, `Daftar_SPL_${selectedDate}.xlsx`);
   };
 
   const handleExportHistory = () => {
@@ -289,11 +377,35 @@ const OvertimeSPL = () => {
 
   const isLoading = empLoading || attLoading;
 
+  // Daftar yang benar-benar akan disimpan: tercentang + punya jam > 0
+  const activeSaveList = baseEmployeesForDate.filter(
+    e => selectedIds.has(e.dbId) && parseFloat(overtimeInputs[e.dbId]) > 0
+  );
+
   // Calculate stats for current input view
   const currentInputStats = {
-    totalEmployees: Object.keys(overtimeInputs).filter(k => overtimeInputs[k] !== '' && parseFloat(overtimeInputs[k]) > 0).length,
-    totalHours: Object.values(overtimeInputs).reduce((acc, val) => acc + (parseFloat(val) || 0), 0)
+    totalEmployees: activeSaveList.length,
+    totalHours: activeSaveList.reduce((acc, e) => acc + (parseFloat(overtimeInputs[e.dbId]) || 0), 0)
   };
+
+  // Kelompokkan karyawan terfilter per Departemen -> Bagian (meniru lembar SPL fisik)
+  const employeeGroups = (() => {
+    const map = new Map();
+    filteredEmployees.forEach(emp => {
+      const dept = emp.department?.name || emp.dept || 'UMUM';
+      const section = emp.section || '—';
+      const key = `${dept}||${section}`;
+      if (!map.has(key)) map.set(key, { key, dept, section, employees: [] });
+      map.get(key).employees.push(emp);
+    });
+    return [...map.values()].sort(
+      (a, b) => a.dept.localeCompare(b.dept) || a.section.localeCompare(b.section)
+    );
+  })();
+
+  // Status "centang semua" untuk seluruh baris terfilter
+  const filteredIds = filteredEmployees.map(e => e.dbId);
+  const allFilteredSelected = filteredIds.length > 0 && filteredIds.every(id => selectedIds.has(id));
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500 pb-20">
@@ -519,7 +631,7 @@ const OvertimeSPL = () => {
             <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
               <div className="sm:col-span-3 pb-2 border-b border-indigo-100/30 flex items-center gap-2">
                 <div className="w-1.5 h-1.5 rounded-full bg-indigo-600 animate-pulse" />
-                <span className="text-[10px] font-bold text-indigo-900 uppercase tracking-wider">Isian Massal (Auto-Fill Karyawan Terfilter)</span>
+                <span className="text-[10px] font-bold text-indigo-900 uppercase tracking-wider">Isian Massal (Auto-Fill Karyawan Tercentang)</span>
               </div>
               <div className="space-y-2">
                 <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">Jam Lembur Massal</label>
@@ -595,18 +707,62 @@ const OvertimeSPL = () => {
           <div className="flex items-center gap-3">
             <div className="w-2 h-2 rounded-full bg-indigo-600 animate-pulse" />
             <p className="text-[10px] font-bold text-foreground/70 uppercase tracking-widest">
-              {activeTab === 'INPUT' 
+              {activeTab === 'INPUT'
                 ? t('overtimeSpl.table.titleInput', { count: filteredEmployees.length })
                 : t('overtimeSpl.table.titleHistory', { month: selectedMonth, count: (historyData?.data || []).length })
               }
             </p>
           </div>
+
+          {activeTab === 'INPUT' && (
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] font-bold text-indigo-600">
+                {selectedIds.size} tercentang
+              </span>
+              <div className="w-px h-5 bg-border mx-1" />
+              <button
+                type="button"
+                onClick={handleSelectAllGlobal}
+                title="Centang semua karyawan hadir (global)"
+                className="px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 transition-all cursor-pointer"
+              >
+                Centang Semua
+              </button>
+              <button
+                type="button"
+                onClick={handleDeselectAllGlobal}
+                title="Lepas centang semua karyawan (global)"
+                className="px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider text-foreground/70 bg-secondary border border-border hover:bg-border/50 transition-all cursor-pointer"
+              >
+                Lepas Semua
+              </button>
+              <button
+                type="button"
+                onClick={handleExportChecked}
+                title="Ekspor daftar karyawan tercentang ke Excel"
+                className="px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 transition-all cursor-pointer flex items-center gap-1.5"
+              >
+                <FileDown className="w-3.5 h-3.5" /> Ekspor
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="overflow-x-auto min-h-[400px]">
            <table className="w-full text-left whitespace-nowrap">
              <thead className="bg-secondary border-b border-border">
                <tr className="text-foreground/70 text-[10px] font-bold uppercase tracking-wider">
+                 {activeTab === 'INPUT' && (
+                   <th className="px-4 py-4 w-10 text-center">
+                     <input
+                       type="checkbox"
+                       checked={allFilteredSelected}
+                       onChange={() => setGroupSelected(filteredIds, !allFilteredSelected)}
+                       title="Centang / lepas semua"
+                       className="w-4 h-4 rounded border-border text-indigo-600 focus:ring-indigo-500 cursor-pointer accent-indigo-600"
+                     />
+                   </th>
+                 )}
                  <th className="px-6 py-4 w-12 text-center">{t('overtimeSpl.table.no')}</th>
                  <th className="px-6 py-4">{t('overtimeSpl.table.employee')}</th>
                  <th className="px-4 py-4">{t('overtimeSpl.table.dept')}</th>
@@ -630,7 +786,7 @@ const OvertimeSPL = () => {
              <tbody className="divide-y divide-border">
                 {(activeTab === 'INPUT' ? isLoading : historyLoading) ? (
                   <tr>
-                    <td colSpan={activeTab === 'INPUT' ? 5 : (days.length + 5)} className="text-center py-20">
+                    <td colSpan={activeTab === 'INPUT' ? 6 : (days.length + 5)} className="text-center py-20">
                       <div className="flex flex-col items-center gap-3">
                         <Loader2 className="w-8 h-8 animate-spin text-indigo-600" />
                         <p className="text-xs font-bold text-foreground/50">{t('overtimeSpl.table.loading')}</p>
@@ -640,56 +796,106 @@ const OvertimeSPL = () => {
                 ) : activeTab === 'INPUT' ? (
                   filteredEmployees.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="text-center py-20 text-foreground/50">
+                      <td colSpan={6} className="text-center py-20 text-foreground/50">
                         {t('overtimeSpl.table.noEmployees')}
                       </td>
                     </tr>
                   ) : (
-                    filteredEmployees.map((emp, index) => {
-                      const inputHours = parseFloat(overtimeInputs[emp.dbId]) || 0;
-                      const isOverLimit = inputHours > settings.overtimeMaxPerDay;
+                    (() => {
+                      let rowNo = 0;
+                      return employeeGroups.map(group => {
+                        const groupIds = group.employees.map(e => e.dbId);
+                        const groupAllChecked = groupIds.every(id => selectedIds.has(id));
+                        const groupCheckedCount = groupIds.filter(id => selectedIds.has(id)).length;
+                        return (
+                          <Fragment key={group.key}>
+                            {/* Header grup: Departemen › Bagian */}
+                            <tr className="bg-secondary/70 border-y border-border">
+                              <td className="px-4 py-2.5 text-center">
+                                <input
+                                  type="checkbox"
+                                  checked={groupAllChecked}
+                                  onChange={() => setGroupSelected(groupIds, !groupAllChecked)}
+                                  title="Centang / lepas satu grup"
+                                  className="w-4 h-4 rounded border-border text-indigo-600 focus:ring-indigo-500 cursor-pointer accent-indigo-600"
+                                />
+                              </td>
+                              <td colSpan={5} className="px-6 py-2.5">
+                                <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-indigo-800">
+                                  <span>{group.dept}</span>
+                                  <span className="text-foreground/40">›</span>
+                                  <span className="text-foreground/70">{group.section}</span>
+                                  <span className="ml-1 px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[9px]">
+                                    {groupCheckedCount}/{group.employees.length}
+                                  </span>
+                                </div>
+                              </td>
+                            </tr>
+                            {group.employees.map(emp => {
+                              rowNo += 1;
+                              const currentNo = rowNo;
+                              const checked = selectedIds.has(emp.dbId);
+                              const inputHours = parseFloat(overtimeInputs[emp.dbId]) || 0;
+                              const isOverLimit = inputHours > settings.overtimeMaxPerDay;
 
-                      return (
-                        <tr key={emp.dbId} className="hover:bg-secondary transition-colors group">
-                          <td className="px-6 py-4 text-center text-xs text-foreground/50 font-medium">{index + 1}</td>
-                          <td className="px-6 py-4">
-                            <div className="flex flex-col">
-                              <span className="text-xs font-bold text-foreground uppercase">{emp.name}</span>
-                              <span className="text-[10px] text-foreground/70">{emp.employeeCode || emp.id}</span>
-                            </div>
-                          </td>
-                          <td className="px-4 py-4 text-xs font-medium text-foreground/80">
-                            {emp.department?.name || emp.dept || 'UMUM'}
-                          </td>
-                          <td className="px-6 py-2 text-center bg-indigo-50/10 group-hover:bg-indigo-50/50 transition-colors">
-                            <div className="flex flex-col items-center">
-                              <input
-                                 type="number"
-                                 step="0.5"
-                                 min="0"
-                                 max="24"
-                                 placeholder="0"
-                                 value={overtimeInputs[emp.dbId] || ''}
-                                 onChange={(e) => handleInputChange(emp.dbId, e.target.value)}
-                                 className={`w-24 text-center bg-card border rounded-lg py-1.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all shadow-inner ${
-                                   isOverLimit ? 'border-red-400 text-red-600' : 'border-border text-indigo-700'
-                                 }`}
-                              />
-                              {isOverLimit && <span className="text-[9px] text-red-500 mt-1">{t('overtimeSpl.table.overLimit', { limit: settings.overtimeMaxPerDay })}</span>}
-                            </div>
-                          </td>
-                          <td className="px-6 py-2">
-                            <input
-                              type="text"
-                              placeholder={t('overtimeSpl.table.reasonPlaceholder')}
-                              value={reasonInputs[emp.dbId] || ''}
-                              onChange={(e) => handleReasonChange(emp.dbId, e.target.value)}
-                              className="w-full min-w-[200px] bg-card border border-border rounded-lg px-4 py-2 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
-                            />
-                          </td>
-                        </tr>
-                      );
-                    })
+                              return (
+                                <tr
+                                  key={emp.dbId}
+                                  className={`hover:bg-secondary transition-colors group ${checked ? '' : 'opacity-50'}`}
+                                >
+                                  <td className="px-4 py-4 text-center">
+                                    <input
+                                      type="checkbox"
+                                      checked={checked}
+                                      onChange={() => toggleSelect(emp.dbId)}
+                                      className="w-4 h-4 rounded border-border text-indigo-600 focus:ring-indigo-500 cursor-pointer accent-indigo-600"
+                                    />
+                                  </td>
+                                  <td className="px-6 py-4 text-center text-xs text-foreground/50 font-medium">{currentNo}</td>
+                                  <td className="px-6 py-4">
+                                    <div className="flex flex-col">
+                                      <span className="text-xs font-bold text-foreground uppercase">{emp.name}</span>
+                                      <span className="text-[10px] text-foreground/70">{emp.employeeCode || emp.id}</span>
+                                    </div>
+                                  </td>
+                                  <td className="px-4 py-4 text-xs font-medium text-foreground/80">
+                                    {emp.department?.name || emp.dept || 'UMUM'}
+                                  </td>
+                                  <td className="px-6 py-2 text-center bg-indigo-50/10 group-hover:bg-indigo-50/50 transition-colors">
+                                    <div className="flex flex-col items-center">
+                                      <input
+                                         type="number"
+                                         step="0.5"
+                                         min="0"
+                                         max="24"
+                                         placeholder="0"
+                                         disabled={!checked}
+                                         value={overtimeInputs[emp.dbId] || ''}
+                                         onChange={(e) => handleInputChange(emp.dbId, e.target.value)}
+                                         className={`w-24 text-center bg-card border rounded-lg py-1.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all shadow-inner disabled:cursor-not-allowed disabled:bg-secondary ${
+                                           isOverLimit ? 'border-red-400 text-red-600' : 'border-border text-indigo-700'
+                                         }`}
+                                      />
+                                      {isOverLimit && <span className="text-[9px] text-red-500 mt-1">{t('overtimeSpl.table.overLimit', { limit: settings.overtimeMaxPerDay })}</span>}
+                                    </div>
+                                  </td>
+                                  <td className="px-6 py-2">
+                                    <input
+                                      type="text"
+                                      placeholder={t('overtimeSpl.table.reasonPlaceholder')}
+                                      disabled={!checked}
+                                      value={reasonInputs[emp.dbId] || ''}
+                                      onChange={(e) => handleReasonChange(emp.dbId, e.target.value)}
+                                      className="w-full min-w-[200px] bg-card border border-border rounded-lg px-4 py-2 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all disabled:cursor-not-allowed disabled:bg-secondary"
+                                    />
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </Fragment>
+                        );
+                      });
+                    })()
                   )
                 ) : (
                   filteredHistory.length === 0 ? (
@@ -769,7 +975,7 @@ const OvertimeSPL = () => {
             <div>
               <p className="text-[10px] font-bold text-foreground/70 uppercase">{t('overtimeSpl.floating.status')}</p>
               <p className="text-sm font-bold text-foreground">
-                {t('overtimeSpl.floating.willUpdate', { count: Object.keys(overtimeInputs).filter(k => overtimeInputs[k] !== '' && parseFloat(overtimeInputs[k]) > 0).length })}
+                {t('overtimeSpl.floating.willUpdate', { count: activeSaveList.length })}
               </p>
             </div>
           </div>

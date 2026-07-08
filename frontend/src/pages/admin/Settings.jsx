@@ -968,23 +968,33 @@ const Settings = () => {
                   ].map((day) => {
                     const workingDays = JSON.parse(formData.workingDays || '[1,2,3,4,5]');
                     const isSelected = workingDays.includes(day.id);
+                    // Sabtu (id 6) diatur PER-SHIFT (saturdayType), jadi di matriks global dibuat read-only.
+                    const isSaturday = day.id === 6;
                     return (
                       <button
                         key={day.id}
+                        type="button"
+                        disabled={isSaturday}
+                        title={isSaturday ? t('settingsPage.shifts.satManagedInShift', 'Diatur di Shift (Setengah Hari / Penuh / Libur)') : undefined}
                         onClick={() => {
-                          const newDays = isSelected 
+                          if (isSaturday) return;
+                          const newDays = isSelected
                             ? workingDays.filter(d => d !== day.id)
                             : [...workingDays, day.id].sort();
                           handleInputChange('workingDays', JSON.stringify(newDays));
                         }}
                         className={`w-20 h-20 rounded-2xl flex flex-col items-center justify-center gap-2 border transition-all duration-300 ${
-                          isSelected 
-                            ? 'bg-blue-600 border-blue-600 text-white shadow-md shadow-blue-500/20 scale-105' 
-                            : 'bg-card border-border text-foreground/70 hover:border-blue-300 hover:text-foreground'
+                          isSaturday
+                            ? 'bg-secondary border-dashed border-border text-foreground/40 cursor-not-allowed'
+                            : isSelected
+                              ? 'bg-blue-600 border-blue-600 text-white shadow-md shadow-blue-500/20 scale-105'
+                              : 'bg-card border-border text-foreground/70 hover:border-blue-300 hover:text-foreground'
                         }`}
                       >
                         <span className="text-[10px] font-bold uppercase tracking-wider">{day.label}</span>
-                        {isSelected ? (
+                        {isSaturday ? (
+                          <span className="text-[7px] font-bold uppercase tracking-tight text-blue-500 leading-none text-center px-1">{t('settingsPage.shifts.viaShift', 'via Shift')}</span>
+                        ) : isSelected ? (
                           <div className="w-1.5 h-1.5 bg-card rounded-full animate-pulse" />
                         ) : (
                           <div className="w-1.5 h-1.5 bg-slate-300 rounded-full" />
@@ -995,45 +1005,16 @@ const Settings = () => {
                 </div>
               </div>
 
-              <div className="bg-card p-8 md:p-10 border border-border shadow-sm rounded-3xl">
-                <div className="flex items-center gap-5 mb-8">
-                  <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600">
-                    <Clock className="w-5 h-5" />
-                  </div>
-                  <h3 className="text-lg font-bold text-foreground tracking-tight">{t('settingsPage.shifts.satRules')}</h3>
+              {/* Aturan Sabtu kini diatur PER-SHIFT (Setengah Hari / Penuh / Libur) di kartu Shift di atas. */}
+              <div className="bg-blue-50/40 border border-blue-100 rounded-3xl p-6 flex items-start gap-4">
+                <div className="w-10 h-10 rounded-xl bg-blue-100 border border-blue-200 flex items-center justify-center text-blue-600 flex-shrink-0">
+                  <Clock className="w-5 h-5" />
                 </div>
-                
-                <div className="space-y-6">
-                  <div className="flex items-center justify-between p-6 bg-secondary border border-border rounded-2xl hover:border-blue-200 transition-all duration-300">
-                    <div className="space-y-1">
-                      <p className="text-sm font-bold text-foreground tracking-tight">{t('settingsPage.shifts.satHalf')}</p>
-                      <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider">{t('settingsPage.shifts.satHalfDesc')}</p>
-                    </div>
-                    <label className="relative inline-flex inline-flex items-center cursor-pointer">
-                      <input 
-                        type="checkbox" 
-                        className="sr-only peer" 
-                        checked={formData.saturdayHalfDay === 'true'} 
-                        onChange={(e) => handleInputChange('saturdayHalfDay', String(e.target.checked))}
-                      />
-                      <div className="w-12 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-card after:border-border after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-                    </label>
-                  </div>
-                  
-                  {formData.saturdayHalfDay === 'true' && (
-                    <div className="flex items-center justify-between p-6 bg-secondary border border-border rounded-2xl transition-all duration-300 animate-in fade-in">
-                      <div className="space-y-1">
-                        <p className="text-sm font-bold text-foreground tracking-tight">{t('settingsPage.shifts.satDeadline')}</p>
-                        <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider">{t('settingsPage.shifts.satExpected')}</p>
-                      </div>
-                      <input
-                        type="time"
-                        value={formData.saturdayCheckoutTime || '13:00'}
-                        onChange={(e) => handleInputChange('saturdayCheckoutTime', e.target.value)}
-                        className="bg-card border border-border rounded-lg px-4 py-2 text-sm font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      />
-                    </div>
-                  )}
+                <div className="space-y-1">
+                  <h3 className="text-sm font-bold text-foreground tracking-tight">{t('settingsPage.shifts.satRules')}</h3>
+                  <p className="text-xs text-foreground/70 leading-relaxed">
+                    {t('settingsPage.shifts.satMovedToShift', 'Aturan hari Sabtu (Setengah Hari / Penuh / Libur) kini diatur per-shift pada setiap kartu Shift di atas — bukan lagi pengaturan global. Buka Edit pada shift terkait untuk mengubahnya.')}
+                  </p>
                 </div>
               </div>
 
