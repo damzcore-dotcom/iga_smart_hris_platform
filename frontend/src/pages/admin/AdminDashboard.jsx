@@ -299,7 +299,7 @@ const AdminDashboard = () => {
         employeesRes,
         attendanceRes,
       ] = await Promise.all([
-        settingsAPI.get().catch(() => ({ data: {} })),
+        settingsAPI.getAll().catch(() => ({ data: {} })),
         dashboardAPI.getStats().catch(() => ({ data: stats })),
         dashboardAPI.getWeeklyTrends().catch(() => ({ data: weeklyTrends })),
         dashboardAPI.getDeptLateness().catch(() => ({ data: lateByDept })),
