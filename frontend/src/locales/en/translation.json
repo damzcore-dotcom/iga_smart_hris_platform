@@ -58,7 +58,69 @@
     "no": "No",
     "searchHint": "Type at least 2 characters to search employees…",
     "noSearchResults": "No matching employees found.",
-    "noSearchResultsFor": "No results for \"{{query}}\"."
+    "noSearchResultsFor": "No results for \"{{query}}\".",
+    "activeFilterBadge": "Active Filter",
+    "activeFilters": "Active filters",
+    "allDepartments": "All Departments",
+    "allSections": "All Sections",
+    "allStatus": "All Statuses",
+    "apply": "Apply",
+    "approve": "Approve",
+    "clear": "Clear",
+    "clearSelection": "Clear selection",
+    "close": "CLOSE",
+    "configure": "Configure",
+    "days": "Days",
+    "daysLower": "days",
+    "daysShort": "d",
+    "default": "Default",
+    "deptShort": "Dept",
+    "done": "Done",
+    "employee": "Employee",
+    "employees": "Employees",
+    "empty": "Empty",
+    "exportExcel": "Export Excel",
+    "failed": "Failed",
+    "hide": "Hide",
+    "hours": "Hours",
+    "hoursLower": "hours",
+    "machine": "Device",
+    "minShort": "Min",
+    "minutes": "minutes",
+    "more": "More",
+    "noData": "No data",
+    "noMatchingOptions": "No matching options",
+    "noResults": "No results",
+    "notes": "Notes",
+    "notesPlaceholder": "Notes...",
+    "open": "Open",
+    "optional": "Optional",
+    "pageOf": "Page {{page}} of {{totalPages}}",
+    "people": "People",
+    "preview": "Preview",
+    "print": "Print",
+    "processing": "Processing...",
+    "reject": "Reject",
+    "removeFilter": "Remove filter {{label}}",
+    "required": "Required",
+    "resetAll": "Reset all",
+    "resetAllFiltersTitle": "Reset all filters to default",
+    "rowsSelected": "{{count}} rows selected",
+    "searchPlaceholder": "Search...",
+    "select": "Select...",
+    "selectAll": "Select All",
+    "selectAllCount": "Select All ({{count}})",
+    "selectOrType": "Select or type...",
+    "selectedOfTotal": "{{selected}} / {{total}} selected",
+    "shift": "Shift",
+    "showLess": "Show Less",
+    "start": "Start",
+    "systemError": "A system error occurred",
+    "unknown": "Unknown",
+    "until": "Until",
+    "updating": "Updating...",
+    "viewAllCount": "View All ({{count}})",
+    "viewDetail": "View Details"
   },
   "navigation": {
     "groups": {
@@ -106,7 +168,10 @@
     "collapseMenu": "Collapse menu panel",
     "sections": {
       "scheduleLeave": "SCHEDULE & LEAVE"
-    }
+    },
+    "expandMenu": "Expand menu panel",
+    "fingerprint": "Fingerprint Data",
+    "menu": "Pages"
   },
   "login": {
     "title": "System Sign In",
@@ -130,7 +195,28 @@
     "realtimeSync": "Real-Time Sync",
     "realtimeSyncDesc": "Attendance data instantly synced to HRD dashboard in real-time.",
     "enterpriseReady": "Enterprise Ready",
-    "enterpriseReadyDesc": "High-security encrypted system tailored for enterprise-scale needs."
+    "enterpriseReadyDesc": "High-security encrypted system tailored for enterprise-scale needs.",
+    "changePwd": {
+      "confirmPassword": "Confirm New Password",
+      "min6Chars": "Minimum 6 characters",
+      "newPassword": "New Password",
+      "retypePassword": "Re-type new password",
+      "subtitle": "For security, you must change your default password before continuing.",
+      "title": "Change Your Password"
+    },
+    "face": {
+      "autoCapture": "Face Detected — Auto-capture {{count}}/5...",
+      "detecting": "Detecting Face...",
+      "failed": "Verification Failed",
+      "positionCenter": "Position your face in the center of the frame",
+      "readyToScan": "Ready to Scan",
+      "redirecting": "Redirecting...",
+      "subtitle": "Position your face inside the frame",
+      "tipsTitle": "Scanning Tips",
+      "title": "Face Verification",
+      "verified": "Identity Verified!",
+      "verifying": "Verifying Identity..."
+    }
   },
   "dashboard": {
     "title": "Command Center",
@@ -157,7 +243,8 @@
       "present": "Present",
       "late": "Late",
       "heatmap": "Departmental Lateness Heatmap",
-      "cumulativeLoss": "Cumulative loss in minutes"
+      "cumulativeLoss": "Cumulative loss in minutes",
+      "lateMinutesBar": "Avg Lateness (Minutes)"
     },
     "alerts": {
       "lateness": "Lateness",
@@ -173,7 +260,24 @@
       "subtitle": "Approvals & Actions",
       "allDone": "All caught up!",
       "noPending": "No pending actions."
-    }
+    },
+    "contractAlert": {
+      "desc": "There are {{count}} employees whose contracts will expire within 30 days. Please review contract renewals promptly.",
+      "title": "Attention: Fixed-Term Contracts (PKWT) Expiring Soon"
+    },
+    "insight": {
+      "operationalAlert": "Operational Notice",
+      "optimalDesc1": "Today's operational flow is detected as",
+      "optimalDesc2": "with no structural lateness anomalies. All divisions are",
+      "recommendShiftEval": "Shift evaluation is recommended.",
+      "systemOptimal": "System Optimal"
+    },
+    "notifBadge": {
+      "correction": "Correction",
+      "face": "Face",
+      "leave": "Leave"
+    },
+    "settings": "Settings"
   },
   "employees": {
     "title": "Employee Data",
@@ -193,7 +297,8 @@
       "cctvReg": "Pending CCTV Reg",
       "expiringContract": "Contract Expiring Soon",
       "expires30Days": "Expires < 30 Days (PKWT)",
-      "people": "people"
+      "people": "people",
+      "absent": "Absent"
     },
     "bulk": {
       "title": "Employee Bulk Tools & Actions",
@@ -211,7 +316,9 @@
       "position": "Position",
       "allPositions": "All Positions",
       "status": "Employee Status",
-      "allStatus": "All Statuses"
+      "allStatus": "All Statuses",
+      "activeOnly": "Active Only",
+      "allBranches": "All Branches"
     },
     "table": {
       "actions": "Actions",
@@ -259,8 +366,43 @@
       "statusOnLeave": "On Leave",
       "statusTerminated": "Terminated",
       "registered": "Registered",
-      "loadingData": "Loading Data..."
-    }
+      "loadingData": "Loading Data...",
+      "attendanceBtn": "Attendance",
+      "deleteTooltip": "Delete Employee",
+      "modeCompactDesc": "Compact (Focus on Position, Dept & Attendance)",
+      "modeFullDesc": "Full (All Personal Details & HR Documents)",
+      "noData": "No employee records found",
+      "noEmail": "No Email",
+      "printIdTooltip": "Print ID Card",
+      "tableMode": "Table Mode:",
+      "viewAttendanceTooltip": "View This Employee's Attendance History"
+    },
+    "batchShiftModal": {
+      "confirm": "Confirm Changes",
+      "newShift": "New Shift",
+      "selectShift": "Select Shift...",
+      "selectTarget": "Select Target...",
+      "targetDept": "Target Department",
+      "title": "Bulk Shift Change",
+      "warning": "Warning: This will permanently change the default shift for all employees in the selected group."
+    },
+    "importModal": {
+      "complete": "Import Complete",
+      "downloadTemplate": "Download Excel Template",
+      "newlyAdded": "Newly Added",
+      "processing": "Processing Data...",
+      "protocol": "Format",
+      "protocolDesc": "Supports MASTER format (form.xlsx) & system template. Existing IDs are updated automatically, new IDs are added.",
+      "selectFile": "Select Database File",
+      "subtitle": "Bulk Database Insertion",
+      "supported": "Supported: XLSX, XLS, CSV",
+      "syncing": "Syncing with server",
+      "templateLabel": "Template",
+      "title": "Import Data",
+      "updated": "Updated"
+    },
+    "openTerminatedPage": "Open Terminated Employees",
+    "terminatedBanner": "Showing Terminated Employees. You can view tenure analytics, reason categories, or download dedicated reports on the monitoring page."
   },
   "announcements": {
     "title": "News & Broadcasts",
@@ -311,7 +453,21 @@
     "showing": "Showing",
     "of": "of",
     "data": "data",
-    "page": "Page"
+    "page": "Page",
+    "history": "Contract history",
+    "historyModal": {
+      "duration": "Duration",
+      "empty": "No contract renewal history recorded yet.",
+      "emptyHint": "History is recorded automatically when the contract end date is updated via \"Edit Contract\".",
+      "newContract": "New Contract",
+      "newEnd": "New end date",
+      "oldEnd": "Previous end date",
+      "renewal": "Renewal",
+      "start": "Start",
+      "title": "Contract History"
+    },
+    "noData": "No contract records match the filter.",
+    "noEndDate": "Not Set"
   },
   "training": {
     "title": "Employee Training Management",
@@ -341,7 +497,9 @@
     "showing": "Showing",
     "of": "of",
     "data": "data",
-    "page": "Page"
+    "page": "Page",
+    "noData": "No training records match the filter.",
+    "noEndDate": "No end date"
   },
   "terminatedPage": {
     "title": "Terminated Employees (Out / Resign)",
@@ -517,7 +675,16 @@
     "executeGlobalOverrideBtn": "Execute Global Override",
     "zeroDeploymentHistory": "Zero Deployment History",
     "alertSuccessReview": "Request processed successfully!",
-    "alertError": "Error: {{message}}"
+    "alertError": "Error: {{message}}",
+    "medicalAttachmentLabel": "Attachment / Doctor's Note",
+    "openAttachment": "Open Attached Document",
+    "status": {
+      "APPROVED": "Approved",
+      "PENDING": "Pending",
+      "REJECTED": "Rejected"
+    },
+    "statusCancelled": "Cancelled",
+    "viewAttachment": "View Attachment"
   },
   "attendance": {
     "title": "Attendance Data",
@@ -593,7 +760,9 @@
     "detailNetPay": "Net Pay",
     "printSlip": "Print Payslip",
     "processing": "Processing...",
-    "generateNow": "Generate Now"
+    "generateNow": "Generate Now",
+    "baseSalary": "Base Salary",
+    "cancelResetPeriodTip": "Cancel and Reset Period"
   },
   "settings": {
     "title": "System Settings",
@@ -630,7 +799,32 @@
     "statusProcessingRestore": "Processing database restore...",
     "alertSuccessRestore": "Database restored successfully! The application will now reload.",
     "alertRestoreFailed": "Restore failed: {{message}}",
-    "alertReadFailed": "Error reading file: {{message}}"
+    "alertReadFailed": "Error reading file: {{message}}",
+    "featureUnavailable": "Feature Unavailable",
+    "processing": "Processing...",
+    "scheduled": {
+      "browseFolderDesc": "Browse folders on the backup server",
+      "chooseFolder": "Choose Folder",
+      "computerPickDrive": "Computer (select drive)",
+      "daily": "Daily",
+      "day": "Day",
+      "frequency": "Frequency",
+      "hour24": "Hour (24-hour)",
+      "keepFiles": "Retention (number of files)",
+      "lastRun": "Last automatic backup:",
+      "neverRun": "No automatic backup has run yet.",
+      "noFiles": "No backup files on the server yet.",
+      "noSubfolders": "No subfolders here.",
+      "pickFolderTitle": "Select storage folder",
+      "restoreTitle": "Restore from this file",
+      "selectThisFolder": "Select this folder",
+      "storagePath": "Backup storage location",
+      "subtitle": "System automatically creates server backups on schedule.",
+      "title": "Scheduled Automatic Backup",
+      "upOneLevel": "Up one level",
+      "useDefault": "Use default",
+      "weekly": "Weekly"
+    }
   },
   "auditLog": {
     "title": "Admin Activity History",
@@ -685,7 +879,8 @@
       "user": "User",
       "leave": "Leave",
       "settings": "Settings"
-    }
+    },
+    "username": "Username"
   },
   "unknownAlerts": {
     "title": "Stranger Face Alerts",
@@ -715,7 +910,8 @@
     "alertDeleted": "Alert deleted successfully",
     "alertsDeleted": "All resolved alerts deleted successfully",
     "alertsPeriodDeleted": "All alerts in the selected period deleted successfully",
-    "failDelete": "Failed to delete alert"
+    "failDelete": "Failed to delete alert",
+    "markResolvedSuccess": "Alert marked as resolved."
   },
   "corrections": {
     "title": "Correction Requests",
@@ -752,7 +948,32 @@
     "defaultDailyWageLabel": "Default Daily Basic Wage (Rp)",
     "defaultDailyWageHelp": "This wage will be automatically filled when creating a new BHL, saving your input time.",
     "defaultDailyWagePlaceholder": "Example: 150000",
-    "saveSettingsBtn": "Save Settings"
+    "saveSettingsBtn": "Save Settings",
+    "policy": {
+      "autoOvertimeHelp": "If Yes, hours above standard are paid hourly",
+      "autoOvertimeLabel": "Automatic Daily Worker Overtime",
+      "breakMinutesHelp": "e.g., 60 min (07:30–16:30 = 8 net hours)",
+      "breakMinutesLabel": "Break Time Deduction",
+      "overtimeNo": "No (Max 100% Daily Wage)",
+      "overtimeYes": "Yes (Pay Extra Hours Hourly)",
+      "standardHoursHelp": "Default: 8 hours (= 100% daily wage)",
+      "standardHoursLabel": "Standard Work Hours / Day",
+      "subtitle": "Configure standard daily hours, break deduction, and whether extra hours count as overtime.",
+      "title": "Daily Worker (Flat) Wage Calculation Policy"
+    },
+    "schedules": {
+      "addBtn": "Add Section Schedule",
+      "addTitle": "Add Daily Worker Schedule",
+      "colSection": "Section",
+      "deptName": "Department Name",
+      "deptPlaceholder": "e.g., PRODUCTION, MAINTENANCE, WWTP, FINISHING",
+      "editTitle": "Edit Daily Worker Schedule",
+      "notesPlaceholder": "Shift or tolerance notes",
+      "sectionLabel": "Section",
+      "sectionPlaceholder": "e.g., Thread Trimming, Packing, Utility",
+      "subtitle": "Configure default check-in & check-out times for daily worker attendance",
+      "title": "Default Daily Worker Hours per Section"
+    }
   },
   "faceCheck": {
     "title": "Sensor Alignment",
@@ -913,7 +1134,15 @@
     "allStatus": "All Status",
     "noRecordsFound": "No face check-in records found",
     "tryChangingFilter": "Try changing the search filter or reloading.",
-    "resetFilter": "Reset Filter"
+    "resetFilter": "Reset Filter",
+    "detectionTime": "Detection Time",
+    "filterRecognized": "Recognized Only",
+    "filterSpoof": "Spoof / Photo Only",
+    "filterUnknown": "Unknown Only",
+    "frameQueue": "Frame Queue (Queue Size)",
+    "motionDetection": "Motion Detection:",
+    "noReenrollNeeded": "No employees need re-enrollment right now. The system will alert automatically if accuracy drops.",
+    "processingFps": "Processing FPS:"
   },
   "manualCorrection": {
     "title": "Manual Correction HRD",
@@ -986,18 +1215,19 @@
       "showing": "Showing",
       "of": "of",
       "employees": "Employees",
-      "page": "Page"
+      "page": "Page",
+      "loadingHistory": "Loading correction history..."
     },
     "badge": {
       "notChecked": "NOT CHECKED",
-      "present": "HADIR",
+      "present": "PRESENT",
       "late": "TELAT",
-      "absent": "ALPA",
+      "absent": "ABSENT",
       "mangkir": "MANGKIR",
-      "sakit": "SAKIT",
-      "izin": "IZIN",
-      "cuti": "CUTI",
-      "libur": "LIBUR",
+      "sakit": "SICK",
+      "izin": "PERMIT",
+      "cuti": "LEAVE",
+      "libur": "HOLIDAY",
       "old": "Old"
     },
     "details": {
@@ -1018,7 +1248,10 @@
       "confirmStatus": "Save manual attendance correction for {{count}} employees?",
       "noFingerChanges": "No finger revision times entered.",
       "confirmFinger": "Save manual finger revision for {{count}} employees?",
-      "saveError": "Failed to save: "
+      "saveError": "Failed to save: ",
+      "empCorrection": "Employee correction saved successfully.",
+      "khdStatus": "Attendance status updated successfully.",
+      "lfTime": "Check-in/out times updated successfully."
     },
     "floating": {
       "savedChanges": "Saved Changes",
@@ -1110,7 +1343,12 @@
       "statusLeaveOption": "On Leave",
       "statusTerminatedOption": "Inactive (Terminated / Resigned)",
       "wageField": "Daily Wage (Rp)",
-      "wagePlaceholder": "Example: 103000"
+      "wagePlaceholder": "Example: 103000",
+      "dailyFlat": "Flat Daily Rate",
+      "selectTargetJob": "Select Target Job Type...",
+      "targetOutput": "Target Output Based",
+      "targetStdWageField": "Standard Target Wage / Day (Rp)",
+      "wageSchemeLabel": "Daily Worker Wage Scheme"
     },
     "alerts": {
       "deleteConfirm": "Are you sure you want to delete {{name}}?",
@@ -1121,6 +1359,26 @@
       "importSuccess": "BHL data successfully imported!",
       "importFailed": "Failed to import BHL data: ",
       "exportFailed": "Failed to export: "
+    },
+    "downloadTemplateTip": "Download Daily Worker Excel Template",
+    "quickJob": {
+      "dailyTargetLabel": "Daily Target *",
+      "nameLabel": "Job Name *",
+      "namePlaceholder": "e.g., T-Shirt Trimming, Finishing",
+      "saveBtn": "Save Job",
+      "targetWageLabel": "Target Wage (Rp) *",
+      "title": "Create New Target Job",
+      "unitLabel": "Unit of Measure"
+    },
+    "quickShift": {
+      "breakEnd": "Break End",
+      "breakStart": "Break Start",
+      "endLabel": "Check-Out Time *",
+      "nameLabel": "Shift / Work Hours Name *",
+      "namePlaceholder": "e.g., Morning BHL Shift, WWTP Morning",
+      "saveBtn": "Save Shift",
+      "startLabel": "Check-In Time *",
+      "title": "Create New Work Shift"
     }
   },
   "overtimeSpl": {
@@ -1180,7 +1438,27 @@
       "status": "Change Status",
       "willUpdate": "{{count}} Employees will be updated",
       "saveBtn": "Save All Overtime"
-    }
+    },
+    "bulkFill": {
+      "hoursLabel": "Bulk Overtime Hours",
+      "hoursPlaceholder": "e.g., 2",
+      "reasonLabel": "Bulk Overtime Reason",
+      "reasonPlaceholder": "e.g., Meet Production Target",
+      "title": "Bulk Fill (Auto-Fill Checked Employees)"
+    },
+    "checkedCount": "{{count}} selected",
+    "deselectAllBtn": "Deselect All",
+    "deselectAllTip": "Deselect all employees (global)",
+    "exportCheckedTip": "Export checked employees list to Excel",
+    "selectAllBtn": "Select All",
+    "selectAllTip": "Select all present employees (global)",
+    "splDoc": {
+      "selectFile": "Select Overtime Order File",
+      "title": "Overtime Order (SPL) Attachment"
+    },
+    "toggleAllTip": "Toggle select all",
+    "toggleGroupTip": "Toggle group selection",
+    "viewSplFile": "View SPL Document"
   },
   "fingerprint": {
     "title": "Fingerprint Management",
@@ -1253,7 +1531,11 @@
       "selectEmployee": "Select Target Employee",
       "selectEmployeePlaceholder": "-- Select Employee --",
       "cancel": "Cancel",
-      "save": "Save Link"
+      "save": "Save Link",
+      "searchEmployee": "Search Employee (Name / ID)",
+      "searchPlaceholder": "Type name or Employee ID...",
+      "showAlreadyLinked": "Also show employees who already have a Finger ID (Replace ID)",
+      "syncOtherDevices": "Sync this new PIN to previous devices as well"
     },
     "enrollModal": {
       "title": "Register New Fingerprint",
@@ -1268,7 +1550,7 @@
       "verifyingTitle": "Verifying Fingerprint Data...",
       "verifyingDesc": "Pulling new fingerprint template from the machine and saving it to the database.",
       "failedTitle": "Enrollment Failed / Delayed",
-      "failedRetry": "Try Scanning Jari Again",
+      "failedRetry": "Try Scanning Finger Again",
       "back": "Back",
       "verifySave": "Verify & Save",
       "successTitle": "Enrollment Successful!",
@@ -1285,8 +1567,30 @@
         "7": "Left Middle",
         "8": "Left Ring",
         "9": "Left Pinky"
-      }
-    }
+      },
+      "sensorError": "Device sensor did not read the finger properly."
+    },
+    "conflictTab": "Conflicts",
+    "editMachineUserTooltip": "Edit PIN / Name on Device (Fingerprint Intact)",
+    "editModal": {
+      "displayNameLabel": "Display Name on Device",
+      "namePlaceholder": "Max 24 characters",
+      "newPinLabel": "New PIN / AC No. (Max 9 Chars)",
+      "pinPlaceholder": "e.g., 15803",
+      "syncOtherDevicesFor": "Sync new PIN to previous devices for {{name}}",
+      "title": "Edit Device User (UID {{uid}})"
+    },
+    "fpInDb": "FP in DB",
+    "registeredDevices": "Registered Devices",
+    "repairLinkBtn": "Repair Links from Device",
+    "repairLinkTooltip": "Re-match employee PINs in DB based on actual names & PINs on this device",
+    "repairModal": {
+      "scanning": "Reading device user list & analyzing PIN conflicts...",
+      "subtitle": "Re-matching database PINs based on actual data on {{device}}",
+      "title": "Repair PIN Links from Device"
+    },
+    "searchPinName": "Search PIN / Name...",
+    "unlinkTooltip": "Unlink (Without Deleting Device Fingerprint)"
   },
   "users": {
     "title": "User Management",
@@ -1457,7 +1761,7 @@
       "loading": "Loading Data...",
       "loadingGrid": "Loading Data Grid...",
       "noEmployees": "No daily worker employees found.",
-      "noEmployeesSub": "Make sure employee status is set to HARIAN (Daily).",
+      "noEmployeesSub": "Make sure employee status is set to Daily Worker (BHL).",
       "noDataMonth": "No daily worker data available this month."
     },
     "statuses": {
@@ -1473,7 +1777,7 @@
       "halfDay": "Half Day",
       "sick": "Sick",
       "leave": "Leave",
-      "absent": "Absent / Alpa",
+      "absent": "Absent",
       "off": "Off / No Data"
     },
     "floatingSave": {
@@ -1482,7 +1786,22 @@
       "btnSave": "Save Daily Attendance",
       "saving": "Saving..."
     },
-    "tag": "Bulk BHL"
+    "tag": "Bulk BHL",
+    "applyStdHoursBtn": "Apply Section Default Hours",
+    "applyStdHoursTip": "Auto-fill check-in and check-out times for all present daily workers by section",
+    "colAbsentTip": "Absent (A)",
+    "colBaseRate": "Base Rate",
+    "colDaysOutput": "Days / Output",
+    "colDurationOvertime": "Duration & Overtime",
+    "colEffShort": "Eff",
+    "colEffTip": "Effective Working Days",
+    "colHalfDayTip": "Half Day (½)",
+    "colPermitTip": "Permit (P)",
+    "colPresentTip": "Present (P)",
+    "colScheme": "BHL Scheme",
+    "colSickTip": "Sick (S)",
+    "statusHalfDay": "Half Day",
+    "willUpdateCount": "{{count}} Employees will be updated"
   },
   "payrollSettings": {
     "title": "Payroll Settings",
@@ -1648,8 +1967,8 @@
         "permanent": "Permanent Employee (PKWTT)",
         "contract": "Contract Employee (PKWT)",
         "dailyWorker": "Daily Worker",
-        "monthlyType": "Bulanan (Monthly)",
-        "dailyType": "Harian (Daily)"
+        "monthlyType": "Monthly",
+        "dailyType": "Daily"
       },
       "alerts": {
         "saveError": "Failed to save employee salary"
@@ -1680,10 +1999,10 @@
       "subtitle": "Set allowance amounts by employee position. These values will be the default during salary assignment.",
       "btnSave": "Save All Changes",
       "saving": "Saving...",
-      "position": "Position / Jabatan",
+      "position": "Position",
       "empty": {
         "title": "Incomplete Data",
-        "noPositions": "No Positions registered in employee data. Make sure employees have \"Position/Jabatan\" data.",
+        "noPositions": "No Positions registered in employee data. Make sure employees have a Position assigned.",
         "noAllowances": "No active \"Allowance\" salary components. Please add one in the \"Salary Components\" tab first."
       },
       "unsaved": "There are unsaved changes. Click \"Save All Changes\" to save.",
@@ -1717,7 +2036,9 @@
       "IDCardBuilder": "ID Card Template",
       "Permissions": "Admin Permissions",
       "License": "System License",
-      "Appearance": "Appearance & Theme"
+      "Appearance": "Appearance & Theme",
+      "permissions": "Admin Permissions",
+      "shifts": "Shift Rules"
     },
     "appearance": {
       "title": "Interface Appearance",
@@ -1905,7 +2226,14 @@
         "deleted": "Shift deleted successfully!",
         "created": "Shift created successfully!",
         "updated": "Shift updated successfully!"
-      }
+      },
+      "applyToDept": "Apply to Department",
+      "noDepts": "No departments available.",
+      "satManagedInShift": "Configured per Shift (Half Day / Full / Off)",
+      "satMovedToShift": "Saturday rules (Half Day / Full / Off) are now configured per shift on each Shift card above rather than globally. Edit a shift to update it.",
+      "selectDeptSection": "Select Department / Section",
+      "viaShift": "via Shift",
+      "workHoursDetail": "Shift Work Hours Details"
     },
     "penaltySettings": {
       "title": "Penalty & Lateness Rules",
@@ -1917,7 +2245,7 @@
       "rule1Desc": "Penalty for employees who do not have a check-in finger record for the day.",
       "rule1Status": "Default Status",
       "rule1OptionMangkir": "Mangkir (Missing Finger)",
-      "rule1OptionAbsent": "Alpa (Standard)",
+      "rule1OptionAbsent": "Absent (Standard)",
       "rule1Minutes": "Penalty Minutes",
       "rule2Title": "Rule 2: Checked In & Late",
       "rule2Desc": "Calculated as late only (based on actual minutes), does not become Mangkir.",
@@ -2097,7 +2425,10 @@
       "previewDeductions": "Deductions",
       "previewBpjs": "BPJS Health Insurance",
       "previewLateDeduction": "Late/Absent Deduction",
-      "previewNetSalary": "Total Received (Net)"
+      "previewNetSalary": "Total Received (Net)",
+      "previewPenalty": "Absence/Late Deduction",
+      "previewPosAllowance": "Position Allowance",
+      "previewTransAllowance": "Transport Allowance"
     },
     "attendanceBuilder": {
       "title": "Visual Configuration (Attendance)",
@@ -2177,7 +2508,18 @@
       "emptyState": "Select an administrative identity to load authorization matrix.",
       "alertSuccess": "Permissions saved successfully!",
       "alertFailed": "Failed to fetch permissions"
-    }
+    },
+    "face": {
+      "activeLivenessDesc": "Require an eye blink during face attendance to prevent photo spoofing",
+      "activeLivenessTitle": "Active Liveness Detection (1x Blink)"
+    },
+    "geofence": {
+      "maxGpsAccuracyDesc": "Reject GPS signal if accuracy error exceeds this limit (default: 100m).",
+      "maxGpsAccuracyTitle": "Max GPS Accuracy Limit (meters)",
+      "requireCheckoutDesc": "Employees must also be within the site radius when clocking out",
+      "requireCheckoutTitle": "Require Geofencing on Check-Out"
+    },
+    "payrollCutoffPlaceholder": "e.g., 25 (0 for End of Month)"
   },
   "deviceSettings": {
     "hardwareIntegration": "Hardware Integration",
@@ -2245,6 +2587,42 @@
       "clearLogConfirm": "Final Confirmation: Are you absolutely sure you want to delete all attendance log data on machine \"{{name}}\"?",
       "clearLogSuccess": "Attendance logs on machine successfully cleared.",
       "clearLogFail": "Failed to clear machine logs"
+    },
+    "bulkModal": {
+      "logUnit": "Logs",
+      "totalRecords": "Total Records"
+    },
+    "byLabel": "By:",
+    "diagModal": {
+      "dataOnMachine": "Data on Device:",
+      "inRange": "In Date Range",
+      "linkedEmployees": "Linked Employees",
+      "title": "Sync Failed — Data Mismatch",
+      "unmatchedPins": "Unmatched PINs",
+      "whyNoData": "Why was no data synced?"
+    },
+    "largeLogNote": "For very large logs, this may take a few minutes. Please do not close this page.",
+    "locationPlaceholder": "Main Lobby",
+    "logTypeConn": "Connection",
+    "logTypeSync": "Pull Attendance",
+    "personnelModal": {
+      "alreadyLinked": "Already Linked",
+      "autoLink": "Auto-Link",
+      "ignored": "Ignored",
+      "nameInDb": "Name in Database",
+      "newLabel": "New",
+      "subtitle": "Fingerprint Machine Data"
+    },
+    "previewModal": {
+      "foundCount": "Found {{count}} attendance records from the fingerprint device.",
+      "title": "Preview New Attendance Data"
+    },
+    "pullFailed": "Failed to Pull Data",
+    "pullingAttendance": "Pulling Attendance Data",
+    "table": {
+      "autoSync": "Auto Sync",
+      "ipPort": "IP & Port",
+      "lastSync": "Last Sync"
     }
   },
   "attendancePage": {
@@ -2349,7 +2727,73 @@
       "saveFail": "Failed to save settings: ",
       "confirmCorrect": "Are you sure you want to save this attendance correction?",
       "confirmDelete": "Are you sure you want to delete this attendance record?"
-    }
+    },
+    "absentIncompleteShort": "Absent / Incomplete",
+    "attendanceLabel": "Attendance",
+    "branchLabel": "Branch",
+    "branchLocationLabel": "Branch / Location",
+    "clickToFilterDept": "Click to filter department {{dept}}",
+    "colCheckIn": "Check-In",
+    "colCheckOut": "Check-Out",
+    "copiedNikCount": "{{count}} IDs copied!",
+    "copyNik": "Copy Employee ID",
+    "copySelectedNik": "Copy Selected IDs",
+    "correctAttendance": "Correct Attendance",
+    "correctStatusTooltip": "Correct Status",
+    "departmentsCount": "departments",
+    "deptSummaryHint": "Click any department to filter directly",
+    "deptSummaryTitle": "Attendance Summary by Department",
+    "empStatusActive": "Active Employees",
+    "empStatusOnLeave": "On Leave",
+    "empStatusTerminated": "Terminated",
+    "employeeReportCard": "Employee Attendance Report Card",
+    "employeeStatusLabel": "Employee Status",
+    "exportMatrix": "Export Matrix",
+    "filterLast7Days": "Last 7 Days",
+    "filterLastMonth": "Last Month",
+    "giveLatenessWaiver": "Grant Lateness Waiver",
+    "highestAbsentDay": "Highest absence day this month: {{dayName}}, {{dateStr}} ({{count}} absent).",
+    "highlightStatusHint": "Click to highlight all [{{code}}] {{label}} statuses",
+    "kpiIncomplete": "Incomplete",
+    "kpiIncompleteDesc": "Missing In/Out Scan",
+    "kpiOtherDesc": "Holiday / Leave / Sick / Permit",
+    "latenessLabel": "Lateness",
+    "leaveSickPermitShort": "Leave/Permit/Sick",
+    "legend": "Legend",
+    "matrixEmpty": "No attendance data for this filter",
+    "matrixEmptyHint": "Try selecting another department or clearing the search.",
+    "matrixError": "Failed to load attendance matrix",
+    "matrixLoading": "Calculating {{days}}-day attendance matrix...",
+    "methodTooltipCctv": "Face Detection via CCTV",
+    "methodTooltipFinger": "Using Fingerprint Machine",
+    "methodTooltipManual": "Manual / HR Correction",
+    "methodTooltipMobile": "Face Detection via Mobile",
+    "methodTooltipPin": "Using PIN on Machine",
+    "nextMonth": "Next Month",
+    "no": "No.",
+    "onTimeShort": "On Time",
+    "openExportDialogTooltip": "Open full Export dialog",
+    "overnightShift": "Overnight Shift",
+    "presentFormulaHint": "On Time + Late + Official Duty",
+    "presentPctShort": "% Present",
+    "prevMonth": "Previous Month",
+    "resetHighlight": "Reset Highlight",
+    "scrollBtn": "Scroll",
+    "scrollLeft": "Scroll Table Left",
+    "scrollRight": "Scroll Table Right",
+    "searchBranchPlaceholder": "Search branch...",
+    "searchDeptPlaceholder": "Search department...",
+    "searchPositionPlaceholder": "Search position...",
+    "searchSectionPlaceholder": "Search section...",
+    "searchStatusPlaceholder": "Search status...",
+    "selectStatusPlaceholder": "Select status...",
+    "showAbsentEmployees": "Show Absent / Unclocked Employees",
+    "sourceLabel": "Source",
+    "tabMonthlyMatrix": "Monthly Matrix",
+    "totalDailyPresent": "Daily Total Present",
+    "viewCheckInCctv": "View Check-In CCTV Photo",
+    "viewCheckOutCctv": "View Check-Out CCTV Photo",
+    "workHoursLabel": "Work Hours"
   },
   "directorDashboard": {
     "badgeActive": "Director Dashboard — Active",
@@ -2395,7 +2839,8 @@
     "noLateArrivals": "No late arrivals today",
     "operationalStatus": "Operational Status",
     "stabilityDesc": "Current unit stability is within optimal parameters.",
-    "optimalPerformance": "Optimal Performance"
+    "optimalPerformance": "Optimal Performance",
+    "badgeActive": "Active"
   },
   "claims": {
     "title": "Claims & Reimbursement",
@@ -2573,7 +3018,16 @@
     "reject": "Revise",
     "processing": "Processing...",
     "filterAllDepts": "All Departments",
-    "searchPlaceholder": "Search employee..."
+    "searchPlaceholder": "Search employee...",
+    "absentLabel": "Absent",
+    "autoAttendanceRate": "Attendance Rate (automatic)",
+    "calculatingAttendance": "Calculating attendance from log data...",
+    "leavePermitSick": "Leave/Permit/Sick",
+    "noAttendanceLogs": "No attendance logs recorded.",
+    "noAttendanceManualNote": "No attendance data for this period — enter attendance score manually.",
+    "noMatchingSearch": "No matching search results.",
+    "pendingApprovalCount": "{{count}} pending approval",
+    "scoringMethodTip": "Scoring method"
   },
   "employee": {
     "home": "Home",
@@ -2673,7 +3127,10 @@
       "cancel": "Cancel",
       "submit": "Submit",
       "toastSubmitSuccess": "Correction request submitted successfully!",
-      "toastFutureDate": "Cannot request correction for future dates!"
+      "toastFutureDate": "Cannot request correction for future dates!",
+      "dinas": "Official Duty",
+      "earlyDeparture": "Early Departure",
+      "mangkir": "Incomplete"
     },
     "profilePage": {
       "title": "Employee Profile",
@@ -2728,7 +3185,9 @@
       "maritalMarried": "Married",
       "maritalDivorced": "Divorced",
       "maritalWidowed": "Widowed",
-      "phone": "Phone Number"
+      "phone": "Phone Number",
+      "operationalPersonnel": "Operational Personnel",
+      "staffMember": "Staff Member"
     },
     "mySlipsPage": {
       "title": "My Payslips",
@@ -2773,7 +3232,32 @@
       "guideVerified": "Liveness verified! Hold position...",
       "biometricScan": "Biometric Scan",
       "failedCheckIn": "Failed to check in",
-      "failedCheckOut": "Failed to check out"
+      "failedCheckOut": "Failed to check out",
+      "analyzingFace": "Analyzing face...",
+      "attendanceFailed": "Failed to process attendance.",
+      "blinkNow": "Face aligned! Please BLINK ONCE",
+      "blinkVerified": "Blink verified! Processing...",
+      "cameraUnavailable": "Camera Unavailable",
+      "centerFace": "Center your face inside the circle",
+      "eyesClosed": "Eyes closed... please open them again",
+      "faceCamera": "Face the camera",
+      "faceMismatch": "Face does not match your account.",
+      "faceNotClear": "Face not clearly detected. Ensure good lighting and center your face.",
+      "faceNotRegistered": "Face Not Registered",
+      "faceVerifiedRecording": "Face verified! Recording attendance...",
+      "gpsNotAccurate": "GPS Signal Not Accurate Enough",
+      "httpsRequired": "Camera & GPS access requires HTTPS. Please open the system via the official HTTPS domain.",
+      "loadModelsFailed": "Failed to load face models. Please reload the page.",
+      "loadingModelsConfig": "Loading face models & configuration...",
+      "lockingGps": "Locking best GPS signal...",
+      "moveCloser": "Move your face closer to the camera",
+      "refreshGps": "Refresh GPS Location",
+      "relockingGps": "Re-locking GPS...",
+      "savedOffline": "Offline! Attendance saved on device. It will sync automatically once online.",
+      "scanFailed": "Failed to scan face.",
+      "scanTimeout": "Face scan timed out. Please try again.",
+      "searchingGps": "Searching GPS Signal...",
+      "verifyFailed": "Failed to verify face."
     },
     "correctionPage": {
       "title": "Request Correction",
@@ -2827,7 +3311,8 @@
       "shiftIndicators": "Shift Indicators",
       "baseShiftDesc": "Base Shift (Default / Morning)",
       "overriddenShiftDesc": "Overridden Shift (Special Roster)",
-      "offShiftDesc": "Libur Shift"
+      "offShiftDesc": "Shift Off",
+      "specialWorkday": "Special Workday"
     },
     "notificationsPage": {
       "title": "Inbox",
@@ -2864,6 +3349,9 @@
       "guideLighting": "Ensure good lighting conditions",
       "guideNoCover": "Remove glasses or face coverings",
       "guideCenterFace": "Center your face in the frame"
+    },
+    "faceCheck": {
+      "cameraOpenFailed": "Failed to open camera. Ensure camera permission is allowed and opened over HTTPS."
     }
   },
   "bhlPayroll": {
@@ -2908,7 +3396,20 @@
     "slipEffective": "Effective days",
     "slipRate": "Rate / day",
     "slipTotal": "TOTAL WAGE",
-    "slipNote": "BHL excludes overtime, late penalties, BPJS, and income tax."
+    "slipNote": "BHL excludes overtime, late penalties, BPJS, and income tax.",
+    "colDaysOutput": "Days / Output",
+    "colRate": "Rate",
+    "colScheme": "Scheme",
+    "slipActualDone": "Actual Completed",
+    "slipBaseWage": "Regular Time Base Wage",
+    "slipCategory": "Daily Worker Category",
+    "slipDailyRate": "Base Rate / Day",
+    "slipHourlyRate": "Hourly Rate",
+    "slipOvertimeHours": "Overtime Hours",
+    "slipOvertimeWage": "Overtime Wage",
+    "slipRegularHours": "Regular Hours",
+    "slipStdQuota": "Standard Target Quota",
+    "slipUnitRate": "Unit Rate"
   },
   "themes": {
     "title": "Appearance Theme",
@@ -2977,6 +3478,576 @@
       "guard": "Just checked in, please wait a moment",
       "closed": "Outside working hours — submit a Correction",
       "default": "No attendance action available"
+    }
+  },
+  "aiChat": {
+    "errorMsg": "Sorry, I failed to process your message. {{error}}",
+    "connectionIssue": "API connection issue.",
+    "greeting": "Hello! I am the Smart HRIS Platform AI Assistant. How can I help you with employee data, attendance logs, daily workers (BHL), leaves, or other statistics?",
+    "inputPlaceholder": "Ask about today's attendance, daily worker logs...",
+    "invalidResponse": "Response format is invalid",
+    "queryingDb": "Querying database...",
+    "resetChatTitle": "Reset Chat",
+    "resetGreeting": "Hello! The chat session has been reset. How can I help you with employee data, attendance logs, or daily workers today?"
+  },
+  "announcementsPage": {
+    "modal": {
+      "catGeneral": "General News",
+      "catHoliday": "Holiday Announcement",
+      "catUrgent": "Urgent Notice",
+      "category": "Category",
+      "contentLabel": "Detailed Content",
+      "contentPlaceholder": "Enter the full details of your announcement...",
+      "editTitle": "Edit Announcement",
+      "newTitle": "Post New Announcement",
+      "postedBy": "Posted By",
+      "subtitle": "Broadcast Message",
+      "titleLabel": "Announcement Title",
+      "titlePlaceholder": "e.g., Annual Company Gathering 2026"
+    }
+  },
+  "attendanceModals": {
+    "correction": {
+      "chooseImage": "Choose Image File...",
+      "currentStatus": "Current Status",
+      "docAttached": "Document Attached",
+      "lateWaiver": "Late Waiver (Minutes)",
+      "lateWaiverHint": "Set to 0 to waive HR late penalty.",
+      "manualIn": "Check-In Time (Manual)",
+      "manualOut": "Check-Out Time (Manual)",
+      "manualOvertime": "Manual Overtime Hours",
+      "newStatus": "Select New Status",
+      "notesOptional": "Notes / Reason (Optional)",
+      "notesPlaceholder": "Enter reason for status correction...",
+      "optPresent": "Present (Manual)",
+      "saveBtn": "Save Correction",
+      "uploadForm": "Upload Correction / Supervisor Form (Optional)"
+    },
+    "import": {
+      "architecture": "Format",
+      "chooseFile": "CHOOSE ATTENDANCE FILE",
+      "done": "Import Complete",
+      "failed": "Import Failed",
+      "notFound": "Not Found",
+      "phaseMatching": "Matching Employees",
+      "phaseParsing": "Parsing Data",
+      "phaseProcessing": "Processing Data",
+      "phaseSaving": "Saving to Database",
+      "processed": "Successfully Processed",
+      "subtitle": "Import Biometric Data",
+      "title": "Device Sync",
+      "totalRows": "Total Excel Rows",
+      "unmatchedHint": "Ensure the employee names and IDs above are registered in the Employees menu before re-importing.",
+      "unmatchedTitle": "{{count}} Employees Not Found in Database",
+      "uploadTitle": "Upload Attendance File"
+    },
+    "photo": {
+      "cameraSource": "Camera / Source",
+      "cctvTitle": "CCTV Capture Photo",
+      "detectionType": "Detection Type",
+      "faceWebTitle": "Face & GPS Attendance Photo",
+      "notFound": "Photo not found"
+    },
+    "recalc": {
+      "runBtn": "Run Recalculation",
+      "title": "Attendance Recalculation",
+      "warning": "Warning: This will recalculate attendance statuses and late minutes based on the configured shift parameters."
+    },
+    "report": {
+      "noMatch": "No employees match the current filter.",
+      "printAll": "Print All",
+      "realtimeInfo": "Reports are generated in real time from attendance history for the selected month in A4 format with lateness details.",
+      "selectMonth": "Select Month Period",
+      "subtitle": "Individual Attendance Summary Report",
+      "title": "Print Attendance Report"
+    },
+    "swap": {
+      "moveBtn": "Start Moving",
+      "sourceDate": "Source Date (Has Physical Scans)",
+      "sourceHint": "e.g., Aug 17 (Employees worked & scanned)",
+      "subtitle": "Automatic Day Swap",
+      "targetDate": "Target Date (Destination)",
+      "targetHint": "e.g., Aug 18 (Replacement day, empty logs)",
+      "title": "Shift Attendance Date",
+      "warning": "This feature bulk-moves physical attendance logs for all employees from the Source Date to the Target Date (for Day Swap)."
+    }
+  },
+  "attendanceStatuses": {
+    "HADIR": {
+      "label": "Present",
+      "description": "Present on time"
+    },
+    "TERLAMBAT": {
+      "label": "Late",
+      "description": "Clocked in past scheduled time"
+    },
+    "TIDAK_LENGKAP": {
+      "label": "Incomplete",
+      "filterLabel": "Incomplete (Missing Scan)",
+      "description": "Incomplete scan (missing check-in or check-out)"
+    },
+    "ALPA": {
+      "label": "Absent",
+      "filterLabel": "Absent / Unexcused",
+      "description": "Working day with no scan and no excuse"
+    },
+    "SAKIT": {
+      "label": "Sick",
+      "description": "Sick leave (with note/certificate)"
+    },
+    "IZIN": {
+      "label": "Permit",
+      "description": "Approved personal permit"
+    },
+    "CUTI": {
+      "label": "Leave",
+      "description": "Annual / maternity / special leave"
+    },
+    "DINAS": {
+      "label": "Official Duty",
+      "description": "Official business / field duty"
+    },
+    "LIBUR": {
+      "label": "Holiday / Off",
+      "description": "Public holiday or scheduled day off"
+    },
+    "BELUM_ABSEN": {
+      "label": "Not Clocked In",
+      "description": "Today's shift has not ended yet"
+    },
+    "BELUM_JOIN": {
+      "label": "Not Yet Joined",
+      "description": "Before employee join date"
+    },
+    "SUDAH_KELUAR": {
+      "label": "Terminated",
+      "description": "After employee termination date"
+    }
+  },
+  "bhlTarget": {
+    "addJobTypeBtn": "Add Job Type",
+    "addRateTitle": "Add Daily Worker Target Job",
+    "catalogDesc": "Standard quota target-to-wage rate catalog",
+    "catalogTitle": "Piece-Rate Job & Standard Tariff Catalog",
+    "colAccumBalance": "Accumulated Balance",
+    "colAccumWage": "Total Accumulated Wage",
+    "colActivity": "Job / Activity",
+    "colActivityName": "Activity / Job Name",
+    "colActual": "Actual",
+    "colActualPcs": "Actual (Pcs)",
+    "colCode": "Code",
+    "colDailyDetail": "Daily Details",
+    "colDailyWage": "Daily Wage",
+    "colDiff": "Difference",
+    "colJob": "Job",
+    "colStdTarget": "Standard Target",
+    "colTarget": "Target",
+    "colTargetDays": "Target Work Days",
+    "colTargetPcs": "Target (Pcs)",
+    "colTargetWageVal": "Target Wage Value",
+    "colTotalActual": "Total Actual",
+    "colTotalTarget": "Total Target",
+    "colUnit": "Unit",
+    "colUnitRate": "Unit Rate",
+    "colWage": "Wage",
+    "colWorker": "Daily Worker",
+    "editRateTitle": "Edit Daily Worker Target Job",
+    "emptyCatalog": "No target job catalog yet. Click \"Add Job Type\" to create one.",
+    "jobCodeLabel": "Job Code",
+    "jobCodePlaceholder": "e.g., TRIM-01, SEW-02",
+    "jobNameLabel": "Job Name",
+    "jobNamePlaceholder": "e.g., T-Shirt Thread Trimming",
+    "loadingLedger": "Calculating accumulated ledger...",
+    "loadingTarget": "Loading daily worker target data...",
+    "searchPlaceholder": "Search worker / ID...",
+    "selectMonthLabel": "Select Month Period:",
+    "setTarget1000Tip": "Set 1000 pcs target for all rows",
+    "tabCatalog": "Job & Rate Catalog",
+    "tabDailyInput": "Daily Output Input",
+    "targetDateLabel": "Target Date:",
+    "targetWageLabel": "Wage Value for Target Above (Rp)",
+    "totalWageLabel": "Total Wage"
+  },
+  "cctvEnroll": {
+    "cameraOff": "Camera is not active",
+    "enableCamera": "Enable Camera",
+    "heading": "CCTV Face Registration (InsightFace)",
+    "howItWorks": "How It Works:",
+    "howItWorksDesc": "The system guides you to capture 5 face angles. Each photo is verified immediately by the AI Engine. If one fails, click \"Retry\" without restarting.",
+    "phases": {
+      "bottomDesc": "Tilt your chin slightly downward",
+      "bottomShort": "Down",
+      "bottomTitle": "Look Down",
+      "frontDesc": "Look straight at the camera",
+      "frontShort": "Front",
+      "frontTitle": "Look Front",
+      "leftDesc": "Turn your face slightly to the left",
+      "leftShort": "Left",
+      "leftTitle": "Turn Left",
+      "rightDesc": "Turn your face slightly to the right",
+      "rightShort": "Right",
+      "rightTitle": "Turn Right",
+      "topDesc": "Lift your chin slightly upward",
+      "topShort": "Up",
+      "topTitle": "Look Up"
+    },
+    "readFailed": "Recognition Failed",
+    "retryPhase": "Retry This Step",
+    "saveEmployeeFirst": "Save Employee First",
+    "saveEmployeeFirstDesc": "Please save this employee record first before enrolling their CCTV face.",
+    "savedSuccess": "5-Angle Face Registration Saved Successfully!",
+    "savingEmbeddings": "Saving 5 face embeddings to database...",
+    "startGuide": "Start Guided Capture (5 Angles)",
+    "turnOff": "Turn Off",
+    "uploadPhotos": "Upload Face Photos (1–5 Photos)",
+    "verifiedPhotos": "Verified photos ({{count}}/{{total}})",
+    "verifying": "Verifying face..."
+  },
+  "demoBanner": {
+    "contact": "Contact",
+    "label": "DEMO MODE — Demonstration version with sample data",
+    "validUntil": "Valid until"
+  },
+  "directorAttendance": {
+    "subtitle": "Enterprise-wide attendance monitoring (Director View)",
+    "title": "Attendance Analytics"
+  },
+  "directorLeave": {
+    "colDateRange": "Date Range",
+    "colDuration": "Duration",
+    "colPersonnel": "Personnel",
+    "colReason": "Reason",
+    "colType": "Type",
+    "exportRecords": "Export Records",
+    "noRecords": "No records found",
+    "searchPlaceholder": "Name or Employee ID...",
+    "showingRecords": "Showing {{total}} records",
+    "subtitle": "Institutional leave auditing",
+    "title": "Leave Review",
+    "tryAdjustFilters": "Try adjusting your filters"
+  },
+  "directorPayroll": {
+    "allPeriods": "All Periods",
+    "approvePayrollBtn": "Approve Payroll",
+    "approvedSuccess": "Payroll successfully approved.",
+    "awaitingApproval": "Awaiting Approval",
+    "awaitingApprovalSub": "Pending Review",
+    "colAttendance": "Attendance",
+    "colPeriod": "Period",
+    "colTotalNet": "Total Net (Rp)",
+    "confirmApprove": "Approve this draft payroll?",
+    "detailTitle": "Payroll Details",
+    "exportFailed": "Failed to export data",
+    "noData": "No payroll data available",
+    "rejectReasonPrompt": "Reason for rejection:",
+    "rejectedSuccess": "Payroll rejected.",
+    "subtitle": "Review and approve draft monthly payroll for employees",
+    "title": "Payroll Approval",
+    "totalPayroll": "Total Payroll Runs"
+  },
+  "employeeDocs": {
+    "archiveTitle": "Employee Document Archive",
+    "chooseFile": "Choose File (PDF, Image, Word)",
+    "docName": "Document Name",
+    "docNamePlaceholder": "e.g., ID Card, Family Card, Contract",
+    "empty": "No documents uploaded yet.",
+    "expiresPrefix": "Expires",
+    "expiryDate": "Expiry Date (Optional)",
+    "fileHint": "Max 10 MB · PDF, Word (.doc/.docx), Image (JPG/PNG)",
+    "forever": "No Expiry",
+    "physicalCol": "Physical Shelf Location",
+    "physicalLocation": "Physical Shelf / Archive Location (Optional)",
+    "physicalLocationPlaceholder": "e.g., Shelf A, Row 2, Folder 15",
+    "unset": "Not specified",
+    "uploadBtn": "Upload File",
+    "uploadDate": "Upload Date",
+    "uploadTitle": "Upload New Document",
+    "validity": "Validity"
+  },
+  "employeeForm": {
+    "tabs": {
+      "basic": "Basic Info",
+      "biometric": "Face Registration",
+      "cctv": "CCTV Face",
+      "finger": "Fingerprint",
+      "employment": "Employment",
+      "personal": "Personal Data",
+      "documents": "Documents"
+    },
+    "activityStatus": "Activity Status",
+    "addTitle": "Add New Employee",
+    "analyzing": "Analyzing...",
+    "autoIfEmpty": "Auto-generated if empty",
+    "bankAccountNo": "Bank Account Number",
+    "bankInfo": "Bank Information",
+    "bankName": "Bank Name",
+    "birthPlace": "Place of Birth",
+    "bpjsClinic": "Primary Healthcare / Clinic",
+    "bpjsClinicHint": "Primary clinic registered on the BPJS Health card.",
+    "bpjsClinicPlaceholder": "e.g., Sehat Sentosa Clinic",
+    "bpjsEmployment": "BPJS Employment Insurance",
+    "bpjsEmploymentNo": "BPJS Employment Card Number",
+    "bpjsHealth": "BPJS Health Insurance",
+    "bpjsHealthNo": "BPJS Health Card Number",
+    "branchLocationsMulti": "Branches / Attendance Locations (Multi-select)",
+    "cameraInactive": "Camera Inactive",
+    "changePhoto": "Change Photo",
+    "changedFrom": "Changed from {{val}}",
+    "contractDuration": "Contract Duration",
+    "contractEndDate": "Contract End Date",
+    "dailyOption": "DAILY",
+    "editTitle": "Edit Employee Data",
+    "education": "Education",
+    "emailAddress": "Email Address",
+    "empContract": "Contract Employee (PKWT)",
+    "empDaily": "Daily Worker (BHL)",
+    "empPermanent": "Permanent Employee",
+    "empTerminated": "Terminated Employee (Out)",
+    "empTraining": "Trainee Employee",
+    "enterNewNik": "Enter new Employee ID",
+    "familyCardNo": "Family Card Number (KK)",
+    "fatherName": "Father's Name",
+    "female": "Female",
+    "fingerIdEmptyHint": "If empty, a new ID will be assigned by the device or you can set it in Basic Info.",
+    "fingerIdHint": "Max 9 chars (Device PIN/AC No.). Checked for duplicates automatically before saving.",
+    "fingerIdLabel": "Fingerprint ID (AC No.)",
+    "fingerIdPlaceholder": "Enter Device ID (max 9 chars)",
+    "fingerTabSubtitle": "Synchronize with Attendance Machine",
+    "fingerTabTitle": "Fingerprint Registration",
+    "fullName": "Full Name",
+    "gender": "Gender",
+    "generateFingerIdTitle": "Generate next unused Fingerprint ID",
+    "grade": "Grade / Level",
+    "idCardNo": "National ID Number (KTP)",
+    "leaveQuota": "Leave Quota",
+    "major": "Major",
+    "male": "Male",
+    "motherName": "Mother's Name",
+    "nikFingerLockedHint": "Employee ID & Fingerprint ID are locked while editing to preserve attendance matching.",
+    "nikLabel": "Employee ID (NIK)",
+    "nikLoginHint": "Changing the Employee ID automatically updates the employee's login username.",
+    "noLocationsConfigured": "No office locations configured yet.",
+    "noPhoto": "No photo yet",
+    "profilePhoto": "Profile Photo",
+    "pullTemplate": "Pull Template",
+    "pushToDevice": "Push to Device",
+    "remainingLeave": "Remaining Leave",
+    "salaryType": "Salary Type",
+    "saveEmployee": "Save Employee",
+    "saveEmployeeFirst": "Please save the employee first before registering fingerprints on a device.",
+    "selectBank": "Select Bank...",
+    "selectDevice": "Select Attendance Device",
+    "selectEducation": "Select Education...",
+    "selectEmpStatus": "Select employment status...",
+    "selectReligion": "Select Religion...",
+    "selectShift": "Select Shift...",
+    "statusTerminated": "Terminated",
+    "subtitle": "Fill in all required employee details",
+    "syncFingerIdToDevice": "Sync Finger ID change to previous devices (keeps fingerprints intact)",
+    "trainingDuration": "Training Duration",
+    "trainingEndDate": "Training End Date",
+    "uploadPhoto": "Upload Photo"
+  },
+  "employeeOnboarding": {
+    "askEmployeeScan": "Ask {{name}} to place their finger 3 times on the device sensor, then click Verify below.",
+    "changeDeviceFinger": "Change Device / Finger",
+    "distributeIdOnlyDesc": "Push this employee's ID & Name to other devices at once:",
+    "distributeOtherDevices": "Distribute to Other Fingerprint Devices ({{count}} available)",
+    "distributeSelectedBtn": "Distribute to {{count}} Selected Devices",
+    "distributeWithTemplateDesc": "Push ID, Name, and Fingerprint Template to other devices so the employee does not need to re-enroll:",
+    "enrollBackupFinger": "Enroll Backup Finger (Min. 2 Fingers Recommended)",
+    "fingerIdLabel": "Finger ID (AC No.)",
+    "justPushUser": "Just Push User Only",
+    "noDeviceNotice": "No fingerprint devices are registered in Device Settings yet. Register a device first and push users anytime.",
+    "pushOnlyBtn": "Send ID & Name Only (Enroll Finger Later)",
+    "pushReadyDesc": "On {{device}}, PIN {{pin}} & name are ready — the employee can scan their fingerprint directly without re-typing ID/name.",
+    "sameLocation": "Same Location",
+    "selectFinger": "Finger to Enroll (For Remote Enroll Mode)",
+    "selectTargetDevice": "Select Target Enrollment Device",
+    "startRemoteEnrollBtn": "Send Data & Start Fingerprint Enrollment Now",
+    "subtitle": "Push ID & name directly to the device to avoid manual entry",
+    "title": "Employee Saved — Sync to Device",
+    "verifyAndSaveBtn": "Verify & Save Template to Database",
+    "waitingScan": "Waiting for Fingerprint Scan on {{device}}"
+  },
+  "errorBoundary": {
+    "desc": "The system encountered an unexpected error. Please reload the page or contact your administrator.",
+    "reload": "Reload Page",
+    "title": "Something Went Wrong"
+  },
+  "exportDialog": {
+    "advancedOptions": "Advanced Options",
+    "bgStatusTitle": "Background Export Status",
+    "calculating": "Calculating...",
+    "columnOrderHint": "Use arrow buttons to reorder columns in the Excel/CSV file.",
+    "columns": {
+      "name": "Employee Name",
+      "department": "Department",
+      "section": "Section",
+      "position": "Position",
+      "branch": "Branch / Location",
+      "shift": "Work Shift",
+      "date": "Date",
+      "checkIn": "Check-In",
+      "checkOut": "Check-Out",
+      "lateMinutes": "Late (Min)",
+      "overtime": "Overtime (Hrs)",
+      "statusCategory": "Attendance Status",
+      "location": "GPS Location",
+      "notes": "Notes"
+    },
+    "columnsSelected": "{{count}} columns selected",
+    "creatingFile": "Creating file...",
+    "customPresetActive": "Your custom preset is active.",
+    "deletePreset": "Delete this preset",
+    "downloadReady": "Download Ready File",
+    "estimatedRows": "Estimated rows",
+    "exportEmployeesBtn": "Export {{count}} employees",
+    "formatLabel": "Format",
+    "includeSummarySheet": "Include metadata \"Summary\" sheet (print time, filters, row count)",
+    "includeTerminated": "Include employees terminated in this period (dates before termination only)",
+    "largeReportDesc": "Processed in the background to keep the system responsive. You can keep working and download once done.",
+    "largeReportTitle": "Large Report (> 5,000 rows)",
+    "layoutLabel": "Layout",
+    "liveSummary": "Live Summary",
+    "matrixNeedsFullMonth": "Monthly matrix requires a full 1-month date range",
+    "moveDown": "Move down",
+    "moveUp": "Move up",
+    "nikTextTip": "Employee IDs are formatted as text automatically to preserve leading zeros.",
+    "noDataInScope": "No data in this scope. Adjust your filter or date range.",
+    "pickAndOrderColumns": "Select & Reorder Columns ({{count}} selected)",
+    "presetConfig": "Configuration Preset",
+    "presetNamePlaceholder": "Preset name (e.g., Monthly Production Recap)",
+    "processingServer": "Processing rows on server...",
+    "reportLabel": "Report",
+    "rowsUnit": "rows",
+    "saveAsPreset": "Save as Preset",
+    "scopeManual": "Select departments manually…",
+    "scopeScreen": "Match current screen filters",
+    "sectionFormat": "File Format & Layout",
+    "sectionPeriod": "Period",
+    "sectionReportType": "Report Type",
+    "sectionScope": "Scope",
+    "selectSavedPreset": "Select saved preset",
+    "sheetLayout": "Excel sheet layout",
+    "sheetPerDept": "1 sheet per department",
+    "singleSheet": "Single combined sheet",
+    "subtitle": "Centralized export engine supporting Excel, CSV, multi-sheet, and ZIP",
+    "title": "Export Attendance Report",
+    "types": {
+      "absentList": "Absent List",
+      "absentListDesc": "Unexcused absences only",
+      "dailyDetail": "Daily Detail",
+      "dailyDetailDesc": "Daily attendance breakdown per scan row",
+      "deptSummary": "Department Summary",
+      "deptSummaryDesc": "Total attendance & ratio per division",
+      "empSummary": "Employee Summary",
+      "empSummaryDesc": "Total presence, late, & absent per employee",
+      "lateList": "Late Arrivals List",
+      "lateListDesc": "Late employees only",
+      "monthlyMatrix": "Monthly Matrix",
+      "monthlyMatrixDesc": "Day 1 to month-end grid per employee",
+      "overtime": "Overtime",
+      "overtimeDesc": "Employee overtime hours list"
+    },
+    "useExcelFormulas": "Use native Excel formulas (COUNTIF, SUM) for total rows",
+    "zipPerDept": "File per dept (ZIP)"
+  },
+  "geo": {
+    "accuracyTooLow": "GPS accuracy is too low (±{{acc}}m, max limit {{max}}m). Move to an open area or near a window and tap \"Refresh GPS\".",
+    "enableGps": "Please enable location services (GPS) to clock in/out.",
+    "invalidAccuracy": "Invalid GPS accuracy (suspected mock location). Please disable any Fake GPS app.",
+    "lockFailed": "Failed to lock GPS signal. Ensure GPS is enabled and try again in an open area.",
+    "mockJump": "Abnormal GPS coordinate jump detected. Please disable Fake GPS / Mock Location apps.",
+    "permissionDenied": "Location permission denied. Enable Location permission for your browser in device settings.",
+    "timeout": "GPS search timed out. Move to a more open area and tap \"Refresh GPS\".",
+    "unavailable": "GPS location unavailable. Ensure your phone's GPS is turned on.",
+    "unsupported": "Your browser does not support location services (GPS)."
+  },
+  "licenseFooter": {
+    "activeUntil": "License active until {{date}}",
+    "expired": "License expired ({{date}}) — Contact administrator",
+    "expiringSoon": "License active until {{date}} ({{days}} days left)",
+    "invalid": "License {{message}} — Contact administrator",
+    "invalidStatus": "invalid"
+  },
+  "managerLeave": {
+    "allProcessed": "All requests have been processed.",
+    "clickToEnlarge": "Click to enlarge",
+    "loading": "Loading leave requests...",
+    "medicalDoc": "Medical Documentation",
+    "pendingRequests": "Pending Requests",
+    "processedSuccess": "Success: Leave request processed.",
+    "recentHistory": "Recent History",
+    "reviewNote": "Review Note",
+    "reviewNotePlaceholder": "Add review notes...",
+    "reviewPanel": "Review Panel",
+    "selectToReview": "Select a request to review",
+    "subtitle": "Review and process your team's leave requests",
+    "title": "Leave Approval"
+  },
+  "printReport": {
+    "absentUnexcused": "Absent",
+    "checkIn": "Check-In",
+    "checkOut": "Check-Out",
+    "dailyBreakdown": "Daily Attendance Breakdown",
+    "deptPosition": "Department / Position",
+    "employeeName": "Employee Name",
+    "lateCount": "Late (Times)",
+    "lateMin": "Late (Min)",
+    "period": "Period",
+    "title": "ATTENDANCE REPORT",
+    "totalLateMin": "Total Late Minutes",
+    "workingDays": "Working Days"
+  },
+  "printSlip": {
+    "baseSalary": "Base Salary",
+    "deductions": "Deductions",
+    "earnings": "Earnings",
+    "lateDeduction": "Lateness Deduction",
+    "netPay": "Net Pay",
+    "overtime": "Overtime",
+    "title": "PAYSLIP",
+    "totalDeductions": "Total Deductions",
+    "totalEarnings": "Total Earnings"
+  },
+  "usersPage": {
+    "editingAccessFor": "You are editing access permissions for {{username}} ({{name}}).",
+    "loadingAi": "Loading AI...",
+    "paginationInfo": "Showing {{count}} records | Page {{page}} of {{totalPages}}",
+    "permSub": {
+      "calendar": "↳ Calendar & Holidays",
+      "cctv": "↳ AI CCTV Cameras",
+      "report": "↳ Attendance Reports",
+      "shiftRules": "↳ Shift & Overtime Rules"
+    },
+    "menuPerm": {
+      "dashboard": "Dashboard",
+      "announcements": "Announcements",
+      "employees": "Employee Master",
+      "contracts": "Employment Contracts (PKWT)",
+      "training": "Trainees",
+      "shift-roster": "Shift Roster",
+      "leave-requests": "Leave Requests",
+      "attendance": "Attendance Management",
+      "overtime-spl": "Overtime (SPL)",
+      "daily-workers": "Daily Workers (BHL)",
+      "manual-correction": "Manual Correction",
+      "corrections": "Correction Requests",
+      "payroll": "Payroll",
+      "payroll-settings": "Payroll Settings",
+      "devices": "Fingerprint Devices",
+      "fingerprint": "Fingerprint Data",
+      "live-camera": "Live CCTV Monitor",
+      "unknown-alerts": "Unknown Face Alerts",
+      "users": "User Access",
+      "backup": "Data Backup",
+      "settings": "System Settings",
+      "audit-log": "Audit Log",
+      "settings-shift-rules": "↳ Shift & Overtime Rules",
+      "settings-calendar": "↳ Calendar & Holidays",
+      "settings-cctv": "↳ AI CCTV Cameras",
+      "settings-report": "↳ Attendance Reports"
     }
   }
 }

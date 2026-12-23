@@ -258,7 +258,7 @@ const AdminLeaveRequests = () => {
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-600 hover:underline mt-1"
                       >
-                        <FileText className="w-3 h-3" /> Lihat Lampiran
+                        <FileText className="w-3 h-3" /> {t('leave.viewAttachment', 'Lihat Lampiran')}
                       </a>
                     )}
                   </td>
@@ -348,14 +348,14 @@ const AdminLeaveRequests = () => {
 
                 {selectedRequest.medicalAttachment && (
                   <div className="border-t border-border pt-6">
-                    <span className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider block mb-2">Lampiran / Surat Dokter</span>
+                    <span className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider block mb-2">{t('leave.medicalAttachmentLabel', 'Lampiran / Surat Dokter')}</span>
                     <a
                       href={getFileUrl(selectedRequest.medicalAttachment)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-xl text-xs font-bold transition-colors"
                     >
-                      <FileText className="w-4 h-4" /> Buka Dokumen Lampiran
+                      <FileText className="w-4 h-4" /> {t('leave.openAttachment', 'Buka Dokumen Lampiran')}
                     </a>
                   </div>
                 )}

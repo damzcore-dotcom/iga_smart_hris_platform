@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Building2, ChevronDown, ChevronUp, Users, ArrowUpRight, Check } from 'lucide-react';
 
 const DepartmentSummaryTable = ({
@@ -7,6 +8,7 @@ const DepartmentSummaryTable = ({
   onSelectDept,
   isLoading = false
 }) => {
+  const { t } = useTranslation();
   const [isExpanded, setIsExpanded] = useState(false);
 
   if (!deptSummary || deptSummary.length === 0) {
@@ -41,13 +43,13 @@ const DepartmentSummaryTable = ({
           </div>
           <div>
             <h3 className="text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
-              Ringkasan Kehadiran Per Departemen
+              {t('attendancePage.deptSummaryTitle', 'Ringkasan Kehadiran Per Departemen')}
               <span className="text-[10px] font-semibold text-foreground/50 lowercase bg-secondary px-2 py-0.5 rounded-full">
-                {deptSummary.length} departemen
+                {deptSummary.length} {t('attendancePage.departmentsCount', 'departemen')}
               </span>
             </h3>
             <p className="text-[10px] text-foreground/50 font-medium">
-              Klik salah satu departemen untuk menerapkan filter langsung
+              {t('attendancePage.deptSummaryHint', 'Klik salah satu departemen untuk menerapkan filter langsung')}
             </p>
           </div>
         </div>
@@ -58,7 +60,7 @@ const DepartmentSummaryTable = ({
             onClick={() => setIsExpanded(!isExpanded)}
             className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100/70 dark:bg-blue-950/40 dark:hover:bg-blue-900/50 rounded-xl transition-all cursor-pointer"
           >
-            <span>{isExpanded ? 'Tampilkan Lebih Sedikit' : `Lihat Semua (${deptSummary.length})`}</span>
+            <span>{isExpanded ? t('common.showLess', 'Tampilkan Lebih Sedikit') : t('common.viewAllCount', { count: deptSummary.length, defaultValue: `Lihat Semua (${deptSummary.length})` })}</span>
             {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </button>
         )}
@@ -69,14 +71,14 @@ const DepartmentSummaryTable = ({
         <table className="w-full text-left whitespace-nowrap text-xs">
           <thead>
             <tr className="border-b border-border text-[9px] font-bold text-foreground/50 uppercase tracking-wider">
-              <th className="py-2.5 px-3">Departemen</th>
-              <th className="py-2.5 px-3 text-center">Karyawan</th>
-              <th className="py-2.5 px-3 text-center text-emerald-600" title="Hadir Tepat + Terlambat + Dinas">Hadir</th>
-              <th className="py-2.5 px-3 text-center text-amber-600">Telat</th>
-              <th className="py-2.5 px-3 text-center text-orange-600">Tdk Lengkap</th>
-              <th className="py-2.5 px-3 text-center text-rose-600">Alpa</th>
-              <th className="py-2.5 px-3 text-center text-purple-600">Cuti / Izin / Sakit</th>
-              <th className="py-2.5 px-3 text-left w-52">Tingkat Kehadiran</th>
+              <th className="py-2.5 px-3">{t('attendancePage.department', 'Departemen')}</th>
+              <th className="py-2.5 px-3 text-center">{t('common.employees', 'Karyawan')}</th>
+              <th className="py-2.5 px-3 text-center text-emerald-600" title={t('attendancePage.presentFormulaHint', 'Hadir Tepat + Terlambat + Dinas')}>{t('attendancePage.kpiPresent', 'Hadir')}</th>
+              <th className="py-2.5 px-3 text-center text-amber-600">{t('attendancePage.kpiLate', 'Terlambat')}</th>
+              <th className="py-2.5 px-3 text-center text-orange-600">{t('attendancePage.kpiIncomplete', 'Tdk Lengkap')}</th>
+              <th className="py-2.5 px-3 text-center text-rose-600">{t('attendancePage.kpiAbsent', 'Alpa')}</th>
+              <th className="py-2.5 px-3 text-center text-purple-600">{t('attendancePage.leaveSickPermitShort', 'Cuti / Izin / Sakit')}</th>
+              <th className="py-2.5 px-3 text-left w-52">{t('attendancePage.attendanceRate', 'Tingkat Kehadiran')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border/60">
@@ -95,7 +97,7 @@ const DepartmentSummaryTable = ({
                       ? 'bg-blue-50/80 dark:bg-blue-950/40 font-bold'
                       : 'hover:bg-secondary/60'
                   }`}
-                  title={`Klik untuk filter departemen ${d.name}`}
+                  title={t('attendancePage.clickToFilterDept', { dept: d.name, defaultValue: `Klik untuk filter departemen ${d.name}` })}
                 >
                   <td className="py-3 px-3">
                     <div className="flex items-center gap-2">
@@ -117,7 +119,7 @@ const DepartmentSummaryTable = ({
                       </span>
                       {active && (
                         <span className="text-[9px] font-bold text-blue-600 bg-blue-100/70 dark:bg-blue-900/50 px-1.5 py-0.2 rounded-md">
-                          Filter Aktif
+                          {t('common.activeFilterBadge', 'Filter Aktif')}
                         </span>
                       )}
                     </div>

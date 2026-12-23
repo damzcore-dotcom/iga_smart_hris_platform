@@ -16,11 +16,11 @@ import { writeFileWithDemo } from '../../utils/xlsxExport';
 import { getJakartaTodayString } from '../../utils/dateUtils';
 
 const STATUS_OPTIONS = [
-  { val: 'PRESENT', label: 'Hadir', color: 'bg-emerald-50 text-emerald-700 border-emerald-200', active: 'bg-emerald-500 text-white border-emerald-600', icon: CheckCircle2 },
-  { val: 'ABSENT', label: 'Alpa', color: 'bg-rose-50 text-rose-700 border-rose-200', active: 'bg-rose-500 text-white border-rose-600', icon: XCircle },
-  { val: 'SAKIT', label: 'Sakit', color: 'bg-blue-50 text-blue-700 border-blue-200', active: 'bg-blue-500 text-white border-blue-600', icon: Stethoscope },
-  { val: 'IZIN', label: 'Izin', color: 'bg-amber-50 text-amber-700 border-amber-200', active: 'bg-amber-500 text-white border-amber-600', icon: Briefcase },
-  { val: 'HALF_DAY', label: 'Setengah Hari', color: 'bg-purple-50 text-purple-700 border-purple-200', active: 'bg-purple-500 text-white border-purple-600', icon: Clock },
+  { val: 'PRESENT', labelKey: 'attendanceStatuses.HADIR.label', label: 'Hadir', color: 'bg-emerald-50 text-emerald-700 border-emerald-200', active: 'bg-emerald-500 text-white border-emerald-600', icon: CheckCircle2 },
+  { val: 'ABSENT', labelKey: 'attendanceStatuses.ALPA.label', label: 'Alpa', color: 'bg-rose-50 text-rose-700 border-rose-200', active: 'bg-rose-500 text-white border-rose-600', icon: XCircle },
+  { val: 'SAKIT', labelKey: 'attendanceStatuses.SAKIT.label', label: 'Sakit', color: 'bg-blue-50 text-blue-700 border-blue-200', active: 'bg-blue-500 text-white border-blue-600', icon: Stethoscope },
+  { val: 'IZIN', labelKey: 'attendanceStatuses.IZIN.label', label: 'Izin', color: 'bg-amber-50 text-amber-700 border-amber-200', active: 'bg-amber-500 text-white border-amber-600', icon: Briefcase },
+  { val: 'HALF_DAY', labelKey: 'dailyWorker.statusHalfDay', label: 'Setengah Hari', color: 'bg-purple-50 text-purple-700 border-purple-200', active: 'bg-purple-500 text-white border-purple-600', icon: Clock },
 ];
 
 const DailyWorkerAttendance = () => {
@@ -634,12 +634,12 @@ const DailyWorkerAttendance = () => {
                       {days.map(day => (
                         <th key={day} className="px-1 py-3 text-center border-r border-border min-w-[28px] max-w-[28px]">{day}</th>
                       ))}
-                      <th className="px-2 py-3 text-center border-l border-r border-border bg-emerald-50 text-emerald-800 font-bold min-w-[36px]" title="Hadir (H)">H</th>
-                      <th className="px-2 py-3 text-center border-r border-border bg-purple-50 text-purple-800 font-bold min-w-[36px]" title="Setengah Hari (½)">½</th>
-                      <th className="px-2 py-3 text-center border-r border-border bg-blue-50 text-blue-800 font-bold min-w-[36px]" title="Sakit (S)">S</th>
-                      <th className="px-2 py-3 text-center border-r border-border bg-amber-50 text-amber-800 font-bold min-w-[36px]" title="Izin (I)">I</th>
-                      <th className="px-2 py-3 text-center border-r border-border bg-rose-50 text-rose-800 font-bold min-w-[36px]" title="Alpa / Mangkir (A)">A</th>
-                      <th className="px-2 py-3 text-center bg-secondary text-foreground font-bold min-w-[50px]" title="Hari Kerja Efektif">Efk</th>
+                      <th className="px-2 py-3 text-center border-l border-r border-border bg-emerald-50 text-emerald-800 font-bold min-w-[36px]" title={t('dailyWorker.colPresentTip', 'Hadir (H)')}>H</th>
+                      <th className="px-2 py-3 text-center border-r border-border bg-purple-50 text-purple-800 font-bold min-w-[36px]" title={t('dailyWorker.colHalfDayTip', 'Setengah Hari (½)')}>½</th>
+                      <th className="px-2 py-3 text-center border-r border-border bg-blue-50 text-blue-800 font-bold min-w-[36px]" title={t('dailyWorker.colSickTip', 'Sakit (S)')}>S</th>
+                      <th className="px-2 py-3 text-center border-r border-border bg-amber-50 text-amber-800 font-bold min-w-[36px]" title={t('dailyWorker.colPermitTip', 'Izin (I)')}>I</th>
+                      <th className="px-2 py-3 text-center border-r border-border bg-rose-50 text-rose-800 font-bold min-w-[36px]" title={t('dailyWorker.colAbsentTip', 'Alpa / Mangkir (A)')}>A</th>
+                      <th className="px-2 py-3 text-center bg-secondary text-foreground font-bold min-w-[50px]" title={t('dailyWorker.colEffTip', 'Hari Kerja Efektif')}>{t('dailyWorker.colEffShort', 'Efk')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
@@ -828,9 +828,9 @@ const DailyWorkerAttendance = () => {
                   <button
                     onClick={handleApplyDefaultSchedule}
                     className="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all shadow-sm"
-                    title="Isi otomatis jam masuk dan jam keluar semua BHL yang hadir sesuai bagian"
+                    title={t('dailyWorker.applyStdHoursTip', 'Isi otomatis jam masuk dan jam keluar semua BHL yang hadir sesuai bagian')}
                   >
-                    <Zap className="w-4 h-4 text-amber-600 fill-amber-500" /> Terapkan Jam Standar Bagian
+                    <Zap className="w-4 h-4 text-amber-600 fill-amber-500" /> {t('dailyWorker.applyStdHoursBtn', 'Terapkan Jam Standar Bagian')}
                   </button>
                 )}
               </div>
@@ -929,15 +929,15 @@ const DailyWorkerAttendance = () => {
                     {activeTab === 'INPUT' ? (
                       <>
                         <th className="px-6 py-4 text-center bg-emerald-50/50 text-emerald-700">{t('dailyWorker.table.attendanceStatus')}</th>
-                        <th className="px-4 py-4 text-center bg-blue-50/50 text-blue-700 w-28">Jam Masuk</th>
-                        <th className="px-4 py-4 text-center bg-blue-50/50 text-blue-700 w-28">Jam Keluar</th>
-                        <th className="px-4 py-4 text-center bg-blue-50/50 text-blue-700 w-36">Durasi & Lembur</th>
+                        <th className="px-4 py-4 text-center bg-blue-50/50 text-blue-700 w-28">{t('attendancePage.colCheckIn', 'Jam Masuk')}</th>
+                        <th className="px-4 py-4 text-center bg-blue-50/50 text-blue-700 w-28">{t('attendancePage.colCheckOut', 'Jam Keluar')}</th>
+                        <th className="px-4 py-4 text-center bg-blue-50/50 text-blue-700 w-36">{t('dailyWorker.colDurationOvertime', 'Durasi & Lembur')}</th>
                       </>
                     ) : (
                       <>
-                        <th className="px-4 py-4 text-center">Skema BHL</th>
-                        <th className="px-6 py-4 text-center">Hari / Hasil Kerja</th>
-                        <th className="px-6 py-4 text-right">Tarif Dasar</th>
+                        <th className="px-4 py-4 text-center">{t('dailyWorker.colScheme', 'Skema BHL')}</th>
+                        <th className="px-6 py-4 text-center">{t('dailyWorker.colDaysOutput', 'Hari / Hasil Kerja')}</th>
+                        <th className="px-6 py-4 text-right">{t('dailyWorker.colBaseRate', 'Tarif Dasar')}</th>
                         <th className="px-6 py-4 text-right bg-emerald-50/50 text-emerald-700">{t('dailyWorker.table.totalWage')}</th>
                       </>
                     )}
@@ -1109,7 +1109,7 @@ const DailyWorkerAttendance = () => {
                                 </div>
                               ) : (
                                 <div className="flex flex-col items-center">
-                                  <span className="text-sm font-bold text-foreground">{emp.effectiveDays} Hari ({emp.totalHoursWorked || 0} Jam)</span>
+                                  <span className="text-sm font-bold text-foreground">{emp.effectiveDays} {t('common.days', 'Hari')} ({emp.totalHoursWorked || 0} {t('common.hours', 'Jam')})</span>
                                   <span className="text-[9px] text-foreground/50">
                                     Lembur: {emp.overtimeHours || 0} Jam | Pokok: Rp {(emp.baseHourlyWage || 0).toLocaleString('id-ID')}
                                   </span>
@@ -1144,7 +1144,7 @@ const DailyWorkerAttendance = () => {
             <div>
               <p className="text-[10px] font-bold text-foreground/70 uppercase">{t('dailyWorker.floatingSave.title')}</p>
               <p className="text-sm font-bold text-foreground">
-                {Object.keys(statusInputs).filter(k => statusInputs[k]).length} Karyawan akan di-update
+                {t('dailyWorker.willUpdateCount', { count: Object.keys(statusInputs).filter(k => statusInputs[k]).length, defaultValue: `${Object.keys(statusInputs).filter(k => statusInputs[k]).length} Karyawan akan di-update` })}
               </p>
             </div>
           </div>

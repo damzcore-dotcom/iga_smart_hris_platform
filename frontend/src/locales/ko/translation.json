@@ -58,7 +58,69 @@
     "no": "아니요",
     "searchHint": "직원 검색을 위해 최소 2자 이상 입력하세요…",
     "noSearchResults": "일치하는 직원이 없습니다.",
-    "noSearchResultsFor": "\"{{query}}\"에 대한 결과가 없습니다."
+    "noSearchResultsFor": "\"{{query}}\"에 대한 결과가 없습니다.",
+    "activeFilterBadge": "활성 필터",
+    "activeFilters": "활성 필터",
+    "allDepartments": "모든 부서",
+    "allSections": "모든 파트",
+    "allStatus": "모든 상태",
+    "apply": "적용",
+    "approve": "승인",
+    "clear": "지우기",
+    "clearSelection": "선택 해제",
+    "close": "닫기",
+    "configure": "설정",
+    "days": "일",
+    "daysLower": "일",
+    "daysShort": "일",
+    "default": "기본값",
+    "deptShort": "부서",
+    "done": "완료",
+    "employee": "사원",
+    "employees": "사원",
+    "empty": "비어 있음",
+    "exportExcel": "Excel 내보내기",
+    "failed": "실패",
+    "hide": "숨기기",
+    "hours": "시간",
+    "hoursLower": "시간",
+    "machine": "기기",
+    "minShort": "분",
+    "minutes": "분",
+    "more": "더보기",
+    "noData": "데이터 없음",
+    "noMatchingOptions": "일치하는 옵션 없음",
+    "noResults": "결과 없음",
+    "notes": "비고",
+    "notesPlaceholder": "비고 입력...",
+    "open": "열기",
+    "optional": "선택",
+    "pageOf": "{{totalPages}}페이지 중 {{page}}페이지",
+    "people": "명",
+    "preview": "미리보기",
+    "print": "인쇄",
+    "processing": "처리 중...",
+    "reject": "반려",
+    "removeFilter": "{{label}} 필터 제거",
+    "required": "필수",
+    "resetAll": "모두 초기화",
+    "resetAllFiltersTitle": "모든 필터를 기본값으로 초기화",
+    "rowsSelected": "{{count}}개 행 선택됨",
+    "searchPlaceholder": "검색...",
+    "select": "선택...",
+    "selectAll": "모두 선택",
+    "selectAllCount": "모두 선택 ({{count}})",
+    "selectOrType": "선택 또는 입력...",
+    "selectedOfTotal": "{{total}}개 중 {{selected}}개 선택됨",
+    "shift": "교대",
+    "showLess": "간략히 보기",
+    "start": "시작",
+    "systemError": "시스템 오류가 발생했습니다",
+    "unknown": "알 수 없음",
+    "until": "종료",
+    "updating": "업데이트 중...",
+    "viewAllCount": "모두 보기 ({{count}})",
+    "viewDetail": "상세 보기"
   },
   "navigation": {
     "groups": {
@@ -106,7 +168,10 @@
     "collapseMenu": "메뉴 패널 접기",
     "sections": {
       "scheduleLeave": "일정 및 휴가"
-    }
+    },
+    "expandMenu": "메뉴 패널 열기",
+    "fingerprint": "지문 데이터",
+    "menu": "페이지"
   },
   "login": {
     "title": "시스템 로그인",
@@ -130,7 +195,28 @@
     "realtimeSync": "실시간 동기화",
     "realtimeSyncDesc": "근태 데이터가 실시간으로 HRD 대시보드에 즉시 동기화됩니다.",
     "enterpriseReady": "기업용 보안 시스템",
-    "enterpriseReadyDesc": "산업 및 기업 규모의 요구에 맞춘 높은 등급의 암호화 보안 시스템."
+    "enterpriseReadyDesc": "산업 및 기업 규모의 요구에 맞춘 높은 등급의 암호화 보안 시스템.",
+    "changePwd": {
+      "confirmPassword": "새 비밀번호 확인",
+      "min6Chars": "최소 6자 이상",
+      "newPassword": "새 비밀번호",
+      "retypePassword": "새 비밀번호 다시 입력",
+      "subtitle": "보안을 위해 계속하기 전에 기본 비밀번호를 변경해야 합니다.",
+      "title": "비밀번호 변경"
+    },
+    "face": {
+      "autoCapture": "얼굴 감지됨 — 자동 촬영 {{count}}/5...",
+      "detecting": "얼굴 감지 중...",
+      "failed": "인증 실패",
+      "positionCenter": "프레임 중앙에 얼굴을 맞춰주세요",
+      "readyToScan": "스캔 준비 완료",
+      "redirecting": "이동 중...",
+      "subtitle": "프레임 안에 얼굴을 맞춰주세요",
+      "tipsTitle": "스캔 팁",
+      "title": "안면 인증",
+      "verified": "신원 확인 완료!",
+      "verifying": "신원 확인 중..."
+    }
   },
   "dashboard": {
     "title": "커맨드 센터",
@@ -157,7 +243,8 @@
       "present": "출근",
       "late": "지각",
       "heatmap": "부서별 지각 발생 분포",
-      "cumulativeLoss": "누적 시간 손실(분)"
+      "cumulativeLoss": "누적 시간 손실(분)",
+      "lateMinutesBar": "평균 지각 (분)"
     },
     "alerts": {
       "lateness": "지각 현황",
@@ -173,7 +260,24 @@
       "subtitle": "승인 및 작업",
       "allDone": "모든 작업이 처리되었습니다!",
       "noPending": "보류 중인 작업이 없습니다."
-    }
+    },
+    "contractAlert": {
+      "desc": "30일 이내에 계약이 만료되는 사원이 {{count}}명 있습니다. 계약 연장 검토를 진행해 주세요.",
+      "title": "주의: 기간제 계약(PKWT) 만료 임박"
+    },
+    "insight": {
+      "operationalAlert": "운영 주의",
+      "optimalDesc1": "오늘의 운영 흐름이 다음과 같이 감지되었습니다:",
+      "optimalDesc2": "구조적 지각 이상이 없습니다. 모든 부서가",
+      "recommendShiftEval": "교대 근무 평가를 권장합니다.",
+      "systemOptimal": "시스템 최적"
+    },
+    "notifBadge": {
+      "correction": "수정",
+      "face": "안면",
+      "leave": "휴가"
+    },
+    "settings": "설정"
   },
   "employees": {
     "title": "임직원 명부",
@@ -193,7 +297,8 @@
       "cctvReg": "CCTV 미등록",
       "expiringContract": "계약 곧 만료",
       "expires30Days": "만료 30일 이내 (PKWT)",
-      "people": "명"
+      "people": "명",
+      "absent": "결근"
     },
     "bulk": {
       "title": "임직원 일괄 작업 및 도구",
@@ -211,7 +316,9 @@
       "position": "직위",
       "allPositions": "모든 직위",
       "status": "재직 상태",
-      "allStatus": "모든 상태"
+      "allStatus": "모든 상태",
+      "activeOnly": "재직자만",
+      "allBranches": "모든 지점"
     },
     "table": {
       "actions": "작업",
@@ -259,8 +366,43 @@
       "statusOnLeave": "휴가 중",
       "statusTerminated": "퇴직",
       "registered": "등록됨",
-      "loadingData": "데이터 로드 중..."
-    }
+      "loadingData": "데이터 로드 중...",
+      "attendanceBtn": "근태",
+      "deleteTooltip": "사원 삭제",
+      "modeCompactDesc": "간략 보기 (직급, 부서 및 근태 중심)",
+      "modeFullDesc": "전체 보기 (전체 인적사항 및 HR 서류)",
+      "noData": "사원 데이터를 찾을 수 없습니다",
+      "noEmail": "이메일 없음",
+      "printIdTooltip": "사원증 인쇄",
+      "tableMode": "테이블 모드:",
+      "viewAttendanceTooltip": "이 사원의 근태 기록 보기"
+    },
+    "batchShiftModal": {
+      "confirm": "변경 확인",
+      "newShift": "새 교대",
+      "selectShift": "교대 선택...",
+      "selectTarget": "대상 선택...",
+      "targetDept": "대상 부서",
+      "title": "교대 일괄 변경",
+      "warning": "경고: 이 작업은 선택한 그룹의 모든 사원의 기본 교대를 영구적으로 변경합니다."
+    },
+    "importModal": {
+      "complete": "가져오기 완료",
+      "downloadTemplate": "Excel 템플릿 다운로드",
+      "newlyAdded": "신규 추가",
+      "processing": "데이터 처리 중...",
+      "protocol": "형식",
+      "protocolDesc": "MASTER 형식(form.xlsx) 및 시스템 템플릿을 지원합니다. 기존 사번은 자동 업데이트되고 새 사번은 추가됩니다.",
+      "selectFile": "데이터베이스 파일 선택",
+      "subtitle": "대량 데이터 가져오기",
+      "supported": "지원 형식: XLSX, XLS, CSV",
+      "syncing": "서버와 동기화 중",
+      "templateLabel": "템플릿",
+      "title": "데이터 가져오기",
+      "updated": "업데이트됨"
+    },
+    "openTerminatedPage": "퇴사자 페이지 열기",
+    "terminatedBanner": "퇴사자 데이터를 표시하고 있습니다. 모니터링 페이지에서 근속 기간 분석, 사유별 분류 및 전용 보고서를 다운로드할 수 있습니다."
   },
   "announcements": {
     "title": "사내 공지사항",
@@ -311,7 +453,21 @@
     "showing": "표시 중",
     "of": "/",
     "data": "건",
-    "page": "페이지"
+    "page": "페이지",
+    "history": "계약 이력",
+    "historyModal": {
+      "duration": "기간",
+      "empty": "기록된 계약 연장 이력이 없습니다.",
+      "emptyHint": "\"계약 수정\"을 통해 계약 종료일을 변경하면 이력이 자동으로 기록됩니다.",
+      "newContract": "신규 계약",
+      "newEnd": "새 종료일",
+      "oldEnd": "기존 종료일",
+      "renewal": "연장",
+      "start": "시작일",
+      "title": "계약 이력"
+    },
+    "noData": "필터와 일치하는 계약 데이터가 없습니다.",
+    "noEndDate": "미설정"
   },
   "training": {
     "title": "직원 교육 관리",
@@ -341,7 +497,9 @@
     "showing": "표시 중",
     "of": "/",
     "data": "데이터",
-    "page": "페이지"
+    "page": "페이지",
+    "noData": "필터와 일치하는 수습 데이터가 없습니다.",
+    "noEndDate": "종료일 없음"
   },
   "terminatedPage": {
     "title": "퇴사 직원 데이터 (Out / Resign)",
@@ -517,7 +675,16 @@
     "executeGlobalOverrideBtn": "글로벌 예외 적용 실행",
     "zeroDeploymentHistory": "일괄 등록 이력이 없습니다",
     "alertSuccessReview": "요청이 성공적으로 처리되었습니다!",
-    "alertError": "오류: {{message}}"
+    "alertError": "오류: {{message}}",
+    "medicalAttachmentLabel": "첨부파일 / 진단서",
+    "openAttachment": "첨부 문서 열기",
+    "status": {
+      "APPROVED": "승인됨",
+      "PENDING": "대기 중",
+      "REJECTED": "반려됨"
+    },
+    "statusCancelled": "취소됨",
+    "viewAttachment": "첨부파일 보기"
   },
   "attendance": {
     "title": "근태 데이터",
@@ -593,7 +760,9 @@
     "detailNetPay": "실수령액",
     "printSlip": "급여 명세서 인쇄",
     "processing": "처리 중...",
-    "generateNow": "지금 생성"
+    "generateNow": "지금 생성",
+    "baseSalary": "기본급",
+    "cancelResetPeriodTip": "기간 취소 및 초기화"
   },
   "settings": {
     "title": "시스템 환경 설정",
@@ -630,7 +799,32 @@
     "statusProcessingRestore": "데이터베이스 복원 처리 중...",
     "alertSuccessRestore": "데이터베이스가 성공적으로 복원되었습니다! 응용 프로그램이 이제 다시 로드됩니다.",
     "alertRestoreFailed": "복원 실패: {{message}}",
-    "alertReadFailed": "파일 읽기 오류: {{message}}"
+    "alertReadFailed": "파일 읽기 오류: {{message}}",
+    "featureUnavailable": "사용할 수 없는 기능",
+    "processing": "처리 중...",
+    "scheduled": {
+      "browseFolderDesc": "백업 서버의 폴더 찾아보기",
+      "chooseFolder": "폴더 선택",
+      "computerPickDrive": "컴퓨터 (드라이브 선택)",
+      "daily": "매일",
+      "day": "요일",
+      "frequency": "주기",
+      "hour24": "시간 (24시간제)",
+      "keepFiles": "보관 파일 수",
+      "lastRun": "마지막 자동 백업:",
+      "neverRun": "아직 실행된 자동 백업이 없습니다.",
+      "noFiles": "서버에 백업 파일이 아직 없습니다.",
+      "noSubfolders": "여기에 하위 폴더가 없습니다.",
+      "pickFolderTitle": "저장 폴더 선택",
+      "restoreTitle": "이 파일에서 복원",
+      "selectThisFolder": "이 폴더 선택",
+      "storagePath": "백업 저장 위치",
+      "subtitle": "시스템이 일정에 따라 서버에 자동으로 백업을 생성합니다.",
+      "title": "예약 자동 백업",
+      "upOneLevel": "상위 폴더로 이동",
+      "useDefault": "기본값 사용",
+      "weekly": "매주"
+    }
   },
   "auditLog": {
     "title": "관리자 활동 내역",
@@ -685,7 +879,8 @@
       "user": "사용자",
       "leave": "휴가",
       "settings": "설정"
-    }
+    },
+    "username": "사용자명"
   },
   "unknownAlerts": {
     "title": "외부인 얼굴 경보",
@@ -715,7 +910,8 @@
     "alertDeleted": "경보가 성공적으로 삭제되었습니다",
     "alertsDeleted": "해결된 모든 경보가 성공적으로 삭제되었습니다",
     "alertsPeriodDeleted": "선택한 기간의 모든 경보가 성공적으로 삭제되었습니다",
-    "failDelete": "경보 삭제 실패"
+    "failDelete": "경보 삭제 실패",
+    "markResolvedSuccess": "경고가 해결됨으로 표시되었습니다."
   },
   "corrections": {
     "title": "정정 요청",
@@ -752,7 +948,32 @@
     "defaultDailyWageLabel": "기본 일일 기본급 (Rp)",
     "defaultDailyWageHelp": "새 BHL을 생성할 때 이 급여가 자동으로 입력되어 입력 시간이 단축됩니다.",
     "defaultDailyWagePlaceholder": "예: 150000",
-    "saveSettingsBtn": "설정 저장"
+    "saveSettingsBtn": "설정 저장",
+    "policy": {
+      "autoOvertimeHelp": "예 선택 시 기준 초과 근무시간이 시급으로 지급됩니다",
+      "autoOvertimeLabel": "일용직 자동 연장근로",
+      "breakMinutesHelp": "예: 60분 (07:30–16:30 = 실근무 8시간)",
+      "breakMinutesLabel": "휴게 시간 차감",
+      "overtimeNo": "아니요 (최대 일급 100%)",
+      "overtimeYes": "예 (초과 시간 시급 계산)",
+      "standardHoursHelp": "기본값: 8시간 (= 일급 100%)",
+      "standardHoursLabel": "일일 표준 근무 시간",
+      "subtitle": "일일 표준 근무시간, 휴게시간 차감 및 초과근무 자동 연장수당 여부를 설정합니다.",
+      "title": "일용직(고정 일급) 급여 계산 정책"
+    },
+    "schedules": {
+      "addBtn": "파트 일정 추가",
+      "addTitle": "일용직 근무 일정 추가",
+      "colSection": "파트",
+      "deptName": "부서명",
+      "deptPlaceholder": "예: 생산, 유지보수, WWTP, 마감",
+      "editTitle": "일용직 근무 일정 수정",
+      "notesPlaceholder": "교대 또는 허용 시간 비고",
+      "sectionLabel": "파트 / 섹션",
+      "sectionPlaceholder": "예: 실밥 제거, 포장, 유틸리티",
+      "subtitle": "일용직 근태 입력 시 자동 적용되는 출퇴근 시간 설정",
+      "title": "파트별 일용직 기본 근무시간"
+    }
   },
   "faceCheck": {
     "title": "센서 정렬",
@@ -913,7 +1134,15 @@
     "allStatus": "모든 상태",
     "noRecordsFound": "얼굴 감지 출석 기록이 없습니다",
     "tryChangingFilter": "검색 필터를 변경하거나 페이지를 새로고침 해보세요.",
-    "resetFilter": "필터 초기화"
+    "resetFilter": "필터 초기화",
+    "detectionTime": "감지 시각",
+    "filterRecognized": "인식된 얼굴만",
+    "filterSpoof": "위조 / 사진만",
+    "filterUnknown": "미등록 얼굴만",
+    "frameQueue": "프레임 대기열 (Queue Size)",
+    "motionDetection": "움직임 감지:",
+    "noReenrollNeeded": "현재 재등록이 필요한 사원이 없습니다. 정확도가 떨어지면 시스템이 자동으로 알림을 표시합니다.",
+    "processingFps": "처리 FPS:"
   },
   "manualCorrection": {
     "title": "HRD 수동 근태 수정",
@@ -986,18 +1215,19 @@
       "showing": "표시 중",
       "of": "중",
       "employees": "직원",
-      "page": "페이지"
+      "page": "페이지",
+      "loadingHistory": "수정 이력 불러오는 중..."
     },
     "badge": {
       "notChecked": "미출근",
-      "present": "출근",
+      "present": "출석",
       "late": "지각",
       "absent": "결근",
       "mangkir": "무단결근",
       "sakit": "병가",
-      "izin": "개인사정",
-      "cuti": "연차",
-      "libur": "휴무",
+      "izin": "외출",
+      "cuti": "휴가",
+      "libur": "공휴일",
       "old": "이전"
     },
     "details": {
@@ -1018,7 +1248,10 @@
       "confirmStatus": "{{count}}명의 직원에 대한 수동 근태 수정을 저장하시겠습니까?",
       "noFingerChanges": "입력된 지문 수정 시간이 없습니다.",
       "confirmFinger": "{{count}}명의 직원에 대한 수동 지문 수정을 저장하시겠습니까?",
-      "saveError": "저장 실패: "
+      "saveError": "저장 실패: ",
+      "empCorrection": "사원 수정이 성공적으로 저장되었습니다.",
+      "khdStatus": "근태 상태가 성공적으로 업데이트되었습니다.",
+      "lfTime": "출퇴근 시간이 성공적으로 업데이트되었습니다."
     },
     "floating": {
       "savedChanges": "변경사항 저장됨",
@@ -1110,7 +1343,12 @@
       "statusLeaveOption": "휴가 중",
       "statusTerminatedOption": "퇴사 (해고 / 사직)",
       "wageField": "일급 (원/루피아)",
-      "wagePlaceholder": "예: 103000"
+      "wagePlaceholder": "예: 103000",
+      "dailyFlat": "고정 일급",
+      "selectTargetJob": "목표 작업 유형 선택...",
+      "targetOutput": "목표 실적 기반",
+      "targetStdWageField": "일일 표준 목표 급여 (Rp)",
+      "wageSchemeLabel": "일용직 급여 유형"
     },
     "alerts": {
       "deleteConfirm": "정말로 {{name}}을(를) 삭제하시겠습니까?",
@@ -1121,6 +1359,26 @@
       "importSuccess": "BHL 데이터를 성공적으로 가져왔습니다!",
       "importFailed": "BHL 데이터 가져오기 실패: ",
       "exportFailed": "내보내기 실패: "
+    },
+    "downloadTemplateTip": "일용직 Excel 템플릿 다운로드",
+    "quickJob": {
+      "dailyTargetLabel": "일일 목표 *",
+      "nameLabel": "작업명 *",
+      "namePlaceholder": "예: 티셔츠 실밥 제거, 마감",
+      "saveBtn": "작업 저장",
+      "targetWageLabel": "목표 급여 (Rp) *",
+      "title": "새 목표 작업 생성",
+      "unitLabel": "단위"
+    },
+    "quickShift": {
+      "breakEnd": "휴게 종료",
+      "breakStart": "휴게 시작",
+      "endLabel": "퇴근 시간 *",
+      "nameLabel": "교대 / 근무시간 명칭 *",
+      "namePlaceholder": "예: 일용직 오전조, WWTP 오전",
+      "saveBtn": "교대 저장",
+      "startLabel": "출근 시간 *",
+      "title": "새 근무 교대 생성"
     }
   },
   "overtimeSpl": {
@@ -1180,7 +1438,27 @@
       "status": "변경 상태",
       "willUpdate": "{{count}}명의 직원이 업데이트됩니다",
       "saveBtn": "모든 연장근로 저장"
-    }
+    },
+    "bulkFill": {
+      "hoursLabel": "일괄 연장 시간",
+      "hoursPlaceholder": "예: 2",
+      "reasonLabel": "일괄 연장 사유",
+      "reasonPlaceholder": "예: 생산 목표 달성",
+      "title": "일괄 입력 (선택한 사원 자동 채우기)"
+    },
+    "checkedCount": "{{count}}명 선택됨",
+    "deselectAllBtn": "모두 해제",
+    "deselectAllTip": "모든 사원 선택 해제 (전체)",
+    "exportCheckedTip": "선택한 사원 목록 Excel 내보내기",
+    "selectAllBtn": "모두 선택",
+    "selectAllTip": "출근한 모든 사원 선택 (전체)",
+    "splDoc": {
+      "selectFile": "연장근로 지시서(SPL) 파일 선택",
+      "title": "연장근로 지시서(SPL) 첨부"
+    },
+    "toggleAllTip": "전체 선택/해제",
+    "toggleGroupTip": "그룹 선택/해제",
+    "viewSplFile": "SPL 파일 보기"
   },
   "fingerprint": {
     "title": "지문 관리",
@@ -1253,7 +1531,11 @@
       "selectEmployee": "연결할 직원 선택",
       "selectEmployeePlaceholder": "-- 직원 선택 --",
       "cancel": "취소",
-      "save": "연결 저장"
+      "save": "연결 저장",
+      "searchEmployee": "사원 검색 (이름 / 사번)",
+      "searchPlaceholder": "이름 또는 사번 입력...",
+      "showAlreadyLinked": "이미 지문 ID가 있는 사원도 표시 (ID 교체)",
+      "syncOtherDevices": "이 새 PIN을 이전 기기에도 함께 동기화"
     },
     "enrollModal": {
       "title": "새 지문 등록",
@@ -1268,7 +1550,7 @@
       "verifyingTitle": "지문 데이터 검증 중...",
       "verifyingDesc": "기기에서 새 지문 템플릿을 가져와 데이터베이스에 저장 중입니다.",
       "failedTitle": "등록 실패 / 지연됨",
-      "failedRetry": "손가락을 다시 센서에 접촉하세요",
+      "failedRetry": "지문 다시 스캔하기",
       "back": "이전",
       "verifySave": "검증 및 저장",
       "successTitle": "등록 성공!",
@@ -1285,8 +1567,30 @@
         "7": "왼쪽 중지",
         "8": "왼쪽 약지",
         "9": "왼쪽 소지"
-      }
-    }
+      },
+      "sensorError": "기기 센서가 지문을 제대로 인식하지 못했습니다."
+    },
+    "conflictTab": "충돌",
+    "editMachineUserTooltip": "기기 PIN / 이름 수정 (지문 유지)",
+    "editModal": {
+      "displayNameLabel": "기기 표시 이름",
+      "namePlaceholder": "최대 24자",
+      "newPinLabel": "새 PIN / AC 번호 (최대 9자)",
+      "pinPlaceholder": "예: 15803",
+      "syncOtherDevicesFor": "{{name}}님의 이전 기기에도 새 PIN 동기화",
+      "title": "기기 사용자 수정 (UID {{uid}})"
+    },
+    "fpInDb": "DB 지문",
+    "registeredDevices": "등록된 기기",
+    "repairLinkBtn": "기기에서 연동 복구",
+    "repairLinkTooltip": "이 기기의 실제 이름과 PIN을 기준으로 DB 사원 PIN 다시 매칭",
+    "repairModal": {
+      "scanning": "기기 사용자 목록 읽기 및 PIN 충돌 분석 중...",
+      "subtitle": "{{device}} 기기의 실제 데이터를 기준으로 DB PIN 재매칭",
+      "title": "기기에서 PIN 연동 복구"
+    },
+    "searchPinName": "PIN / 이름 검색...",
+    "unlinkTooltip": "연동 해제 (기기 지문은 삭제 안 함)"
   },
   "users": {
     "title": "사용자 관리",
@@ -1457,7 +1761,7 @@
       "loading": "데이터 로딩 중...",
       "loadingGrid": "그리드 데이터 로딩 중...",
       "noEmployees": "등록된 일용직 근로자가 없습니다.",
-      "noEmployeesSub": "직원 상태가 HARIAN(일용직)으로 설정되어 있는지 확인하십시오.",
+      "noEmployeesSub": "사원의 고용 형태가 일용직(BHL)으로 설정되어 있는지 확인하세요.",
       "noDataMonth": "이번 달에 일용직 데이터가 없습니다."
     },
     "statuses": {
@@ -1482,7 +1786,22 @@
       "btnSave": "일용직 근태 저장",
       "saving": "저장 중..."
     },
-    "tag": "대량 BHL"
+    "tag": "대량 BHL",
+    "applyStdHoursBtn": "파트 기본 근무시간 적용",
+    "applyStdHoursTip": "출근한 모든 일용직의 출퇴근 시간을 파트별 기본값으로 자동 입력",
+    "colAbsentTip": "결근 (A)",
+    "colBaseRate": "기본 단가",
+    "colDaysOutput": "일수 / 작업 실적",
+    "colDurationOvertime": "근무시간 및 연장",
+    "colEffShort": "실근",
+    "colEffTip": "실근무일수",
+    "colHalfDayTip": "반일 (½)",
+    "colPermitTip": "외출 (I)",
+    "colPresentTip": "출석 (H)",
+    "colScheme": "일용직 유형",
+    "colSickTip": "병가 (S)",
+    "statusHalfDay": "반일",
+    "willUpdateCount": "{{count}}명의 사원이 업데이트됩니다"
   },
   "payrollSettings": {
     "title": "급여 설정 (Payroll Settings)",
@@ -1648,8 +1967,8 @@
         "permanent": "정규직 (PKWTT)",
         "contract": "계약직 (PKWT)",
         "dailyWorker": "일용 근로자",
-        "monthlyType": "월급제 (Monthly)",
-        "dailyType": "일당제 (Daily)"
+        "monthlyType": "월급제",
+        "dailyType": "일급제"
       },
       "alerts": {
         "saveError": "직원 급여 배정에 실패했습니다"
@@ -1680,10 +1999,10 @@
       "subtitle": "직급에 따른 기본 수당 금액을 설정합니다. 이 금액은 급여 책정 시 기본값으로 로드됩니다.",
       "btnSave": "모든 변경사항 저장",
       "saving": "저장 중...",
-      "position": "직급 / Position",
+      "position": "직급",
       "empty": {
         "title": "데이터 설정 미흡",
-        "noPositions": "직원 정보에 등록된 직급(Position)이 없습니다. 직원 프로필에서 직급 정보가 입력되어 있는지 확인하십시오.",
+        "noPositions": "사원 데이터에 등록된 직급이 없습니다. 사원에게 직급이 지정되어 있는지 확인하세요.",
         "noAllowances": "활성화된 \"수당\" 유형의 급여 항목이 없습니다. 먼저 \"급여 항목\" 탭에서 추가해 주세요."
       },
       "unsaved": "저장되지 않은 변경사항이 있습니다. 저장하려면 \"모든 변경사항 저장\" 버튼을 누르세요.",
@@ -1717,7 +2036,9 @@
       "IDCardBuilder": "카드 템플릿",
       "Permissions": "관리자 권한",
       "License": "라이선스",
-      "Appearance": "모양 및 테마"
+      "Appearance": "모양 및 테마",
+      "permissions": "관리자 권한",
+      "shifts": "교대 규칙"
     },
     "appearance": {
       "title": "인터페이스 모양",
@@ -1835,7 +2156,9 @@
         "deleted": "위치가 정상적으로 삭제되었습니다",
         "created": "위치가 성공적으로 생성되었습니다!",
         "updated": "위치가 성공적으로 변경되었습니다!"
-      }
+      },
+      "gpsTolerance": "GPS 정확도 허용 오차 (미터)",
+      "gpsToleranceHelp": "GPS 정확도가 낮을 때(예: 브라우저/데스크톱) 반경에 추가됩니다. 최대 추가 값은 이 값입니다."
     },
     "shifts": {
       "title": "근무 시간 프로토콜",
@@ -1898,7 +2221,19 @@
         "deleted": "시프트가 성공적으로 삭제되었습니다!",
         "created": "시프트가 성공적으로 생성되었습니다!",
         "updated": "시프트가 성공적으로 업데이트되었습니다!"
-      }
+      },
+      "applyToDept": "부서에 적용",
+      "attWindow": "출퇴근 허용 시간 및 중복 방지 규칙",
+      "checkinEarly": "출근 시간 전 체크인 허용 (분)",
+      "checkinEarlyHelp": "체크인은 교대 종료 시간까지 가능합니다 (지각 출근 지원).",
+      "checkoutGuard": "퇴근 전 최소 대기 시간 (분)",
+      "checkoutGuardHelp": "중복 클릭을 방지하며 종료 전 퇴근 시 조기 퇴근으로 기록됩니다.",
+      "noDepts": "부서 데이터가 없습니다.",
+      "satManagedInShift": "교대별로 설정됨 (반일 / 종일 / 휴무)",
+      "satMovedToShift": "토요일 규칙(반일 / 종일 / 휴무)은 이제 전역 설정이 아니라 위 각 교대 카드에서 개별 설정됩니다. 해당 교대를 수정하여 변경하세요.",
+      "selectDeptSection": "부서 / 파트 선택",
+      "viaShift": "교대 설정",
+      "workHoursDetail": "교대 근무시간 상세"
     },
     "penaltySettings": {
       "title": "벌칙 및 지각 규정",
@@ -2090,7 +2425,10 @@
       "previewDeductions": "공제 내역 (Potongan)",
       "previewBpjs": "국민건강보험 (BPJS)",
       "previewLateDeduction": "지각 및 결근 공제",
-      "previewNetSalary": "실수령액 (Total Net)"
+      "previewNetSalary": "실수령액 (Total Net)",
+      "previewPenalty": "결근/지각 공제",
+      "previewPosAllowance": "직책 수당",
+      "previewTransAllowance": "교통 수당"
     },
     "attendanceBuilder": {
       "title": "비주얼 설정 (근태 보고서)",
@@ -2170,7 +2508,18 @@
       "emptyState": "접근 수준 매트릭스를 불러오려면 좌측 상단 드롭다운에서 관리자 아이덴티تی를 선택하십시오.",
       "alertSuccess": "관리자 접근 권한이 성공적으로 저장되었습니다!",
       "alertFailed": "권한 정보를 가져오지 못했습니다"
-    }
+    },
+    "face": {
+      "activeLivenessDesc": "사진을 이용한 대리 출석 방지를 위해 안면 인증 시 눈 깜빡임을 요구합니다",
+      "activeLivenessTitle": "능동형 생체 감지 (눈 1회 깜빡임)"
+    },
+    "geofence": {
+      "maxGpsAccuracyDesc": "GPS 정확도 오차가 이 한도를 초과하면 신호를 거부합니다 (기본값: 100m).",
+      "maxGpsAccuracyTitle": "최대 GPS 정확도 한도 (미터)",
+      "requireCheckoutDesc": "사원은 퇴근 시에도 사업장 반경 내에 있어야 합니다",
+      "requireCheckoutTitle": "퇴근 시 지오펜싱 필수"
+    },
+    "payrollCutoffPlaceholder": "예: 25 (월말인 경우 0)"
   },
   "deviceSettings": {
     "hardwareIntegration": "하드웨어 연동",
@@ -2238,6 +2587,42 @@
       "clearLogConfirm": "최종 확인: 정말로 단말기 \"{{name}}\" 내의 모든 출퇴근 로그를 영구 삭제하시겠습니까?",
       "clearLogSuccess": "단말기 로그 삭제가 성공적으로 완료되었습니다.",
       "clearLogFail": "단말기 로그 삭제 실패"
+    },
+    "bulkModal": {
+      "logUnit": "로그",
+      "totalRecords": "총 기록"
+    },
+    "byLabel": "수행자:",
+    "diagModal": {
+      "dataOnMachine": "기기 내 데이터:",
+      "inRange": "기간 내 로그",
+      "linkedEmployees": "연동된 사원",
+      "title": "동기화 실패 — 데이터 불일치",
+      "unmatchedPins": "불일치 PIN",
+      "whyNoData": "왜 동기화된 데이터가 없나요?"
+    },
+    "largeLogNote": "대용량 로그의 경우 몇 분 정도 소요될 수 있습니다. 이 페이지를 닫지 마세요.",
+    "locationPlaceholder": "메인 로비",
+    "logTypeConn": "연결",
+    "logTypeSync": "근태 수집",
+    "personnelModal": {
+      "alreadyLinked": "이미 연동됨",
+      "autoLink": "자동 연동",
+      "ignored": "무시됨",
+      "nameInDb": "DB 사원명",
+      "newLabel": "신규",
+      "subtitle": "지문 인식기 데이터"
+    },
+    "previewModal": {
+      "foundCount": "지문 인식기에서 {{count}}개의 근태 기록을 찾았습니다.",
+      "title": "새 근태 데이터 미리보기"
+    },
+    "pullFailed": "데이터 수집 실패",
+    "pullingAttendance": "근태 데이터 수집 중",
+    "table": {
+      "autoSync": "자동 동기화",
+      "ipPort": "IP 및 포트",
+      "lastSync": "최근 동기화"
     }
   },
   "attendancePage": {
@@ -2338,7 +2723,77 @@
       "saveFail": "저장 실패: ",
       "confirmCorrect": "이 근태 교정 내용을 저장하시겠습니까?",
       "confirmDelete": "이 근태 레코드를 정말 삭제하시겠습니까?"
-    }
+    },
+    "absentIncompleteShort": "결근 / 불완전",
+    "attendanceLabel": "출석 상태",
+    "branchLabel": "지점",
+    "branchLocationLabel": "지점 / 위치",
+    "clickToFilterDept": "{{dept}} 부서로 필터링하려면 클릭하세요",
+    "colCheckIn": "출근 시간",
+    "colCheckOut": "퇴근 시간",
+    "copiedNikCount": "{{count}}개 사번 복사됨!",
+    "copyNik": "사번 복사",
+    "copySelectedNik": "선택한 사번 복사",
+    "correctAttendance": "근태 수정",
+    "correctStatusTooltip": "상태 수정",
+    "departmentsCount": "개 부서",
+    "deptSummaryHint": "부서를 클릭하면 바로 필터링됩니다",
+    "deptSummaryTitle": "부서별 근태 요약",
+    "descDirector": "전사 근태 모니터링 (임원 뷰)",
+    "descManager": "부서 인원 근태 모니터링 (부서 관리자 뷰)",
+    "empStatusActive": "재직 사원",
+    "empStatusOnLeave": "휴직/휴가 중",
+    "empStatusTerminated": "퇴사",
+    "employeeReportCard": "사원 근태 리포트 카드",
+    "employeeStatusLabel": "재직 상태",
+    "exportMatrix": "매트릭스 내보내기",
+    "filterLast7Days": "최근 7일",
+    "filterLastMonth": "지난달",
+    "giveLatenessWaiver": "지각 면제 부여",
+    "highestAbsentDay": "이번 달 결근이 가장 많은 날: {{dayName}}, {{dateStr}} ({{count}}명 결근).",
+    "highlightStatusHint": "모든 [{{code}}] {{label}} 상태를 강조하려면 클릭하세요",
+    "kpiIncomplete": "불완전",
+    "kpiIncompleteDesc": "출근/퇴근 누락",
+    "kpiOtherDesc": "휴일 / 휴가 / 병가 / 외출",
+    "latenessLabel": "지각",
+    "leaveSickPermitShort": "휴가/외출/병가",
+    "legend": "범례",
+    "matrixEmpty": "이 필터에 해당하는 근태 데이터가 없습니다",
+    "matrixEmptyHint": "다른 부서를 선택하거나 검색어를 지워보세요.",
+    "matrixError": "근태 매트릭스 불러오기 실패",
+    "matrixLoading": "{{days}}일 근태 매트릭스 계산 중...",
+    "methodTooltipCctv": "CCTV 안면 인식",
+    "methodTooltipFinger": "지문 인식기 사용",
+    "methodTooltipManual": "수동 입력 / HR 수정",
+    "methodTooltipMobile": "모바일 안면 인식",
+    "methodTooltipPin": "기기 PIN 입력 사용",
+    "nextMonth": "다음 달",
+    "no": "번호",
+    "onTimeShort": "정시 출근",
+    "openExportDialogTooltip": "전체 내보내기 창 열기",
+    "overnightShift": "심야 교대 (익일 퇴근)",
+    "presentFormulaHint": "정시 + 지각 + 출장",
+    "presentPctShort": "출석률 %",
+    "prevMonth": "이전 달",
+    "resetHighlight": "강조 해제",
+    "scrollBtn": "이동",
+    "scrollLeft": "테이블 왼쪽으로 스크롤",
+    "scrollRight": "테이블 오른쪽으로 스크롤",
+    "searchBranchPlaceholder": "지점 검색...",
+    "searchDeptPlaceholder": "부서 검색...",
+    "searchPositionPlaceholder": "직급 검색...",
+    "searchSectionPlaceholder": "파트 검색...",
+    "searchStatusPlaceholder": "상태 검색...",
+    "selectStatusPlaceholder": "상태 선택...",
+    "showAbsentEmployees": "미출근/결근 사원 표시",
+    "sourceLabel": "출처",
+    "tabMonthlyMatrix": "월간 매트릭스",
+    "titleDirector": "근태 분석",
+    "titleManager": "근태 기록",
+    "totalDailyPresent": "일별 총 출근",
+    "viewCheckInCctv": "출근 CCTV 사진 보기",
+    "viewCheckOutCctv": "퇴근 CCTV 사진 보기",
+    "workHoursLabel": "근무 시간"
   },
   "directorDashboard": {
     "badgeActive": "이사 대시보드 — 활성",
@@ -2384,7 +2839,8 @@
     "noLateArrivals": "오늘 지각한 직원이 없습니다",
     "operationalStatus": "운영 상태",
     "stabilityDesc": "현재 부서 운영 상태는 최적의 매개변수 범위 내에 있습니다.",
-    "optimalPerformance": "최적의 성능"
+    "optimalPerformance": "최적의 성능",
+    "badgeActive": "활성"
   },
   "claims": {
     "title": "경비 청구 및 환급",
@@ -2562,7 +3018,16 @@
     "reject": "재작성 요청",
     "processing": "처리 중...",
     "filterAllDepts": "모든 부서",
-    "searchPlaceholder": "사원 검색..."
+    "searchPlaceholder": "사원 검색...",
+    "absentLabel": "결근",
+    "autoAttendanceRate": "출석률 (자동 계산)",
+    "calculatingAttendance": "근태 로그에서 출석률 계산 중...",
+    "leavePermitSick": "휴가/외출/병가",
+    "noAttendanceLogs": "등록된 근태 로그가 없습니다.",
+    "noAttendanceManualNote": "이 기간에 근태 데이터가 없습니다 — 출석 점수를 수동으로 입력하세요.",
+    "noMatchingSearch": "일치하는 검색 결과가 없습니다.",
+    "pendingApprovalCount": "{{count}}건 승인 대기",
+    "scoringMethodTip": "점수 평가 방식"
   },
   "employee": {
     "home": "홈",
@@ -2662,7 +3127,10 @@
       "cancel": "취소",
       "submit": "제출",
       "toastSubmitSuccess": "조정 신청이 성공적으로 제출되었습니다!",
-      "toastFutureDate": "미래 날짜에 대한 조정은 신청할 수 없습니다!"
+      "toastFutureDate": "미래 날짜에 대한 조정은 신청할 수 없습니다!",
+      "dinas": "출장",
+      "earlyDeparture": "조기 퇴근",
+      "mangkir": "불완전"
     },
     "profilePage": {
       "title": "직원 프로필",
@@ -2717,7 +3185,9 @@
       "maritalMarried": "기혼",
       "maritalDivorced": "이혼",
       "maritalWidowed": "사별",
-      "phone": "전화번호"
+      "phone": "전화번호",
+      "operationalPersonnel": "운영 인력",
+      "staffMember": "직원"
     },
     "mySlipsPage": {
       "title": "내 급여명세서",
@@ -2762,7 +3232,32 @@
       "guideVerified": "생체 인증 완료! 자세를 유지하세요...",
       "biometricScan": "생체 인식 스캔",
       "failedCheckIn": "체크인 실패",
-      "failedCheckOut": "체크아웃 실패"
+      "failedCheckOut": "체크아웃 실패",
+      "analyzingFace": "얼굴 분석 중...",
+      "attendanceFailed": "근태 처리에 실패했습니다.",
+      "blinkNow": "얼굴이 맞춰졌습니다! 눈을 1번 깜빡여 주세요",
+      "blinkVerified": "깜빡임 확인됨! 처리 중...",
+      "cameraUnavailable": "카메라에 접근할 수 없음",
+      "centerFace": "얼굴을 원 중앙에 맞춰주세요",
+      "eyesClosed": "눈을 감았습니다... 다시 떠주세요",
+      "faceCamera": "카메라를 정면으로 바라보세요",
+      "faceMismatch": "얼굴이 계정과 일치하지 않습니다.",
+      "faceNotClear": "얼굴이 선명하게 감지되지 않았습니다. 조명을 확인하고 얼굴을 중앙에 맞춰주세요.",
+      "faceNotRegistered": "얼굴 미등록",
+      "faceVerifiedRecording": "얼굴 인증 완료! 출퇴근 기록 중...",
+      "gpsNotAccurate": "GPS 신호 정확도 부족",
+      "httpsRequired": "카메라 및 GPS 접근에는 HTTPS 연결이 필요합니다. 공식 HTTPS 도메인으로 접속해 주세요.",
+      "loadModelsFailed": "안면 모델을 불러오지 못했습니다. 페이지를 새로고침해 주세요.",
+      "loadingModelsConfig": "안면 모델 및 설정 불러오는 중...",
+      "lockingGps": "최적의 GPS 신호 수신 중...",
+      "moveCloser": "얼굴을 카메라에 더 가까이 대주세요",
+      "refreshGps": "GPS 위치 새로고침",
+      "relockingGps": "GPS 다시 수신 중...",
+      "savedOffline": "오프라인 상태입니다! 근태가 기기에 저장되었으며 연결 시 자동 전송됩니다.",
+      "scanFailed": "얼굴 스캔에 실패했습니다.",
+      "scanTimeout": "얼굴 스캔 시간이 초과되었습니다. 다시 시도해 주세요.",
+      "searchingGps": "GPS 신호 검색 중...",
+      "verifyFailed": "얼굴 검증에 실패했습니다."
     },
     "correctionPage": {
       "title": "조정 신청",
@@ -2816,7 +3311,8 @@
       "shiftIndicators": "근무 조 표시",
       "baseShiftDesc": "기본 근무 조 (기본 / 오전)",
       "overriddenShiftDesc": "조정된 근무 조 (특별 일정)",
-      "offShiftDesc": "근무 없음"
+      "offShiftDesc": "교대 휴무",
+      "specialWorkday": "특별 근무일"
     },
     "notificationsPage": {
       "title": "알림함",
@@ -2853,6 +3349,9 @@
       "guideLighting": "주변이 충분히 밝은지 확인하세요",
       "guideNoCover": "안경이나 마스크를 벗어주세요",
       "guideCenterFace": "얼굴을 프레임 중앙에 위치해 주세요"
+    },
+    "faceCheck": {
+      "cameraOpenFailed": "카메라를 열지 못했습니다. 카메라 권한이 허용되어 있고 HTTPS로 접속했는지 확인하세요."
     }
   },
   "bhlPayroll": {
@@ -2897,7 +3396,20 @@
     "slipEffective": "유효일수",
     "slipRate": "일당",
     "slipTotal": "총 임금",
-    "slipNote": "BHL은 초과근무, 지각 공제, BPJS, 소득세를 포함하지 않습니다."
+    "slipNote": "BHL은 초과근무, 지각 공제, BPJS, 소득세를 포함하지 않습니다.",
+    "colDaysOutput": "일수 / 실적",
+    "colRate": "단가",
+    "colScheme": "유형",
+    "slipActualDone": "실제 완료량",
+    "slipBaseWage": "정규 근무 기본급",
+    "slipCategory": "일용직 유형",
+    "slipDailyRate": "기본 일급",
+    "slipHourlyRate": "시급",
+    "slipOvertimeHours": "연장 근무 시간",
+    "slipOvertimeWage": "연장 근무 수당",
+    "slipRegularHours": "정규 근무 시간",
+    "slipStdQuota": "표준 목표 할당량",
+    "slipUnitRate": "단위 단가"
   },
   "themes": {
     "title": "화면 테마",
@@ -2966,6 +3478,576 @@
       "guard": "방금 출근했습니다. 잠시 후 시도하세요",
       "closed": "근무 시간 외 — 정정 요청을 제출하세요",
       "default": "사용 가능한 출퇴근 작업이 없습니다"
+    }
+  },
+  "aiChat": {
+    "errorMsg": "죄송합니다. 메시지를 처리하지 못했습니다. {{error}}",
+    "connectionIssue": "API 연결 문제가 발생했습니다.",
+    "greeting": "안녕하세요! Smart HRIS Platform AI 어시스턴트입니다. 사원 데이터, 근태 기록, 일용직(BHL), 휴가 또는 통계 정보에 대해 무엇을 도와드릴까요?",
+    "inputPlaceholder": "오늘의 근태, 일용직(BHL) 데이터 등을 물어보세요...",
+    "invalidResponse": "응답 형식이 올바르지 않습니다",
+    "queryingDb": "데이터베이스 조회 중...",
+    "resetChatTitle": "대화 초기화",
+    "resetGreeting": "안녕하세요! 대화가 초기화되었습니다. 오늘 사원 데이터, 근태 기록 또는 일용직(BHL)에 대해 무엇을 도와드릴까요?"
+  },
+  "announcementsPage": {
+    "modal": {
+      "catGeneral": "일반 공지",
+      "catHoliday": "휴일 공지",
+      "catUrgent": "긴급 공지",
+      "category": "카테고리",
+      "contentLabel": "상세 내용",
+      "contentPlaceholder": "공지사항의 상세 내용을 입력하세요...",
+      "editTitle": "공지사항 수정",
+      "newTitle": "새 공지사항 작성",
+      "postedBy": "작성자",
+      "subtitle": "메시지 브로드캐스트",
+      "titleLabel": "공지 제목",
+      "titlePlaceholder": "예: 2026년 사내 연례 행사 안내"
+    }
+  },
+  "attendanceModals": {
+    "correction": {
+      "chooseImage": "이미지 파일 선택...",
+      "currentStatus": "현재 상태",
+      "docAttached": "문서 첨부됨",
+      "lateWaiver": "지각 면제 (분)",
+      "lateWaiverHint": "HR 지각 패널티를 면제하려면 0으로 설정하세요.",
+      "manualIn": "출근 시간 (수동)",
+      "manualOut": "퇴근 시간 (수동)",
+      "manualOvertime": "수동 연장근로 시간",
+      "newStatus": "새 상태 선택",
+      "notesOptional": "비고 / 사유 (선택)",
+      "notesPlaceholder": "상태 수정 사유를 입력하세요...",
+      "optPresent": "출석 (수동)",
+      "saveBtn": "수정 저장",
+      "uploadForm": "수정 양식 / 관리자 확인서 업로드 (선택)"
+    },
+    "import": {
+      "architecture": "형식",
+      "chooseFile": "근태 파일 선택",
+      "done": "가져오기 완료",
+      "failed": "가져오기 실패",
+      "notFound": "찾을 수 없음",
+      "phaseMatching": "사원 매칭 중",
+      "phaseParsing": "데이터 읽는 중",
+      "phaseProcessing": "데이터 처리 중",
+      "phaseSaving": "데이터베이스에 저장 중",
+      "processed": "처리 성공",
+      "subtitle": "생체 인식 데이터 가져오기",
+      "title": "기기 동기화",
+      "totalRows": "총 엑셀 행 수",
+      "unmatchedHint": "다시 가져오기 전에 위 사원의 이름과 사번(NIK)이 사원 메뉴에 등록되어 있는지 확인하세요.",
+      "unmatchedTitle": "데이터베이스에서 찾을 수 없는 사원 {{count}}명",
+      "uploadTitle": "근태 파일 업로드"
+    },
+    "photo": {
+      "cameraSource": "카메라 / 출처",
+      "cctvTitle": "CCTV 캡처 사진",
+      "detectionType": "감지 유형",
+      "faceWebTitle": "안면 및 GPS 출퇴근 사진",
+      "notFound": "사진을 찾을 수 없습니다"
+    },
+    "recalc": {
+      "runBtn": "재계산 실행",
+      "title": "근태 재계산",
+      "warning": "경고: 설정된 교대 근무 기준에 따라 근태 상태와 지각 시간이 다시 계산됩니다."
+    },
+    "report": {
+      "noMatch": "필터와 일치하는 사원이 없습니다.",
+      "printAll": "전체 인쇄",
+      "realtimeInfo": "선택한 월의 근태 기록에서 실시간으로 보고서가 생성되며 A4 형식과 지각 상세 내역이 포함됩니다.",
+      "selectMonth": "월별 기간 선택",
+      "subtitle": "개인별 근태 요약 보고서",
+      "title": "근태 보고서 인쇄"
+    },
+    "swap": {
+      "moveBtn": "이동 시작",
+      "sourceDate": "원본 날짜 (스캔 데이터 있음)",
+      "sourceHint": "예: 8월 17일 (사원 출근 및 기기 스캔일)",
+      "subtitle": "근무일 자동 맞교환",
+      "targetDate": "대상 날짜 (이동될 날짜)",
+      "targetHint": "예: 8월 18일 (대체일, 기록 없음)",
+      "title": "근태 날짜 이동",
+      "warning": "이 기능은 모든 사원의 실제 근태 기록을 원본 날짜에서 대상 날짜로 일괄 이동합니다 (근무일 맞교환용)."
+    }
+  },
+  "attendanceStatuses": {
+    "HADIR": {
+      "label": "출석",
+      "description": "정시 출근"
+    },
+    "TERLAMBAT": {
+      "label": "지각",
+      "description": "예정 출근 시간 초과"
+    },
+    "TIDAK_LENGKAP": {
+      "label": "미완료",
+      "filterLabel": "불완전 (퇴근 누락)",
+      "description": "출근 또는 퇴근 기록 누락"
+    },
+    "ALPA": {
+      "label": "결근",
+      "filterLabel": "결근 / 무단결근",
+      "description": "근무일에 기록 및 사유 없음"
+    },
+    "SAKIT": {
+      "label": "병가",
+      "description": "병가 (진단서/사유서 포함)"
+    },
+    "IZIN": {
+      "label": "외출/조퇴",
+      "description": "승인된 개인 외출/결근"
+    },
+    "CUTI": {
+      "label": "휴가",
+      "description": "연차 / 출산 / 특별 휴가"
+    },
+    "DINAS": {
+      "label": "출장",
+      "description": "외근 / 출장 근무"
+    },
+    "LIBUR": {
+      "label": "휴무/공휴일",
+      "description": "공휴일 또는 휴무일"
+    },
+    "BELUM_ABSEN": {
+      "label": "미출근",
+      "description": "오늘 근무가 아직 종료되지 않음"
+    },
+    "BELUM_JOIN": {
+      "label": "입사 전",
+      "description": "입사일 이전"
+    },
+    "SUDAH_KELUAR": {
+      "label": "퇴사 후",
+      "description": "퇴사일 이후"
+    }
+  },
+  "bhlTarget": {
+    "addJobTypeBtn": "작업 유형 추가",
+    "addRateTitle": "일용직 목표 작업 추가",
+    "catalogDesc": "표준 목표 할당량 대비 급여 단가 목록",
+    "catalogTitle": "도급 작업 및 표준 단가 카탈로그",
+    "colAccumBalance": "누적 잔액",
+    "colAccumWage": "누적 총 급여",
+    "colActivity": "작업 / 활동",
+    "colActivityName": "작업 / 활동명",
+    "colActual": "실적",
+    "colActualPcs": "실적 (Pcs)",
+    "colCode": "코드",
+    "colDailyDetail": "일별 상세",
+    "colDailyWage": "일급",
+    "colDiff": "차이",
+    "colJob": "작업",
+    "colStdTarget": "표준 목표",
+    "colTarget": "목표",
+    "colTargetDays": "목표 근무일",
+    "colTargetPcs": "목표 (Pcs)",
+    "colTargetWageVal": "목표 급여액",
+    "colTotalActual": "총 실적",
+    "colTotalTarget": "총 목표",
+    "colUnit": "단위",
+    "colUnitRate": "단위 단가",
+    "colWage": "급여",
+    "colWorker": "일용직 사원",
+    "editRateTitle": "일용직 목표 작업 수정",
+    "emptyCatalog": "목표 작업 카탈로그가 아직 없습니다. \"작업 유형 추가\" 버튼을 클릭하세요.",
+    "jobCodeLabel": "작업 코드",
+    "jobCodePlaceholder": "예: TRIM-01, SEW-02",
+    "jobNameLabel": "작업명",
+    "jobNamePlaceholder": "예: 티셔츠 실밥 제거",
+    "loadingLedger": "누적 원장 계산 중...",
+    "loadingTarget": "일용직 목표 데이터 불러오는 중...",
+    "searchPlaceholder": "일용직 / 사번 검색...",
+    "selectMonthLabel": "월별 기간 선택:",
+    "setTarget1000Tip": "모든 행에 목표 1000 pcs 설정",
+    "tabCatalog": "단가 및 작업 카탈로그",
+    "tabDailyInput": "일일 실적 입력",
+    "targetDateLabel": "목표 날짜:",
+    "targetWageLabel": "위 목표 달성 시 급여액 (Rp)",
+    "totalWageLabel": "총 급여"
+  },
+  "cctvEnroll": {
+    "cameraOff": "카메라가 비활성 상태입니다",
+    "enableCamera": "카메라 켜기",
+    "heading": "CCTV 안면 등록 (InsightFace)",
+    "howItWorks": "작동 방식:",
+    "howItWorksDesc": "시스템이 5가지 각도에서 얼굴 사진을 촬영하도록 안내합니다. 각 사진은 AI 엔진에서 즉시 검증되며 실패 시 처음부터 다시 시작하지 않고 \"다시 시도\"를 누를 수 있습니다.",
+    "phases": {
+      "bottomDesc": "얼굴을 아래로 살짝 숙여주세요",
+      "bottomShort": "아래",
+      "bottomTitle": "아래 보기",
+      "frontDesc": "카메라를 정면으로 바라보세요",
+      "frontShort": "정면",
+      "frontTitle": "정면 보기",
+      "leftDesc": "얼굴을 왼쪽으로 살짝 돌려주세요",
+      "leftShort": "왼쪽",
+      "leftTitle": "왼쪽 보기",
+      "rightDesc": "얼굴을 오른쪽으로 살짝 돌려주세요",
+      "rightShort": "오른쪽",
+      "rightTitle": "오른쪽 보기",
+      "topDesc": "턱을 위로 살짝 들어주세요",
+      "topShort": "위",
+      "topTitle": "위 보기"
+    },
+    "readFailed": "인식 실패",
+    "retryPhase": "이 단계 다시 시도",
+    "saveEmployeeFirst": "먼저 사원을 저장하세요",
+    "saveEmployeeFirstDesc": "CCTV 얼굴 등록을 진행하기 전에 먼저 사원 정보를 저장하세요.",
+    "savedSuccess": "5각도 안면 등록이 성공적으로 저장되었습니다!",
+    "savingEmbeddings": "5개 안면 임베딩 데이터를 데이터베이스에 저장 중...",
+    "startGuide": "5각도 촬영 가이드 시작",
+    "turnOff": "끄기",
+    "uploadPhotos": "얼굴 사진 업로드 (1~5장)",
+    "verifiedPhotos": "검증된 사진 ({{count}}/{{total}})",
+    "verifying": "얼굴 검증 중..."
+  },
+  "demoBanner": {
+    "contact": "문의",
+    "label": "데모 모드 — 시연 버전이며 샘플 데이터입니다",
+    "validUntil": "유효 기간"
+  },
+  "directorAttendance": {
+    "subtitle": "전사 근태 모니터링 (임원 뷰)",
+    "title": "근태 분석"
+  },
+  "directorLeave": {
+    "colDateRange": "날짜 범위",
+    "colDuration": "기간",
+    "colPersonnel": "사원",
+    "colReason": "사유",
+    "colType": "유형",
+    "exportRecords": "기록 내보내기",
+    "noRecords": "기록을 찾을 수 없습니다",
+    "searchPlaceholder": "이름 또는 사번...",
+    "showingRecords": "총 {{total}}건 표시 중",
+    "subtitle": "전사 휴가 신청 감사",
+    "title": "휴가 검토",
+    "tryAdjustFilters": "검색 필터를 조정해 보세요"
+  },
+  "directorPayroll": {
+    "allPeriods": "모든 기간",
+    "approvePayrollBtn": "급여 승인",
+    "approvedSuccess": "급여가 성공적으로 승인되었습니다.",
+    "awaitingApproval": "승인 대기",
+    "awaitingApprovalSub": "검토 필요",
+    "colAttendance": "출석",
+    "colPeriod": "기간",
+    "colTotalNet": "총 실수령액 (Rp)",
+    "confirmApprove": "이 급여 초안을 승인하시겠습니까?",
+    "detailTitle": "급여 상세 내역",
+    "exportFailed": "데이터 내보내기 실패",
+    "noData": "급여 데이터가 없습니다",
+    "rejectReasonPrompt": "반려 사유:",
+    "rejectedSuccess": "급여가 반려되었습니다.",
+    "subtitle": "월별 사원 급여 초안을 검토하고 승인합니다",
+    "title": "급여 승인",
+    "totalPayroll": "총 급여 회차"
+  },
+  "employeeDocs": {
+    "archiveTitle": "사원 문서 보관함",
+    "chooseFile": "파일 선택 (PDF, 이미지, Word)",
+    "docName": "문서명",
+    "docNamePlaceholder": "예: 신분증, 가족관계증명서, 근로계약서",
+    "empty": "아직 업로드된 문서가 없습니다.",
+    "expiresPrefix": "만료",
+    "expiryDate": "만료일 (선택)",
+    "fileHint": "최대 10MB · PDF, Word(.doc/.docx), 이미지(JPG/PNG)",
+    "forever": "영구",
+    "physicalCol": "물리적 보관 위치",
+    "physicalLocation": "물리적 서가/보관 위치 (선택)",
+    "physicalLocationPlaceholder": "예: A서가, 2열, 15번 파일",
+    "unset": "미지정",
+    "uploadBtn": "파일 업로드",
+    "uploadDate": "업로드 날짜",
+    "uploadTitle": "새 문서 업로드",
+    "validity": "유효 기간"
+  },
+  "employeeForm": {
+    "tabs": {
+      "basic": "기본 정보",
+      "biometric": "얼굴 등록",
+      "cctv": "CCTV 얼굴",
+      "finger": "지문",
+      "employment": "근무 정보",
+      "personal": "개인 정보",
+      "documents": "문서"
+    },
+    "activityStatus": "재직 상태",
+    "addTitle": "신규 사원 추가",
+    "analyzing": "분석 중...",
+    "autoIfEmpty": "비워두면 자동 생성됨",
+    "bankAccountNo": "계좌 번호",
+    "bankInfo": "은행 정보",
+    "bankName": "은행명",
+    "birthPlace": "출생지",
+    "bpjsClinic": "지정 의료기관 / 클리닉",
+    "bpjsClinicHint": "BPJS 건강보험 카드에 등록된 1차 의료기관명.",
+    "bpjsClinicPlaceholder": "예: Sehat Sentosa 클리닉",
+    "bpjsEmployment": "BPJS 고용보험",
+    "bpjsEmploymentNo": "BPJS 고용보험 카드 번호",
+    "bpjsHealth": "BPJS 건강보험",
+    "bpjsHealthNo": "BPJS 건강보험 카드 번호",
+    "branchLocationsMulti": "지점 / 출퇴근 위치 (다중 선택)",
+    "cameraInactive": "카메라 비활성",
+    "changePhoto": "사진 변경",
+    "changedFrom": "{{val}}에서 변경됨",
+    "contractDuration": "계약 기간",
+    "contractEndDate": "계약 종료일",
+    "dailyOption": "일용직",
+    "editTitle": "사원 정보 수정",
+    "education": "학력",
+    "emailAddress": "이메일 주소",
+    "empContract": "계약직 사원 (PKWT)",
+    "empDaily": "일용직 사원 (BHL)",
+    "empPermanent": "정규직 사원",
+    "empTerminated": "퇴사 사원",
+    "empTraining": "수습 사원",
+    "enterNewNik": "새 사번 입력",
+    "familyCardNo": "가족카드 번호 (KK)",
+    "fatherName": "아버지 성함",
+    "female": "여성",
+    "fingerIdEmptyHint": "비워두면 기기에서 새 ID가 생성되거나 기본 정보에서 설정할 수 있습니다.",
+    "fingerIdHint": "최대 9자 (기기 PIN/AC 번호). 저장 전 중복 여부를 자동 확인합니다.",
+    "fingerIdLabel": "지문 ID (AC 번호)",
+    "fingerIdPlaceholder": "기기 ID 입력 (최대 9자)",
+    "fingerTabSubtitle": "출퇴근 기기와 동기화",
+    "fingerTabTitle": "지문 등록",
+    "fullName": "성명",
+    "gender": "성별",
+    "generateFingerIdTitle": "사용되지 않은 다음 지문 ID 자동 생성",
+    "grade": "직급 / 등급",
+    "idCardNo": "주민등록번호 (KTP)",
+    "leaveQuota": "휴가 일수",
+    "major": "전공",
+    "male": "남성",
+    "motherName": "어머니 성함",
+    "nikFingerLockedHint": "근태 매칭 유지를 위해 수정 시 사번과 지문 ID는 잠금 상태입니다.",
+    "nikLabel": "사번 (NIK)",
+    "nikLoginHint": "사번을 변경하면 사원의 로그인 아이디도 자동으로 업데이트됩니다.",
+    "noLocationsConfigured": "아직 설정된 사무실 위치가 없습니다.",
+    "noPhoto": "사진 없음",
+    "profilePhoto": "프로필 사진",
+    "pullTemplate": "템플릿 가져오기",
+    "pushToDevice": "기기로 전송",
+    "remainingLeave": "잔여 휴가",
+    "salaryType": "급여 유형",
+    "saveEmployee": "사원 저장",
+    "saveEmployeeFirst": "기기에 지문을 등록하기 전에 먼저 사원을 저장하세요.",
+    "selectBank": "은행 선택...",
+    "selectDevice": "출퇴근 기기 선택",
+    "selectEducation": "학력 선택...",
+    "selectEmpStatus": "고용 형태 선택...",
+    "selectReligion": "종교 선택...",
+    "selectShift": "교대 선택...",
+    "statusTerminated": "퇴사",
+    "subtitle": "필요한 모든 정보를 입력해 주세요",
+    "syncFingerIdToDevice": "이전 기기에 지문 ID 변경 사항 동기화 (지문 데이터 유지)",
+    "trainingDuration": "수습 기간",
+    "trainingEndDate": "수습 종료일",
+    "uploadPhoto": "사진 업로드"
+  },
+  "employeeOnboarding": {
+    "askEmployeeScan": "{{name}}님에게 기기 센서에 손가락을 3회 대도록 안내한 후 아래 확인 버튼을 클릭하세요.",
+    "changeDeviceFinger": "기기 / 손가락 변경",
+    "distributeIdOnlyDesc": "이 사원의 ID와 이름을 다른 기기에도 일괄 전송:",
+    "distributeOtherDevices": "다른 지문 기기에 배포 ({{count}}대 사용 가능)",
+    "distributeSelectedBtn": "선택한 {{count}}대 기기에 배포",
+    "distributeWithTemplateDesc": "사원이 다시 등록할 필요 없이 ID, 이름 및 지문 템플릿을 다른 기기에 전송합니다:",
+    "enrollBackupFinger": "예비 손가락 등록 (최소 2개 권장)",
+    "fingerIdLabel": "지문 ID (AC 번호)",
+    "justPushUser": "사용자 정보만 전송",
+    "noDeviceNotice": "기기 설정 메뉴에 등록된 지문 인식기가 없습니다. 먼저 기기를 등록한 후 언제든지 사용자를 전송할 수 있습니다.",
+    "pushOnlyBtn": "ID 및 이름만 전송 (지문은 나중에 등록)",
+    "pushReadyDesc": "{{device}} 기기에 PIN {{pin}} 및 이름이 준비되었습니다 — 사원이 ID/이름을 다시 입력하지 않고 바로 지문을 등록할 수 있습니다.",
+    "sameLocation": "동일 위치",
+    "selectFinger": "등록할 손가락 (원격 등록 모드용)",
+    "selectTargetDevice": "등록 대상 기기 선택",
+    "startRemoteEnrollBtn": "데이터 전송 및 지문 등록 즉시 시작",
+    "subtitle": "기기에서 수동 입력할 필요 없이 ID와 이름을 직접 전송합니다",
+    "title": "사원 저장 완료 — 기기 동기화",
+    "verifyAndSaveBtn": "검증 및 템플릿 DB 저장",
+    "waitingScan": "{{device}}에서 지문 스캔 대기 중"
+  },
+  "errorBoundary": {
+    "desc": "예기치 않은 시스템 오류가 발생했습니다. 페이지를 새로고침하거나 관리자에게 문의하세요.",
+    "reload": "페이지 새로고침",
+    "title": "오류가 발생했습니다"
+  },
+  "exportDialog": {
+    "advancedOptions": "고급 옵션",
+    "bgStatusTitle": "백그라운드 내보내기 상태",
+    "calculating": "계산 중...",
+    "columnOrderHint": "화살표 버튼을 사용하여 Excel/CSV 파일의 열 순서를 변경하세요.",
+    "columns": {
+      "name": "사원명",
+      "department": "부서",
+      "section": "파트",
+      "position": "직급",
+      "branch": "지점 / 위치",
+      "shift": "근무 교대",
+      "date": "날짜",
+      "checkIn": "출근 시간",
+      "checkOut": "퇴근 시간",
+      "lateMinutes": "지각 (분)",
+      "overtime": "연장 (시간)",
+      "statusCategory": "근태 상태",
+      "location": "GPS 위치",
+      "notes": "비고"
+    },
+    "columnsSelected": "{{count}}개 열 선택됨",
+    "creatingFile": "파일 생성 중...",
+    "customPresetActive": "사용자 지정 프리셋이 활성화되었습니다.",
+    "deletePreset": "이 프리셋 삭제",
+    "downloadReady": "파일 다운로드",
+    "estimatedRows": "예상 행 수",
+    "exportEmployeesBtn": "{{count}}명 사원 내보내기",
+    "formatLabel": "형식",
+    "includeSummarySheet": "메타데이터 \"요약\" 시트 포함 (인쇄 시각, 필터, 행 수)",
+    "includeTerminated": "이 기간에 퇴사한 사원 포함 (퇴사일 이전 날짜만)",
+    "largeReportDesc": "시스템이 멈추지 않도록 백그라운드에서 처리됩니다. 계속 작업하다가 완료되면 다운로드할 수 있습니다.",
+    "largeReportTitle": "대용량 보고서 (5,000행 초과)",
+    "layoutLabel": "구성",
+    "liveSummary": "실시간 요약",
+    "matrixNeedsFullMonth": "월간 매트릭스는 전체 1개월 기간이 필요합니다",
+    "moveDown": "아래로 이동",
+    "moveUp": "위로 이동",
+    "nikTextTip": "앞자리 0이 유지되도록 사번(NIK)은 자동으로 텍스트 형식으로 저장됩니다.",
+    "noDataInScope": "이 범위에 데이터가 없습니다. 필터나 기간을 변경하세요.",
+    "pickAndOrderColumns": "열 선택 및 순서 지정 ({{count}}개 선택됨)",
+    "presetConfig": "구성 프리셋",
+    "presetNamePlaceholder": "프리셋 이름 (예: 월간 생산 요약)",
+    "processingServer": "서버에서 행 처리 중...",
+    "reportLabel": "보고서",
+    "rowsUnit": "행",
+    "saveAsPreset": "프리셋으로 저장",
+    "scopeManual": "부서 수동 선택…",
+    "scopeScreen": "화면 필터와 동일하게 적용",
+    "sectionFormat": "파일 형식 및 구성",
+    "sectionPeriod": "기간",
+    "sectionReportType": "보고서 유형",
+    "sectionScope": "범위",
+    "selectSavedPreset": "저장된 프리셋 선택",
+    "sheetLayout": "Excel 시트 구성",
+    "sheetPerDept": "부서당 1개 시트",
+    "singleSheet": "단일 통합 시트",
+    "subtitle": "Excel, CSV, 다중 시트 및 ZIP을 지원하는 통합 내보내기 엔진",
+    "title": "근태 보고서 내보내기",
+    "types": {
+      "absentList": "결근 목록",
+      "absentListDesc": "무단 결근 내역만",
+      "dailyDetail": "일별 상세",
+      "dailyDetailDesc": "스캔 기록별 일일 근태 상세",
+      "deptSummary": "부서별 요약",
+      "deptSummaryDesc": "부서별 총 출석 및 비율",
+      "empSummary": "사원별 요약",
+      "empSummaryDesc": "사원별 총 출석, 지각 및 결근 수",
+      "lateList": "지각 목록",
+      "lateListDesc": "지각한 사원만",
+      "monthlyMatrix": "월간 매트릭스",
+      "monthlyMatrixDesc": "사원별 1일부터 말일까지 달력 그리드",
+      "overtime": "연장근로",
+      "overtimeDesc": "사원 연장근로 시간 목록"
+    },
+    "useExcelFormulas": "합계 행에 기본 Excel 수식(COUNTIF, SUM) 사용",
+    "zipPerDept": "부서별 파일 (ZIP)"
+  },
+  "geo": {
+    "accuracyTooLow": "GPS 정확도가 너무 낮습니다 (±{{acc}}m, 최대 허용 {{max}}m). 개방된 공간이나 창가로 이동한 후 \"GPS 새로고침\"을 누르세요.",
+    "enableGps": "출퇴근을 위해 위치 서비스(GPS)를 켜주세요.",
+    "invalidAccuracy": "GPS 정확도 값이 유효하지 않습니다 (가짜 위치 의심). Fake GPS 앱을 꺼주세요.",
+    "lockFailed": "GPS 신호를 잡지 못했습니다. GPS가 켜져 있는지 확인하고 개방된 장소에서 다시 시도하세요.",
+    "mockJump": "비정상적인 GPS 좌표 이동이 감지되었습니다. Fake GPS / 모의 위치 앱을 꺼주세요.",
+    "permissionDenied": "위치 권한이 거부되었습니다. 기기 설정에서 브라우저의 위치 권한을 허용해 주세요.",
+    "timeout": "GPS 검색 시간이 초과되었습니다. 개방된 공간으로 이동 후 \"GPS 새로고침\"을 누르세요.",
+    "unavailable": "GPS 위치를 사용할 수 없습니다. 휴대폰의 위치 서비스가 켜져 있는지 확인하세요.",
+    "unsupported": "사용 중인 브라우저가 위치 서비스(GPS)를 지원하지 않습니다."
+  },
+  "licenseFooter": {
+    "activeUntil": "라이선스 유효 기간: {{date}}까지",
+    "expired": "라이선스 만료됨 ({{date}}) — 관리자에게 문의하세요",
+    "expiringSoon": "라이선스 유효 기간: {{date}}까지 ({{days}}일 남음)",
+    "invalid": "라이선스 {{message}} — 관리자에게 문의하세요",
+    "invalidStatus": "유효하지 않음"
+  },
+  "managerLeave": {
+    "allProcessed": "모든 신청이 처리되었습니다.",
+    "clickToEnlarge": "클릭하여 확대",
+    "loading": "휴가 신청 불러오는 중...",
+    "medicalDoc": "진단서 / 의료 증빙",
+    "pendingRequests": "대기 중인 신청",
+    "processedSuccess": "성공: 휴가 신청이 처리되었습니다.",
+    "recentHistory": "최근 이력",
+    "reviewNote": "검토 의견",
+    "reviewNotePlaceholder": "검토 의견을 입력하세요...",
+    "reviewPanel": "검토 패널",
+    "selectToReview": "검토할 신청을 선택하세요",
+    "subtitle": "팀원의 휴가 신청을 검토하고 처리합니다",
+    "title": "휴가 승인"
+  },
+  "printReport": {
+    "absentUnexcused": "결근",
+    "checkIn": "출근",
+    "checkOut": "퇴근",
+    "dailyBreakdown": "일별 근태 상세 내역",
+    "deptPosition": "부서 / 직급",
+    "employeeName": "사원명",
+    "lateCount": "지각 (회)",
+    "lateMin": "지각 (분)",
+    "period": "기간",
+    "title": "근태 보고서",
+    "totalLateMin": "총 지각 시간",
+    "workingDays": "근무일수"
+  },
+  "printSlip": {
+    "baseSalary": "기본급",
+    "deductions": "공제 내역",
+    "earnings": "지급 내역",
+    "lateDeduction": "지각 공제",
+    "netPay": "실수령액",
+    "overtime": "연장근로 수당",
+    "title": "급여 명세서",
+    "totalDeductions": "총 공제액",
+    "totalEarnings": "총 지급액"
+  },
+  "usersPage": {
+    "editingAccessFor": "{{username}} ({{name}})의 접근 권한을 수정하고 있습니다.",
+    "loadingAi": "AI 불러오는 중...",
+    "paginationInfo": "{{count}}건 표시 | {{totalPages}}페이지 중 {{page}}페이지",
+    "permSub": {
+      "calendar": "↳ 캘린더 및 공휴일",
+      "cctv": "↳ AI CCTV 카메라",
+      "report": "↳ 근태 보고서",
+      "shiftRules": "↳ 교대 및 연장근로 규칙"
+    },
+    "menuPerm": {
+      "dashboard": "대시보드",
+      "announcements": "공지사항",
+      "employees": "사원 마스터",
+      "contracts": "근로 계약 (PKWT)",
+      "training": "수습 사원",
+      "shift-roster": "교대 근무표",
+      "leave-requests": "휴가 신청",
+      "attendance": "근태 관리",
+      "overtime-spl": "연장근로 (SPL)",
+      "daily-workers": "일용직 (BHL)",
+      "manual-correction": "수동 수정",
+      "corrections": "수정 요청",
+      "payroll": "급여 관리",
+      "payroll-settings": "급여 설정",
+      "devices": "지문 인식 기기",
+      "fingerprint": "지문 데이터",
+      "live-camera": "실시간 CCTV 모니터",
+      "unknown-alerts": "미등록 얼굴 경고",
+      "users": "사용자 권한",
+      "backup": "데이터 백업",
+      "settings": "시스템 설정",
+      "audit-log": "감사 로그",
+      "settings-shift-rules": "↳ 교대 및 연장근로 규칙",
+      "settings-calendar": "↳ 캘린더 및 공휴일",
+      "settings-cctv": "↳ AI CCTV 카메라",
+      "settings-report": "↳ 근태 보고서"
     }
   }
 }

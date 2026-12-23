@@ -71,9 +71,9 @@ const BhlPayrollTab = () => {
                 <thead className="bg-secondary text-[10px] font-bold text-foreground/70 uppercase tracking-wider">
                   <tr>
                     <th className="px-4 py-3 text-left">{t('bhlPayroll.detailColWorker')}</th>
-                    <th className="px-4 py-3 text-center">Skema</th>
-                    <th className="px-4 py-3 text-center">Hari / Output</th>
-                    <th className="px-4 py-3 text-right">Tarif</th>
+                    <th className="px-4 py-3 text-center">{t('bhlPayroll.colScheme', 'Skema')}</th>
+                    <th className="px-4 py-3 text-center">{t('bhlPayroll.colDaysOutput', 'Hari / Output')}</th>
+                    <th className="px-4 py-3 text-right">{t('bhlPayroll.colRate', 'Tarif')}</th>
                     <th className="px-4 py-3 text-right">{t('bhlPayroll.detailColTotal')}</th>
                     <th className="px-4 py-3 text-center">{t('bhlPayroll.detailColSlip')}</th>
                   </tr>
@@ -108,7 +108,7 @@ const BhlPayrollTab = () => {
                             </div>
                           ) : (
                             <div>
-                              <div className="font-semibold text-xs text-foreground">{d.effectiveDays} Hari ({d.totalHoursWorked || 0} Jam)</div>
+                              <div className="font-semibold text-xs text-foreground">{d.effectiveDays} {t('common.days', 'Hari')} ({d.totalHoursWorked || 0} {t('common.hours', 'Jam')})</div>
                               <div className="text-[9px] text-foreground/50">
                                 Lembur: {d.overtimeHours || 0} Jam {d.overtimeWage > 0 ? `(+${rp(d.overtimeWage)})` : ''}
                               </div>
@@ -223,33 +223,33 @@ const SlipModal = ({ slip, onClose, t }) => {
               <tr><td className="py-1 text-foreground/70">{t('bhlPayroll.slipName')}</td><td className="py-1 text-right font-bold">{slip.employeeName}</td></tr>
               <tr><td className="py-1 text-foreground/70">{t('bhlPayroll.slipNikDept')}</td><td className="py-1 text-right">{slip.employeeCode} · {slip.department}</td></tr>
               <tr>
-                <td className="py-1 text-foreground/70">Kategori BHL</td>
+                <td className="py-1 text-foreground/70">{t('bhlPayroll.slipCategory', 'Kategori BHL')}</td>
                 <td className="py-1 text-right font-bold">
                   {isTarget ? `Target (${slip.jobName || 'Buang Benang'})` : 'Harian Flat (Maintenance/WWTP)'}
                 </td>
               </tr>
               {isTarget ? (
                 <>
-                  <tr><td className="py-1 text-foreground/70">Target Standar Kuota</td><td className="py-1 text-right font-semibold">{(slip.totalTargetUnits || 0).toLocaleString('id-ID')} Pcs</td></tr>
-                  <tr><td className="py-1 text-foreground/70">Realisasi Selesai</td><td className="py-1 text-right font-bold text-emerald-700">{(slip.totalActualUnits || 0).toLocaleString('id-ID')} Pcs</td></tr>
+                  <tr><td className="py-1 text-foreground/70">{t('bhlPayroll.slipStdQuota', 'Target Standar Kuota')}</td><td className="py-1 text-right font-semibold">{(slip.totalTargetUnits || 0).toLocaleString('id-ID')} Pcs</td></tr>
+                  <tr><td className="py-1 text-foreground/70">{t('bhlPayroll.slipActualDone', 'Realisasi Selesai')}</td><td className="py-1 text-right font-bold text-emerald-700">{(slip.totalActualUnits || 0).toLocaleString('id-ID')} Pcs</td></tr>
                   <tr>
                     <td className="py-1 text-foreground/70">Saldo Akumulasi (+/-)</td>
                     <td className={`py-1 text-right font-bold ${slip.accumulatedUnitsBalance >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
                       {slip.accumulatedUnitsBalance > 0 ? `+${slip.accumulatedUnitsBalance}` : slip.accumulatedUnitsBalance || 0} Pcs
                     </td>
                   </tr>
-                  <tr><td className="py-1 text-foreground/70">Tarif Satuan</td><td className="py-1 text-right">Rp {(slip.ratePerUnit ?? 0).toLocaleString('id-ID')} / Pcs</td></tr>
+                  <tr><td className="py-1 text-foreground/70">{t('bhlPayroll.slipUnitRate', 'Tarif Satuan')}</td><td className="py-1 text-right">Rp {(slip.ratePerUnit ?? 0).toLocaleString('id-ID')} / Pcs</td></tr>
                 </>
               ) : (
                 <>
                   <tr><td className="py-1 text-foreground/70">{t('bhlPayroll.slipPresent')}</td><td className="py-1 text-right">{slip.workingDays} Hari ({slip.totalHoursWorked || 0} Jam)</td></tr>
-                  <tr><td className="py-1 text-foreground/70">Jam Reguler</td><td className="py-1 text-right">{slip.regularHours || 0} Jam</td></tr>
-                  <tr><td className="py-1 text-foreground/70">Kelebihan Jam (Lembur)</td><td className="py-1 text-right font-bold text-amber-700">{slip.overtimeHours || 0} Jam</td></tr>
-                  <tr><td className="py-1 text-foreground/70">Tarif Pokok / Hari</td><td className="py-1 text-right">{rp(slip.dailyRate)} / Hari</td></tr>
-                  <tr><td className="py-1 text-foreground/70">Tarif Per Jam</td><td className="py-1 text-right">{rp(slip.hourlyRate ?? Math.round((slip.dailyRate || 0) / 8))} / Jam</td></tr>
-                  <tr><td className="py-1 text-foreground/70">Upah Pokok Waktu Reguler</td><td className="py-1 text-right font-semibold">{rp(slip.baseHourlyWage ?? 0)}</td></tr>
+                  <tr><td className="py-1 text-foreground/70">{t('bhlPayroll.slipRegularHours', 'Jam Reguler')}</td><td className="py-1 text-right">{slip.regularHours || 0} Jam</td></tr>
+                  <tr><td className="py-1 text-foreground/70">{t('bhlPayroll.slipOvertimeHours', 'Kelebihan Jam (Lembur)')}</td><td className="py-1 text-right font-bold text-amber-700">{slip.overtimeHours || 0} Jam</td></tr>
+                  <tr><td className="py-1 text-foreground/70">{t('bhlPayroll.slipDailyRate', 'Tarif Pokok / Hari')}</td><td className="py-1 text-right">{rp(slip.dailyRate)} / Hari</td></tr>
+                  <tr><td className="py-1 text-foreground/70">{t('bhlPayroll.slipHourlyRate', 'Tarif Per Jam')}</td><td className="py-1 text-right">{rp(slip.hourlyRate ?? Math.round((slip.dailyRate || 0) / 8))} / Jam</td></tr>
+                  <tr><td className="py-1 text-foreground/70">{t('bhlPayroll.slipBaseWage', 'Upah Pokok Waktu Reguler')}</td><td className="py-1 text-right font-semibold">{rp(slip.baseHourlyWage ?? 0)}</td></tr>
                   {(slip.overtimeWage > 0 || slip.overtimeHours > 0) && (
-                    <tr><td className="py-1 text-foreground/70">Upah Tambahan Lembur</td><td className="py-1 text-right font-bold text-emerald-700">+{rp(slip.overtimeWage)}</td></tr>
+                    <tr><td className="py-1 text-foreground/70">{t('bhlPayroll.slipOvertimeWage', 'Upah Tambahan Lembur')}</td><td className="py-1 text-right font-bold text-emerald-700">+{rp(slip.overtimeWage)}</td></tr>
                   )}
                 </>
               )}

@@ -518,7 +518,7 @@ const EmployeeContracts = ({ isReadOnly = false }) => {
                   <History className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-foreground">Riwayat Kontrak</h3>
+                  <h3 className="text-base font-bold text-foreground">{t('contracts.historyModal.title', 'Riwayat Kontrak')}</h3>
                   <p className="text-[11px] text-foreground/50">{historyEmp.name} · {historyEmp.employeeCode}</p>
                 </div>
               </div>
@@ -532,8 +532,8 @@ const EmployeeContracts = ({ isReadOnly = false }) => {
               ) : historyData.length === 0 ? (
                 <div className="text-center py-10 space-y-2">
                   <FileText className="w-8 h-8 text-foreground/40 mx-auto" />
-                  <p className="text-sm text-foreground/50">Belum ada riwayat perpanjangan tercatat.</p>
-                  <p className="text-[11px] text-foreground/50">Riwayat akan terisi otomatis saat tanggal akhir kontrak diubah lewat "Ubah Kontrak".</p>
+                  <p className="text-sm text-foreground/50">{t('contracts.historyModal.empty', 'Belum ada riwayat perpanjangan tercatat.')}</p>
+                  <p className="text-[11px] text-foreground/50">{t('contracts.historyModal.emptyHint', 'Riwayat akan terisi otomatis saat tanggal akhir kontrak diubah lewat "Ubah Kontrak".')}</p>
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -543,15 +543,15 @@ const EmployeeContracts = ({ isReadOnly = false }) => {
                       <div className="bg-secondary border border-border rounded-xl p-3">
                         <div className="flex items-center justify-between gap-2 mb-1">
                           <span className={`px-2 py-0.5 rounded text-[9px] font-extrabold uppercase tracking-wider ${h.action === 'NEW' ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' : 'bg-blue-50 text-blue-600 border border-blue-100'}`}>
-                            {h.action === 'NEW' ? 'Kontrak Baru' : 'Perpanjangan'}
+                            {h.action === 'NEW' ? t('contracts.historyModal.newContract', 'Kontrak Baru') : t('contracts.historyModal.renewal', 'Perpanjangan')}
                           </span>
                           <span className="text-[10px] text-foreground/50">{new Date(h.createdAt).toLocaleString('id-ID')}</span>
                         </div>
                         <div className="text-xs text-foreground/80 grid grid-cols-2 gap-x-3 gap-y-0.5 font-mono">
-                          <span className="text-foreground/50">Mulai</span><span>{fmtDate(h.startDate)}</span>
-                          {h.previousEndDate && (<><span className="text-foreground/50">Akhir lama</span><span className="line-through text-foreground/50">{fmtDate(h.previousEndDate)}</span></>)}
-                          <span className="text-foreground/50">Akhir baru</span><span className="font-bold text-foreground">{fmtDate(h.endDate)}</span>
-                          {h.duration && (<><span className="text-foreground/50">Durasi</span><span>{h.duration}</span></>)}
+                          <span className="text-foreground/50">{t('contracts.historyModal.start', 'Mulai')}</span><span>{fmtDate(h.startDate)}</span>
+                          {h.previousEndDate && (<><span className="text-foreground/50">{t('contracts.historyModal.oldEnd', 'Akhir lama')}</span><span className="line-through text-foreground/50">{fmtDate(h.previousEndDate)}</span></>)}
+                          <span className="text-foreground/50">{t('contracts.historyModal.newEnd', 'Akhir baru')}</span><span className="font-bold text-foreground">{fmtDate(h.endDate)}</span>
+                          {h.duration && (<><span className="text-foreground/50">{t('contracts.historyModal.duration', 'Durasi')}</span><span>{h.duration}</span></>)}
                         </div>
                         {h.createdBy && <p className="text-[10px] text-foreground/50 mt-1.5">Oleh: {h.createdBy}</p>}
                       </div>

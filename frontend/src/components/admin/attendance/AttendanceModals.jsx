@@ -132,8 +132,8 @@ const AttendanceModals = ({
                   <FileSpreadsheet className="w-6 h-6 text-blue-600" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-foreground text-lg tracking-tight">Sinkronisasi Mesin</h3>
-                  <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider mt-0.5">Impor Data Biometrik</p>
+                  <h3 className="font-bold text-foreground text-lg tracking-tight">{t('attendanceModals.import.title', 'Sinkronisasi Mesin')}</h3>
+                  <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider mt-0.5">{t('attendanceModals.import.subtitle', 'Impor Data Biometrik')}</p>
                 </div>
               </div>
               <button onClick={() => !isUploading && setImportOpen(false)} className="w-10 h-10 flex items-center justify-center hover:bg-border rounded-xl transition-all">
@@ -147,12 +147,12 @@ const AttendanceModals = ({
                   <div className="grid grid-cols-2 gap-4">
                     <div className="bg-secondary p-5 rounded-2xl border border-border group hover:border-blue-300 transition-all">
                       <Scan className="w-5 h-5 text-blue-600 mb-3" />
-                      <p className="text-[9px] font-bold text-foreground/70 uppercase tracking-widest mb-1">Arsitektur</p>
+                      <p className="text-[9px] font-bold text-foreground/70 uppercase tracking-widest mb-1">{t('attendanceModals.import.architecture', 'Arsitektur')}</p>
                       <p className="text-[10px] text-foreground font-bold uppercase tracking-tighter">NIK_PROTOCOL_V2</p>
                     </div>
                     <div className="bg-secondary p-5 rounded-2xl border border-border group hover:border-emerald-300 transition-all">
                       <Calendar className="w-5 h-5 text-emerald-600 mb-3" />
-                      <p className="text-[9px] font-bold text-foreground/70 uppercase tracking-widest mb-1">Rentang Waktu</p>
+                      <p className="text-[9px] font-bold text-foreground/70 uppercase tracking-widest mb-1">{t('attendancePage.filterTimeRange', 'Rentang Waktu')}</p>
                       <p className="text-[10px] text-foreground font-bold uppercase tracking-tighter">MULTI_VECTOR_SYNC</p>
                     </div>
                   </div>
@@ -163,10 +163,10 @@ const AttendanceModals = ({
                       <div className="w-16 h-16 bg-card rounded-2xl shadow-sm border border-border flex items-center justify-center mb-6 transition-all group-hover:scale-110 group-hover:border-blue-200">
                         <Upload className="w-8 h-8 text-foreground/50 group-hover:text-blue-600" />
                       </div>
-                      <h4 className="font-bold text-foreground uppercase tracking-wider text-sm">Unggah File Absensi</h4>
+                      <h4 className="font-bold text-foreground uppercase tracking-wider text-sm">{t('attendanceModals.import.uploadTitle', 'Unggah File Absensi')}</h4>
                       <p className="text-[10px] text-foreground/70 mt-2 font-bold uppercase tracking-wider">Format: XLSX, XLS, CSV</p>
                       <div className="mt-8 px-8 py-3 bg-secondary group-hover:bg-blue-600 text-foreground/80 group-hover:text-white rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all">
-                        PILIH FILE ABSENSI
+                        {t('attendanceModals.import.chooseFile', 'PILIH FILE ABSENSI')}
                       </div>
                     </div>
                   </label>
@@ -191,13 +191,13 @@ const AttendanceModals = ({
                     
                     <div className="text-center">
                       <h4 className="font-bold text-foreground uppercase tracking-wider text-sm">
-                        {importProgress.phase === 'saving' ? 'Menyimpan ke Database' : 
-                         importProgress.phase === 'parsing' ? 'Membaca Data' :
-                         importProgress.phase === 'matching' ? 'Mencocokkan Karyawan' :
-                         'Memproses Data'}
+                        {importProgress.phase === 'saving' ? t('attendanceModals.import.phaseSaving', 'Menyimpan ke Database') : 
+                         importProgress.phase === 'parsing' ? t('attendanceModals.import.phaseParsing', 'Membaca Data') :
+                         importProgress.phase === 'matching' ? t('attendanceModals.import.phaseMatching', 'Mencocokkan Karyawan') :
+                         t('attendanceModals.import.phaseProcessing', 'Memproses Data')}
                       </h4>
                       <p className="text-[10px] text-foreground/70 font-bold uppercase mt-2 tracking-widest animate-pulse">
-                        {importProgress.detail || 'Sedang memproses...'}
+                        {importProgress.detail || t('common.processing', 'Sedang memproses...')}
                       </p>
                     </div>
                   </div>
@@ -209,20 +209,20 @@ const AttendanceModals = ({
                       {importResult.success ? <CheckCircle2 className="w-6 h-6" /> : <AlertCircle className="w-6 h-6" />}
                     </div>
                     <div>
-                      <h4 className="font-bold text-foreground text-lg tracking-tight">{importResult.success ? 'Import Selesai' : 'Import Gagal'}</h4>
+                      <h4 className="font-bold text-foreground text-lg tracking-tight">{importResult.success ? t('attendanceModals.import.done', 'Import Selesai') : t('attendanceModals.import.failed', 'Import Gagal')}</h4>
                       <p className="text-[11px] text-foreground/80 font-medium mt-1 leading-relaxed">{importResult.message}</p>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-3 gap-3">
                     {[
-                      { label: 'Total Baris Excel', val: importResult.data?.totalRows, color: 'blue' },
-                      { label: 'Berhasil Diproses', val: importResult.data?.imported, color: 'emerald' },
-                      { label: 'Tidak Ditemukan', val: importResult.data?.unmatchedCount || 0, color: 'rose' },
+                      { label: t('attendanceModals.import.totalRows', 'Total Baris Excel'), val: importResult.data?.totalRows, color: 'text-blue-600' },
+                      { label: t('attendanceModals.import.processed', 'Berhasil Diproses'), val: importResult.data?.imported, color: 'text-emerald-600' },
+                      { label: t('attendanceModals.import.notFound', 'Tidak Ditemukan'), val: importResult.data?.unmatchedCount || 0, color: 'text-rose-600' },
                     ].map((m, i) => (
                       <div key={i} className="bg-card p-5 rounded-2xl border border-border flex flex-col items-center shadow-sm">
                         <span className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider mb-2">{m.label}</span>
-                        <span className={`text-3xl font-bold tracking-tight text-${m.color}-600`}>{m.val || 0}</span>
+                        <span className={`text-3xl font-bold tracking-tight ${m.color}`}>{m.val || 0}</span>
                       </div>
                     ))}
                   </div>
@@ -233,7 +233,7 @@ const AttendanceModals = ({
                       <div className="px-5 py-3 bg-rose-100/50 border-b border-rose-200 flex items-center gap-2">
                         <AlertCircle className="w-4 h-4 text-rose-600" />
                         <span className="text-[10px] font-bold text-rose-700 uppercase tracking-widest">
-                          Karyawan Tidak Ditemukan di Sistem ({importResult.data.unmatched.length})
+                          {t('attendanceModals.import.unmatchedTitle', { count: importResult.data.unmatched.length, defaultValue: `Karyawan Tidak Ditemukan di Sistem (${importResult.data.unmatched.length})` })}
                         </span>
                       </div>
                       <div className="p-4 max-h-48 overflow-y-auto space-y-1.5">
@@ -246,7 +246,7 @@ const AttendanceModals = ({
                       </div>
                       <div className="px-5 py-3 bg-rose-100/30 border-t border-rose-200">
                         <p className="text-[9px] text-rose-600 font-bold uppercase tracking-wider">
-                          Pastikan nama dan NIK karyawan di atas sudah terdaftar di menu Employees sebelum import ulang.
+                          {t('attendanceModals.import.unmatchedHint', 'Pastikan nama dan NIK karyawan di atas sudah terdaftar di menu Karyawan sebelum import ulang.')}
                         </p>
                       </div>
                     </div>
@@ -257,7 +257,7 @@ const AttendanceModals = ({
                     onClick={() => setImportResult(null)}
                     className="w-full py-4 bg-secondary hover:bg-border text-foreground rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all"
                   >
-                    TUTUP
+                    {t('common.close', 'TUTUP')}
                   </button>
                 </div>
               )}
@@ -276,7 +276,7 @@ const AttendanceModals = ({
                 <div className="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center border border-blue-100 shadow-sm">
                   <RefreshCw className={`w-5 h-5 text-blue-600 ${isRecalculating ? 'animate-spin' : ''}`} />
                 </div>
-                <h3 className="font-bold text-foreground text-lg tracking-tight">Audit Absensi</h3>
+                <h3 className="font-bold text-foreground text-lg tracking-tight">{t('attendanceModals.recalc.title', 'Audit Absensi')}</h3>
               </div>
               <button onClick={() => !isRecalculating && setRecalcOpen(false)} className="w-10 h-10 flex items-center justify-center hover:bg-border rounded-xl transition-all">
                 <X className="w-5 h-5 text-foreground/70" />
@@ -287,13 +287,13 @@ const AttendanceModals = ({
               <div className="bg-blue-50 border border-blue-100 p-5 rounded-2xl flex gap-4">
                 <AlertCircle className="w-5 h-5 text-blue-600 shrink-0" />
                 <p className="text-[10px] text-blue-800 leading-relaxed font-bold uppercase tracking-wider">
-                  Peringatan: Protokol ini akan memaksa perhitungan ulang mendalam untuk keterlambatan jam masuk berdasarkan parameter shift yang ditentukan.
+                  {t('attendanceModals.recalc.warning', 'Peringatan: Protokol ini akan menghitung ulang status dan keterlambatan jam masuk berdasarkan parameter shift yang ditentukan.')}
                 </p>
               </div>
 
               <div className="grid grid-cols-1 gap-5">
                 <div className="space-y-2">
-                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">Tanggal Mulai</label>
+                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('leave.startDate', 'Tanggal Mulai')}</label>
                   <input 
                     type="date" 
                     value={recalcRange.start}
@@ -302,7 +302,7 @@ const AttendanceModals = ({
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">Tanggal Selesai</label>
+                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('leave.endDate', 'Tanggal Selesai')}</label>
                   <input 
                     type="date" 
                     value={recalcRange.end}
@@ -314,14 +314,14 @@ const AttendanceModals = ({
             </div>
 
             <div className="p-6 bg-secondary border-t border-border flex gap-3">
-              <button type="button" onClick={() => setRecalcOpen(false)} className="flex-1 py-3 text-xs font-bold text-foreground/70 hover:text-foreground hover:bg-border rounded-xl uppercase tracking-wider transition-all">Batal</button>
+              <button type="button" onClick={() => setRecalcOpen(false)} className="flex-1 py-3 text-xs font-bold text-foreground/70 hover:text-foreground hover:bg-border rounded-xl uppercase tracking-wider transition-all">{t('common.cancel', 'Batal')}</button>
               <button 
                 type="button"
                 disabled={isRecalculating}
                 onClick={handleRecalculate}
                 className="flex-[2] py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-xs uppercase tracking-wider shadow-sm disabled:opacity-50 transition-all"
               >
-                {isRecalculating ? <Loader2 className="w-4 h-4 animate-spin inline mr-2" /> : 'Jalankan Audit'}
+                {isRecalculating ? <Loader2 className="w-4 h-4 animate-spin inline mr-2" /> : t('attendanceModals.recalc.runBtn', 'Jalankan Audit')}
               </button>
             </div>
           </div>
@@ -339,8 +339,8 @@ const AttendanceModals = ({
                   <RefreshCw className={`w-5 h-5 text-indigo-600 ${isRecalculating ? 'animate-spin' : 'rotate-90'}`} />
                 </div>
                 <div>
-                  <h3 className="font-bold text-foreground text-lg tracking-tight">Geser Data Absensi</h3>
-                  <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider mt-0.5">Tukar Hari Otomatis</p>
+                  <h3 className="font-bold text-foreground text-lg tracking-tight">{t('attendanceModals.swap.title', 'Geser Data Absensi')}</h3>
+                  <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider mt-0.5">{t('attendanceModals.swap.subtitle', 'Tukar Hari Otomatis')}</p>
                 </div>
               </div>
               <button onClick={() => !isRecalculating && setSwapOpen(false)} className="w-10 h-10 flex items-center justify-center hover:bg-border rounded-xl transition-all">
@@ -352,46 +352,46 @@ const AttendanceModals = ({
               <div className="bg-amber-50 border border-amber-100 p-5 rounded-2xl flex gap-4">
                 <AlertCircle className="w-6 h-6 text-amber-600 shrink-0" />
                 <p className="text-[10px] text-amber-800 leading-relaxed font-bold uppercase tracking-wider">
-                  Fitur ini akan secara massal MEMINDAHKAN jam absensi fisik seluruh karyawan dari Tanggal Sumber ke Tanggal Tujuan. Berguna untuk merapikan laporan akibat "Tukar Hari".
+                  {t('attendanceModals.swap.warning', 'Fitur ini akan secara massal memindahkan jam absensi fisik seluruh karyawan dari Tanggal Sumber ke Tanggal Tujuan (untuk Tukar Hari).')}
                 </p>
               </div>
 
               <div className="grid grid-cols-1 gap-5 relative">
                 <div className="space-y-2 relative z-10">
-                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">Tanggal Sumber (Ada Data Fisik)</label>
+                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('attendanceModals.swap.sourceDate', 'Tanggal Sumber (Ada Data Fisik)')}</label>
                   <input 
                     type="date" 
                     value={swapRange.sourceDate}
                     onChange={(e) => setSwapRange({...swapRange, sourceDate: e.target.value})}
                     className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm font-semibold text-foreground focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all appearance-none"
                   />
-                  <p className="text-[9px] font-bold text-foreground/50 mt-1 uppercase tracking-wider">Contoh: 17 Agustus (Karyawan masuk & scan mesin)</p>
+                  <p className="text-[9px] font-bold text-foreground/50 mt-1 uppercase tracking-wider">{t('attendanceModals.swap.sourceHint', 'Contoh: 17 Agustus (Karyawan masuk & scan mesin)')}</p>
                 </div>
                 
                 <div className="absolute left-8 top-1/2 -translate-y-1/2 w-0.5 h-16 bg-border z-0 border-l border-dashed border-border" />
 
                 <div className="space-y-2 relative z-10">
-                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">Tanggal Tujuan (Data Akan Dipindah)</label>
+                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('attendanceModals.swap.targetDate', 'Tanggal Tujuan (Data Akan Dipindah)')}</label>
                   <input 
                     type="date" 
                     value={swapRange.targetDate}
                     onChange={(e) => setSwapRange({...swapRange, targetDate: e.target.value})}
                     className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm font-semibold text-foreground focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all appearance-none"
                   />
-                  <p className="text-[9px] font-bold text-foreground/50 mt-1 uppercase tracking-wider">Contoh: 18 Agustus (Hari pengganti, mesin kosong)</p>
+                  <p className="text-[9px] font-bold text-foreground/50 mt-1 uppercase tracking-wider">{t('attendanceModals.swap.targetHint', 'Contoh: 18 Agustus (Hari pengganti, mesin kosong)')}</p>
                 </div>
               </div>
             </div>
 
             <div className="p-6 bg-secondary border-t border-border flex gap-3">
-              <button type="button" onClick={() => setSwapOpen(false)} className="flex-1 py-3 text-xs font-bold text-foreground/70 hover:text-foreground hover:bg-border rounded-xl uppercase tracking-wider transition-all">Batal</button>
+              <button type="button" onClick={() => setSwapOpen(false)} className="flex-1 py-3 text-xs font-bold text-foreground/70 hover:text-foreground hover:bg-border rounded-xl uppercase tracking-wider transition-all">{t('common.cancel', 'Batal')}</button>
               <button 
                 type="button"
                 disabled={isRecalculating}
                 onClick={handleSwapDays}
                 className="flex-[2] py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-xs uppercase tracking-wider shadow-sm disabled:opacity-50 transition-all"
               >
-                {isRecalculating ? <Loader2 className="w-4 h-4 animate-spin inline mr-2" /> : 'Mulai Pindahkan'}
+                {isRecalculating ? <Loader2 className="w-4 h-4 animate-spin inline mr-2" /> : t('attendanceModals.swap.moveBtn', 'Mulai Pindahkan')}
               </button>
             </div>
           </div>
@@ -410,7 +410,7 @@ const AttendanceModals = ({
                   <Edit2 className="w-6 h-6 text-amber-600" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-foreground text-lg tracking-tight">Koreksi Absensi</h3>
+                  <h3 className="font-bold text-foreground text-lg tracking-tight">{t('attendancePage.correctAttendance', 'Koreksi Absensi')}</h3>
                   <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider mt-0.5">{correctionModal.employeeName}</p>
                 </div>
               </div>
@@ -422,33 +422,33 @@ const AttendanceModals = ({
             <div className="p-8">
               <form onSubmit={handleCorrectionSubmit} className="space-y-6">
                 <div>
-                  <label className="block text-[10px] font-bold text-foreground/70 uppercase tracking-widest mb-2">Status Saat Ini</label>
+                  <label className="block text-[10px] font-bold text-foreground/70 uppercase tracking-widest mb-2">{t('attendanceModals.correction.currentStatus', 'Status Saat Ini')}</label>
                   <div className="px-4 py-3 bg-secondary border border-border rounded-xl text-sm font-semibold text-foreground">
                     {translateStatus(correctionModal.currentStatus, i18n.language) || correctionModal.currentStatus}
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-bold text-foreground/70 uppercase tracking-widest mb-2">Pilih Status Baru</label>
+                  <label className="block text-[10px] font-bold text-foreground/70 uppercase tracking-widest mb-2">{t('attendanceModals.correction.newStatus', 'Pilih Status Baru')}</label>
                   <select
                     value={correctionModal.newStatus}
                     onChange={(e) => setCorrectionModal(prev => ({ ...prev, newStatus: e.target.value }))}
                     className="w-full px-4 py-3 rounded-xl border border-border bg-card focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm font-bold text-foreground outline-none transition-all"
                     required
                   >
-                    <option value="PRESENT">Hadir (Manual)</option>
-                    <option value="CUTI">Cuti</option>
-                    <option value="SAKIT">Sakit</option>
-                    <option value="IZIN">Izin</option>
-                    <option value="ABSENT">Alpa</option>
-                    <option value="MANGKIR">Mangkir (Kurang Finger)</option>
-                    <option value="HOLIDAY">Libur</option>
+                    <option value="PRESENT">{t('attendanceModals.correction.optPresent', 'Hadir (Manual)')}</option>
+                    <option value="CUTI">{t('attendanceStatuses.CUTI.label', 'Cuti')}</option>
+                    <option value="SAKIT">{t('attendanceStatuses.SAKIT.label', 'Sakit')}</option>
+                    <option value="IZIN">{t('attendanceStatuses.IZIN.label', 'Izin')}</option>
+                    <option value="ABSENT">{t('attendanceStatuses.ALPA.label', 'Alpa')}</option>
+                    <option value="MANGKIR">{t('attendanceStatuses.TIDAK_LENGKAP.filterLabel', 'Tidak Lengkap (Kurang Finger)')}</option>
+                    <option value="HOLIDAY">{t('attendanceStatuses.LIBUR.label', 'Libur')}</option>
                   </select>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[10px] font-bold text-foreground/70 uppercase tracking-widest mb-2">Jam Masuk (Manual)</label>
+                    <label className="block text-[10px] font-bold text-foreground/70 uppercase tracking-widest mb-2">{t('attendanceModals.correction.manualIn', 'Jam Masuk (Manual)')}</label>
                     <input
                       type="time"
                       value={correctionModal.checkInTime}
@@ -457,7 +457,7 @@ const AttendanceModals = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold text-foreground/70 uppercase tracking-widest mb-2">Jam Keluar (Manual)</label>
+                    <label className="block text-[10px] font-bold text-foreground/70 uppercase tracking-widest mb-2">{t('attendanceModals.correction.manualOut', 'Jam Keluar (Manual)')}</label>
                     <input
                       type="time"
                       value={correctionModal.checkOutTime}
@@ -469,19 +469,19 @@ const AttendanceModals = ({
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[10px] font-bold text-foreground/70 uppercase tracking-widest mb-2">Pemutihan Terlambat (Menit)</label>
+                    <label className="block text-[10px] font-bold text-foreground/70 uppercase tracking-widest mb-2">{t('attendanceModals.correction.lateWaiver', 'Pemutihan Terlambat (Menit)')}</label>
                     <input
                       type="number"
                       min="0"
                       value={correctionModal.lateMinutes}
                       onChange={(e) => setCorrectionModal(prev => ({ ...prev, lateMinutes: parseInt(e.target.value) || 0 }))}
                       className="w-full px-4 py-3 rounded-xl border border-border bg-card focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm font-bold text-foreground outline-none transition-all"
-                      placeholder="Contoh: 0"
+                      placeholder="0"
                     />
-                     <p className="text-[9px] text-foreground/50 mt-1">Ubah ke 0 untuk menghapus denda terlambat HRD.</p>
+                     <p className="text-[9px] text-foreground/50 mt-1">{t('attendanceModals.correction.lateWaiverHint', 'Ubah ke 0 untuk menghapus denda terlambat HRD.')}</p>
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold text-foreground/70 uppercase tracking-widest mb-2">Jam Lembur Manual</label>
+                    <label className="block text-[10px] font-bold text-foreground/70 uppercase tracking-widest mb-2">{t('attendanceModals.correction.manualOvertime', 'Jam Lembur Manual')}</label>
                     <input
                       type="number"
                       step="0.5"
@@ -489,17 +489,17 @@ const AttendanceModals = ({
                       value={correctionModal.overtimeHours}
                       onChange={(e) => setCorrectionModal(prev => ({ ...prev, overtimeHours: parseFloat(e.target.value) || 0 }))}
                       className="w-full px-4 py-3 rounded-xl border border-border bg-card focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm font-bold text-foreground outline-none transition-all"
-                      placeholder="Contoh: 2.5"
+                      placeholder="2.5"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-bold text-foreground/70 uppercase tracking-widest mb-2">Upload Form Koreksi / SPV (Opsional)</label>
+                  <label className="block text-[10px] font-bold text-foreground/70 uppercase tracking-widest mb-2">{t('attendanceModals.correction.uploadForm', 'Upload Form Koreksi / SPV (Opsional)')}</label>
                   <label className="flex items-center gap-3 px-4 py-3 border-2 border-dashed border-border bg-secondary rounded-xl cursor-pointer hover:border-blue-400 hover:bg-blue-50 transition-all">
                     <Upload className="w-5 h-5 text-foreground/50" />
                     <span className="text-xs font-bold text-foreground/80">
-                      {correctionModal.attachment ? "Dokumen Terlampir" : "Pilih File Gambar..."}
+                      {correctionModal.attachment ? t('attendanceModals.correction.docAttached', 'Dokumen Terlampir') : t('attendanceModals.correction.chooseImage', 'Pilih File Gambar...')}
                     </span>
                     <input 
                        type="file" 
@@ -518,12 +518,12 @@ const AttendanceModals = ({
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-bold text-foreground/70 uppercase tracking-widest mb-2">Keterangan / Alasan (Opsional)</label>
+                  <label className="block text-[10px] font-bold text-foreground/70 uppercase tracking-widest mb-2">{t('attendanceModals.correction.notesOptional', 'Keterangan / Alasan (Opsional)')}</label>
                   <textarea
                     value={correctionModal.notes}
                     onChange={(e) => setCorrectionModal(prev => ({ ...prev, notes: e.target.value }))}
                     className="w-full px-4 py-3 rounded-xl border border-border bg-card focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm font-medium text-foreground outline-none transition-all resize-none h-24"
-                    placeholder="Masukkan alasan koreksi status..."
+                    placeholder={t('attendanceModals.correction.notesPlaceholder', 'Masukkan alasan koreksi status...')}
                   />
                 </div>
 
@@ -534,7 +534,7 @@ const AttendanceModals = ({
                     className="px-5 py-2.5 rounded-xl font-bold text-foreground/80 hover:bg-secondary transition-all text-xs uppercase tracking-wider"
                     disabled={isCorrecting}
                   >
-                    Batal
+                    {t('common.cancel', 'Batal')}
                   </button>
                   <button
                     type="submit"
@@ -542,9 +542,9 @@ const AttendanceModals = ({
                     className="px-6 py-2.5 rounded-xl font-bold text-white bg-blue-600 hover:bg-blue-700 active:scale-95 transition-all text-xs uppercase tracking-wider disabled:opacity-50 flex items-center gap-2"
                   >
                     {isCorrecting ? (
-                      <><Loader2 className="w-4 h-4 animate-spin" /> Menyimpan...</>
+                      <><Loader2 className="w-4 h-4 animate-spin" /> {t('common.saving', 'Menyimpan...')}</>
                     ) : (
-                      <><CheckCircle2 className="w-4 h-4" /> Simpan Koreksi</>
+                      <><CheckCircle2 className="w-4 h-4" /> {t('attendanceModals.correction.saveBtn', 'Simpan Koreksi')}</>
                     )}
                   </button>
                 </div>
@@ -565,13 +565,13 @@ const AttendanceModals = ({
                   <Printer className="w-6 h-6 text-emerald-600" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-foreground text-lg tracking-tight">Cetak Laporan Absensi</h3>
-                  <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider mt-0.5">Laporan Rekapitulasi per Individu</p>
+                  <h3 className="font-bold text-foreground text-lg tracking-tight">{t('attendanceModals.report.title', 'Cetak Laporan Absensi')}</h3>
+                  <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider mt-0.5">{t('attendanceModals.report.subtitle', 'Laporan Rekapitulasi per Individu')}</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
                 <button type="button" onClick={handlePrintAllReports} className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-[10px] font-bold uppercase tracking-wider flex items-center gap-2 transition-all shadow-sm active:scale-95">
-                  <Printer className="w-3.5 h-3.5" /> Cetak Semua
+                  <Printer className="w-3.5 h-3.5" /> {t('attendanceModals.report.printAll', 'Cetak Semua')}
                 </button>
                 <button type="button" onClick={() => setReportOpen(false)} className="w-10 h-10 flex items-center justify-center hover:bg-border rounded-xl transition-all">
                   <X className="w-5 h-5 text-foreground/70" />
@@ -582,7 +582,7 @@ const AttendanceModals = ({
             <div className="p-6 border-b border-border flex flex-col gap-4 bg-card shrink-0">
               <div className="flex flex-col md:flex-row items-center gap-4">
                 <div className="w-full md:w-1/3">
-                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider mb-2 block">Pilih Periode Bulan</label>
+                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider mb-2 block">{t('attendanceModals.report.selectMonth', 'Pilih Periode Bulan')}</label>
                   <input 
                     type="month"
                     value={selectedMonth}
@@ -593,7 +593,7 @@ const AttendanceModals = ({
                 <div className="w-full md:w-2/3 bg-blue-50 border border-blue-100 p-3 rounded-xl flex items-start gap-3 mt-4 md:mt-0">
                   <AlertCircle className="w-5 h-5 text-blue-600 shrink-0" />
                   <p className="text-xs text-blue-800 font-medium leading-relaxed">
-                    Laporan akan ditarik secara <span className="font-bold">Real-Time</span> dari riwayat absensi pada bulan terpilih, lengkap dengan format A4 dan detail keterlambatan.
+                    {t('attendanceModals.report.realtimeInfo', 'Laporan akan ditarik secara Real-Time dari riwayat absensi pada bulan terpilih, lengkap dengan format A4 dan detail keterlambatan.')}
                   </p>
                 </div>
               </div>
@@ -603,7 +603,7 @@ const AttendanceModals = ({
                   <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-foreground/50" />
                   <input 
                     type="text"
-                    placeholder="Cari Nama / NIK Karyawan..."
+                    placeholder={t('employees.filters.placeholder', 'Cari Nama / NIK Karyawan...')}
                     value={reportSearch}
                     onChange={(e) => setReportSearch(e.target.value)}
                     className="w-full bg-card border border-border rounded-xl pl-9 pr-4 py-2 text-[11px] font-bold text-foreground focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 placeholder:text-foreground/50"
@@ -615,7 +615,7 @@ const AttendanceModals = ({
                     onChange={(e) => setReportDept(e.target.value)}
                     className="w-full bg-card border border-border rounded-xl pl-4 pr-10 py-2 text-[11px] font-bold text-foreground focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 appearance-none uppercase"
                   >
-                    <option value="">SEMUA DEPARTEMEN</option>
+                    <option value="">{t('employees.filters.allDepts', 'SEMUA DEPARTEMEN')}</option>
                     {reportEmployees && Array.from(new Set(reportEmployees.map(e => e.dept || 'UMUM'))).sort().map(dept => (
                       <option key={dept} value={dept}>{dept}</option>
                     ))}
@@ -652,7 +652,7 @@ const AttendanceModals = ({
                           onClick={() => handlePrintReport(emp)}
                           className="flex items-center gap-2 bg-slate-800 hover:bg-slate-900 text-white px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all active:scale-95 shadow-sm"
                         >
-                          <Printer className="w-3 h-3" /> Cetak
+                          <Printer className="w-3 h-3" /> {t('common.print', 'Cetak')}
                         </button>
                       </div>
                     </div>
@@ -664,13 +664,13 @@ const AttendanceModals = ({
                     const matchDept = reportDept ? (emp.dept || 'UMUM') === reportDept : true;
                     return matchSearch && matchDept;
                   }).length === 0 && (
-                    <div className="col-span-full py-12 text-center text-foreground/70 font-medium text-sm">Tidak ada karyawan yang sesuai filter.</div>
+                    <div className="col-span-full py-12 text-center text-foreground/70 font-medium text-sm">{t('attendanceModals.report.noMatch', 'Tidak ada karyawan yang sesuai filter.')}</div>
                   )}
                 </div>
               ) : (
                 <div className="py-24 text-center">
                   <Loader2 className="w-8 h-8 animate-spin text-foreground/40 mx-auto" />
-                  <p className="text-xs text-foreground/50 font-bold uppercase tracking-widest mt-4 animate-pulse">Memuat Data Karyawan...</p>
+                  <p className="text-xs text-foreground/50 font-bold uppercase tracking-widest mt-4 animate-pulse">{t('employees.table.loadingData', 'Memuat Data Karyawan...')}</p>
                 </div>
               )}
             </div>
@@ -695,7 +695,7 @@ const AttendanceModals = ({
                 </div>
                 <div>
                   <h3 className="font-bold text-foreground text-sm tracking-tight">
-                    {photoModal.source === 'face_web' ? 'Foto Absen Wajah & GPS' : 'Foto Capture CCTV'}
+                    {photoModal.source === 'face_web' ? t('attendanceModals.photo.faceWebTitle', 'Foto Absen Wajah & GPS') : t('attendanceModals.photo.cctvTitle', 'Foto Capture CCTV')}
                   </h3>
                   <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider mt-0.5">{photoModal.employeeName}</p>
                 </div>
@@ -719,7 +719,7 @@ const AttendanceModals = ({
                     className="w-full h-full object-contain"
                   />
                 ) : (
-                  <p className="text-foreground/70 text-xs uppercase font-bold tracking-widest">Foto tidak ditemukan</p>
+                  <p className="text-foreground/70 text-xs uppercase font-bold tracking-widest">{t('attendanceModals.photo.notFound', 'Foto tidak ditemukan')}</p>
                 )}
                 {photoModal.similarity != null && (() => {
                   const tier = getMatchTier(photoModal.similarity);
@@ -735,11 +735,11 @@ const AttendanceModals = ({
               {/* Metadata Info */}
               <div className="grid grid-cols-2 gap-4 bg-secondary p-4 rounded-2xl border border-border text-xs font-bold text-foreground">
                 <div className="space-y-1">
-                  <span className="block text-[9px] text-foreground/50 uppercase tracking-wider">Tipe Deteksi</span>
+                  <span className="block text-[9px] text-foreground/50 uppercase tracking-wider">{t('attendanceModals.photo.detectionType', 'Tipe Deteksi')}</span>
                   <span className="text-foreground uppercase">{photoModal.type}</span>
                 </div>
                 <div className="space-y-1">
-                  <span className="block text-[9px] text-foreground/50 uppercase tracking-wider">Kamera / Sumber</span>
+                  <span className="block text-[9px] text-foreground/50 uppercase tracking-wider">{t('attendanceModals.photo.cameraSource', 'Kamera / Sumber')}</span>
                   <span className="text-foreground uppercase">
                     {photoModal.cameraId || (photoModal.source === 'face_web' ? 'HP / Web Face ID' : 'CAMERA_01')}
                   </span>
@@ -752,7 +752,7 @@ const AttendanceModals = ({
                   <div className="space-y-1 min-w-0">
                     <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-blue-700">
                       <MapPin className="w-3.5 h-3.5 shrink-0" />
-                      <span>Lokasi GPS</span>
+                      <span>{t('exportDialog.columns.location', 'Lokasi GPS')}</span>
                       {photoModal.accuracy != null && (
                         <span className="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[9px]">
                           ±{Math.round(photoModal.accuracy)}m

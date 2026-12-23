@@ -452,7 +452,7 @@ export default function MasterDataBhl() {
           <button 
             onClick={handleDownloadTemplate}
             className="px-3 py-2 bg-card hover:bg-secondary text-foreground/80 hover:text-foreground border border-border rounded-xl text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all active:scale-95"
-            title="Download Template Excel BHL"
+            title={t('masterDataBhl.downloadTemplateTip', 'Download Template Excel BHL')}
           >
             <Download className="w-3.5 h-3.5 text-blue-500" />
             {t('masterDataBhl.template')}
@@ -640,7 +640,7 @@ export default function MasterDataBhl() {
                 </div>
                 <div className="col-span-2 space-y-3 bg-secondary/50 p-4 rounded-xl border border-border">
                   <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block">
-                    Skema Upah BHL <span className="text-rose-500">*</span>
+                    {t('masterDataBhl.modal.wageSchemeLabel', 'Skema Upah BHL')} <span className="text-rose-500">*</span>
                   </label>
                   <div className="grid grid-cols-2 gap-3">
                     <label className={`flex items-center gap-2 p-3 rounded-xl border cursor-pointer transition-all ${
@@ -655,7 +655,7 @@ export default function MasterDataBhl() {
                         className="accent-primary"
                       />
                       <div>
-                        <div className="text-xs">Harian Flat</div>
+                        <div className="text-xs">{t('masterDataBhl.modal.dailyFlat', 'Harian Flat')}</div>
                         <div className="text-[9px] font-normal opacity-70">Maintenance, WWTP, Helper</div>
                       </div>
                     </label>
@@ -672,7 +672,7 @@ export default function MasterDataBhl() {
                         className="accent-amber-600"
                       />
                       <div>
-                        <div className="text-xs">Berbasis Target Output</div>
+                        <div className="text-xs">{t('masterDataBhl.modal.targetOutput', 'Berbasis Target Output')}</div>
                         <div className="text-[9px] font-normal opacity-70">Buang Benang, Finishing, Borongan</div>
                       </div>
                     </label>
@@ -705,7 +705,7 @@ export default function MasterDataBhl() {
                         }}
                         className="w-full px-4 py-2.5 bg-card border border-border rounded-xl text-xs font-semibold text-foreground outline-none cursor-pointer"
                       >
-                        <option value="">Pilih Jenis Pekerjaan Target...</option>
+                        <option value="">{t('masterDataBhl.modal.selectTargetJob', 'Pilih Jenis Pekerjaan Target...')}</option>
                         {jobRates.map(jr => (
                           <option key={jr.id} value={jr.id}>
                             {jr.jobName} (Target: {jr.defaultTarget} {jr.unit} = Rp {jr.targetWage.toLocaleString('id-ID')})
@@ -718,7 +718,7 @@ export default function MasterDataBhl() {
 
                 <div className="col-span-2">
                   <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider mb-1.5 block">
-                    {newBhl.bhlType === 'TARGET' ? 'Upah Standar Target / Hari (Rp)' : t('masterDataBhl.modal.wageField')}
+                    {newBhl.bhlType === 'TARGET' ? t('masterDataBhl.modal.targetStdWageField', 'Upah Standar Target / Hari (Rp)') : t('masterDataBhl.modal.wageField')}
                   </label>
                   <input type="number" value={newBhl.dailyWage} onChange={e => setNewBhl({...newBhl, dailyWage: e.target.value})} className="w-full px-4 py-2.5 bg-card border border-border rounded-xl text-xs focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-bold text-foreground" placeholder={t('masterDataBhl.modal.wagePlaceholder')} />
                 </div>
@@ -740,17 +740,17 @@ export default function MasterDataBhl() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in">
           <div className="bg-card border border-border rounded-2xl p-6 w-full max-w-md shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-border">
-              <h4 className="text-sm font-bold text-foreground">Buat Jam Kerja (Shift) Baru</h4>
+              <h4 className="text-sm font-bold text-foreground">{t('masterDataBhl.quickShift.title', 'Buat Jam Kerja (Shift) Baru')}</h4>
               <button onClick={() => setIsQuickShiftOpen(false)} className="text-muted-foreground hover:text-foreground">
                 <X className="w-4 h-4" />
               </button>
             </div>
             <div className="space-y-3">
               <div>
-                <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1">Nama Shift / Jam Kerja *</label>
+                <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1">{t('masterDataBhl.quickShift.nameLabel', 'Nama Shift / Jam Kerja *')}</label>
                 <input
                   type="text"
-                  placeholder="Contoh: Shift Pagi BHL, WWTP Pagi"
+                  placeholder={t('masterDataBhl.quickShift.namePlaceholder', 'Contoh: Shift Pagi BHL, WWTP Pagi')}
                   value={quickShift.name}
                   onChange={e => setQuickShift({ ...quickShift, name: e.target.value })}
                   className="w-full px-3 py-2 bg-card border border-border rounded-xl text-xs font-semibold outline-none focus:border-blue-500"
@@ -758,7 +758,7 @@ export default function MasterDataBhl() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1">Jam Masuk *</label>
+                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1">{t('masterDataBhl.quickShift.startLabel', 'Jam Masuk *')}</label>
                   <input
                     type="time"
                     value={quickShift.startTime}
@@ -767,7 +767,7 @@ export default function MasterDataBhl() {
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1">Jam Pulang *</label>
+                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1">{t('masterDataBhl.quickShift.endLabel', 'Jam Pulang *')}</label>
                   <input
                     type="time"
                     value={quickShift.endTime}
@@ -778,7 +778,7 @@ export default function MasterDataBhl() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1">Mulai Istirahat</label>
+                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1">{t('masterDataBhl.quickShift.breakStart', 'Mulai Istirahat')}</label>
                   <input
                     type="time"
                     value={quickShift.breakStart}
@@ -787,7 +787,7 @@ export default function MasterDataBhl() {
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1">Selesai Istirahat</label>
+                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1">{t('masterDataBhl.quickShift.breakEnd', 'Selesai Istirahat')}</label>
                   <input
                     type="time"
                     value={quickShift.breakEnd}
@@ -811,7 +811,7 @@ export default function MasterDataBhl() {
                 onClick={() => createShiftMutation.mutate(quickShift)}
                 className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl disabled:opacity-50"
               >
-                {createShiftMutation.isPending ? 'Menyimpan...' : 'Simpan Shift'}
+                {createShiftMutation.isPending ? t('common.saving', 'Menyimpan...') : t('masterDataBhl.quickShift.saveBtn', 'Simpan Shift')}
               </button>
             </div>
           </div>
@@ -823,17 +823,17 @@ export default function MasterDataBhl() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in">
           <div className="bg-card border border-border rounded-2xl p-6 w-full max-w-md shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-border">
-              <h4 className="text-sm font-bold text-foreground">Buat Pekerjaan Target Baru</h4>
+              <h4 className="text-sm font-bold text-foreground">{t('masterDataBhl.quickJob.title', 'Buat Pekerjaan Target Baru')}</h4>
               <button onClick={() => setIsQuickJobOpen(false)} className="text-muted-foreground hover:text-foreground">
                 <X className="w-4 h-4" />
               </button>
             </div>
             <div className="space-y-3">
               <div>
-                <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1">Nama Pekerjaan *</label>
+                <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1">{t('masterDataBhl.quickJob.nameLabel', 'Nama Pekerjaan *')}</label>
                 <input
                   type="text"
-                  placeholder="Contoh: Buang Benang Kaos, Finishing"
+                  placeholder={t('masterDataBhl.quickJob.namePlaceholder', 'Contoh: Buang Benang Kaos, Finishing')}
                   value={quickJob.jobName}
                   onChange={e => {
                     const name = e.target.value;
@@ -845,7 +845,7 @@ export default function MasterDataBhl() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1">Kode Pekerjaan</label>
+                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1">{t('bhlTarget.jobCodeLabel', 'Kode Pekerjaan')}</label>
                   <input
                     type="text"
                     placeholder="TRIM-01"
@@ -855,7 +855,7 @@ export default function MasterDataBhl() {
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1">Satuan Unit</label>
+                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1">{t('masterDataBhl.quickJob.unitLabel', 'Satuan Unit')}</label>
                   <select
                     value={quickJob.unit}
                     onChange={e => setQuickJob({ ...quickJob, unit: e.target.value })}
@@ -870,7 +870,7 @@ export default function MasterDataBhl() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1">Target Harian *</label>
+                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1">{t('masterDataBhl.quickJob.dailyTargetLabel', 'Target Harian *')}</label>
                   <input
                     type="number"
                     value={quickJob.defaultTarget}
@@ -879,7 +879,7 @@ export default function MasterDataBhl() {
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1">Upah Target (Rp) *</label>
+                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1">{t('masterDataBhl.quickJob.targetWageLabel', 'Upah Target (Rp) *')}</label>
                   <input
                     type="number"
                     value={quickJob.targetWage}
@@ -906,7 +906,7 @@ export default function MasterDataBhl() {
                 onClick={() => createJobRateMutation.mutate(quickJob)}
                 className="px-5 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl disabled:opacity-50"
               >
-                {createJobRateMutation.isPending ? 'Menyimpan...' : 'Simpan Pekerjaan'}
+                {createJobRateMutation.isPending ? t('common.saving', 'Menyimpan...') : t('masterDataBhl.quickJob.saveBtn', 'Simpan Pekerjaan')}
               </button>
             </div>
           </div>

@@ -58,7 +58,69 @@
     "no": "Tidak",
     "searchHint": "Ketik minimal 2 huruf untuk mencari karyawan…",
     "noSearchResults": "Tidak ada karyawan yang cocok.",
-    "noSearchResultsFor": "Tidak ada hasil untuk \"{{query}}\"."
+    "noSearchResultsFor": "Tidak ada hasil untuk \"{{query}}\".",
+    "activeFilterBadge": "Filter Aktif",
+    "activeFilters": "Filter aktif",
+    "allDepartments": "Semua Departemen",
+    "allSections": "Semua Bagian",
+    "allStatus": "Semua Status",
+    "apply": "Terapkan",
+    "approve": "Setujui",
+    "clear": "Kosongkan",
+    "clearSelection": "Hapus pilihan",
+    "close": "TUTUP",
+    "configure": "Atur",
+    "days": "Hari",
+    "daysLower": "hari",
+    "daysShort": "hr",
+    "default": "Default",
+    "deptShort": "Dept",
+    "done": "Selesai",
+    "employee": "Karyawan",
+    "employees": "Karyawan",
+    "empty": "Kosong",
+    "exportExcel": "Ekspor Excel",
+    "failed": "Gagal",
+    "hide": "Sembunyikan",
+    "hours": "Jam",
+    "hoursLower": "jam",
+    "machine": "Mesin",
+    "minShort": "Mnt",
+    "minutes": "menit",
+    "more": "Lainnya",
+    "noData": "Tidak ada data",
+    "noMatchingOptions": "Tidak ada pilihan yang cocok",
+    "noResults": "Tidak ada hasil",
+    "notes": "Catatan",
+    "notesPlaceholder": "Keterangan...",
+    "open": "Buka",
+    "optional": "Opsional",
+    "pageOf": "Halaman {{page}} dari {{totalPages}}",
+    "people": "Orang",
+    "preview": "Pratinjau",
+    "print": "Cetak",
+    "processing": "Sedang memproses...",
+    "reject": "Tolak",
+    "removeFilter": "Hapus filter {{label}}",
+    "required": "Wajib diisi",
+    "resetAll": "Reset semua",
+    "resetAllFiltersTitle": "Reset semua filter ke default",
+    "rowsSelected": "{{count}} baris dipilih",
+    "searchPlaceholder": "Cari...",
+    "select": "Pilih...",
+    "selectAll": "Pilih Semua",
+    "selectAllCount": "Pilih Semua ({{count}})",
+    "selectOrType": "Pilih atau ketik...",
+    "selectedOfTotal": "{{selected}} / {{total}} dipilih",
+    "shift": "Shift",
+    "showLess": "Tampilkan Lebih Sedikit",
+    "start": "Mulai",
+    "systemError": "Terjadi kesalahan sistem",
+    "unknown": "Tidak Diketahui",
+    "until": "Sampai",
+    "updating": "Memperbarui...",
+    "viewAllCount": "Lihat Semua ({{count}})",
+    "viewDetail": "Lihat Detail"
   },
   "navigation": {
     "groups": {
@@ -106,7 +168,10 @@
     "collapseMenu": "Lipat panel menu",
     "sections": {
       "scheduleLeave": "JADWAL & CUTI"
-    }
+    },
+    "expandMenu": "Buka panel menu",
+    "fingerprint": "Data Fingerprint",
+    "menu": "Halaman"
   },
   "login": {
     "title": "Masuk Sistem",
@@ -130,7 +195,28 @@
     "realtimeSync": "Sinkronisasi Real-Time",
     "realtimeSyncDesc": "Data kehadiran langsung terhubung ke dashboard HRD secara real-time.",
     "enterpriseReady": "Siap untuk Perusahaan",
-    "enterpriseReadyDesc": "Keamanan tinggi terenkripsi untuk kebutuhan skala industri."
+    "enterpriseReadyDesc": "Keamanan tinggi terenkripsi untuk kebutuhan skala industri.",
+    "changePwd": {
+      "confirmPassword": "Konfirmasi Password Baru",
+      "min6Chars": "Minimal 6 karakter",
+      "newPassword": "Password Baru",
+      "retypePassword": "Ketik ulang password baru",
+      "subtitle": "Demi keamanan, Anda wajib mengganti password default sebelum melanjutkan.",
+      "title": "Ubah Password Anda"
+    },
+    "face": {
+      "autoCapture": "Wajah Terdeteksi — Auto-capture {{count}}/5...",
+      "detecting": "Mendeteksi Wajah...",
+      "failed": "Verifikasi Gagal",
+      "positionCenter": "Posisikan wajah di tengah frame",
+      "readyToScan": "Siap Untuk Scan",
+      "redirecting": "Mengalihkan...",
+      "subtitle": "Posisikan wajah Anda di dalam frame",
+      "tipsTitle": "Tips Pemindaian",
+      "title": "Verifikasi Wajah",
+      "verified": "Identitas Terverifikasi!",
+      "verifying": "Memverifikasi Identitas..."
+    }
   },
   "dashboard": {
     "title": "Command Center",
@@ -157,7 +243,8 @@
       "present": "Hadir",
       "late": "Terlambat",
       "heatmap": "Peta Keterlambatan Departemen",
-      "cumulativeLoss": "Akumulasi kehilangan waktu dalam menit"
+      "cumulativeLoss": "Akumulasi kehilangan waktu dalam menit",
+      "lateMinutesBar": "Rata-rata Terlambat (Menit)"
     },
     "alerts": {
       "lateness": "Keterlambatan",
@@ -173,7 +260,24 @@
       "subtitle": "Persetujuan & Aksi",
       "allDone": "Semua beres!",
       "noPending": "Tidak ada tindakan tertunda."
-    }
+    },
+    "contractAlert": {
+      "desc": "Ada {{count}} karyawan yang kontrak kerjanya akan berakhir dalam waktu kurang dari 30 hari. Harap segera lakukan evaluasi perpanjangan kontrak.",
+      "title": "Perhatian: Kontrak Kerja (PKWT) Segera Berakhir"
+    },
+    "insight": {
+      "operationalAlert": "Perhatian Operasional",
+      "optimalDesc1": "Alur operasional hari ini terdeteksi",
+      "optimalDesc2": "tanpa adanya anomali keterlambatan struktural. Semua divisi",
+      "recommendShiftEval": "Direkomendasikan evaluasi shift segera.",
+      "systemOptimal": "Sistem Optimal"
+    },
+    "notifBadge": {
+      "correction": "Koreksi",
+      "face": "Wajah",
+      "leave": "Izin"
+    },
+    "settings": "Pengaturan"
   },
   "employees": {
     "title": "Data Karyawan",
@@ -193,7 +297,8 @@
       "cctvReg": "Belum Registrasi CCTV",
       "expiringContract": "Kontrak Segera Berakhir",
       "expires30Days": "Habis < 30 Hari (PKWT)",
-      "people": "orang"
+      "people": "orang",
+      "absent": "Alpa"
     },
     "bulk": {
       "title": "Alat & Aksi Massal Karyawan",
@@ -211,7 +316,9 @@
       "position": "Jabatan",
       "allPositions": "Semua Jabatan",
       "status": "Status Karyawan",
-      "allStatus": "Semua Status"
+      "allStatus": "Semua Status",
+      "activeOnly": "Hanya Aktif",
+      "allBranches": "Semua Cabang"
     },
     "table": {
       "actions": "Aksi",
@@ -259,8 +366,43 @@
       "statusOnLeave": "Cuti",
       "statusTerminated": "Diberhentikan",
       "registered": "Terdaftar",
-      "loadingData": "Memuat Data..."
-    }
+      "loadingData": "Memuat Data...",
+      "attendanceBtn": "Absen",
+      "deleteTooltip": "Hapus Karyawan",
+      "modeCompactDesc": "Ringkas (Fokus Jabatan, Departemen & Kehadiran)",
+      "modeFullDesc": "Lengkap (Seluruh Biodata & Dokumen HRD)",
+      "noData": "Tidak ada data karyawan ditemukan",
+      "noEmail": "Tidak Ada Email",
+      "printIdTooltip": "Cetak Kartu ID",
+      "tableMode": "Mode Tabel:",
+      "viewAttendanceTooltip": "Lihat Riwayat Absensi Karyawan Ini"
+    },
+    "batchShiftModal": {
+      "confirm": "Konfirmasi Perubahan",
+      "newShift": "Shift Baru",
+      "selectShift": "Pilih Shift...",
+      "selectTarget": "Pilih Target...",
+      "targetDept": "Target Departemen",
+      "title": "Ubah Shift Massal",
+      "warning": "Peringatan: Tindakan ini akan mengubah shift default secara permanen untuk semua karyawan di grup yang dipilih."
+    },
+    "importModal": {
+      "complete": "Impor Selesai",
+      "downloadTemplate": "Unduh Template Excel",
+      "newlyAdded": "Baru Ditambahkan",
+      "processing": "Memproses Data...",
+      "protocol": "Format",
+      "protocolDesc": "Mendukung format MASTER (form.xlsx) & template sistem. NIK yang sudah ada otomatis diperbarui, NIK baru ditambahkan.",
+      "selectFile": "Pilih File Database",
+      "subtitle": "Impor Massal Database",
+      "supported": "Format didukung: XLSX, XLS, CSV",
+      "syncing": "Menyinkronkan dengan server",
+      "templateLabel": "Template",
+      "title": "Impor Data",
+      "updated": "Diperbarui"
+    },
+    "openTerminatedPage": "Buka Karyawan Keluar",
+    "terminatedBanner": "Menampilkan data Karyawan Keluar (Terminated). Anda dapat melihat analisis masa kerja, kategori alasan, atau mengunduh laporan khusus di halaman monitoring."
   },
   "announcements": {
     "title": "Berita & Pengumuman",
@@ -311,7 +453,21 @@
     "showing": "Menampilkan",
     "of": "dari",
     "data": "data",
-    "page": "Halaman"
+    "page": "Halaman",
+    "history": "Riwayat kontrak",
+    "historyModal": {
+      "duration": "Durasi",
+      "empty": "Belum ada riwayat perpanjangan tercatat.",
+      "emptyHint": "Riwayat akan terisi otomatis saat tanggal akhir kontrak diubah lewat \"Ubah Kontrak\".",
+      "newContract": "Kontrak Baru",
+      "newEnd": "Akhir baru",
+      "oldEnd": "Akhir lama",
+      "renewal": "Perpanjangan",
+      "start": "Mulai",
+      "title": "Riwayat Kontrak"
+    },
+    "noData": "Tidak ada data kontrak yang cocok dengan filter.",
+    "noEndDate": "Belum Diatur"
   },
   "training": {
     "title": "Manajemen Training Karyawan",
@@ -341,7 +497,9 @@
     "showing": "Menampilkan",
     "of": "dari",
     "data": "data",
-    "page": "Halaman"
+    "page": "Halaman",
+    "noData": "Tidak ada data training yang cocok dengan filter.",
+    "noEndDate": "Tanpa tanggal selesai"
   },
   "terminatedPage": {
     "title": "Data Karyawan Keluar (Out / Resign)",
@@ -517,7 +675,16 @@
     "executeGlobalOverrideBtn": "Jalankan Pengabaian Global",
     "zeroDeploymentHistory": "Nol Riwayat Penerapan",
     "alertSuccessReview": "Permintaan berhasil diproses!",
-    "alertError": "Kesalahan: {{message}}"
+    "alertError": "Kesalahan: {{message}}",
+    "medicalAttachmentLabel": "Lampiran / Surat Dokter",
+    "openAttachment": "Buka Dokumen Lampiran",
+    "status": {
+      "APPROVED": "Disetujui",
+      "PENDING": "Menunggu",
+      "REJECTED": "Ditolak"
+    },
+    "statusCancelled": "Dibatalkan",
+    "viewAttachment": "Lihat Lampiran"
   },
   "attendance": {
     "title": "Data Kehadiran",
@@ -593,7 +760,9 @@
     "detailNetPay": "Net Pay",
     "printSlip": "Print Slip Gaji",
     "processing": "Processing...",
-    "generateNow": "Generate Sekarang"
+    "generateNow": "Generate Sekarang",
+    "baseSalary": "Gaji Pokok",
+    "cancelResetPeriodTip": "Batalkan dan Reset Periode"
   },
   "settings": {
     "title": "Pengaturan Sistem",
@@ -630,7 +799,32 @@
     "statusProcessingRestore": "Memproses pemulihan database...",
     "alertSuccessRestore": "Database berhasil dipulihkan! Aplikasi sekarang akan dimuat ulang.",
     "alertRestoreFailed": "Pemulihan gagal: {{message}}",
-    "alertReadFailed": "Kesalahan membaca file: {{message}}"
+    "alertReadFailed": "Kesalahan membaca file: {{message}}",
+    "featureUnavailable": "Fitur Tidak Tersedia",
+    "processing": "Memproses...",
+    "scheduled": {
+      "browseFolderDesc": "Telusuri folder di server backup",
+      "chooseFolder": "Pilih Folder",
+      "computerPickDrive": "Komputer (pilih drive)",
+      "daily": "Harian",
+      "day": "Hari",
+      "frequency": "Frekuensi",
+      "hour24": "Jam (24 jam)",
+      "keepFiles": "Simpan (jumlah file)",
+      "lastRun": "Backup otomatis terakhir:",
+      "neverRun": "Belum pernah ada backup otomatis.",
+      "noFiles": "Belum ada file backup di server.",
+      "noSubfolders": "Tidak ada subfolder di sini.",
+      "pickFolderTitle": "Pilih folder penyimpanan",
+      "restoreTitle": "Pulihkan (Restore) dari file ini",
+      "selectThisFolder": "Pilih folder ini",
+      "storagePath": "Lokasi penyimpanan backup",
+      "subtitle": "Sistem membuat cadangan ke server secara otomatis sesuai jadwal.",
+      "title": "Backup Otomatis Terjadwal",
+      "upOneLevel": "Naik satu tingkat",
+      "useDefault": "Gunakan default",
+      "weekly": "Mingguan"
+    }
   },
   "auditLog": {
     "title": "Histori Aktivitas Admin",
@@ -685,7 +879,8 @@
       "user": "User",
       "leave": "Cuti",
       "settings": "Pengaturan"
-    }
+    },
+    "username": "Nama Pengguna"
   },
   "unknownAlerts": {
     "title": "Alert Wajah Asing",
@@ -715,7 +910,8 @@
     "alertDeleted": "Alert berhasil dihapus",
     "alertsDeleted": "Semua alert yang ditangani berhasil dihapus",
     "alertsPeriodDeleted": "Semua alert pada periode terpilih berhasil dihapus",
-    "failDelete": "Gagal menghapus alert"
+    "failDelete": "Gagal menghapus alert",
+    "markResolvedSuccess": "Peringatan ditandai selesai."
   },
   "corrections": {
     "title": "Pengajuan Koreksi",
@@ -752,7 +948,32 @@
     "defaultDailyWageLabel": "Default Gaji Pokok Harian (Rp)",
     "defaultDailyWageHelp": "Gaji ini akan otomatis diisi saat membuat BHL baru, menghemat waktu input Anda.",
     "defaultDailyWagePlaceholder": "Contoh: 150000",
-    "saveSettingsBtn": "Simpan Pengaturan"
+    "saveSettingsBtn": "Simpan Pengaturan",
+    "policy": {
+      "autoOvertimeHelp": "Bila Ya, jam kerja > standar dibayar per jam",
+      "autoOvertimeLabel": "Lembur Otomatis BHL",
+      "breakMinutesHelp": "Mis. 60 mnt (07:30–16:30 = 8 jam bersih)",
+      "breakMinutesLabel": "Potongan Jam Istirahat",
+      "overtimeNo": "Tidak (Maks. 100% Upah Harian)",
+      "overtimeYes": "Ya (Hitung Jam Lebih Per Jam)",
+      "standardHoursHelp": "Default: 8 jam (= 100% upah harian)",
+      "standardHoursLabel": "Jam Kerja Standar / Hari",
+      "subtitle": "Atur jam kerja standar harian, potongan jam istirahat, dan apakah jam lebih dihitung lembur otomatis.",
+      "title": "Kebijakan Perhitungan Upah BHL Harian (Flat)"
+    },
+    "schedules": {
+      "addBtn": "Tambah Jadwal Bagian",
+      "addTitle": "Tambah Jadwal Jam Kerja BHL",
+      "colSection": "Bagian (Section)",
+      "deptName": "Nama Departemen",
+      "deptPlaceholder": "Misal: PRODUKSI, MAINTENANCE, WWTP, FINISHING",
+      "editTitle": "Edit Jadwal Jam Kerja BHL",
+      "notesPlaceholder": "Catatan shift atau toleransi",
+      "sectionLabel": "Bagian / Section",
+      "sectionPlaceholder": "Misal: Buang Benang, Packing, Utility",
+      "subtitle": "Konfigurasi jam masuk & jam pulang otomatis saat input absen BHL",
+      "title": "Default Jam Kerja BHL per Bagian"
+    }
   },
   "faceCheck": {
     "title": "Penyelarasan Sensor",
@@ -913,7 +1134,15 @@
     "allStatus": "Semua Status",
     "noRecordsFound": "Presensi wajah tidak ditemukan",
     "tryChangingFilter": "Coba ganti filter pencarian atau refresh halaman.",
-    "resetFilter": "Reset Filter"
+    "resetFilter": "Reset Filter",
+    "detectionTime": "Jam Deteksi",
+    "filterRecognized": "Hanya Dikenali",
+    "filterSpoof": "Hanya Spoof / Foto",
+    "filterUnknown": "Hanya Tidak Dikenal",
+    "frameQueue": "Antrian Frame (Queue Size)",
+    "motionDetection": "Deteksi Gerakan:",
+    "noReenrollNeeded": "Tidak ada karyawan yang perlu re-enrollment saat ini. Sistem akan otomatis memperingatkan jika akurasi menurun.",
+    "processingFps": "FPS Pemrosesan:"
   },
   "manualCorrection": {
     "title": "Koreksi Manual HRD",
@@ -986,7 +1215,8 @@
       "showing": "Menampilkan",
       "of": "dari",
       "employees": "Karyawan",
-      "page": "Halaman"
+      "page": "Halaman",
+      "loadingHistory": "Memuat riwayat koreksi..."
     },
     "badge": {
       "notChecked": "BELUM ABSEN",
@@ -1018,7 +1248,10 @@
       "confirmStatus": "Simpan manual koreksi kehadiran untuk {{count}} karyawan?",
       "noFingerChanges": "Belum ada data waktu lupa finger yang diisi.",
       "confirmFinger": "Simpan manual jam lupa finger untuk {{count}} karyawan?",
-      "saveError": "Gagal menyimpan: "
+      "saveError": "Gagal menyimpan: ",
+      "empCorrection": "Koreksi karyawan berhasil disimpan.",
+      "khdStatus": "Status kehadiran berhasil diperbarui.",
+      "lfTime": "Jam masuk/keluar berhasil diperbarui."
     },
     "floating": {
       "savedChanges": "Perubahan Disimpan",
@@ -1110,7 +1343,12 @@
       "statusLeaveOption": "Cuti",
       "statusTerminatedOption": "Non-Aktif (Diberhentikan / Resign)",
       "wageField": "Upah Harian (Rp)",
-      "wagePlaceholder": "Contoh: 103000"
+      "wagePlaceholder": "Contoh: 103000",
+      "dailyFlat": "Harian Flat",
+      "selectTargetJob": "Pilih Jenis Pekerjaan Target...",
+      "targetOutput": "Berbasis Target Output",
+      "targetStdWageField": "Upah Standar Target / Hari (Rp)",
+      "wageSchemeLabel": "Skema Upah BHL"
     },
     "alerts": {
       "deleteConfirm": "Apakah Anda yakin ingin menghapus {{name}}?",
@@ -1121,6 +1359,26 @@
       "importSuccess": "Data BHL berhasil diimport!",
       "importFailed": "Gagal mengimport data BHL: ",
       "exportFailed": "Gagal melakukan export: "
+    },
+    "downloadTemplateTip": "Download Template Excel BHL",
+    "quickJob": {
+      "dailyTargetLabel": "Target Harian *",
+      "nameLabel": "Nama Pekerjaan *",
+      "namePlaceholder": "Contoh: Buang Benang Kaos, Finishing",
+      "saveBtn": "Simpan Pekerjaan",
+      "targetWageLabel": "Upah Target (Rp) *",
+      "title": "Buat Pekerjaan Target Baru",
+      "unitLabel": "Satuan Unit"
+    },
+    "quickShift": {
+      "breakEnd": "Selesai Istirahat",
+      "breakStart": "Mulai Istirahat",
+      "endLabel": "Jam Pulang *",
+      "nameLabel": "Nama Shift / Jam Kerja *",
+      "namePlaceholder": "Contoh: Shift Pagi BHL, WWTP Pagi",
+      "saveBtn": "Simpan Shift",
+      "startLabel": "Jam Masuk *",
+      "title": "Buat Jam Kerja (Shift) Baru"
     }
   },
   "overtimeSpl": {
@@ -1180,7 +1438,27 @@
       "status": "Status Perubahan",
       "willUpdate": "{{count}} Karyawan akan di-update",
       "saveBtn": "Simpan Semua Lembur"
-    }
+    },
+    "bulkFill": {
+      "hoursLabel": "Jam Lembur Massal",
+      "hoursPlaceholder": "Contoh: 2",
+      "reasonLabel": "Alasan Lembur Massal",
+      "reasonPlaceholder": "Contoh: Kejar Target Produksi",
+      "title": "Isian Massal (Auto-Fill Karyawan Tercentang)"
+    },
+    "checkedCount": "{{count}} tercentang",
+    "deselectAllBtn": "Lepas Semua",
+    "deselectAllTip": "Lepas centang semua karyawan (global)",
+    "exportCheckedTip": "Ekspor daftar karyawan tercentang ke Excel",
+    "selectAllBtn": "Centang Semua",
+    "selectAllTip": "Centang semua karyawan hadir (global)",
+    "splDoc": {
+      "selectFile": "Pilih Berkas SPL",
+      "title": "Dokumen Lampiran SPL"
+    },
+    "toggleAllTip": "Centang / lepas semua",
+    "toggleGroupTip": "Centang / lepas satu grup",
+    "viewSplFile": "Lihat Berkas SPL"
   },
   "fingerprint": {
     "title": "Manajemen Sidik Jari",
@@ -1253,7 +1531,11 @@
       "selectEmployee": "Pilih Karyawan Tujuan",
       "selectEmployeePlaceholder": "-- Pilih Karyawan --",
       "cancel": "Batal",
-      "save": "Simpan Link"
+      "save": "Simpan Link",
+      "searchEmployee": "Cari Karyawan (Nama / NIK)",
+      "searchPlaceholder": "Ketik nama atau NIK...",
+      "showAlreadyLinked": "Tampilkan juga karyawan yang sudah punya Finger ID (Ganti ID)",
+      "syncOtherDevices": "Sinkronkan PIN baru ini ke mesin-mesin sebelumnya juga"
     },
     "enrollModal": {
       "title": "Registrasi Sidik Jari Baru",
@@ -1268,7 +1550,7 @@
       "verifyingTitle": "Memverifikasi Data Sidik Jari...",
       "verifyingDesc": "Sedang menarik data sidik jari baru dari mesin dan menyimpannya ke database.",
       "failedTitle": "Registrasi Gagal / Tertunda",
-      "failedRetry": "Coba Tempel Jari Lagi",
+      "failedRetry": "Coba Scan Jari Lagi",
       "back": "Kembali",
       "verifySave": "Verifikasi & Simpan",
       "successTitle": "Registrasi Berhasil!",
@@ -1285,8 +1567,30 @@
         "7": "Tengah Kiri",
         "8": "Manis Kiri",
         "9": "Kelingking Kiri"
-      }
-    }
+      },
+      "sensorError": "Sensor mesin tidak membaca jari dengan benar."
+    },
+    "conflictTab": "Konflik",
+    "editMachineUserTooltip": "Edit PIN / Nama di Mesin (Sidik Jari Utuh)",
+    "editModal": {
+      "displayNameLabel": "Nama Tampil di Mesin",
+      "namePlaceholder": "Maksimal 24 karakter",
+      "newPinLabel": "PIN / No. AC Baru (Maks 9 Karakter)",
+      "pinPlaceholder": "Contoh: 15803",
+      "syncOtherDevicesFor": "Sinkronkan PIN baru ke mesin-mesin sebelumnya milik {{name}}",
+      "title": "Edit User Mesin (UID {{uid}})"
+    },
+    "fpInDb": "FP di DB",
+    "registeredDevices": "Mesin Terdaftar",
+    "repairLinkBtn": "Perbaiki Link dari Mesin",
+    "repairLinkTooltip": "Cocokkan ulang PIN karyawan di DB berdasarkan nama & PIN aktual pada mesin ini",
+    "repairModal": {
+      "scanning": "Membaca daftar user dari mesin & menganalisa konflik PIN...",
+      "subtitle": "Mencocokkan ulang PIN database berdasarkan data asli di mesin {{device}}",
+      "title": "Perbaiki Tautan PIN dari Mesin"
+    },
+    "searchPinName": "Cari PIN / Nama...",
+    "unlinkTooltip": "Putuskan Tautan (Tanpa Hapus Sidik Jari di Mesin)"
   },
   "users": {
     "title": "Manajemen Pengguna",
@@ -1457,7 +1761,7 @@
       "loading": "Loading Data...",
       "loadingGrid": "Loading Data Grid...",
       "noEmployees": "Tidak ada karyawan BHL ditemukan.",
-      "noEmployeesSub": "Pastikan status karyawan diset ke HARIAN.",
+      "noEmployeesSub": "Pastikan status karyawan diatur ke HARIAN (BHL).",
       "noDataMonth": "Tidak ada data BHL di bulan ini"
     },
     "statuses": {
@@ -1473,7 +1777,7 @@
       "halfDay": "Setengah Hari",
       "sick": "Sakit",
       "leave": "Izin",
-      "absent": "Alpa / Mangkir",
+      "absent": "Alpa / Tidak Hadir",
       "off": "Libur / Tidak Ada Data"
     },
     "floatingSave": {
@@ -1482,7 +1786,22 @@
       "btnSave": "Simpan Absen BHL",
       "saving": "Menyimpan..."
     },
-    "tag": "BHL Massal"
+    "tag": "BHL Massal",
+    "applyStdHoursBtn": "Terapkan Jam Standar Bagian",
+    "applyStdHoursTip": "Isi otomatis jam masuk dan jam keluar semua BHL yang hadir sesuai bagian",
+    "colAbsentTip": "Alpa / Mangkir (A)",
+    "colBaseRate": "Tarif Dasar",
+    "colDaysOutput": "Hari / Hasil Kerja",
+    "colDurationOvertime": "Durasi & Lembur",
+    "colEffShort": "Efk",
+    "colEffTip": "Hari Kerja Efektif",
+    "colHalfDayTip": "Setengah Hari (½)",
+    "colPermitTip": "Izin (I)",
+    "colPresentTip": "Hadir (H)",
+    "colScheme": "Skema BHL",
+    "colSickTip": "Sakit (S)",
+    "statusHalfDay": "Setengah Hari",
+    "willUpdateCount": "{{count}} Karyawan akan di-update"
   },
   "payrollSettings": {
     "title": "Pengaturan Penggajian (Payroll Settings)",
@@ -1648,8 +1967,8 @@
         "permanent": "Karyawan Tetap (PKWTT)",
         "contract": "Karyawan Kontrak (PKWT)",
         "dailyWorker": "Karyawan Harian Lepas",
-        "monthlyType": "Bulanan (Monthly)",
-        "dailyType": "Harian (Daily)"
+        "monthlyType": "Bulanan",
+        "dailyType": "Harian"
       },
       "alerts": {
         "saveError": "Gagal menyimpan gaji karyawan"
@@ -1680,10 +1999,10 @@
       "subtitle": "Atur besaran tunjangan berdasarkan jabatan karyawan. Nilai ini akan menjadi default saat assign gaji.",
       "btnSave": "Simpan Semua Perubahan",
       "saving": "Menyimpan...",
-      "position": "Jabatan / Position",
+      "position": "Jabatan",
       "empty": {
         "title": "Data Belum Lengkap",
-        "noPositions": "Belum ada Jabatan/Position yang terdaftar di data karyawan. Pastikan karyawan memiliki data \"Position/Jabatan\".",
+        "noPositions": "Belum ada Jabatan terdaftar di data karyawan. Pastikan karyawan memiliki data Jabatan.",
         "noAllowances": "Belum ada Komponen Gaji bertipe \"Tunjangan\" yang aktif. Silakan tambahkan di tab \"Komponen Gaji\" terlebih dahulu."
       },
       "unsaved": "Ada perubahan yang belum disimpan. Klik \"Simpan Semua Perubahan\" untuk menyimpan.",
@@ -1717,7 +2036,9 @@
       "IDCardBuilder": "Desain Kartu ID",
       "Permissions": "Hak Akses Admin",
       "License": "Lisensi Sistem",
-      "Appearance": "Tampilan & Tema"
+      "Appearance": "Tampilan & Tema",
+      "permissions": "Hak Akses Admin",
+      "shifts": "Aturan Shift"
     },
     "appearance": {
       "title": "Tampilan Antarmuka",
@@ -1905,7 +2226,14 @@
         "deleted": "Shift berhasil dihapus!",
         "created": "Shift berhasil dibuat!",
         "updated": "Shift berhasil diperbarui!"
-      }
+      },
+      "applyToDept": "Terapkan ke Departemen",
+      "noDepts": "Tidak ada data departemen.",
+      "satManagedInShift": "Diatur di Shift (Setengah Hari / Penuh / Libur)",
+      "satMovedToShift": "Aturan hari Sabtu (Setengah Hari / Penuh / Libur) kini diatur per-shift pada setiap kartu Shift di atas — bukan lagi pengaturan global. Buka Edit pada shift terkait untuk mengubahnya.",
+      "selectDeptSection": "Pilih Departemen / Bagian",
+      "viaShift": "via Shift",
+      "workHoursDetail": "Detail Jam Kerja Shift"
     },
     "penaltySettings": {
       "title": "Aturan Penalti & Keterlambatan",
@@ -1917,7 +2245,7 @@
       "rule1Desc": "Penalti bagi karyawan yang tidak memiliki catatan finger masuk hari itu.",
       "rule1Status": "Status Default",
       "rule1OptionMangkir": "Mangkir (Kurang Finger)",
-      "rule1OptionAbsent": "Alpa (Standard)",
+      "rule1OptionAbsent": "Alpa (Standar)",
       "rule1Minutes": "Menit Denda Penalti",
       "rule2Title": "Rule 2: Finger Masuk & Terlambat",
       "rule2Desc": "Dihitung terlambat saja (sesuai menit aslinya), tidak menjadi Mangkir.",
@@ -2097,7 +2425,10 @@
       "previewDeductions": "Potongan",
       "previewBpjs": "BPJS Kesehatan",
       "previewLateDeduction": "Potongan Absen/Telat",
-      "previewNetSalary": "Total Diterima (Net)"
+      "previewNetSalary": "Total Diterima (Net)",
+      "previewPenalty": "Potongan Absen/Telat",
+      "previewPosAllowance": "Tunjangan Jabatan",
+      "previewTransAllowance": "Tunjangan Transport"
     },
     "attendanceBuilder": {
       "title": "Konfigurasi Visual (Laporan Absen)",
@@ -2177,7 +2508,18 @@
       "emptyState": "Pilih identitas administratif untuk memuat matriks hak akses.",
       "alertSuccess": "Hak akses berhasil disimpan!",
       "alertFailed": "Gagal mengambil data hak akses"
-    }
+    },
+    "face": {
+      "activeLivenessDesc": "Wajibkan kedipan mata saat absen wajah untuk mencegah titip absen pakai foto",
+      "activeLivenessTitle": "Deteksi Liveness Aktif (Kedip 1x)"
+    },
+    "geofence": {
+      "maxGpsAccuracyDesc": "Tolak sinyal GPS jika error akurasi lebih besar dari batas ini (default: 100m).",
+      "maxGpsAccuracyTitle": "Batas Maksimal Akurasi GPS (meter)",
+      "requireCheckoutDesc": "Karyawan wajib berada di dalam radius pabrik juga saat absen pulang",
+      "requireCheckoutTitle": "Wajib Geofencing saat Check-Out"
+    },
+    "payrollCutoffPlaceholder": "Misal: 25 (0 untuk Akhir Bulan)"
   },
   "deviceSettings": {
     "hardwareIntegration": "Integrasi Perangkat Keras",
@@ -2245,6 +2587,42 @@
       "clearLogConfirm": "Konfirmasi Akhir: Apakah Anda benar-benar yakin ingin menghapus seluruh data log absensi pada mesin \"{{name}}\"?",
       "clearLogSuccess": "Log absensi di mesin berhasil dihapus.",
       "clearLogFail": "Gagal menghapus log mesin"
+    },
+    "bulkModal": {
+      "logUnit": "Log",
+      "totalRecords": "Total Record"
+    },
+    "byLabel": "Oleh:",
+    "diagModal": {
+      "dataOnMachine": "Data di Mesin:",
+      "inRange": "Dalam Range",
+      "linkedEmployees": "Karyawan Terlink",
+      "title": "Sync Gagal — Data Tidak Cocok",
+      "unmatchedPins": "PIN Tidak Cocok",
+      "whyNoData": "Mengapa tidak ada data yang di-sync?"
+    },
+    "largeLogNote": "Untuk log sangat besar, proses bisa memakan beberapa menit. Jangan tutup halaman ini.",
+    "locationPlaceholder": "Lobi Utama",
+    "logTypeConn": "Koneksi",
+    "logTypeSync": "Tarik Absen",
+    "personnelModal": {
+      "alreadyLinked": "Sudah Terlink",
+      "autoLink": "Auto-Link",
+      "ignored": "Diabaikan",
+      "nameInDb": "Nama di Database",
+      "newLabel": "Baru",
+      "subtitle": "Data Mesin Fingerprint"
+    },
+    "previewModal": {
+      "foundCount": "Ditemukan {{count}} record absensi dari mesin fingerprint.",
+      "title": "Preview Data Absensi Baru"
+    },
+    "pullFailed": "Gagal Menarik Data",
+    "pullingAttendance": "Menarik Data Absensi",
+    "table": {
+      "autoSync": "Auto Sync",
+      "ipPort": "IP & Port",
+      "lastSync": "Terakhir Sync"
     }
   },
   "attendancePage": {
@@ -2349,7 +2727,73 @@
       "saveFail": "Gagal menyimpan: ",
       "confirmCorrect": "Apakah Anda yakin ingin menyimpan koreksi absensi ini?",
       "confirmDelete": "Apakah Anda yakin ingin menghapus data absensi ini?"
-    }
+    },
+    "absentIncompleteShort": "Alpa / Tdk Lengkap",
+    "attendanceLabel": "Kehadiran",
+    "branchLabel": "Cabang",
+    "branchLocationLabel": "Cabang / Lokasi",
+    "clickToFilterDept": "Klik untuk filter departemen {{dept}}",
+    "colCheckIn": "Jam Masuk",
+    "colCheckOut": "Jam Keluar",
+    "copiedNikCount": "{{count}} NIK disalin!",
+    "copyNik": "Salin NIK",
+    "copySelectedNik": "Salin NIK Terpilih",
+    "correctAttendance": "Koreksi Absensi",
+    "correctStatusTooltip": "Koreksi Status",
+    "departmentsCount": "departemen",
+    "deptSummaryHint": "Klik salah satu departemen untuk menerapkan filter langsung",
+    "deptSummaryTitle": "Ringkasan Kehadiran Per Departemen",
+    "empStatusActive": "Karyawan Aktif",
+    "empStatusOnLeave": "Sedang Cuti",
+    "empStatusTerminated": "Sudah Keluar",
+    "employeeReportCard": "Rapor Kehadiran Karyawan",
+    "employeeStatusLabel": "Status Karyawan",
+    "exportMatrix": "Export Matriks",
+    "filterLast7Days": "7 Hari Terakhir",
+    "filterLastMonth": "Bulan Lalu",
+    "giveLatenessWaiver": "Beri Dispensasi Keterlambatan",
+    "highestAbsentDay": "Hari dengan alpa terbanyak bulan ini: {{dayName}}, {{dateStr}} ({{count}} orang tidak hadir).",
+    "highlightStatusHint": "Klik untuk menyorot seluruh status [{{code}}] {{label}}",
+    "kpiIncomplete": "Tdk Lengkap",
+    "kpiIncompleteDesc": "Tanpa Masuk/Pulang",
+    "kpiOtherDesc": "Libur / Cuti / Sakit / Izin",
+    "latenessLabel": "Keterlambatan",
+    "leaveSickPermitShort": "Cuti/Izin/Sakit",
+    "legend": "Legenda",
+    "matrixEmpty": "Tidak ada data absensi untuk filter ini",
+    "matrixEmptyHint": "Coba pilih departemen lain atau kosongkan pencarian.",
+    "matrixError": "Gagal memuat matriks absensi",
+    "matrixLoading": "Menghitung matriks absensi {{days}} hari...",
+    "methodTooltipCctv": "Deteksi Wajah via CCTV",
+    "methodTooltipFinger": "Menggunakan Sidik Jari (Fingerprint)",
+    "methodTooltipManual": "Manual / Koreksi HRD",
+    "methodTooltipMobile": "Deteksi Wajah via HP",
+    "methodTooltipPin": "Menggunakan PIN pada Mesin",
+    "nextMonth": "Bulan Berikutnya",
+    "no": "No",
+    "onTimeShort": "Hadir Tepat",
+    "openExportDialogTooltip": "Buka dialog Export lengkap",
+    "overnightShift": "Lintas Tengah Malam",
+    "presentFormulaHint": "Hadir Tepat + Terlambat + Dinas",
+    "presentPctShort": "% Hadir",
+    "prevMonth": "Bulan Sebelumnya",
+    "resetHighlight": "Reset Sorotan",
+    "scrollBtn": "Geser",
+    "scrollLeft": "Geser Tabel ke Kiri",
+    "scrollRight": "Geser Tabel ke Kanan",
+    "searchBranchPlaceholder": "Cari cabang...",
+    "searchDeptPlaceholder": "Cari departemen...",
+    "searchPositionPlaceholder": "Cari jabatan...",
+    "searchSectionPlaceholder": "Cari bagian...",
+    "searchStatusPlaceholder": "Cari status...",
+    "selectStatusPlaceholder": "Pilih status...",
+    "showAbsentEmployees": "Tampilkan Karyawan Belum/Tidak Absen",
+    "sourceLabel": "Sumber",
+    "tabMonthlyMatrix": "Matriks Bulanan",
+    "totalDailyPresent": "Total Hadir Harian",
+    "viewCheckInCctv": "Lihat Foto CCTV Masuk",
+    "viewCheckOutCctv": "Lihat Foto CCTV Pulang",
+    "workHoursLabel": "Jam Kerja"
   },
   "directorDashboard": {
     "badgeActive": "Dashboard Direktur — Aktif",
@@ -2395,7 +2839,8 @@
     "noLateArrivals": "Tidak ada kedatangan terlambat hari ini",
     "operationalStatus": "Status Operasional",
     "stabilityDesc": "Stabilitas unit saat ini berada dalam parameter optimal.",
-    "optimalPerformance": "Kinerja Optimal"
+    "optimalPerformance": "Kinerja Optimal",
+    "badgeActive": "Aktif"
   },
   "claims": {
     "title": "Klaim & Reimbursement",
@@ -2573,7 +3018,16 @@
     "reject": "Revisi",
     "processing": "Memproses...",
     "filterAllDepts": "Semua Departemen",
-    "searchPlaceholder": "Cari karyawan..."
+    "searchPlaceholder": "Cari karyawan...",
+    "absentLabel": "Mangkir/Alpa",
+    "autoAttendanceRate": "Persentase Kehadiran (otomatis)",
+    "calculatingAttendance": "Menghitung kehadiran dari data log...",
+    "leavePermitSick": "Cuti/Izin/Sakit",
+    "noAttendanceLogs": "Tidak ada log absensi terdaftar.",
+    "noAttendanceManualNote": "Tidak ada data absensi pada periode ini — skor kehadiran diisi manual.",
+    "noMatchingSearch": "Tidak ada hasil pencarian yang cocok.",
+    "pendingApprovalCount": "{{count}} menunggu persetujuan",
+    "scoringMethodTip": "Cara penilaian skor"
   },
   "employee": {
     "home": "Beranda",
@@ -2673,7 +3127,10 @@
       "cancel": "Batal",
       "submit": "Kirim",
       "toastSubmitSuccess": "Pengajuan koreksi berhasil dikirim!",
-      "toastFutureDate": "Tidak bisa mengajukan koreksi untuk tanggal di masa depan!"
+      "toastFutureDate": "Tidak bisa mengajukan koreksi untuk tanggal di masa depan!",
+      "dinas": "Dinas",
+      "earlyDeparture": "Pulang Cepat",
+      "mangkir": "Tidak Lengkap"
     },
     "profilePage": {
       "title": "Profil Karyawan",
@@ -2728,7 +3185,9 @@
       "maritalMarried": "Kawin",
       "maritalDivorced": "Cerai",
       "maritalWidowed": "Cerai Mati",
-      "phone": "Telepon"
+      "phone": "Telepon",
+      "operationalPersonnel": "Personel Operasional",
+      "staffMember": "Anggota Staf"
     },
     "mySlipsPage": {
       "title": "Slip Gaji Saya",
@@ -2773,7 +3232,32 @@
       "guideVerified": "Liveness terverifikasi! Tahan posisi...",
       "biometricScan": "Pemindaian Biometrik",
       "failedCheckIn": "Gagal check-in",
-      "failedCheckOut": "Gagal check-out"
+      "failedCheckOut": "Gagal check-out",
+      "analyzingFace": "Menganalisis wajah...",
+      "attendanceFailed": "Gagal memproses absensi.",
+      "blinkNow": "Wajah pas! Silakan KEDIPKAN MATA 1x",
+      "blinkVerified": "Kedipan terverifikasi! Memproses...",
+      "cameraUnavailable": "Kamera Tidak Dapat Diakses",
+      "centerFace": "Posisikan wajah tepat di tengah lingkaran",
+      "eyesClosed": "Mata tertutup... silakan buka kembali",
+      "faceCamera": "Arahkan wajah Anda ke kamera",
+      "faceMismatch": "Wajah tidak cocok dengan akun Anda.",
+      "faceNotClear": "Wajah tidak terdeteksi dengan jelas. Pastikan pencahayaan cukup dan wajah di tengah lingkaran.",
+      "faceNotRegistered": "Wajah Belum Terdaftar",
+      "faceVerifiedRecording": "Wajah terverifikasi! Mencatat kehadiran...",
+      "gpsNotAccurate": "Sinyal GPS Belum Akurat",
+      "httpsRequired": "Akses kamera & GPS membutuhkan koneksi HTTPS. Buka sistem melalui domain HTTPS resmi.",
+      "loadModelsFailed": "Gagal memuat model wajah. Coba muat ulang halaman.",
+      "loadingModelsConfig": "Memuat model wajah & konfigurasi...",
+      "lockingGps": "Mengunci sinyal GPS terbaik...",
+      "moveCloser": "Dekatkan wajah Anda ke kamera",
+      "refreshGps": "Perbarui Lokasi GPS",
+      "relockingGps": "Mengunci Ulang GPS...",
+      "savedOffline": "Offline! Absen disimpan di HP. Segera dapatkan sinyal agar data terkirim otomatis.",
+      "scanFailed": "Gagal memindai wajah.",
+      "scanTimeout": "Waktu pemindaian wajah habis. Silakan coba lagi.",
+      "searchingGps": "Mencari Sinyal GPS...",
+      "verifyFailed": "Gagal memverifikasi wajah."
     },
     "correctionPage": {
       "title": "Ajukan Koreksi",
@@ -2827,7 +3311,8 @@
       "shiftIndicators": "Indikator Shift",
       "baseShiftDesc": "Shift Utama (Default / Pagi)",
       "overriddenShiftDesc": "Shift Override (Roster Khusus)",
-      "offShiftDesc": "Libur Shift"
+      "offShiftDesc": "Libur Shift",
+      "specialWorkday": "Hari Kerja Khusus"
     },
     "notificationsPage": {
       "title": "Inbox",
@@ -2864,6 +3349,9 @@
       "guideLighting": "Pastikan pencahayaan cukup terang",
       "guideNoCover": "Lepaskan kacamata atau masker",
       "guideCenterFace": "Posisikan wajah tepat di tengah frame"
+    },
+    "faceCheck": {
+      "cameraOpenFailed": "Gagal membuka kamera. Pastikan izin kamera aktif dan dibuka melalui HTTPS."
     }
   },
   "bhlPayroll": {
@@ -2908,7 +3396,20 @@
     "slipEffective": "Hari efektif",
     "slipRate": "Tarif / hari",
     "slipTotal": "TOTAL UPAH",
-    "slipNote": "BHL tidak termasuk lembur, potongan keterlambatan, BPJS, maupun PPh."
+    "slipNote": "BHL tidak termasuk lembur, potongan keterlambatan, BPJS, maupun PPh.",
+    "colDaysOutput": "Hari / Output",
+    "colRate": "Tarif",
+    "colScheme": "Skema",
+    "slipActualDone": "Realisasi Selesai",
+    "slipBaseWage": "Upah Pokok Waktu Reguler",
+    "slipCategory": "Kategori BHL",
+    "slipDailyRate": "Tarif Pokok / Hari",
+    "slipHourlyRate": "Tarif Per Jam",
+    "slipOvertimeHours": "Kelebihan Jam (Lembur)",
+    "slipOvertimeWage": "Upah Tambahan Lembur",
+    "slipRegularHours": "Jam Reguler",
+    "slipStdQuota": "Target Standar Kuota",
+    "slipUnitRate": "Tarif Satuan"
   },
   "themes": {
     "title": "Tema Tampilan",
@@ -2977,6 +3478,576 @@
       "guard": "Baru saja check-in, tunggu sebentar",
       "closed": "Di luar jam kerja — ajukan Koreksi",
       "default": "Belum ada aksi presensi tersedia"
+    }
+  },
+  "aiChat": {
+    "errorMsg": "Maaf, saya gagal memproses pesan Anda. {{error}}",
+    "connectionIssue": "Koneksi API bermasalah.",
+    "greeting": "Halo! Saya adalah Asisten AI Smart HRIS Platform. Ada yang bisa saya bantu terkait data karyawan, absensi, BHL (Buruh Harian Lepas), cuti, atau info statistik lainnya?",
+    "inputPlaceholder": "Tanyakan absensi hari ini, data BHL...",
+    "invalidResponse": "Format respon tidak sesuai",
+    "queryingDb": "Membaca database...",
+    "resetChatTitle": "Reset Obrolan",
+    "resetGreeting": "Halo! Sesi obrolan telah di-reset. Ada yang bisa saya bantu terkait data karyawan, absensi, atau BHL hari ini?"
+  },
+  "announcementsPage": {
+    "modal": {
+      "catGeneral": "Berita Umum",
+      "catHoliday": "Pengumuman Libur",
+      "catUrgent": "Pemberitahuan Penting",
+      "category": "Kategori",
+      "contentLabel": "Isi Pengumuman",
+      "contentPlaceholder": "Tulis detail lengkap pengumuman Anda...",
+      "editTitle": "Edit Pengumuman",
+      "newTitle": "Buat Pengumuman Baru",
+      "postedBy": "Diposting Oleh",
+      "subtitle": "Siaran Pesan",
+      "titleLabel": "Judul Pengumuman",
+      "titlePlaceholder": "Misal: Gathering Tahunan Perusahaan 2026"
+    }
+  },
+  "attendanceModals": {
+    "correction": {
+      "chooseImage": "Pilih File Gambar...",
+      "currentStatus": "Status Saat Ini",
+      "docAttached": "Dokumen Terlampir",
+      "lateWaiver": "Pemutihan Terlambat (Menit)",
+      "lateWaiverHint": "Ubah ke 0 untuk menghapus denda terlambat HRD.",
+      "manualIn": "Jam Masuk (Manual)",
+      "manualOut": "Jam Keluar (Manual)",
+      "manualOvertime": "Jam Lembur Manual",
+      "newStatus": "Pilih Status Baru",
+      "notesOptional": "Keterangan / Alasan (Opsional)",
+      "notesPlaceholder": "Masukkan alasan koreksi status...",
+      "optPresent": "Hadir (Manual)",
+      "saveBtn": "Simpan Koreksi",
+      "uploadForm": "Upload Form Koreksi / SPV (Opsional)"
+    },
+    "import": {
+      "architecture": "Arsitektur",
+      "chooseFile": "PILIH FILE ABSENSI",
+      "done": "Import Selesai",
+      "failed": "Import Gagal",
+      "notFound": "Tidak Ditemukan",
+      "phaseMatching": "Mencocokkan Karyawan",
+      "phaseParsing": "Membaca Data",
+      "phaseProcessing": "Memproses Data",
+      "phaseSaving": "Menyimpan ke Database",
+      "processed": "Berhasil Diproses",
+      "subtitle": "Impor Data Biometrik",
+      "title": "Sinkronisasi Mesin",
+      "totalRows": "Total Baris Excel",
+      "unmatchedHint": "Pastikan nama dan NIK karyawan di atas sudah terdaftar di menu Karyawan sebelum import ulang.",
+      "unmatchedTitle": "{{count}} Karyawan Tidak Ditemukan di Database",
+      "uploadTitle": "Unggah File Absensi"
+    },
+    "photo": {
+      "cameraSource": "Kamera / Sumber",
+      "cctvTitle": "Foto Capture CCTV",
+      "detectionType": "Tipe Deteksi",
+      "faceWebTitle": "Foto Absen Wajah & GPS",
+      "notFound": "Foto tidak ditemukan"
+    },
+    "recalc": {
+      "runBtn": "Jalankan Audit",
+      "title": "Audit Absensi",
+      "warning": "Peringatan: Protokol ini akan menghitung ulang status dan keterlambatan jam masuk berdasarkan parameter shift yang ditentukan."
+    },
+    "report": {
+      "noMatch": "Tidak ada karyawan yang sesuai filter.",
+      "printAll": "Cetak Semua",
+      "realtimeInfo": "Laporan akan ditarik secara Real-Time dari riwayat absensi pada bulan terpilih, lengkap dengan format A4 dan detail keterlambatan.",
+      "selectMonth": "Pilih Periode Bulan",
+      "subtitle": "Laporan Rekapitulasi per Individu",
+      "title": "Cetak Laporan Absensi"
+    },
+    "swap": {
+      "moveBtn": "Mulai Pindahkan",
+      "sourceDate": "Tanggal Sumber (Ada Data Fisik)",
+      "sourceHint": "Contoh: 17 Agustus (Karyawan masuk & scan mesin)",
+      "subtitle": "Tukar Hari Otomatis",
+      "targetDate": "Tanggal Tujuan (Data Akan Dipindah)",
+      "targetHint": "Contoh: 18 Agustus (Hari pengganti, mesin kosong)",
+      "title": "Geser Data Absensi",
+      "warning": "Fitur ini akan secara massal memindahkan jam absensi fisik seluruh karyawan dari Tanggal Sumber ke Tanggal Tujuan (untuk Tukar Hari)."
+    }
+  },
+  "attendanceStatuses": {
+    "HADIR": {
+      "label": "Hadir",
+      "description": "Hadir tepat waktu"
+    },
+    "TERLAMBAT": {
+      "label": "Terlambat",
+      "description": "Hadir melebihi jam masuk jadwal"
+    },
+    "TIDAK_LENGKAP": {
+      "label": "Lupa Pulang",
+      "filterLabel": "Tidak Lengkap (Lupa Pulang)",
+      "description": "Scan tidak lengkap (masuk tanpa pulang atau sebaliknya)"
+    },
+    "ALPA": {
+      "label": "Alpa",
+      "filterLabel": "Alpa / Tidak Hadir",
+      "description": "Hari kerja tanpa scan dan tanpa keterangan"
+    },
+    "SAKIT": {
+      "label": "Sakit",
+      "description": "Sakit (dengan surat/keterangan)"
+    },
+    "IZIN": {
+      "label": "Izin",
+      "description": "Izin meninggalkan pekerjaan"
+    },
+    "CUTI": {
+      "label": "Cuti",
+      "description": "Cuti tahunan / melahirkan / khusus"
+    },
+    "DINAS": {
+      "label": "Dinas",
+      "description": "Dinas luar / penugasan kantor"
+    },
+    "LIBUR": {
+      "label": "Libur",
+      "description": "Hari libur resmi / off schedule"
+    },
+    "BELUM_ABSEN": {
+      "label": "Belum Absen",
+      "description": "Shift hari ini belum selesai"
+    },
+    "BELUM_JOIN": {
+      "label": "Belum Masuk",
+      "description": "Sebelum tanggal bergabung (joinDate)"
+    },
+    "SUDAH_KELUAR": {
+      "label": "Sudah Keluar",
+      "description": "Setelah tanggal keluar (terminationDate)"
+    }
+  },
+  "bhlTarget": {
+    "addJobTypeBtn": "Tambah Jenis Pekerjaan",
+    "addRateTitle": "Tambah Pekerjaan Target BHL",
+    "catalogDesc": "Daftar rasio standar target kuota terhadap nominal upah yang dibayarkan",
+    "catalogTitle": "Katalog Pekerjaan & Standar Tarif Borongan",
+    "colAccumBalance": "Saldo Akumulasi",
+    "colAccumWage": "Total Upah Akumulasi",
+    "colActivity": "Pekerjaan / Aktivitas",
+    "colActivityName": "Nama Aktivitas / Pekerjaan",
+    "colActual": "Realisasi",
+    "colActualPcs": "Realisasi (Pcs)",
+    "colCode": "Kode",
+    "colDailyDetail": "Rincian Hari",
+    "colDailyWage": "Upah Harian",
+    "colDiff": "Selisih",
+    "colJob": "Pekerjaan",
+    "colStdTarget": "Target Standar",
+    "colTarget": "Target",
+    "colTargetDays": "Hari Kerja Target",
+    "colTargetPcs": "Target (Pcs)",
+    "colTargetWageVal": "Nilai Upah Target",
+    "colTotalActual": "Total Realisasi",
+    "colTotalTarget": "Total Target",
+    "colUnit": "Satuan",
+    "colUnitRate": "Tarif Satuan (Rate)",
+    "colWage": "Upah",
+    "colWorker": "Karyawan BHL",
+    "editRateTitle": "Edit Pekerjaan Target BHL",
+    "emptyCatalog": "Belum ada katalog pekerjaan target. Silakan klik tombol \"Tambah Jenis Pekerjaan\".",
+    "jobCodeLabel": "Kode Pekerjaan",
+    "jobCodePlaceholder": "Misal: TRIM-01, SEW-02",
+    "jobNameLabel": "Nama Pekerjaan",
+    "jobNamePlaceholder": "Misal: Buang Benang Kaos Oblong",
+    "loadingLedger": "Menghitung buku besar akumulasi...",
+    "loadingTarget": "Memuat data target BHL...",
+    "searchPlaceholder": "Cari BHL / NIK...",
+    "selectMonthLabel": "Pilih Periode Bulan:",
+    "setTarget1000Tip": "Set target 1000 pcs untuk semua baris",
+    "tabCatalog": "Katalog Tarif & Pekerjaan",
+    "tabDailyInput": "Input Capaian Harian",
+    "targetDateLabel": "Tanggal Target:",
+    "targetWageLabel": "Nilai Upah untuk Target di Atas (Rp)",
+    "totalWageLabel": "Total Upah"
+  },
+  "cctvEnroll": {
+    "cameraOff": "Kamera belum aktif",
+    "enableCamera": "Aktifkan Kamera",
+    "heading": "Registrasi CCTV Face (InsightFace)",
+    "howItWorks": "Cara Kerja:",
+    "howItWorksDesc": "Sistem akan memandu Anda mengambil foto wajah dari 5 sisi. Setiap foto langsung diverifikasi oleh AI Engine. Jika gagal, Anda bisa klik \"Ulangi\" tanpa perlu mulai dari awal.",
+    "phases": {
+      "bottomDesc": "Tundukkan wajah sedikit ke bawah",
+      "bottomShort": "Bawah",
+      "bottomTitle": "Tengok Bawah",
+      "frontDesc": "Tatap lurus ke arah kamera",
+      "frontShort": "Depan",
+      "frontTitle": "Tatap Depan",
+      "leftDesc": "Tengokkan wajah sedikit ke kiri (jangan berlebihan)",
+      "leftShort": "Kiri",
+      "leftTitle": "Tengok Kiri",
+      "rightDesc": "Tengokkan wajah sedikit ke kanan (jangan berlebihan)",
+      "rightShort": "Kanan",
+      "rightTitle": "Tengok Kanan",
+      "topDesc": "Angkat dagu sedikit ke atas",
+      "topShort": "Atas",
+      "topTitle": "Tengok Atas"
+    },
+    "readFailed": "Gagal Terbaca",
+    "retryPhase": "Ulangi Fase Ini",
+    "saveEmployeeFirst": "Simpan Karyawan Dahulu",
+    "saveEmployeeFirstDesc": "Simpan data karyawan ini terlebih dahulu sebelum melakukan pendaftaran wajah CCTV.",
+    "savedSuccess": "Registrasi Wajah 5-Sisi Berhasil Tersimpan!",
+    "savingEmbeddings": "Menyimpan rata-rata 5 embedding ke database...",
+    "startGuide": "Mulai Panduan (5 Sisi)",
+    "turnOff": "Matikan",
+    "uploadPhotos": "Upload Foto Wajah (1–5 Foto)",
+    "verifiedPhotos": "Foto terverifikasi ({{count}}/{{total}})",
+    "verifying": "Memverifikasi wajah..."
+  },
+  "demoBanner": {
+    "contact": "Hubungi",
+    "label": "DEMO MODE — Versi demonstrasi, data bersifat sample",
+    "validUntil": "Berlaku hingga"
+  },
+  "directorAttendance": {
+    "subtitle": "Pemantauan kehadiran seluruh perusahaan (Tampilan Direktur)",
+    "title": "Analitik Kehadiran"
+  },
+  "directorLeave": {
+    "colDateRange": "Rentang Tanggal",
+    "colDuration": "Durasi",
+    "colPersonnel": "Karyawan",
+    "colReason": "Alasan",
+    "colType": "Jenis",
+    "exportRecords": "Ekspor Data",
+    "noRecords": "Tidak ada data ditemukan",
+    "searchPlaceholder": "Nama atau NIK...",
+    "showingRecords": "Menampilkan {{total}} data",
+    "subtitle": "Audit pengajuan cuti & izin perusahaan",
+    "title": "Tinjauan Cuti & Izin",
+    "tryAdjustFilters": "Coba sesuaikan filter pencarian Anda"
+  },
+  "directorPayroll": {
+    "allPeriods": "Semua Periode",
+    "approvePayrollBtn": "Setujui Penggajian",
+    "approvedSuccess": "Penggajian berhasil disetujui.",
+    "awaitingApproval": "Menunggu Persetujuan",
+    "awaitingApprovalSub": "Perlu Tinjauan",
+    "colAttendance": "Kehadiran",
+    "colPeriod": "Periode",
+    "colTotalNet": "Total Bersih (Rp)",
+    "confirmApprove": "Setujui draf penggajian ini?",
+    "detailTitle": "Detail Penggajian",
+    "exportFailed": "Gagal mengekspor data",
+    "noData": "Belum ada data penggajian",
+    "rejectReasonPrompt": "Alasan penolakan:",
+    "rejectedSuccess": "Penggajian ditolak.",
+    "subtitle": "Tinjau dan setujui draf penggajian bulanan karyawan",
+    "title": "Persetujuan Penggajian",
+    "totalPayroll": "Total Periode Gaji"
+  },
+  "employeeDocs": {
+    "archiveTitle": "Arsip Dokumen Karyawan",
+    "chooseFile": "Pilih File (PDF, Gambar, Word)",
+    "docName": "Nama Dokumen",
+    "docNamePlaceholder": "Contoh: KTP, KK, Kontrak PKWT",
+    "empty": "Belum ada dokumen yang diunggah.",
+    "expiresPrefix": "Habis",
+    "expiryDate": "Masa Berlaku Akhir (Opsional)",
+    "fileHint": "Maks. 10 MB · PDF, Word (.doc/.docx), Gambar (JPG/PNG)",
+    "forever": "Selamanya",
+    "physicalCol": "Lokasi Fisik Rak",
+    "physicalLocation": "Lokasi Rak/Arsip Fisik (Opsional)",
+    "physicalLocationPlaceholder": "Contoh: Rak A, Baris 2, Map 15",
+    "unset": "Belum ditentukan",
+    "uploadBtn": "Unggah Berkas",
+    "uploadDate": "Tanggal Unggah",
+    "uploadTitle": "Unggah Dokumen Baru",
+    "validity": "Masa Berlaku"
+  },
+  "employeeForm": {
+    "tabs": {
+      "basic": "Info Utama",
+      "biometric": "Registrasi Wajah",
+      "cctv": "Wajah CCTV",
+      "finger": "Sidik Jari",
+      "employment": "Informasi Kerja",
+      "personal": "Data Pribadi",
+      "documents": "Dokumen"
+    },
+    "activityStatus": "Status Keaktifan",
+    "addTitle": "Tambah Karyawan Baru",
+    "analyzing": "Menganalisis...",
+    "autoIfEmpty": "Dibuat otomatis jika kosong",
+    "bankAccountNo": "Nomor Rekening",
+    "bankInfo": "Informasi Bank",
+    "bankName": "Nama Bank",
+    "birthPlace": "Tempat Lahir",
+    "bpjsClinic": "Faskes / Klinik Tujuan",
+    "bpjsClinicHint": "Nama klinik / faskes tingkat 1 yang terdaftar di kartu BPJS Kesehatan.",
+    "bpjsClinicPlaceholder": "Contoh: Klinik Sehat Sentosa",
+    "bpjsEmployment": "BPJS Ketenagakerjaan",
+    "bpjsEmploymentNo": "Nomor Kartu BPJS Ketenagakerjaan",
+    "bpjsHealth": "BPJS Kesehatan",
+    "bpjsHealthNo": "Nomor Kartu BPJS Kesehatan",
+    "branchLocationsMulti": "Cabang / Lokasi Absensi (Multi-select)",
+    "cameraInactive": "Kamera Tidak Aktif",
+    "changePhoto": "Ganti Foto",
+    "changedFrom": "Diubah dari {{val}}",
+    "contractDuration": "Durasi Kontrak",
+    "contractEndDate": "Tanggal Selesai Kontrak",
+    "dailyOption": "HARIAN",
+    "editTitle": "Ubah Data Karyawan",
+    "education": "Pendidikan",
+    "emailAddress": "Alamat Email",
+    "empContract": "Karyawan Kontrak (PKWT)",
+    "empDaily": "Karyawan Harian (BHL)",
+    "empPermanent": "Karyawan Tetap",
+    "empTerminated": "Karyawan Keluar (Out)",
+    "empTraining": "Karyawan Training",
+    "enterNewNik": "Masukkan NIK baru",
+    "familyCardNo": "Nomor KK (Kartu Keluarga)",
+    "fatherName": "Nama Ayah",
+    "female": "Perempuan",
+    "fingerIdEmptyHint": "Jika kosong, ID baru akan dibuat oleh mesin atau Anda dapat mengaturnya di Info Utama.",
+    "fingerIdHint": "Maks 9 karakter (PIN/No. AC mesin). Otomatis dicek duplikat sebelum disimpan.",
+    "fingerIdLabel": "ID Sidik Jari (No. AC)",
+    "fingerIdPlaceholder": "Masukkan ID Perangkat (maks 9 karakter)",
+    "fingerTabSubtitle": "Sinkronisasi dengan Mesin Absensi",
+    "fingerTabTitle": "Pendaftaran Sidik Jari",
+    "fullName": "Nama Lengkap",
+    "gender": "Jenis Kelamin",
+    "generateFingerIdTitle": "Generate ID Sidik Jari berikutnya yang belum terpakai",
+    "grade": "Golongan / Grade",
+    "idCardNo": "Nomor KTP (ID Card)",
+    "leaveQuota": "Kuota Cuti",
+    "major": "Jurusan",
+    "male": "Laki-laki",
+    "motherName": "Nama Ibu",
+    "nikFingerLockedHint": "NIK & ID sidik jari terkunci saat edit agar tidak mengganggu pencocokan absensi.",
+    "nikLabel": "NIK (ID Karyawan)",
+    "nikLoginHint": "Mengubah NIK akan otomatis memperbarui username login akun karyawan.",
+    "noLocationsConfigured": "Belum ada lokasi kantor yang dikonfigurasi.",
+    "noPhoto": "Belum ada foto",
+    "profilePhoto": "Pas Foto (Foto Profil)",
+    "pullTemplate": "Tarik Templat",
+    "pushToDevice": "Kirim ke Mesin",
+    "remainingLeave": "Sisa Cuti",
+    "salaryType": "Tipe Gaji",
+    "saveEmployee": "Simpan Karyawan",
+    "saveEmployeeFirst": "Silakan Simpan Karyawan terlebih dahulu sebelum mendaftarkan sidik jari ke mesin.",
+    "selectBank": "Pilih Bank...",
+    "selectDevice": "Pilih Mesin Absensi",
+    "selectEducation": "Pilih Pendidikan...",
+    "selectEmpStatus": "Pilih status karyawan...",
+    "selectReligion": "Pilih Agama...",
+    "selectShift": "Pilih Shift...",
+    "statusTerminated": "Diberhentikan",
+    "subtitle": "Lengkapi semua kolom informasi yang diperlukan",
+    "syncFingerIdToDevice": "Sinkronkan perubahan Finger ID ke mesin sebelumnya (sidik jari utuh)",
+    "trainingDuration": "Durasi Training",
+    "trainingEndDate": "Tanggal Selesai Training",
+    "uploadPhoto": "Unggah Foto"
+  },
+  "employeeOnboarding": {
+    "askEmployeeScan": "Minta {{name}} menempelkan jari 3 kali di sensor mesin, lalu klik tombol Verifikasi di bawah.",
+    "changeDeviceFinger": "Ganti Mesin / Jari",
+    "distributeIdOnlyDesc": "Kirim ID & Nama karyawan ini ke mesin lain sekaligus:",
+    "distributeOtherDevices": "Sebar ke Mesin Fingerprint Lain ({{count}} tersedia)",
+    "distributeSelectedBtn": "Sebar ke {{count}} Mesin Terpilih",
+    "distributeWithTemplateDesc": "Kirim ID, Nama, beserta Template Sidik Jari ke mesin lain agar karyawan tidak perlu daftar ulang:",
+    "enrollBackupFinger": "Rekam Jari Cadangan (Disarankan Minimal 2 Jari)",
+    "fingerIdLabel": "ID Finger (No. AC)",
+    "justPushUser": "Cukup Push User Saja",
+    "noDeviceNotice": "Belum ada mesin fingerprint yang terdaftar di menu Pengaturan Perangkat. Anda dapat mendaftarkan mesin terlebih dahulu lalu melakukan Push User kapan saja.",
+    "pushOnlyBtn": "Kirim ID & Nama Saja (Rekam Jari Nanti di Mesin)",
+    "pushReadyDesc": "Di mesin {{device}}, PIN {{pin}} & nama sudah siap — karyawan tinggal langsung rekam sidik jari tanpa ketik ulang ID/nama.",
+    "sameLocation": "Sesuai Lokasi",
+    "selectFinger": "Jari yang Akan Direkam (Untuk Mode Remote Enroll)",
+    "selectTargetDevice": "Pilih Mesin Target Registrasi",
+    "startRemoteEnrollBtn": "Kirim Data & Mulai Rekam Jari Sekarang",
+    "subtitle": "Kirim ID & nama langsung ke mesin agar tidak perlu input manual di mesin",
+    "title": "Karyawan Tersimpan — Sinkronkan ke Mesin",
+    "verifyAndSaveBtn": "Verifikasi & Simpan Template ke Database",
+    "waitingScan": "Menunggu Scan Sidik Jari di {{device}}"
+  },
+  "errorBoundary": {
+    "desc": "Sistem mengalami error yang tidak terduga. Silakan muat ulang halaman atau hubungi administrator.",
+    "reload": "Muat Ulang Halaman",
+    "title": "Terjadi Kesalahan"
+  },
+  "exportDialog": {
+    "advancedOptions": "Opsi Lanjutan",
+    "bgStatusTitle": "Status Background Export",
+    "calculating": "Menghitung...",
+    "columnOrderHint": "Gunakan tombol panah untuk mengubah urutan kolom pada file Excel/CSV.",
+    "columns": {
+      "name": "Nama Karyawan",
+      "department": "Departemen",
+      "section": "Bagian",
+      "position": "Jabatan",
+      "branch": "Cabang / Lokasi",
+      "shift": "Shift Kerja",
+      "date": "Tanggal",
+      "checkIn": "Jam Masuk",
+      "checkOut": "Jam Pulang",
+      "lateMinutes": "Telat (Menit)",
+      "overtime": "Lembur (Jam)",
+      "statusCategory": "Status Kehadiran",
+      "location": "Lokasi GPS",
+      "notes": "Catatan"
+    },
+    "columnsSelected": "{{count}} kolom dipilih",
+    "creatingFile": "Membuat file...",
+    "customPresetActive": "Preset kustom Anda aktif.",
+    "deletePreset": "Hapus preset ini",
+    "downloadReady": "Unduh File Siap",
+    "estimatedRows": "Perkiraan baris",
+    "exportEmployeesBtn": "Export {{count}} karyawan",
+    "formatLabel": "Format",
+    "includeSummarySheet": "Sertakan sheet \"Ringkasan\" metadata (waktu cetak, filter, jumlah baris)",
+    "includeTerminated": "Sertakan karyawan yang keluar di periode ini (hanya untuk tanggal sebelum keluar)",
+    "largeReportDesc": "Diproses di latar belakang agar sistem tidak membeku. Anda dapat terus bekerja dan mengunduh setelah selesai.",
+    "largeReportTitle": "Laporan Besar (> 5.000 baris)",
+    "layoutLabel": "Susunan",
+    "liveSummary": "Ringkasan Hidup",
+    "matrixNeedsFullMonth": "Matriks bulanan memerlukan rentang 1 bulan penuh",
+    "moveDown": "Geser ke bawah",
+    "moveUp": "Geser ke atas",
+    "nikTextTip": "NIK otomatis diformat sebagai teks untuk menjaga angka 0 di depan.",
+    "noDataInScope": "Tidak ada data pada cakupan ini. Ubah filter atau periode.",
+    "pickAndOrderColumns": "Pilih & Urutkan Kolom ({{count}} dipilih)",
+    "presetConfig": "Preset Konfigurasi",
+    "presetNamePlaceholder": "Nama preset (mis. Rekap Produksi Bulanan)",
+    "processingServer": "Sedang memproses baris di server...",
+    "reportLabel": "Laporan",
+    "rowsUnit": "baris",
+    "saveAsPreset": "Simpan Sebagai Preset",
+    "scopeManual": "Pilih manual departemen…",
+    "scopeScreen": "Sesuai filter di layar",
+    "sectionFormat": "Format & Susunan File",
+    "sectionPeriod": "Periode",
+    "sectionReportType": "Jenis Laporan",
+    "sectionScope": "Cakupan",
+    "selectSavedPreset": "Pilih preset tersimpan",
+    "sheetLayout": "Susunan sheet Excel",
+    "sheetPerDept": "1 sheet per departemen",
+    "singleSheet": "Satu sheet gabungan",
+    "subtitle": "Mesin export terpusat dengan format Excel, CSV, multi-sheet, dan ZIP",
+    "title": "Export Laporan Absensi",
+    "types": {
+      "absentList": "Daftar Alpa",
+      "absentListDesc": "Hanya ketidakhadiran tanpa keterangan",
+      "dailyDetail": "Detail Harian",
+      "dailyDetailDesc": "Rincian absensi harian per baris scan",
+      "deptSummary": "Rekap per Departemen",
+      "deptSummaryDesc": "Total kehadiran & rasio per divisi",
+      "empSummary": "Rekap per Karyawan",
+      "empSummaryDesc": "Total kehadiran, telat, & alpa per orang",
+      "lateList": "Daftar Terlambat",
+      "lateListDesc": "Hanya karyawan yang terlambat",
+      "monthlyMatrix": "Matriks Bulanan",
+      "monthlyMatrixDesc": "Grid tanggal 1 s/d akhir bulan per karyawan",
+      "overtime": "Lembur",
+      "overtimeDesc": "Daftar jam lembur karyawan"
+    },
+    "useExcelFormulas": "Gunakan rumus Excel asli (COUNTIF, SUM) untuk baris total",
+    "zipPerDept": "File per dept (ZIP)"
+  },
+  "geo": {
+    "accuracyTooLow": "Akurasi GPS masih terlalu rendah (±{{acc}}m, batas maks {{max}}m). Pindah ke area terbuka atau dekat jendela lalu tekan \"Perbarui GPS\".",
+    "enableGps": "Harap aktifkan layanan lokasi (GPS) untuk melakukan absensi.",
+    "invalidAccuracy": "Nilai akurasi GPS tidak valid (terindikasi lokasi palsu). Matikan aplikasi Fake GPS.",
+    "lockFailed": "Gagal mengunci sinyal GPS. Pastikan GPS/Lokasi aktif dan coba lagi di area lebih terbuka.",
+    "mockJump": "Terdeteksi loncatan koordinat GPS tidak wajar. Pastikan aplikasi Fake GPS / Mock Location dimatikan.",
+    "permissionDenied": "Izin lokasi ditolak. Aktifkan izin Lokasi untuk browser di pengaturan HP Anda.",
+    "timeout": "Waktu pencarian GPS habis. Coba pindah ke area lebih terbuka lalu tekan \"Perbarui GPS\".",
+    "unavailable": "Lokasi GPS tidak tersedia. Pastikan GPS/Lokasi HP menyala.",
+    "unsupported": "Browser Anda tidak mendukung layanan lokasi (GPS)."
+  },
+  "licenseFooter": {
+    "activeUntil": "Lisensi aktif sampai {{date}}",
+    "expired": "Lisensi telah berakhir ({{date}}) — Hubungi administrator",
+    "expiringSoon": "Lisensi aktif sampai {{date}} ({{days}} hari lagi)",
+    "invalid": "Lisensi {{message}} — Hubungi administrator",
+    "invalidStatus": "tidak valid"
+  },
+  "managerLeave": {
+    "allProcessed": "Semua pengajuan telah diproses.",
+    "clickToEnlarge": "Klik untuk memperbesar",
+    "loading": "Memuat pengajuan cuti...",
+    "medicalDoc": "Surat Keterangan Dokter",
+    "pendingRequests": "Pengajuan Menunggu",
+    "processedSuccess": "Berhasil: Pengajuan cuti telah diproses.",
+    "recentHistory": "Riwayat Terbaru",
+    "reviewNote": "Catatan Tinjauan",
+    "reviewNotePlaceholder": "Tambahkan catatan tinjauan...",
+    "reviewPanel": "Panel Tinjauan",
+    "selectToReview": "Pilih pengajuan untuk ditinjau",
+    "subtitle": "Tinjau dan proses pengajuan cuti tim Anda",
+    "title": "Persetujuan Cuti & Izin"
+  },
+  "printReport": {
+    "absentUnexcused": "Absen/Mangkir",
+    "checkIn": "Masuk",
+    "checkOut": "Keluar",
+    "dailyBreakdown": "Rincian Absensi Harian",
+    "deptPosition": "Departemen / Posisi",
+    "employeeName": "Nama Karyawan",
+    "lateCount": "Telat (Kali)",
+    "lateMin": "Telat (Mnt)",
+    "period": "Periode",
+    "title": "LAPORAN ABSENSI",
+    "totalLateMin": "Total Menit Telat",
+    "workingDays": "Hari Kerja"
+  },
+  "printSlip": {
+    "baseSalary": "Gaji Pokok",
+    "deductions": "Potongan",
+    "earnings": "Pendapatan",
+    "lateDeduction": "Potongan Keterlambatan",
+    "netPay": "Penerimaan Bersih",
+    "overtime": "Lembur",
+    "title": "SLIP GAJI",
+    "totalDeductions": "Total Potongan",
+    "totalEarnings": "Total Pendapatan"
+  },
+  "usersPage": {
+    "editingAccessFor": "Anda sedang mengubah akses untuk {{username}} ({{name}}).",
+    "loadingAi": "Memuat AI...",
+    "paginationInfo": "Menampilkan {{count}} data | Halaman {{page}} dari {{totalPages}}",
+    "permSub": {
+      "calendar": "↳ Kalender & Hari Libur",
+      "cctv": "↳ Kamera CCTV AI",
+      "report": "↳ Laporan Kehadiran",
+      "shiftRules": "↳ Aturan Shift & Overtime"
+    },
+    "menuPerm": {
+      "dashboard": "Dashboard",
+      "announcements": "Pengumuman",
+      "employees": "Master Karyawan",
+      "contracts": "Kontrak Kerja (PKWT)",
+      "training": "Karyawan Training",
+      "shift-roster": "Jadwal Shift",
+      "leave-requests": "Pengajuan Cuti",
+      "attendance": "Manajemen Kehadiran",
+      "overtime-spl": "Lembur (SPL)",
+      "daily-workers": "Pekerja Harian (BHL)",
+      "manual-correction": "Koreksi Manual",
+      "corrections": "Permintaan Koreksi",
+      "payroll": "Penggajian (Payroll)",
+      "payroll-settings": "Pengaturan Penggajian",
+      "devices": "Perangkat Fingerprint",
+      "fingerprint": "Data Fingerprint",
+      "live-camera": "Monitor Kamera CCTV",
+      "unknown-alerts": "Peringatan Wajah Asing",
+      "users": "Hak Akses User",
+      "backup": "Backup Data",
+      "settings": "Pengaturan Sistem",
+      "audit-log": "Log Audit",
+      "settings-shift-rules": "↳ Aturan Shift & Overtime",
+      "settings-calendar": "↳ Kalender & Hari Libur",
+      "settings-cctv": "↳ Kamera CCTV AI",
+      "settings-report": "↳ Laporan Kehadiran"
     }
   }
 }

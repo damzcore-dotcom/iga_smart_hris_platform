@@ -46,8 +46,8 @@ const EmployeeTable = ({
       <div className="px-6 py-3 bg-secondary/60 border-b border-border flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-xs font-bold text-foreground/70">
           <ListFilter className="w-4 h-4 text-blue-600" />
-          <span>Mode Tabel:</span>
-          <span className="text-foreground">{isCompact ? 'Ringkas (Fokus Jabatan, Departemen & Kehadiran)' : 'Lengkap (Seluruh Biodata & Dokumen HRD)'}</span>
+          <span>{t('employees.table.tableMode', 'Mode Tabel:')}</span>
+          <span className="text-foreground">{isCompact ? t('employees.table.modeCompactDesc', 'Ringkas (Fokus Jabatan, Departemen & Kehadiran)') : t('employees.table.modeFullDesc', 'Lengkap (Seluruh Biodata & Dokumen HRD)')}</span>
         </div>
         <div className="flex bg-card p-1 rounded-xl border border-border text-[10px] font-bold uppercase tracking-wider">
           <button
@@ -261,7 +261,7 @@ const EmployeeTable = ({
             ) : filteredEmployees.length === 0 ? (
               <tr>
                 <td colSpan={39} className="text-center py-24">
-                  <p className="text-foreground/50 text-sm font-semibold uppercase tracking-wider">Tidak ada data karyawan ditemukan</p>
+                  <p className="text-foreground/50 text-sm font-semibold uppercase tracking-wider">{t('employees.table.noData', 'Tidak ada data karyawan ditemukan')}</p>
                 </td>
               </tr>
             ) : filteredEmployees.map((emp) => (
@@ -272,9 +272,9 @@ const EmployeeTable = ({
                       type="button"
                       onClick={() => handleViewAttendance(emp)}
                       className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-600 text-indigo-600 hover:text-white rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all border border-indigo-100 hover:border-indigo-600 shadow-sm flex items-center gap-1 cursor-pointer"
-                      title="Lihat Riwayat Absensi Karyawan Ini"
+                      title={t('employees.table.viewAttendanceTooltip', 'Lihat Riwayat Absensi Karyawan Ini')}
                     >
-                      <Calendar className="w-3 h-3" /> Absen
+                      <Calendar className="w-3 h-3" /> {t('employees.table.attendanceBtn', 'Absen')}
                     </button>
                     {!isReadOnly && (
                       <>
@@ -282,7 +282,7 @@ const EmployeeTable = ({
                           onClick={() => handleEditEmployee(emp)} 
                           className="px-3.5 py-1.5 bg-blue-50 hover:bg-blue-600 text-blue-600 hover:text-white rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all border border-blue-100 hover:border-blue-600 shadow-sm"
                         >
-                          Ubah
+                          {t('common.edit', 'Ubah')}
                         </button>
                         <button 
                           onClick={() => {
@@ -293,7 +293,7 @@ const EmployeeTable = ({
                             }, 500);
                           }} 
                           className="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-600 text-emerald-600 hover:text-white rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all border border-emerald-100 hover:border-emerald-600 shadow-sm flex items-center gap-1"
-                          title="Cetak Kartu ID"
+                          title={t('employees.table.printIdTooltip', 'Cetak Kartu ID')}
                         >
                           <Printer className="w-3 h-3" />
                         </button>
@@ -301,7 +301,7 @@ const EmployeeTable = ({
                           onClick={() => handleDeleteEmployee(emp)} 
                           disabled={deleteMutationPending}
                           className="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all border border-rose-100 hover:border-rose-600 shadow-sm flex items-center gap-1 disabled:opacity-50"
-                          title="Hapus Karyawan"
+                          title={t('employees.table.deleteTooltip', 'Hapus Karyawan')}
                         >
                           <Trash2 className="w-3 h-3" />
                         </button>
@@ -323,8 +323,8 @@ const EmployeeTable = ({
                 </td>
                 <td className={`px-6 py-3 sticky ${isReadOnly ? 'left-[130px]' : 'left-[250px]'} z-10 bg-card group-hover:bg-blue-50/50 transition-colors border-r border-border shadow-[2px_0_5px_-2px_rgba(0,0,0,0.02)]`}>
                   <div className="flex flex-col min-w-[200px]">
-                    <span className="text-sm font-bold text-foreground truncate">{emp.name || "Tidak Diketahui"}</span>
-                    <span className="text-[10px] text-foreground/50 font-medium">{emp.email || "Tidak Ada Email"}</span>
+                    <span className="text-sm font-bold text-foreground truncate">{emp.name || t('common.unknown', 'Tidak Diketahui')}</span>
+                    <span className="text-[10px] text-foreground/50 font-medium">{emp.email || t('employees.table.noEmail', 'Tidak Ada Email')}</span>
                   </div>
                 </td>
                 <td className="px-6 py-3 text-center">

@@ -58,7 +58,69 @@
     "no": "否",
     "searchHint": "请输入至少2个字符以搜索员工…",
     "noSearchResults": "未找到匹配的员工。",
-    "noSearchResultsFor": "未找到 \"{{query}}\" 的结果。"
+    "noSearchResultsFor": "未找到 \"{{query}}\" 的结果。",
+    "activeFilterBadge": "已启用筛选",
+    "activeFilters": "当前筛选",
+    "allDepartments": "所有部门",
+    "allSections": "所有班组",
+    "allStatus": "所有状态",
+    "apply": "应用",
+    "approve": "批准",
+    "clear": "清除",
+    "clearSelection": "清除选择",
+    "close": "关闭",
+    "configure": "配置",
+    "days": "天",
+    "daysLower": "天",
+    "daysShort": "天",
+    "default": "默认",
+    "deptShort": "部门",
+    "done": "完成",
+    "employee": "员工",
+    "employees": "员工",
+    "empty": "空",
+    "exportExcel": "导出 Excel",
+    "failed": "失败",
+    "hide": "隐藏",
+    "hours": "小时",
+    "hoursLower": "小时",
+    "machine": "设备",
+    "minShort": "分",
+    "minutes": "分钟",
+    "more": "更多",
+    "noData": "暂无数据",
+    "noMatchingOptions": "没有匹配的选项",
+    "noResults": "无结果",
+    "notes": "备注",
+    "notesPlaceholder": "备注...",
+    "open": "打开",
+    "optional": "可选",
+    "pageOf": "第 {{page}} 页 / 共 {{totalPages}} 页",
+    "people": "人",
+    "preview": "预览",
+    "print": "打印",
+    "processing": "处理中...",
+    "reject": "拒绝",
+    "removeFilter": "移除筛选 {{label}}",
+    "required": "必填",
+    "resetAll": "全部重置",
+    "resetAllFiltersTitle": "将所有筛选条件重置为默认",
+    "rowsSelected": "已选 {{count}} 行",
+    "searchPlaceholder": "搜索...",
+    "select": "请选择...",
+    "selectAll": "全选",
+    "selectAllCount": "全选 ({{count}})",
+    "selectOrType": "选择或输入...",
+    "selectedOfTotal": "已选 {{selected}} / {{total}}",
+    "shift": "班次",
+    "showLess": "收起",
+    "start": "开始",
+    "systemError": "发生系统错误",
+    "unknown": "未知",
+    "until": "至",
+    "updating": "正在更新...",
+    "viewAllCount": "查看全部 ({{count}})",
+    "viewDetail": "查看详情"
   },
   "navigation": {
     "groups": {
@@ -106,7 +168,10 @@
     "collapseMenu": "收起菜单面板",
     "sections": {
       "scheduleLeave": "排班与休假"
-    }
+    },
+    "expandMenu": "展开菜单面板",
+    "fingerprint": "指纹数据",
+    "menu": "页面"
   },
   "login": {
     "title": "系统登录",
@@ -130,7 +195,28 @@
     "realtimeSync": "实时同步",
     "realtimeSyncDesc": "考勤数据实时同步到 HRD 控制面板。",
     "enterpriseReady": "企业级安全",
-    "enterpriseReadyDesc": "高强度加密安全系统，专为企业级规模定制。"
+    "enterpriseReadyDesc": "高强度加密安全系统，专为企业级规模定制。",
+    "changePwd": {
+      "confirmPassword": "确认新密码",
+      "min6Chars": "至少 6 个字符",
+      "newPassword": "新密码",
+      "retypePassword": "请再次输入新密码",
+      "subtitle": "为了安全，继续之前您必须更改默认密码。",
+      "title": "修改您的密码"
+    },
+    "face": {
+      "autoCapture": "已检测到人脸 — 自动抓拍 {{count}}/5...",
+      "detecting": "正在检测人脸...",
+      "failed": "验证失败",
+      "positionCenter": "请将人脸置于框内正中央",
+      "readyToScan": "准备扫描",
+      "redirecting": "正在跳转...",
+      "subtitle": "请将您的脸部对准框内",
+      "tipsTitle": "扫描提示",
+      "title": "人脸验证",
+      "verified": "身份验证通过！",
+      "verifying": "正在验证身份..."
+    }
   },
   "dashboard": {
     "title": "控制中心",
@@ -157,7 +243,8 @@
       "present": "出勤",
       "late": "迟到",
       "heatmap": "部门迟到热力图",
-      "cumulativeLoss": "累计工时流失(分钟)"
+      "cumulativeLoss": "累计工时流失(分钟)",
+      "lateMinutesBar": "平均迟到（分钟）"
     },
     "alerts": {
       "lateness": "迟到记录",
@@ -173,7 +260,24 @@
       "subtitle": "审批与操作",
       "allDone": "全部处理完毕！",
       "noPending": "暂无待办事项。"
-    }
+    },
+    "contractAlert": {
+      "desc": "有 {{count}} 名员工的劳动合同将在 30 天内到期，请及时进行续签评估。",
+      "title": "注意：固定期限劳动合同即将到期"
+    },
+    "insight": {
+      "operationalAlert": "运营提示",
+      "optimalDesc1": "今日运营流程监测状态为",
+      "optimalDesc2": "无结构性迟到异常。所有部门均",
+      "recommendShiftEval": "建议尽快评估班次安排。",
+      "systemOptimal": "系统状态良好"
+    },
+    "notifBadge": {
+      "correction": "修正",
+      "face": "人脸",
+      "leave": "请假"
+    },
+    "settings": "设置"
   },
   "employees": {
     "title": "员工数据",
@@ -193,7 +297,8 @@
       "cctvReg": "未注册 CCTV",
       "expiringContract": "合同即将到期",
       "expires30Days": "到期少于30天",
-      "people": "人"
+      "people": "人",
+      "absent": "缺勤"
     },
     "bulk": {
       "title": "员工批量操作与工具",
@@ -211,7 +316,9 @@
       "position": "职务",
       "allPositions": "全部职务",
       "status": "员工状态",
-      "allStatus": "全部状态"
+      "allStatus": "全部状态",
+      "activeOnly": "仅在职",
+      "allBranches": "所有分部"
     },
     "table": {
       "actions": "操作",
@@ -259,8 +366,43 @@
       "statusOnLeave": "休假",
       "statusTerminated": "离职",
       "registered": "已注册",
-      "loadingData": "数据加载中..."
-    }
+      "loadingData": "数据加载中...",
+      "attendanceBtn": "考勤",
+      "deleteTooltip": "删除员工",
+      "modeCompactDesc": "精简模式（聚焦职位、部门与考勤）",
+      "modeFullDesc": "完整模式（全部个人资料与人事档案）",
+      "noData": "未找到员工数据",
+      "noEmail": "无邮箱",
+      "printIdTooltip": "打印工牌",
+      "tableMode": "表格模式：",
+      "viewAttendanceTooltip": "查看该员工的考勤记录"
+    },
+    "batchShiftModal": {
+      "confirm": "确认更改",
+      "newShift": "新班次",
+      "selectShift": "选择班次...",
+      "selectTarget": "选择目标...",
+      "targetDept": "目标部门",
+      "title": "批量修改班次",
+      "warning": "警告：此操作将永久更改所选组内所有员工的默认班次。"
+    },
+    "importModal": {
+      "complete": "导入完成",
+      "downloadTemplate": "下载 Excel 模板",
+      "newlyAdded": "新增",
+      "processing": "正在处理数据...",
+      "protocol": "格式",
+      "protocolDesc": "支持 MASTER 格式 (form.xlsx) 和系统模板。已有工号将自动更新，新工号将自动新增。",
+      "selectFile": "选择数据文件",
+      "subtitle": "批量数据库导入",
+      "supported": "支持格式：XLSX、XLS、CSV",
+      "syncing": "正在与服务器同步",
+      "templateLabel": "模板",
+      "title": "导入数据",
+      "updated": "已更新"
+    },
+    "openTerminatedPage": "打开离职员工页面",
+    "terminatedBanner": "当前显示已离职员工数据。您可以在离职监控页面查看司龄分析、离职原因分类或下载专项报表。"
   },
   "announcements": {
     "title": "新闻与公告",
@@ -311,7 +453,21 @@
     "showing": "正在显示",
     "of": "共",
     "data": "条数据",
-    "page": "页码"
+    "page": "页码",
+    "history": "合同记录",
+    "historyModal": {
+      "duration": "期限",
+      "empty": "暂无合同续签记录。",
+      "emptyHint": "通过“修改合同”更改合同结束日期时，系统将自动记录历史。",
+      "newContract": "新合同",
+      "newEnd": "新结束日期",
+      "oldEnd": "原结束日期",
+      "renewal": "续签",
+      "start": "开始日期",
+      "title": "合同历史"
+    },
+    "noData": "没有符合筛选条件的合同数据。",
+    "noEndDate": "未设置"
   },
   "training": {
     "title": "员工培训管理",
@@ -341,7 +497,9 @@
     "showing": "显示",
     "of": "共",
     "data": "条数据",
-    "page": "页码"
+    "page": "页码",
+    "noData": "没有符合筛选条件的培训数据。",
+    "noEndDate": "无结束日期"
   },
   "terminatedPage": {
     "title": "离职员工数据 (Out / Resign)",
@@ -517,7 +675,16 @@
     "executeGlobalOverrideBtn": "执行全局覆盖",
     "zeroDeploymentHistory": "暂无部署历史",
     "alertSuccessReview": "申请处理成功！",
-    "alertError": "错误：{{message}}"
+    "alertError": "错误：{{message}}",
+    "medicalAttachmentLabel": "附件 / 医生证明",
+    "openAttachment": "打开附件文档",
+    "status": {
+      "APPROVED": "已批准",
+      "PENDING": "待审批",
+      "REJECTED": "已拒绝"
+    },
+    "statusCancelled": "已取消",
+    "viewAttachment": "查看附件"
   },
   "attendance": {
     "title": "考勤数据",
@@ -593,7 +760,9 @@
     "detailNetPay": "实付工资",
     "printSlip": "打印工资条",
     "processing": "处理中...",
-    "generateNow": "立即生成"
+    "generateNow": "立即生成",
+    "baseSalary": "基本工资",
+    "cancelResetPeriodTip": "取消并重置该周期"
   },
   "settings": {
     "title": "系统参数设置",
@@ -630,7 +799,32 @@
     "statusProcessingRestore": "正在处理数据库恢复...",
     "alertSuccessRestore": "数据库恢复成功！应用程序现在将重新加载。",
     "alertRestoreFailed": "恢复失败：{{message}}",
-    "alertReadFailed": "读取文件出错：{{message}}"
+    "alertReadFailed": "读取文件出错：{{message}}",
+    "featureUnavailable": "功能不可用",
+    "processing": "处理中...",
+    "scheduled": {
+      "browseFolderDesc": "浏览备份服务器上的文件夹",
+      "chooseFolder": "选择文件夹",
+      "computerPickDrive": "计算机（选择驱动器）",
+      "daily": "每天",
+      "day": "星期",
+      "frequency": "频率",
+      "hour24": "时间（24小时制）",
+      "keepFiles": "保留文件数量",
+      "lastRun": "上次自动备份：",
+      "neverRun": "尚未执行过自动备份。",
+      "noFiles": "服务器上尚无备份文件。",
+      "noSubfolders": "此处没有子文件夹。",
+      "pickFolderTitle": "选择存储文件夹",
+      "restoreTitle": "从此文件恢复",
+      "selectThisFolder": "选择此文件夹",
+      "storagePath": "备份存储路径",
+      "subtitle": "系统按计划自动在服务器上创建备份。",
+      "title": "定时自动备份",
+      "upOneLevel": "返回上一级",
+      "useDefault": "使用默认路径",
+      "weekly": "每周"
+    }
   },
   "auditLog": {
     "title": "管理员活动历史",
@@ -685,7 +879,8 @@
       "user": "用户",
       "leave": "请假",
       "settings": "设置"
-    }
+    },
+    "username": "用户名"
   },
   "unknownAlerts": {
     "title": "陌生人脸警报",
@@ -715,7 +910,8 @@
     "alertDeleted": "警报已成功删除",
     "alertsDeleted": "所有已处理的警报已成功删除",
     "alertsPeriodDeleted": "所选期间的所有警报已成功删除",
-    "failDelete": "删除警报失败"
+    "failDelete": "删除警报失败",
+    "markResolvedSuccess": "警报已标记为已处理。"
   },
   "corrections": {
     "title": "补卡申请",
@@ -732,7 +928,10 @@
     "approveBtn": "批准",
     "promptReviewNote": "添加审核备注（可选）：",
     "alertSuccessUpdate": "补卡申请更新成功",
-    "alertFailUpdate": "更新申请失败"
+    "alertFailUpdate": "更新申请失败",
+    "statusApproved": "已批准",
+    "statusPending": "待审批",
+    "statusRejected": "已拒绝"
   },
   "bhlSettings": {
     "title": "BHL 设置",
@@ -749,7 +948,32 @@
     "defaultDailyWageLabel": "默认每日基本工资 (Rp)",
     "defaultDailyWageHelp": "创建新 BHL 时将自动填写此工资，从而节省您的输入时间。",
     "defaultDailyWagePlaceholder": "例如: 150000",
-    "saveSettingsBtn": "保存设置"
+    "saveSettingsBtn": "保存设置",
+    "policy": {
+      "autoOvertimeHelp": "选择“是”时，超出标准的工时将按小时计发加班费",
+      "autoOvertimeLabel": "日结工自动加班",
+      "breakMinutesHelp": "例如：60 分钟（07:30–16:30 = 净工时 8 小时）",
+      "breakMinutesLabel": "休息时间扣除",
+      "overtimeNo": "否（最高 100% 日薪）",
+      "overtimeYes": "是（超出工时按小时计算）",
+      "standardHoursHelp": "默认：8 小时（= 100% 日薪）",
+      "standardHoursLabel": "每日标准工时",
+      "subtitle": "设置每日标准工时、休息时间扣除以及超出工时是否自动计算加班费。",
+      "title": "日结工（固定日薪）薪资计算政策"
+    },
+    "schedules": {
+      "addBtn": "添加班组排班",
+      "addTitle": "新增日结工工作时间",
+      "colSection": "班组",
+      "deptName": "部门名称",
+      "deptPlaceholder": "例如：生产、维修、污水处理、后整",
+      "editTitle": "编辑日结工工作时间",
+      "notesPlaceholder": "班次或宽限说明",
+      "sectionLabel": "班组 / 部门分区",
+      "sectionPlaceholder": "例如：剪线头、包装、公用设施",
+      "subtitle": "配置录入日结工考勤时的默认上下班时间",
+      "title": "各班组日结工默认工时"
+    }
   },
   "faceCheck": {
     "title": "传感器校准",
@@ -910,7 +1134,15 @@
     "allStatus": "所有状态",
     "noRecordsFound": "未找到人脸签到记录",
     "tryChangingFilter": "请尝试更改搜索过滤器或重新加载页面。",
-    "resetFilter": "重置过滤器"
+    "resetFilter": "重置过滤器",
+    "detectionTime": "检测时间",
+    "filterRecognized": "仅已识别",
+    "filterSpoof": "仅防伪/照片",
+    "filterUnknown": "仅未识别",
+    "frameQueue": "帧队列（队列大小）",
+    "motionDetection": "运动检测：",
+    "noReenrollNeeded": "当前没有需要重新录入人脸的员工。若识别精度下降，系统将自动提醒。",
+    "processingFps": "处理帧率 (FPS)："
   },
   "manualCorrection": {
     "title": "HRD 手动考勤修正",
@@ -977,18 +1209,24 @@
       "type": "修正类型",
       "changesDetail": "更改详情",
       "ip": "IP 地址",
-      "noHistory": "在所选标准下未找到修正历史记录。"
+      "noHistory": "在所选标准下未找到修正历史记录。",
+      "employees": "员工",
+      "loadingHistory": "正在加载修正历史...",
+      "of": "/",
+      "page": "页",
+      "showing": "显示",
+      "title": "手动修正表"
     },
     "badge": {
       "notChecked": "未打卡",
       "present": "出勤",
       "late": "迟到",
-      "absent": "旷工",
+      "absent": "缺勤",
       "mangkir": "旷工",
       "sakit": "病假",
       "izin": "事假",
-      "cuti": "年假",
-      "libur": "休假",
+      "cuti": "休假",
+      "libur": "节假日",
       "old": "旧"
     },
     "details": {
@@ -997,7 +1235,9 @@
       "evidence": "漏打卡证据:",
       "viewPhoto": "查看证据照片",
       "editSubmission": "编辑申请:",
-      "notes": "备注:"
+      "notes": "备注:",
+      "after": "修正后",
+      "previous": "原记录"
     },
     "alert": {
       "noHistoryExport": "没有要导出的历史数据。",
@@ -1007,7 +1247,10 @@
       "confirmStatus": "是否为 {{count}} 名员工保存手动考勤修正？",
       "noFingerChanges": "未输入漏打卡修改时间。",
       "confirmFinger": "是否为 {{count}} 名员工保存手动漏打卡修改？",
-      "saveError": "保存失败: "
+      "saveError": "保存失败: ",
+      "empCorrection": "员工考勤修正已成功保存。",
+      "khdStatus": "考勤状态已成功更新。",
+      "lfTime": "上下班时间已成功更新。"
     },
     "floating": {
       "savedChanges": "已保存更改",
@@ -1044,7 +1287,8 @@
       "typeAttendance": "考勤",
       "typeFinger": "漏打卡",
       "typeRequest": "申请"
-    }
+    },
+    "btnBackToLogs": "返回考勤日志"
   },
   "masterDataBhl": {
     "title": "BHL 基础数据",
@@ -1099,7 +1343,12 @@
       "statusLeaveOption": "休假",
       "statusTerminatedOption": "离职 (解雇 / 辞职)",
       "wageField": "日薪 (元/印尼盾)",
-      "wagePlaceholder": "例如: 103000"
+      "wagePlaceholder": "例如: 103000",
+      "dailyFlat": "固定日薪",
+      "selectTargetJob": "选择计件工种...",
+      "targetOutput": "按目标产量计件",
+      "targetStdWageField": "标准目标日薪 (Rp)",
+      "wageSchemeLabel": "日结工薪资方案"
     },
     "alerts": {
       "deleteConfirm": "您确定要删除 {{name}} 吗？",
@@ -1110,6 +1359,26 @@
       "importSuccess": "BHL 数据导入成功！",
       "importFailed": "导入 BHL 数据失败: ",
       "exportFailed": "导出失败: "
+    },
+    "downloadTemplateTip": "下载日结工 Excel 模板",
+    "quickJob": {
+      "dailyTargetLabel": "每日目标 *",
+      "nameLabel": "工作名称 *",
+      "namePlaceholder": "例如：T恤剪线头、后整",
+      "saveBtn": "保存工种",
+      "targetWageLabel": "目标薪资 (Rp) *",
+      "title": "创建新计件工种",
+      "unitLabel": "计量单位"
+    },
+    "quickShift": {
+      "breakEnd": "休息结束",
+      "breakStart": "休息开始",
+      "endLabel": "下班时间 *",
+      "nameLabel": "班次 / 工时名称 *",
+      "namePlaceholder": "例如：日结工早班、污水处理早班",
+      "saveBtn": "保存班次",
+      "startLabel": "上班时间 *",
+      "title": "创建新工作班次"
     }
   },
   "overtimeSpl": {
@@ -1169,7 +1438,27 @@
       "status": "修改状态",
       "willUpdate": "将更新 {{count}} 名员工",
       "saveBtn": "保存所有加班"
-    }
+    },
+    "bulkFill": {
+      "hoursLabel": "批量加班时长",
+      "hoursPlaceholder": "例如：2",
+      "reasonLabel": "批量加班原因",
+      "reasonPlaceholder": "例如：赶生产进度",
+      "title": "批量填充（自动填充已勾选员工）"
+    },
+    "checkedCount": "已选 {{count}} 人",
+    "deselectAllBtn": "取消全选",
+    "deselectAllTip": "取消勾选所有员工（全局）",
+    "exportCheckedTip": "将已勾选员工名单导出为 Excel",
+    "selectAllBtn": "全选",
+    "selectAllTip": "勾选所有出勤员工（全局）",
+    "splDoc": {
+      "selectFile": "选择加班单文件",
+      "title": "加班单附件"
+    },
+    "toggleAllTip": "全选 / 取消全选",
+    "toggleGroupTip": "勾选 / 取消勾选整组",
+    "viewSplFile": "查看加班单文件"
   },
   "fingerprint": {
     "title": "指纹设备管理",
@@ -1242,7 +1531,11 @@
       "selectEmployee": "选择目标员工",
       "selectEmployeePlaceholder": "-- 选择员工 --",
       "cancel": "取消",
-      "save": "保存绑定"
+      "save": "保存绑定",
+      "searchEmployee": "搜索员工（姓名 / 工号）",
+      "searchPlaceholder": "输入姓名或工号...",
+      "showAlreadyLinked": "同时显示已有指纹 ID 的员工（更换 ID）",
+      "syncOtherDevices": "同时将此新 PIN 同步到之前的设备"
     },
     "enrollModal": {
       "title": "注册新指纹",
@@ -1257,7 +1550,7 @@
       "verifyingTitle": "正在验证指纹数据...",
       "verifyingDesc": "正在从设备提取新指纹模板并保存到数据库。",
       "failedTitle": "注册失败 / 延迟",
-      "failedRetry": "再次尝试放置手指",
+      "failedRetry": "请重新按压指纹",
       "back": "返回",
       "verifySave": "验证并保存",
       "successTitle": "注册成功！",
@@ -1274,8 +1567,30 @@
         "7": "左手中指",
         "8": "左手无名指",
         "9": "左手小拇指"
-      }
-    }
+      },
+      "sensorError": "设备传感器未能正确读取指纹。"
+    },
+    "conflictTab": "冲突",
+    "editMachineUserTooltip": "编辑设备 PIN / 姓名（保留指纹）",
+    "editModal": {
+      "displayNameLabel": "设备显示姓名",
+      "namePlaceholder": "最多 24 个字符",
+      "newPinLabel": "新 PIN / AC 号（最多 9 位）",
+      "pinPlaceholder": "例如：15803",
+      "syncOtherDevicesFor": "将新 PIN 同步至 {{name}} 曾登记的其他设备",
+      "title": "编辑设备用户 (UID {{uid}})"
+    },
+    "fpInDb": "数据库指纹",
+    "registeredDevices": "已登记设备",
+    "repairLinkBtn": "从设备修复关联",
+    "repairLinkTooltip": "根据此设备上的实际姓名与 PIN 重新匹配数据库员工 PIN",
+    "repairModal": {
+      "scanning": "正在读取设备用户列表并分析 PIN 冲突...",
+      "subtitle": "根据 {{device}} 上的实际数据重新匹配数据库 PIN",
+      "title": "从设备修复 PIN 关联"
+    },
+    "searchPinName": "搜索 PIN / 姓名...",
+    "unlinkTooltip": "解除关联（不删除设备上的指纹）"
   },
   "users": {
     "title": "用户管理",
@@ -1446,7 +1761,7 @@
       "loading": "数据加载中...",
       "loadingGrid": "网格数据加载中...",
       "noEmployees": "未找到日薪工员工。",
-      "noEmployeesSub": "请确保员工状态设置为 HARIAN (日薪工)。",
+      "noEmployeesSub": "请确保员工用工类型已设置为日结工 (BHL)。",
       "noDataMonth": "本月没有日薪工数据"
     },
     "statuses": {
@@ -1462,7 +1777,7 @@
       "halfDay": "半天",
       "sick": "病假",
       "leave": "事假",
-      "absent": "旷工",
+      "absent": "缺勤",
       "off": "休息 / 无数据"
     },
     "floatingSave": {
@@ -1471,7 +1786,22 @@
       "btnSave": "保存日薪工考勤",
       "saving": "保存中..."
     },
-    "tag": "批量 BHL"
+    "tag": "批量 BHL",
+    "applyStdHoursBtn": "应用班组默认工时",
+    "applyStdHoursTip": "按班组自动填充所有出勤日结工的上下班时间",
+    "colAbsentTip": "缺勤 (A)",
+    "colBaseRate": "基本费率",
+    "colDaysOutput": "天数 / 产量",
+    "colDurationOvertime": "时长与加班",
+    "colEffShort": "有效",
+    "colEffTip": "有效工作日",
+    "colHalfDayTip": "半天 (½)",
+    "colPermitTip": "事假 (I)",
+    "colPresentTip": "出勤 (H)",
+    "colScheme": "日结工方案",
+    "colSickTip": "病假 (S)",
+    "statusHalfDay": "半天",
+    "willUpdateCount": "将更新 {{count}} 名员工"
   },
   "payrollSettings": {
     "title": "工资设置 (Payroll Settings)",
@@ -1637,8 +1967,8 @@
         "permanent": "正式员工 (PKWTT)",
         "contract": "合同工 (PKWT)",
         "dailyWorker": "临时日薪工",
-        "monthlyType": "按月结算 (Monthly)",
-        "dailyType": "按日结算 (Daily)"
+        "monthlyType": "月薪",
+        "dailyType": "日薪"
       },
       "alerts": {
         "saveError": "分配员工工资失败"
@@ -1669,10 +1999,10 @@
       "subtitle": "根据员工的职位设置津贴数额。该数值将在分配工资时作为默认值。",
       "btnSave": "保存所有更改",
       "saving": "保存中...",
-      "position": "职位 / Position",
+      "position": "职位",
       "empty": {
         "title": "数据不完整",
-        "noPositions": "员工数据中没有注册的职位。请确保员工已有\"Position/职位\"数据。",
+        "noPositions": "员工数据中尚未登记职位。请确保员工已分配职位信息。",
         "noAllowances": "暂无处于启用状态的\"津贴\"类型工资项目。请先在\"工资项目\"选项卡中添加项目。"
       },
       "unsaved": "有未保存的更改。请点击\"保存所有更改\"以进行保存。",
@@ -1706,7 +2036,9 @@
       "IDCardBuilder": "卡片模板",
       "Permissions": "管理员权限",
       "License": "系统授权",
-      "Appearance": "外观和主题"
+      "Appearance": "外观和主题",
+      "permissions": "管理员权限",
+      "shifts": "班次规则"
     },
     "appearance": {
       "title": "界面外观",
@@ -1824,7 +2156,9 @@
         "deleted": "地点成功删除",
         "created": "地点创建成功！",
         "updated": "地点成功更新！"
-      }
+      },
+      "gpsTolerance": "GPS 精度容差（米）",
+      "gpsToleranceHelp": "当 GPS 精度较低（如浏览器/桌面端）时追加至半径，最大追加值等于此数值。"
     },
     "shifts": {
       "title": "考勤时间规则",
@@ -1887,7 +2221,19 @@
         "deleted": "班次已删除！",
         "created": "班次创建成功！",
         "updated": "班次成功更新！"
-      }
+      },
+      "applyToDept": "应用到部门",
+      "attWindow": "考勤打卡窗口与防重规则",
+      "checkinEarly": "上班前提前开放签到（分钟）",
+      "checkinEarlyHelp": "签到功能将持续开放至班次结束（支持迟到打卡）。",
+      "checkoutGuard": "签退前最小间隔时间（分钟）",
+      "checkoutGuardHelp": "防止误操作重复打卡；早于下班时间签退将标记为早退。",
+      "noDepts": "暂无部门数据。",
+      "satManagedInShift": "按班次设置（半天 / 全天 / 休息）",
+      "satMovedToShift": "周六规则（半天 / 全天 / 休息）现已改为在上方各班次卡片中单独配置，不再全局设置。请点击对应班次的编辑按钮进行修改。",
+      "selectDeptSection": "选择部门 / 班组",
+      "viaShift": "按班次",
+      "workHoursDetail": "班次工时详情"
     },
     "penaltySettings": {
       "title": "处罚与迟到规则",
@@ -2079,7 +2425,10 @@
       "previewDeductions": "扣款项目 (Potongan)",
       "previewBpjs": "健康保险 (BPJS)",
       "previewLateDeduction": "迟到/缺勤扣款",
-      "previewNetSalary": "实发工资 (Total Net)"
+      "previewNetSalary": "实发工资 (Total Net)",
+      "previewPenalty": "缺勤/迟到扣款",
+      "previewPosAllowance": "岗位津贴",
+      "previewTransAllowance": "交通补贴"
     },
     "attendanceBuilder": {
       "title": "视觉配置 (考勤报表)",
@@ -2159,7 +2508,18 @@
       "emptyState": "在左上方下拉列表中选择管理员账号以加载访问权限矩阵。",
       "alertSuccess": "访问权限保存成功！",
       "alertFailed": "获取访问权限失败"
-    }
+    },
+    "face": {
+      "activeLivenessDesc": "人脸打卡时要求眨眼验证，防止使用照片代打卡",
+      "activeLivenessTitle": "活体检测（眨眼 1 次）"
+    },
+    "geofence": {
+      "maxGpsAccuracyDesc": "若 GPS 误差超过此上限则拒绝打卡（默认：100 米）。",
+      "maxGpsAccuracyTitle": "最大 GPS 精度限制（米）",
+      "requireCheckoutDesc": "员工下班打卡时也必须在厂区电子围栏范围内",
+      "requireCheckoutTitle": "下班打卡强制地理围栏"
+    },
+    "payrollCutoffPlaceholder": "例如：25（月底请填 0）"
   },
   "deviceSettings": {
     "hardwareIntegration": "硬件集成",
@@ -2227,6 +2587,42 @@
       "clearLogConfirm": "最终确认：您确定要彻底清除设备 \"{{name}}\" 中的所有考勤日志记录吗？",
       "clearLogSuccess": "成功清除设备中的考勤日志记录。",
       "clearLogFail": "清除设备日志失败"
+    },
+    "bulkModal": {
+      "logUnit": "条记录",
+      "totalRecords": "总记录数"
+    },
+    "byLabel": "操作人：",
+    "diagModal": {
+      "dataOnMachine": "设备内数据：",
+      "inRange": "日期范围内",
+      "linkedEmployees": "已关联员工",
+      "title": "同步失败 — 数据不匹配",
+      "unmatchedPins": "未匹配工号/PIN",
+      "whyNoData": "为什么没有同步到任何数据？"
+    },
+    "largeLogNote": "对于超大日志，过程可能需要几分钟，请勿关闭此页面。",
+    "locationPlaceholder": "主大厅",
+    "logTypeConn": "连接",
+    "logTypeSync": "拉取考勤",
+    "personnelModal": {
+      "alreadyLinked": "已关联",
+      "autoLink": "自动关联",
+      "ignored": "已忽略",
+      "nameInDb": "数据库中的姓名",
+      "newLabel": "新增",
+      "subtitle": "指纹机数据"
+    },
+    "previewModal": {
+      "foundCount": "从指纹机发现 {{count}} 条考勤记录。",
+      "title": "预览新考勤数据"
+    },
+    "pullFailed": "拉取数据失败",
+    "pullingAttendance": "正在拉取考勤数据",
+    "table": {
+      "autoSync": "自动同步",
+      "ipPort": "IP 与端口",
+      "lastSync": "上次同步"
     }
   },
   "attendancePage": {
@@ -2327,7 +2723,77 @@
       "saveFail": "保存失败: ",
       "confirmCorrect": "您确定要保存此考勤补录/修正数据吗？",
       "confirmDelete": "您确定要删除此条考勤记录吗？"
-    }
+    },
+    "absentIncompleteShort": "缺勤 / 不完整",
+    "attendanceLabel": "考勤状态",
+    "branchLabel": "分部",
+    "branchLocationLabel": "分部 / 地点",
+    "clickToFilterDept": "点击筛选 {{dept}} 部门",
+    "colCheckIn": "上班时间",
+    "colCheckOut": "下班时间",
+    "copiedNikCount": "已复制 {{count}} 个工号！",
+    "copyNik": "复制工号",
+    "copySelectedNik": "复制所选工号",
+    "correctAttendance": "修正考勤",
+    "correctStatusTooltip": "修正状态",
+    "departmentsCount": "个部门",
+    "deptSummaryHint": "点击任意部门即可直接筛选",
+    "deptSummaryTitle": "各部门考勤汇总",
+    "descDirector": "全公司考勤监控（总监视图）",
+    "descManager": "人员考勤监控（部门经理视图）",
+    "empStatusActive": "在职员工",
+    "empStatusOnLeave": "休假中",
+    "empStatusTerminated": "已离职",
+    "employeeReportCard": "员工考勤报告卡",
+    "employeeStatusLabel": "员工状态",
+    "exportMatrix": "导出矩阵",
+    "filterLast7Days": "最近7天",
+    "filterLastMonth": "上个月",
+    "giveLatenessWaiver": "授予迟到豁免",
+    "highestAbsentDay": "本月缺勤人数最多的一天：{{dayName}}，{{dateStr}}（{{count}} 人缺勤）。",
+    "highlightStatusHint": "点击高亮显示所有 [{{code}}] {{label}} 状态",
+    "kpiIncomplete": "不完整",
+    "kpiIncompleteDesc": "缺上班/下班打卡",
+    "kpiOtherDesc": "节假日 / 休假 / 病假 / 事假",
+    "latenessLabel": "迟到",
+    "leaveSickPermitShort": "休假/事假/病假",
+    "legend": "图例",
+    "matrixEmpty": "当前筛选条件下没有考勤数据",
+    "matrixEmptyHint": "请尝试选择其他部门或清空搜索条件。",
+    "matrixError": "加载考勤矩阵失败",
+    "matrixLoading": "正在计算 {{days}} 天考勤矩阵...",
+    "methodTooltipCctv": "CCTV 人脸识别",
+    "methodTooltipFinger": "使用指纹考勤机",
+    "methodTooltipManual": "手动录入 / HR 修正",
+    "methodTooltipMobile": "手机人脸打卡",
+    "methodTooltipPin": "使用考勤机 PIN 码",
+    "nextMonth": "下个月",
+    "no": "序号",
+    "onTimeShort": "准时出勤",
+    "openExportDialogTooltip": "打开完整导出窗口",
+    "overnightShift": "跨夜班次",
+    "presentFormulaHint": "准时 + 迟到 + 出差",
+    "presentPctShort": "出勤率 %",
+    "prevMonth": "上个月",
+    "resetHighlight": "重置高亮",
+    "scrollBtn": "滚动",
+    "scrollLeft": "向左滚动表格",
+    "scrollRight": "向右滚动表格",
+    "searchBranchPlaceholder": "搜索分部...",
+    "searchDeptPlaceholder": "搜索部门...",
+    "searchPositionPlaceholder": "搜索职位...",
+    "searchSectionPlaceholder": "搜索班组...",
+    "searchStatusPlaceholder": "搜索状态...",
+    "selectStatusPlaceholder": "选择状态...",
+    "showAbsentEmployees": "显示未打卡/缺勤员工",
+    "sourceLabel": "来源",
+    "tabMonthlyMatrix": "月度矩阵",
+    "titleDirector": "考勤分析",
+    "titleManager": "考勤记录",
+    "totalDailyPresent": "每日出勤总数",
+    "viewCheckInCctv": "查看上班 CCTV 照片",
+    "viewCheckOutCctv": "查看下班 CCTV 照片",
+    "workHoursLabel": "工作时间"
   },
   "directorDashboard": {
     "badgeActive": "董事看板 — 激活",
@@ -2373,7 +2839,8 @@
     "noLateArrivals": "今日无迟到人员",
     "operationalStatus": "运营状态",
     "stabilityDesc": "当前部门运行平稳，处于最佳参数范围内。",
-    "optimalPerformance": "最佳性能"
+    "optimalPerformance": "最佳性能",
+    "badgeActive": "活跃"
   },
   "claims": {
     "title": "报销与津贴管理",
@@ -2551,7 +3018,16 @@
     "reject": "退回重填",
     "processing": "处理中...",
     "filterAllDepts": "所有部门",
-    "searchPlaceholder": "搜索员工..."
+    "searchPlaceholder": "搜索员工...",
+    "absentLabel": "缺勤",
+    "autoAttendanceRate": "出勤率（自动计算）",
+    "calculatingAttendance": "正在根据考勤日志计算...",
+    "leavePermitSick": "休假/事假/病假",
+    "noAttendanceLogs": "暂无已记录的考勤日志。",
+    "noAttendanceManualNote": "该周期无考勤数据——请手动填写出勤得分。",
+    "noMatchingSearch": "没有匹配的搜索结果。",
+    "pendingApprovalCount": "{{count}} 条待审批",
+    "scoringMethodTip": "评分方式"
   },
   "employee": {
     "home": "首页",
@@ -2651,7 +3127,10 @@
       "cancel": "取消",
       "submit": "提交",
       "toastSubmitSuccess": "补卡申请提交成功！",
-      "toastFutureDate": "无法申请未来日期的补卡！"
+      "toastFutureDate": "无法申请未来日期的补卡！",
+      "dinas": "出差",
+      "earlyDeparture": "早退",
+      "mangkir": "打卡不完整"
     },
     "profilePage": {
       "title": "员工个人资料",
@@ -2706,7 +3185,9 @@
       "maritalMarried": "已婚",
       "maritalDivorced": "离异",
       "maritalWidowed": "丧偶",
-      "phone": "电话号码"
+      "phone": "电话号码",
+      "operationalPersonnel": "运营人员",
+      "staffMember": "员工"
     },
     "mySlipsPage": {
       "title": "我的工资单",
@@ -2751,7 +3232,32 @@
       "guideVerified": "活体检测已验证！请保持姿势...",
       "biometricScan": "生物识别扫描",
       "failedCheckIn": "签到失败",
-      "failedCheckOut": "签退失败"
+      "failedCheckOut": "签退失败",
+      "analyzingFace": "正在分析人脸...",
+      "attendanceFailed": "考勤处理失败。",
+      "blinkNow": "人脸位置正确！请眨眼一次",
+      "blinkVerified": "眨眼验证通过！处理中...",
+      "cameraUnavailable": "无法访问摄像头",
+      "centerFace": "请将面部置于圆圈正中央",
+      "eyesClosed": "已闭眼...请重新睁开眼睛",
+      "faceCamera": "请面向摄像头",
+      "faceMismatch": "人脸与您的账号不匹配。",
+      "faceNotClear": "未清晰检测到人脸。请确保光线充足并将面部置于圆圈中央。",
+      "faceNotRegistered": "尚未注册人脸",
+      "faceVerifiedRecording": "人脸验证通过！正在记录考勤...",
+      "gpsNotAccurate": "GPS 信号精度不足",
+      "httpsRequired": "摄像头和 GPS 访问需要 HTTPS 连接，请通过官方 HTTPS 域名打开系统。",
+      "loadModelsFailed": "加载人脸模型失败，请刷新页面重试。",
+      "loadingModelsConfig": "正在加载人脸模型和配置...",
+      "lockingGps": "正在锁定最佳 GPS 信号...",
+      "moveCloser": "请将脸部靠近摄像头",
+      "refreshGps": "刷新 GPS 位置",
+      "relockingGps": "正在重新定位 GPS...",
+      "savedOffline": "当前离线！考勤已暂存手机本地，恢复网络后将自动上传。",
+      "scanFailed": "人脸扫描失败。",
+      "scanTimeout": "人脸扫描超时，请重试。",
+      "searchingGps": "正在搜索 GPS 信号...",
+      "verifyFailed": "人脸验证失败。"
     },
     "correctionPage": {
       "title": "申请补卡",
@@ -2805,7 +3311,8 @@
       "shiftIndicators": "班次指示符",
       "baseShiftDesc": "基础班次 (默认 / 上午)",
       "overriddenShiftDesc": "调整后的班次 (特殊排班)",
-      "offShiftDesc": "休息班次"
+      "offShiftDesc": "排班休息",
+      "specialWorkday": "特别工作日"
     },
     "notificationsPage": {
       "title": "通知箱",
@@ -2842,6 +3349,9 @@
       "guideLighting": "确保光线充足",
       "guideNoCover": "取下眼镜或口罩等面部遮挡物",
       "guideCenterFace": "将面部居中置于框内"
+    },
+    "faceCheck": {
+      "cameraOpenFailed": "无法打开摄像头。请确保已开启摄像头权限并通过 HTTPS 访问。"
     }
   },
   "bhlPayroll": {
@@ -2886,7 +3396,20 @@
     "slipEffective": "有效天数",
     "slipRate": "日薪",
     "slipTotal": "工资总额",
-    "slipNote": "BHL 不包括加班、迟到扣款、BPJS 和个人所得税。"
+    "slipNote": "BHL 不包括加班、迟到扣款、BPJS 和个人所得税。",
+    "colDaysOutput": "天数 / 产量",
+    "colRate": "费率",
+    "colScheme": "薪资方案",
+    "slipActualDone": "实际完成量",
+    "slipBaseWage": "正常工时基本工资",
+    "slipCategory": "日结工类别",
+    "slipDailyRate": "基本日薪",
+    "slipHourlyRate": "时薪",
+    "slipOvertimeHours": "加班时长",
+    "slipOvertimeWage": "加班费",
+    "slipRegularHours": "正常工时",
+    "slipStdQuota": "标准目标定额",
+    "slipUnitRate": "计件单价"
   },
   "themes": {
     "title": "外观主题",
@@ -2955,6 +3478,576 @@
       "guard": "刚完成签到，请稍候",
       "closed": "非工作时间 — 请提交补卡修正",
       "default": "暂无可用考勤操作"
+    }
+  },
+  "aiChat": {
+    "errorMsg": "抱歉，处理您的消息失败。{{error}}",
+    "connectionIssue": "API 连接出现问题。",
+    "greeting": "您好！我是 Smart HRIS 平台 AI 助手。请问在员工数据、考勤记录、日结工 (BHL)、请假或统计信息方面有什么可以帮您的？",
+    "inputPlaceholder": "询问今日考勤、日结工 (BHL) 数据...",
+    "invalidResponse": "响应格式无效",
+    "queryingDb": "正在查询数据库...",
+    "resetChatTitle": "重置对话",
+    "resetGreeting": "您好！对话会话已重置。今天在员工数据、考勤或日结工方面有什么可以帮您的？"
+  },
+  "announcementsPage": {
+    "modal": {
+      "catGeneral": "一般通知",
+      "catHoliday": "节假日通知",
+      "catUrgent": "紧急通知",
+      "category": "类别",
+      "contentLabel": "公告正文",
+      "contentPlaceholder": "请输入公告的详细内容...",
+      "editTitle": "编辑公告",
+      "newTitle": "发布新公告",
+      "postedBy": "发布人",
+      "subtitle": "广播消息",
+      "titleLabel": "公告标题",
+      "titlePlaceholder": "例如：2026年公司年度聚会通知"
+    }
+  },
+  "attendanceModals": {
+    "correction": {
+      "chooseImage": "选择图片文件...",
+      "currentStatus": "当前状态",
+      "docAttached": "已附文档",
+      "lateWaiver": "迟到豁免（分钟）",
+      "lateWaiverHint": "设为 0 可免除 HR 迟到扣款。",
+      "manualIn": "上班打卡（手动）",
+      "manualOut": "下班打卡（手动）",
+      "manualOvertime": "手动加班时长",
+      "newStatus": "选择新状态",
+      "notesOptional": "备注 / 原因（可选）",
+      "notesPlaceholder": "请输入考勤状态修正原因...",
+      "optPresent": "出勤（手动）",
+      "saveBtn": "保存修正",
+      "uploadForm": "上传修正表 / 主管审批单（可选）"
+    },
+    "import": {
+      "architecture": "格式",
+      "chooseFile": "选择考勤文件",
+      "done": "导入完成",
+      "failed": "导入失败",
+      "notFound": "未找到",
+      "phaseMatching": "匹配员工中",
+      "phaseParsing": "解析数据中",
+      "phaseProcessing": "处理数据中",
+      "phaseSaving": "正在保存到数据库",
+      "processed": "成功处理",
+      "subtitle": "导入生物识别数据",
+      "title": "设备同步",
+      "totalRows": "Excel 总行数",
+      "unmatchedHint": "重新导入前，请确保上述员工的姓名和工号已在员工菜单中登记。",
+      "unmatchedTitle": "数据库中未找到 {{count}} 名员工",
+      "uploadTitle": "上传考勤文件"
+    },
+    "photo": {
+      "cameraSource": "摄像头 / 来源",
+      "cctvTitle": "CCTV 抓拍照片",
+      "detectionType": "检测类型",
+      "faceWebTitle": "人脸与 GPS 打卡照片",
+      "notFound": "未找到照片"
+    },
+    "recalc": {
+      "runBtn": "执行重算",
+      "title": "考勤重算",
+      "warning": "警告：此操作将根据配置的班次参数重新计算考勤状态和迟到时长。"
+    },
+    "report": {
+      "noMatch": "没有符合当前筛选条件的员工。",
+      "printAll": "全部打印",
+      "realtimeInfo": "报表将按所选月份的考勤记录实时生成，采用 A4 格式并包含迟到明细。",
+      "selectMonth": "选择月份周期",
+      "subtitle": "个人考勤汇总报表",
+      "title": "打印考勤报表"
+    },
+    "swap": {
+      "moveBtn": "开始移动",
+      "sourceDate": "源日期（有打卡记录）",
+      "sourceHint": "例如：8月17日（员工上班并打卡）",
+      "subtitle": "自动调休换班",
+      "targetDate": "目标日期（数据将移至此处）",
+      "targetHint": "例如：8月18日（调休日，无记录）",
+      "title": "转移考勤日期",
+      "warning": "此功能将把所有员工的实际打卡记录从源日期批量移动至目标日期（用于调休换班）。"
+    }
+  },
+  "attendanceStatuses": {
+    "HADIR": {
+      "label": "出勤",
+      "description": "准时出勤"
+    },
+    "TERLAMBAT": {
+      "label": "迟到",
+      "description": "超过规定上班时间"
+    },
+    "TIDAK_LENGKAP": {
+      "label": "打卡不完整",
+      "filterLabel": "不完整（漏打卡）",
+      "description": "打卡不完整（缺上班或下班打卡）"
+    },
+    "ALPA": {
+      "label": "缺勤",
+      "filterLabel": "缺勤 / 旷工",
+      "description": "工作日无打卡且无请假说明"
+    },
+    "SAKIT": {
+      "label": "病假",
+      "description": "病假（附证明/说明）"
+    },
+    "IZIN": {
+      "label": "事假",
+      "description": "已批准事假"
+    },
+    "CUTI": {
+      "label": "休假",
+      "description": "年假 / 产假 / 特别假"
+    },
+    "DINAS": {
+      "label": "出差",
+      "description": "公务外出 / 出差"
+    },
+    "LIBUR": {
+      "label": "节假日/休息",
+      "description": "法定节假日或排班休息日"
+    },
+    "BELUM_ABSEN": {
+      "label": "尚未打卡",
+      "description": "今日班次尚未结束"
+    },
+    "BELUM_JOIN": {
+      "label": "未入职",
+      "description": "入职日期之前"
+    },
+    "SUDAH_KELUAR": {
+      "label": "已离职",
+      "description": "离职日期之后"
+    }
+  },
+  "bhlTarget": {
+    "addJobTypeBtn": "添加工种",
+    "addRateTitle": "新增日结工计件工作",
+    "catalogDesc": "标准目标定额与对应薪资费率目录",
+    "catalogTitle": "计件工种与标准费率目录",
+    "colAccumBalance": "累计结余",
+    "colAccumWage": "累计总薪资",
+    "colActivity": "工作 / 工序",
+    "colActivityName": "工序 / 工作名称",
+    "colActual": "实际",
+    "colActualPcs": "实际（件）",
+    "colCode": "编码",
+    "colDailyDetail": "每日明细",
+    "colDailyWage": "日薪",
+    "colDiff": "差额",
+    "colJob": "工作",
+    "colStdTarget": "标准目标",
+    "colTarget": "目标",
+    "colTargetDays": "目标工日",
+    "colTargetPcs": "目标（件）",
+    "colTargetWageVal": "目标薪资额",
+    "colTotalActual": "总实际量",
+    "colTotalTarget": "总目标量",
+    "colUnit": "单位",
+    "colUnitRate": "计件单价",
+    "colWage": "工资",
+    "colWorker": "日结工",
+    "editRateTitle": "编辑日结工计件工作",
+    "emptyCatalog": "暂无计件工种目录。请点击“添加工种”按钮创建。",
+    "jobCodeLabel": "工种编码",
+    "jobCodePlaceholder": "例如：TRIM-01, SEW-02",
+    "jobNameLabel": "工作名称",
+    "jobNamePlaceholder": "例如：T恤剪线头",
+    "loadingLedger": "正在计算累计台账...",
+    "loadingTarget": "正在加载日结工目标数据...",
+    "searchPlaceholder": "搜索日结工 / 工号...",
+    "selectMonthLabel": "选择月份周期：",
+    "setTarget1000Tip": "为所有行设置目标 1000 件",
+    "tabCatalog": "工种与费率目录",
+    "tabDailyInput": "每日产量录入",
+    "targetDateLabel": "目标日期：",
+    "targetWageLabel": "达成上述目标对应薪资 (Rp)",
+    "totalWageLabel": "总工资"
+  },
+  "cctvEnroll": {
+    "cameraOff": "摄像头未开启",
+    "enableCamera": "开启摄像头",
+    "heading": "CCTV 人脸注册 (InsightFace)",
+    "howItWorks": "工作原理：",
+    "howItWorksDesc": "系统将引导您从 5 个角度拍摄人脸照片，每张照片均由 AI 引擎实时验证。若某一步失败，可点击“重试”而无需从头开始。",
+    "phases": {
+      "bottomDesc": "请微微低头向下看",
+      "bottomShort": "向下",
+      "bottomTitle": "向下看",
+      "frontDesc": "请直视摄像头",
+      "frontShort": "正面",
+      "frontTitle": "正视镜头",
+      "leftDesc": "请微微向左转头",
+      "leftShort": "向左",
+      "leftTitle": "向左看",
+      "rightDesc": "请微微向右转头",
+      "rightShort": "向右",
+      "rightTitle": "向右看",
+      "topDesc": "请微微抬头向上看",
+      "topShort": "向上",
+      "topTitle": "向上看"
+    },
+    "readFailed": "识别失败",
+    "retryPhase": "重试此步骤",
+    "saveEmployeeFirst": "请先保存员工信息",
+    "saveEmployeeFirstDesc": "在进行 CCTV 人脸注册之前，请先保存该员工资料。",
+    "savedSuccess": "5 角度人脸注册已成功保存！",
+    "savingEmbeddings": "正在将 5 组人脸特征保存到数据库...",
+    "startGuide": "开始 5 角度引导采集",
+    "turnOff": "关闭",
+    "uploadPhotos": "上传人脸照片（1–5 张）",
+    "verifiedPhotos": "已验证照片 ({{count}}/{{total}})",
+    "verifying": "正在验证人脸..."
+  },
+  "demoBanner": {
+    "contact": "联系",
+    "label": "演示模式 — 演示版本，数据为示例数据",
+    "validUntil": "有效期至"
+  },
+  "directorAttendance": {
+    "subtitle": "全公司考勤监控（总监视图）",
+    "title": "考勤分析"
+  },
+  "directorLeave": {
+    "colDateRange": "日期范围",
+    "colDuration": "时长",
+    "colPersonnel": "员工",
+    "colReason": "原因",
+    "colType": "类型",
+    "exportRecords": "导出记录",
+    "noRecords": "未找到记录",
+    "searchPlaceholder": "姓名或工号...",
+    "showingRecords": "显示 {{total}} 条记录",
+    "subtitle": "全公司请假审核记录",
+    "title": "请假审查",
+    "tryAdjustFilters": "请尝试调整筛选条件"
+  },
+  "directorPayroll": {
+    "allPeriods": "所有周期",
+    "approvePayrollBtn": "批准薪资",
+    "approvedSuccess": "薪资已成功批准。",
+    "awaitingApproval": "待审批",
+    "awaitingApprovalSub": "需要审核",
+    "colAttendance": "出勤",
+    "colPeriod": "周期",
+    "colTotalNet": "实发总额 (Rp)",
+    "confirmApprove": "确认批准此薪资草稿吗？",
+    "detailTitle": "薪资明细",
+    "exportFailed": "导出数据失败",
+    "noData": "暂无薪资数据",
+    "rejectReasonPrompt": "拒绝原因：",
+    "rejectedSuccess": "薪资已拒绝。",
+    "subtitle": "审核并批准员工月度薪资草稿",
+    "title": "薪资审批",
+    "totalPayroll": "薪资周期总数"
+  },
+  "employeeDocs": {
+    "archiveTitle": "员工档案文件",
+    "chooseFile": "选择文件（PDF、图片、Word）",
+    "docName": "文件名称",
+    "docNamePlaceholder": "例如：身份证、户口本、劳动合同",
+    "empty": "尚未上传任何文件。",
+    "expiresPrefix": "到期",
+    "expiryDate": "有效期至（可选）",
+    "fileHint": "最大 10 MB · 支持 PDF、Word (.doc/.docx)、图片 (JPG/PNG)",
+    "forever": "永久有效",
+    "physicalCol": "实体档案架位置",
+    "physicalLocation": "实体档案架位置（可选）",
+    "physicalLocationPlaceholder": "例如：A架，第2排，15号文件夹",
+    "unset": "未指定",
+    "uploadBtn": "上传文件",
+    "uploadDate": "上传日期",
+    "uploadTitle": "上传新文件",
+    "validity": "有效期"
+  },
+  "employeeForm": {
+    "tabs": {
+      "basic": "基本信息",
+      "biometric": "人脸注册",
+      "cctv": "CCTV 人脸",
+      "finger": "指纹",
+      "employment": "任职信息",
+      "personal": "个人资料",
+      "documents": "档案文件"
+    },
+    "activityStatus": "在职状态",
+    "addTitle": "新增员工",
+    "analyzing": "正在分析...",
+    "autoIfEmpty": "留空则自动生成",
+    "bankAccountNo": "银行账号",
+    "bankInfo": "银行信息",
+    "bankName": "银行名称",
+    "birthPlace": "出生地",
+    "bpjsClinic": "指定诊所 / 医疗机构",
+    "bpjsClinicHint": "BPJS 医保卡上登记的一级诊所名称。",
+    "bpjsClinicPlaceholder": "例如：Sehat Sentosa 诊所",
+    "bpjsEmployment": "BPJS 就业保险",
+    "bpjsEmploymentNo": "BPJS 就业保险卡号",
+    "bpjsHealth": "BPJS 医疗保险",
+    "bpjsHealthNo": "BPJS 医疗保险卡号",
+    "branchLocationsMulti": "分部 / 打卡地点（可多选）",
+    "cameraInactive": "摄像头未开启",
+    "changePhoto": "更换照片",
+    "changedFrom": "已由 {{val}} 更改",
+    "contractDuration": "合同期限",
+    "contractEndDate": "合同结束日期",
+    "dailyOption": "日结",
+    "editTitle": "编辑员工资料",
+    "education": "学历",
+    "emailAddress": "电子邮箱",
+    "empContract": "合同工 (PKWT)",
+    "empDaily": "日结工 (BHL)",
+    "empPermanent": "正式员工",
+    "empTerminated": "已离职员工",
+    "empTraining": "实习/培训员工",
+    "enterNewNik": "输入新工号",
+    "familyCardNo": "户口本编号 (KK)",
+    "fatherName": "父亲姓名",
+    "female": "女",
+    "fingerIdEmptyHint": "若留空，设备将自动分配新 ID，或在“基本信息”中手动设置。",
+    "fingerIdHint": "最多 9 位字符（设备 PIN/AC 号），保存前自动查重。",
+    "fingerIdLabel": "指纹 ID（AC 号）",
+    "fingerIdPlaceholder": "输入设备 ID（最多 9 位）",
+    "fingerTabSubtitle": "与考勤机同步",
+    "fingerTabTitle": "指纹登记",
+    "fullName": "全名",
+    "gender": "性别",
+    "generateFingerIdTitle": "自动生成下一个未使用的指纹 ID",
+    "grade": "职级 / 等级",
+    "idCardNo": "身份证号 (KTP)",
+    "leaveQuota": "年假额度",
+    "major": "专业",
+    "male": "男",
+    "motherName": "母亲姓名",
+    "nikFingerLockedHint": "编辑时工号和指纹 ID 已锁定，以免影响考勤匹配。",
+    "nikLabel": "工号 (NIK)",
+    "nikLoginHint": "修改工号将自动更新员工账号的登录用户名。",
+    "noLocationsConfigured": "尚未配置任何办公地点。",
+    "noPhoto": "暂无照片",
+    "profilePhoto": "证件照（头像）",
+    "pullTemplate": "拉取指纹模板",
+    "pushToDevice": "推送至设备",
+    "remainingLeave": "剩余年假",
+    "salaryType": "薪资类型",
+    "saveEmployee": "保存员工",
+    "saveEmployeeFirst": "在设备登记指纹前，请先保存员工资料。",
+    "selectBank": "选择银行...",
+    "selectDevice": "选择考勤设备",
+    "selectEducation": "选择学历...",
+    "selectEmpStatus": "选择用工类型...",
+    "selectReligion": "选择宗教...",
+    "selectShift": "选择班次...",
+    "statusTerminated": "已离职",
+    "subtitle": "请填写所有必需的员工信息",
+    "syncFingerIdToDevice": "将指纹 ID 变更同步至原设备（保留原有指纹数据）",
+    "trainingDuration": "培训期限",
+    "trainingEndDate": "培训结束日期",
+    "uploadPhoto": "上传照片"
+  },
+  "employeeOnboarding": {
+    "askEmployeeScan": "请让 {{name}} 在设备传感器上按压手指 3 次，然后点击下方的验证按钮。",
+    "changeDeviceFinger": "更换设备 / 手指",
+    "distributeIdOnlyDesc": "同时将该员工的 ID 和姓名推送到其他设备：",
+    "distributeOtherDevices": "分发至其他指纹机（{{count}} 台可用）",
+    "distributeSelectedBtn": "分发至所选 {{count}} 台设备",
+    "distributeWithTemplateDesc": "将 ID、姓名和指纹模板同步至其他设备，员工无需重复录入：",
+    "enrollBackupFinger": "录入备用手指（建议至少 2 根手指）",
+    "fingerIdLabel": "指纹 ID（AC 号）",
+    "justPushUser": "仅推送用户信息",
+    "noDeviceNotice": "设备设置中尚未登记指纹机。您可以先添加设备，之后随时推送员工信息。",
+    "pushOnlyBtn": "仅发送 ID 和姓名（稍后在机器录指纹）",
+    "pushReadyDesc": "在 {{device}} 设备上，PIN {{pin}} 和姓名已就绪——员工无需重复输入 ID/姓名即可直接录指纹。",
+    "sameLocation": "同一地点",
+    "selectFinger": "要录入的手指（远程登记模式）",
+    "selectTargetDevice": "选择目标登记设备",
+    "startRemoteEnrollBtn": "发送数据并立即开始录入指纹",
+    "subtitle": "直接将 ID 和姓名推送至设备，免去在机器上手动录入",
+    "title": "员工已保存 — 同步至设备",
+    "verifyAndSaveBtn": "验证并保存指纹模板至数据库",
+    "waitingScan": "等待在 {{device}} 上按压指纹"
+  },
+  "errorBoundary": {
+    "desc": "系统遇到意外错误，请刷新页面或联系管理员。",
+    "reload": "重新加载页面",
+    "title": "发生错误"
+  },
+  "exportDialog": {
+    "advancedOptions": "高级选项",
+    "bgStatusTitle": "后台导出状态",
+    "calculating": "计算中...",
+    "columnOrderHint": "使用箭头按钮调整 Excel/CSV 文件中的列顺序。",
+    "columns": {
+      "name": "员工姓名",
+      "department": "部门",
+      "section": "班组",
+      "position": "职位",
+      "branch": "分部 / 地点",
+      "shift": "工作班次",
+      "date": "日期",
+      "checkIn": "上班时间",
+      "checkOut": "下班时间",
+      "lateMinutes": "迟到（分钟）",
+      "overtime": "加班（小时）",
+      "statusCategory": "考勤状态",
+      "location": "GPS 位置",
+      "notes": "备注"
+    },
+    "columnsSelected": "已选 {{count}} 列",
+    "creatingFile": "正在生成文件...",
+    "customPresetActive": "您的自定义预设已生效。",
+    "deletePreset": "删除此预设",
+    "downloadReady": "下载就绪文件",
+    "estimatedRows": "预计行数",
+    "exportEmployeesBtn": "导出 {{count}} 名员工",
+    "formatLabel": "格式",
+    "includeSummarySheet": "包含元数据“汇总”工作表（打印时间、筛选条件、行数）",
+    "includeTerminated": "包含本周期内离职的员工（仅限离职前日期）",
+    "largeReportDesc": "在后台处理以免界面卡顿，您可以继续操作并在完成后下载。",
+    "largeReportTitle": "大型报表（超过 5,000 行）",
+    "layoutLabel": "布局",
+    "liveSummary": "实时摘要",
+    "matrixNeedsFullMonth": "月度矩阵需要完整的单月日期范围",
+    "moveDown": "下移",
+    "moveUp": "上移",
+    "nikTextTip": "工号将自动格式化为文本以保留前导零。",
+    "noDataInScope": "此范围内无数据，请调整筛选条件或日期范围。",
+    "pickAndOrderColumns": "选择并排序列（已选 {{count}} 列）",
+    "presetConfig": "配置预设",
+    "presetNamePlaceholder": "预设名称（例如：生产部月度汇总）",
+    "processingServer": "正在服务器处理数据行...",
+    "reportLabel": "报表",
+    "rowsUnit": "行",
+    "saveAsPreset": "保存为预设",
+    "scopeManual": "手动选择部门…",
+    "scopeScreen": "按当前页面筛选条件",
+    "sectionFormat": "文件格式与布局",
+    "sectionPeriod": "周期",
+    "sectionReportType": "报表类型",
+    "sectionScope": "范围",
+    "selectSavedPreset": "选择已保存的预设",
+    "sheetLayout": "Excel 工作表布局",
+    "sheetPerDept": "每个部门一个工作表",
+    "singleSheet": "单个合并工作表",
+    "subtitle": "集中导出引擎，支持 Excel、CSV、多工作表和 ZIP 格式",
+    "title": "导出考勤报表",
+    "types": {
+      "absentList": "缺勤名单",
+      "absentListDesc": "仅包含无故缺勤记录",
+      "dailyDetail": "每日明细",
+      "dailyDetailDesc": "按打卡行显示每日考勤明细",
+      "deptSummary": "部门汇总",
+      "deptSummaryDesc": "各部门出勤总数及比率",
+      "empSummary": "员工汇总",
+      "empSummaryDesc": "每人出勤、迟到与缺勤统计",
+      "lateList": "迟到名单",
+      "lateListDesc": "仅包含迟到员工",
+      "monthlyMatrix": "月度矩阵",
+      "monthlyMatrixDesc": "按员工展示每月 1 日至月底考勤网格",
+      "overtime": "加班",
+      "overtimeDesc": "员工加班时长列表"
+    },
+    "useExcelFormulas": "合计行使用原生 Excel 公式（COUNTIF、SUM）",
+    "zipPerDept": "按部门分文件 (ZIP)"
+  },
+  "geo": {
+    "accuracyTooLow": "GPS 精度过低（±{{acc}}米，上限 {{max}}米）。请移至空旷处或窗边，然后点击“刷新 GPS”。",
+    "enableGps": "请开启定位服务 (GPS) 以进行考勤打卡。",
+    "invalidAccuracy": "GPS 精度值无效（疑似虚拟定位），请关闭虚拟定位软件。",
+    "lockFailed": "无法锁定 GPS 信号。请确保已开启定位并在较空旷区域重试。",
+    "mockJump": "检测到异常的 GPS 坐标跳变，请关闭虚拟定位 / 模拟位置应用。",
+    "permissionDenied": "定位权限被拒绝。请在手机设置中为浏览器开启定位权限。",
+    "timeout": "GPS 定位超时。请移至较空旷区域后点击“刷新 GPS”。",
+    "unavailable": "GPS 位置不可用，请确认手机定位功能已开启。",
+    "unsupported": "您的浏览器不支持定位服务 (GPS)。"
+  },
+  "licenseFooter": {
+    "activeUntil": "许可证有效期至 {{date}}",
+    "expired": "许可证已过期（{{date}}）— 请联系管理员",
+    "expiringSoon": "许可证有效期至 {{date}}（剩余 {{days}} 天）",
+    "invalid": "许可证{{message}} — 请联系管理员",
+    "invalidStatus": "无效"
+  },
+  "managerLeave": {
+    "allProcessed": "所有申请均已处理完毕。",
+    "clickToEnlarge": "点击放大",
+    "loading": "正在加载请假申请...",
+    "medicalDoc": "医疗证明文件",
+    "pendingRequests": "待处理申请",
+    "processedSuccess": "成功：请假申请已处理。",
+    "recentHistory": "最近记录",
+    "reviewNote": "审批备注",
+    "reviewNotePlaceholder": "添加审批备注...",
+    "reviewPanel": "审批面板",
+    "selectToReview": "请选择一条申请进行审核",
+    "subtitle": "审核并处理您团队的请假申请",
+    "title": "请假审批"
+  },
+  "printReport": {
+    "absentUnexcused": "缺勤/旷工",
+    "checkIn": "上班",
+    "checkOut": "下班",
+    "dailyBreakdown": "每日考勤明细",
+    "deptPosition": "部门 / 职位",
+    "employeeName": "员工姓名",
+    "lateCount": "迟到（次）",
+    "lateMin": "迟到（分）",
+    "period": "周期",
+    "title": "考勤报表",
+    "totalLateMin": "累计迟到分钟",
+    "workingDays": "工作日"
+  },
+  "printSlip": {
+    "baseSalary": "基本工资",
+    "deductions": "扣款项目",
+    "earnings": "收入项目",
+    "lateDeduction": "迟到扣款",
+    "netPay": "实发工资",
+    "overtime": "加班费",
+    "title": "工资条",
+    "totalDeductions": "扣款合计",
+    "totalEarnings": "应发合计"
+  },
+  "usersPage": {
+    "editingAccessFor": "您正在修改 {{username}}（{{name}}）的访问权限。",
+    "loadingAi": "正在加载 AI...",
+    "paginationInfo": "显示 {{count}} 条数据 | 第 {{page}} 页 / 共 {{totalPages}} 页",
+    "permSub": {
+      "calendar": "↳ 日历与节假日",
+      "cctv": "↳ AI CCTV 摄像头",
+      "report": "↳ 考勤报表",
+      "shiftRules": "↳ 班次与加班规则"
+    },
+    "menuPerm": {
+      "dashboard": "仪表盘",
+      "announcements": "公告",
+      "employees": "员工主数据",
+      "contracts": "劳动合同 (PKWT)",
+      "training": "培训员工",
+      "shift-roster": "排班表",
+      "leave-requests": "请假申请",
+      "attendance": "考勤管理",
+      "overtime-spl": "加班管理 (SPL)",
+      "daily-workers": "日结工 (BHL)",
+      "manual-correction": "手动修正",
+      "corrections": "修正申请",
+      "payroll": "薪资管理",
+      "payroll-settings": "薪资设置",
+      "devices": "指纹设备",
+      "fingerprint": "指纹数据",
+      "live-camera": "实时监控画面",
+      "unknown-alerts": "陌生人脸警报",
+      "users": "用户权限",
+      "backup": "数据备份",
+      "settings": "系统设置",
+      "audit-log": "审计日志",
+      "settings-shift-rules": "↳ 班次与加班规则",
+      "settings-calendar": "↳ 日历与节假日",
+      "settings-cctv": "↳ AI CCTV 摄像头",
+      "settings-report": "↳ 考勤报表"
     }
   }
 }

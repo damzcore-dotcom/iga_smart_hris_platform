@@ -503,7 +503,7 @@ const OvertimeSPL = () => {
             </div>
             <div>
               <p className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider">{t('overtimeSpl.stats.activeHours')}</p>
-              <h3 className="text-2xl font-black text-foreground">{currentInputStats.totalHours} <span className="text-sm font-medium text-foreground/50">jam</span></h3>
+              <h3 className="text-2xl font-black text-foreground">{currentInputStats.totalHours} <span className="text-sm font-medium text-foreground/50">{t('common.hoursLower', 'jam')}</span></h3>
             </div>
           </div>
         </div>
@@ -632,26 +632,26 @@ const OvertimeSPL = () => {
             <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
               <div className="sm:col-span-3 pb-2 border-b border-indigo-100/30 flex items-center gap-2">
                 <div className="w-1.5 h-1.5 rounded-full bg-indigo-600 animate-pulse" />
-                <span className="text-[10px] font-bold text-indigo-900 uppercase tracking-wider">Isian Massal (Auto-Fill Karyawan Tercentang)</span>
+                <span className="text-[10px] font-bold text-indigo-900 uppercase tracking-wider">{t('overtimeSpl.bulkFill.title', 'Isian Massal (Auto-Fill Karyawan Tercentang)')}</span>
               </div>
               <div className="space-y-2">
-                <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">Jam Lembur Massal</label>
+                <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('overtimeSpl.bulkFill.hoursLabel', 'Jam Lembur Massal')}</label>
                 <input 
                   type="number" 
                   step="0.5"
                   min="0"
                   max="24"
-                  placeholder="Contoh: 2" 
+                  placeholder={t('overtimeSpl.bulkFill.hoursPlaceholder', 'Contoh: 2')} 
                   value={bulkHours}
                   onChange={(e) => setBulkHours(e.target.value)}
                   className="w-full bg-card border border-border rounded-xl px-4 py-3 text-[10px] font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-indigo-500 placeholder:text-foreground/40 shadow-sm"
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">Alasan Lembur Massal</label>
+                <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('overtimeSpl.bulkFill.reasonLabel', 'Alasan Lembur Massal')}</label>
                 <input 
                   type="text" 
-                  placeholder="Contoh: Kejar Target Produksi" 
+                  placeholder={t('overtimeSpl.bulkFill.reasonPlaceholder', 'Contoh: Kejar Target Produksi')} 
                   value={bulkReason}
                   onChange={(e) => setBulkReason(e.target.value)}
                   className="w-full bg-card border border-border rounded-xl px-4 py-3 text-[10px] font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-indigo-500 placeholder:text-foreground/40 shadow-sm"
@@ -670,7 +670,7 @@ const OvertimeSPL = () => {
             <div className="lg:col-span-4 space-y-2">
               <div className="pb-2 border-b border-indigo-100/30 flex items-center gap-2">
                 <div className="w-1.5 h-1.5 rounded-full bg-indigo-600" />
-                <span className="text-[10px] font-bold text-indigo-900 uppercase tracking-wider">Dokumen Lampiran SPL</span>
+                <span className="text-[10px] font-bold text-indigo-900 uppercase tracking-wider">{t('overtimeSpl.splDoc.title', 'Dokumen Lampiran SPL')}</span>
               </div>
               <div className="flex items-center gap-3">
                 {splFileName ? (
@@ -687,7 +687,7 @@ const OvertimeSPL = () => {
                 ) : (
                   <label className="flex-1 flex items-center justify-center gap-2 bg-card border border-border border-dashed hover:border-indigo-400 hover:bg-indigo-50/10 rounded-xl px-4 py-2.5 cursor-pointer shadow-sm transition-all h-[42px]">
                     <FileDown className="w-4 h-4 text-foreground/50" />
-                    <span className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">Pilih Berkas SPL</span>
+                    <span className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">{t('overtimeSpl.splDoc.selectFile', 'Pilih Berkas SPL')}</span>
                     <input 
                       type="file" 
                       accept="image/*,application/pdf" 
@@ -718,32 +718,32 @@ const OvertimeSPL = () => {
           {activeTab === 'INPUT' && (
             <div className="flex items-center gap-2">
               <span className="text-[10px] font-bold text-indigo-600">
-                {selectedIds.size} tercentang
+                {t('overtimeSpl.checkedCount', { count: selectedIds.size, defaultValue: `${selectedIds.size} tercentang` })}
               </span>
               <div className="w-px h-5 bg-border mx-1" />
               <button
                 type="button"
                 onClick={handleSelectAllGlobal}
-                title="Centang semua karyawan hadir (global)"
+                title={t('overtimeSpl.selectAllTip', 'Centang semua karyawan hadir (global)')}
                 className="px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 transition-all cursor-pointer"
               >
-                Centang Semua
+                {t('overtimeSpl.selectAllBtn', 'Centang Semua')}
               </button>
               <button
                 type="button"
                 onClick={handleDeselectAllGlobal}
-                title="Lepas centang semua karyawan (global)"
+                title={t('overtimeSpl.deselectAllTip', 'Lepas centang semua karyawan (global)')}
                 className="px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider text-foreground/70 bg-secondary border border-border hover:bg-border/50 transition-all cursor-pointer"
               >
-                Lepas Semua
+                {t('overtimeSpl.deselectAllBtn', 'Lepas Semua')}
               </button>
               <button
                 type="button"
                 onClick={handleExportChecked}
-                title="Ekspor daftar karyawan tercentang ke Excel"
+                title={t('overtimeSpl.exportCheckedTip', 'Ekspor daftar karyawan tercentang ke Excel')}
                 className="px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 transition-all cursor-pointer flex items-center gap-1.5"
               >
-                <FileDown className="w-3.5 h-3.5" /> Ekspor
+                <FileDown className="w-3.5 h-3.5" /> {t('common.export', 'Ekspor')}
               </button>
             </div>
           )}
@@ -759,7 +759,7 @@ const OvertimeSPL = () => {
                        type="checkbox"
                        checked={allFilteredSelected}
                        onChange={() => setGroupSelected(filteredIds, !allFilteredSelected)}
-                       title="Centang / lepas semua"
+                       title={t('overtimeSpl.toggleAllTip', 'Centang / lepas semua')}
                        className="w-4 h-4 rounded border-border text-indigo-600 focus:ring-indigo-500 cursor-pointer accent-indigo-600"
                      />
                    </th>
@@ -817,7 +817,7 @@ const OvertimeSPL = () => {
                                   type="checkbox"
                                   checked={groupAllChecked}
                                   onChange={() => setGroupSelected(groupIds, !groupAllChecked)}
-                                  title="Centang / lepas satu grup"
+                                  title={t('overtimeSpl.toggleGroupTip', 'Centang / lepas satu grup')}
                                   className="w-4 h-4 rounded border-border text-indigo-600 focus:ring-indigo-500 cursor-pointer accent-indigo-600"
                                 />
                               </td>
@@ -934,7 +934,7 @@ const OvertimeSPL = () => {
                                        href={getFileUrl(attachment)} 
                                        target="_blank" 
                                        rel="noopener noreferrer"
-                                       title="Lihat Berkas SPL"
+                                       title={t('overtimeSpl.viewSplFile', 'Lihat Berkas SPL')}
                                        className="text-[9px] text-indigo-500 hover:text-indigo-750 underline flex items-center justify-center gap-0.5 scale-90"
                                      >
                                        SPL

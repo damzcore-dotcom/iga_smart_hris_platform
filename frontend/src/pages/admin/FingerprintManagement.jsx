@@ -447,10 +447,10 @@ const FingerprintManagement = () => {
                         ? 'bg-amber-500 hover:bg-amber-600 text-white animate-pulse'
                         : 'bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200'
                     }`}
-                    title="Cocokkan ulang PIN karyawan di DB berdasarkan nama & PIN aktual pada mesin ini"
+                    title={t('fingerprint.repairLinkTooltip', 'Cocokkan ulang PIN karyawan di DB berdasarkan nama & PIN aktual pada mesin ini')}
                   >
                     <AlertCircle className="w-4 h-4" />
-                    Perbaiki Link dari Mesin{(detail.conflictCount || 0) > 0 ? ` (${detail.conflictCount})` : ''}
+                    {t('fingerprint.repairLinkBtn', 'Perbaiki Link dari Mesin')}{(detail.conflictCount || 0) > 0 ? ` (${detail.conflictCount})` : ''}
                   </button>
                   <button 
                     onClick={() => {
@@ -478,16 +478,16 @@ const FingerprintManagement = () => {
                         type="text"
                         value={detailUserSearch}
                         onChange={e => setDetailUserSearch(e.target.value)}
-                        placeholder="Cari PIN / Nama..."
+                        placeholder={t('fingerprint.searchPinName', 'Cari PIN / Nama...')}
                         className="pl-8 pr-3 py-1.5 bg-secondary border border-border rounded-lg text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 w-48"
                       />
                     </div>
                     <div className="flex bg-secondary p-0.5 rounded-lg border border-border text-[10px] font-bold uppercase">
                       {[
-                        { key: 'all', label: 'Semua' },
+                        { key: 'all', label: t('common.all', 'Semua') },
                         { key: 'linked', label: 'Linked' },
                         { key: 'unlinked', label: 'Unlinked' },
-                        { key: 'conflict', label: `Konflik (${detail.conflictCount || 0})` }
+                        { key: 'conflict', label: `${t('fingerprint.conflictTab', 'Konflik')} (${detail.conflictCount || 0})` }
                       ].map(f => (
                         <button
                           key={f.key}
@@ -625,7 +625,7 @@ const FingerprintManagement = () => {
                                   });
                                 }}
                                 className="p-2 text-foreground/50 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all cursor-pointer"
-                                title="Edit PIN / Nama di Mesin (Sidik Jari Utuh)"
+                                title={t('fingerprint.editMachineUserTooltip', 'Edit PIN / Nama di Mesin (Sidik Jari Utuh)')}
                               >
                                 <Edit2 className="w-4 h-4" />
                               </button>
@@ -638,7 +638,7 @@ const FingerprintManagement = () => {
                                     }
                                   }}
                                   className="p-2 text-foreground/50 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-all cursor-pointer"
-                                  title="Putuskan Tautan (Tanpa Hapus Sidik Jari di Mesin)"
+                                  title={t('fingerprint.unlinkTooltip', 'Putuskan Tautan (Tanpa Hapus Sidik Jari di Mesin)')}
                                 >
                                   <Unlink className="w-4 h-4" />
                                 </button>
@@ -707,10 +707,10 @@ const FingerprintManagement = () => {
                         <input type="checkbox" onChange={handleSelectAllEmp} checked={selectedEmployees.size > 0 && selectedEmployees.size === filteredEmployees.length} />
                       </th>
                       <th className="p-3 text-left font-bold text-foreground/70 text-xs uppercase">NIK</th>
-                      <th className="p-3 text-left font-bold text-foreground/70 text-xs uppercase">Nama</th>
-                      <th className="p-3 text-left font-bold text-foreground/70 text-xs uppercase">Departemen</th>
-                      <th className="p-3 text-center font-bold text-foreground/70 text-xs uppercase">FP di DB</th>
-                      <th className="p-3 text-center font-bold text-foreground/70 text-xs uppercase">Mesin Terdaftar</th>
+                      <th className="p-3 text-left font-bold text-foreground/70 text-xs uppercase">{t('common.name', 'Nama')}</th>
+                      <th className="p-3 text-left font-bold text-foreground/70 text-xs uppercase">{t('common.department', 'Departemen')}</th>
+                      <th className="p-3 text-center font-bold text-foreground/70 text-xs uppercase">{t('fingerprint.fpInDb', 'FP di DB')}</th>
+                      <th className="p-3 text-center font-bold text-foreground/70 text-xs uppercase">{t('fingerprint.registeredDevices', 'Mesin Terdaftar')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -771,8 +771,8 @@ const FingerprintManagement = () => {
                   <AlertCircle className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-foreground text-base">Perbaiki Tautan PIN dari Mesin</h3>
-                  <p className="text-[11px] text-foreground/60">Mencocokkan ulang PIN database berdasarkan data asli di mesin {detail?.device?.name}</p>
+                  <h3 className="font-bold text-foreground text-base">{t('fingerprint.repairModal.title', 'Perbaiki Tautan PIN dari Mesin')}</h3>
+                  <p className="text-[11px] text-foreground/60">{t('fingerprint.repairModal.subtitle', { device: detail?.device?.name, defaultValue: `Mencocokkan ulang PIN database berdasarkan data asli di mesin ${detail?.device?.name}` })}</p>
                 </div>
               </div>
               <button
@@ -788,7 +788,7 @@ const FingerprintManagement = () => {
               {repairModal.loading ? (
                 <div className="py-12 flex flex-col items-center gap-3 text-foreground/60">
                   <Loader2 className="w-8 h-8 animate-spin text-amber-600" />
-                  <p className="text-xs font-semibold">Membaca daftar user dari mesin &amp; menganalisa konflik PIN...</p>
+                  <p className="text-xs font-semibold">{t('fingerprint.repairModal.scanning', 'Membaca daftar user dari mesin & menganalisa konflik PIN...')}</p>
                 </div>
               ) : repairModal.error ? (
                 <div className="p-4 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 font-semibold">
@@ -804,9 +804,9 @@ const FingerprintManagement = () => {
                       <table className="w-full text-xs">
                         <thead className="bg-secondary">
                           <tr>
-                            <th className="p-2.5 text-left font-bold text-foreground/70">Karyawan</th>
+                            <th className="p-2.5 text-left font-bold text-foreground/70">{t('common.employee', 'Karyawan')}</th>
                             <th className="p-2.5 text-left font-bold text-foreground/70">PIN Lama → Baru</th>
-                            <th className="p-2.5 text-left font-bold text-foreground/70">Keterangan</th>
+                            <th className="p-2.5 text-left font-bold text-foreground/70">{t('common.notes', 'Keterangan')}</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -817,7 +817,7 @@ const FingerprintManagement = () => {
                                 <span className="text-[10px] text-foreground/50 font-mono">{act.employeeCode}</span>
                               </td>
                               <td className="p-2.5 font-mono font-bold whitespace-nowrap">
-                                <span className="text-rose-600">{act.oldPin || '(Kosong)'}</span>
+                                <span className="text-rose-600">{act.oldPin || `(${t('common.empty', 'Kosong')})`}</span>
                                 <span className="mx-1.5 text-foreground/40">→</span>
                                 <span className={act.newPin ? 'text-emerald-600' : 'text-amber-600'}>
                                   {act.newPin || '(Dilepas)'}
@@ -895,14 +895,14 @@ const FingerprintManagement = () => {
               
               <div className="space-y-3">
                 <div>
-                  <label className="text-[10px] font-bold text-foreground/70 uppercase block mb-1">Cari Karyawan (Nama / NIK)</label>
+                  <label className="text-[10px] font-bold text-foreground/70 uppercase block mb-1">{t('fingerprint.linkModal.searchEmployee', 'Cari Karyawan (Nama / NIK)')}</label>
                   <div className="relative">
                     <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-foreground/50" />
                     <input
                       type="text"
                       value={linkSearch}
                       onChange={e => setLinkSearch(e.target.value)}
-                      placeholder="Ketik nama atau NIK..."
+                      placeholder={t('fingerprint.linkModal.searchPlaceholder', 'Ketik nama atau NIK...')}
                       className="w-full pl-9 pr-3 py-2.5 bg-secondary border border-border rounded-xl text-xs font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500"
                     />
                   </div>
@@ -915,7 +915,7 @@ const FingerprintManagement = () => {
                     onChange={e => setIncludeLinkedEmps(e.target.checked)}
                     className="w-3.5 h-3.5 rounded text-blue-600"
                   />
-                  <span>Tampilkan juga karyawan yang sudah punya Finger ID (Ganti ID)</span>
+                  <span>{t('fingerprint.linkModal.showAlreadyLinked', 'Tampilkan juga karyawan yang sudah punya Finger ID (Ganti ID)')}</span>
                 </label>
 
                 <div>
@@ -948,7 +948,7 @@ const FingerprintManagement = () => {
                         onChange={e => setSyncOtherOnLink(e.target.checked)}
                         className="w-3.5 h-3.5 rounded text-amber-600"
                       />
-                      <span>Sinkronkan PIN baru ini ke mesin-mesin sebelumnya juga</span>
+                      <span>{t('fingerprint.linkModal.syncOtherDevices', 'Sinkronkan PIN baru ini ke mesin-mesin sebelumnya juga')}</span>
                     </label>
                   </div>
                 )}
@@ -981,7 +981,7 @@ const FingerprintManagement = () => {
           <div className="bg-card rounded-3xl shadow-2xl w-full max-w-md p-6 animate-in zoom-in-95 duration-200">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
-                <Edit2 className="w-4 h-4 text-blue-600" /> Edit User Mesin (UID {editingMachineUser.uid})
+                <Edit2 className="w-4 h-4 text-blue-600" /> {t('fingerprint.editModal.title', { uid: editingMachineUser.uid, defaultValue: `Edit User Mesin (UID ${editingMachineUser.uid})` })}
               </h3>
               <button onClick={() => setEditingMachineUser(null)} className="text-foreground/50 hover:text-foreground/80">✕</button>
             </div>
@@ -992,26 +992,26 @@ const FingerprintManagement = () => {
 
             <div className="space-y-4">
               <div>
-                <label className="text-[10px] font-bold text-foreground/70 uppercase block mb-1">PIN / No. AC Baru (Maks 9 Karakter)</label>
+                <label className="text-[10px] font-bold text-foreground/70 uppercase block mb-1">{t('fingerprint.editModal.newPinLabel', 'PIN / No. AC Baru (Maks 9 Karakter)')}</label>
                 <input
                   type="text"
                   maxLength={9}
                   value={editMachineForm.newPin}
                   onChange={e => setEditMachineForm(prev => ({ ...prev, newPin: e.target.value }))}
                   className="w-full p-3 bg-secondary border border-border rounded-xl text-sm font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500"
-                  placeholder="Contoh: 15803"
+                  placeholder={t('fingerprint.editModal.pinPlaceholder', 'Contoh: 15803')}
                 />
               </div>
 
               <div>
-                <label className="text-[10px] font-bold text-foreground/70 uppercase block mb-1">Nama Tampil di Mesin</label>
+                <label className="text-[10px] font-bold text-foreground/70 uppercase block mb-1">{t('fingerprint.editModal.displayNameLabel', 'Nama Tampil di Mesin')}</label>
                 <input
                   type="text"
                   maxLength={24}
                   value={editMachineForm.newName}
                   onChange={e => setEditMachineForm(prev => ({ ...prev, newName: e.target.value }))}
                   className="w-full p-3 bg-secondary border border-border rounded-xl text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500"
-                  placeholder="Maksimal 24 karakter"
+                  placeholder={t('fingerprint.editModal.namePlaceholder', 'Maksimal 24 karakter')}
                 />
               </div>
 
@@ -1023,7 +1023,7 @@ const FingerprintManagement = () => {
                     onChange={e => setEditMachineForm(prev => ({ ...prev, syncOtherDevices: e.target.checked }))}
                     className="w-4 h-4 rounded text-blue-600"
                   />
-                  <span>Sinkronkan PIN baru ke mesin-mesin sebelumnya milik {editingMachineUser.employee?.name}</span>
+                  <span>{t('fingerprint.editModal.syncOtherDevicesFor', { name: editingMachineUser.employee?.name, defaultValue: `Sinkronkan PIN baru ke mesin-mesin sebelumnya milik ${editingMachineUser.employee?.name}` })}</span>
                 </label>
               )}
             </div>
@@ -1142,7 +1142,7 @@ const FingerprintManagement = () => {
                       <XCircle className="w-8 h-8 text-red-500" />
                     </div>
                     <h4 className="font-bold text-red-600">{t('fingerprint.enrollModal.failedTitle')}</h4>
-                    <p className="text-xs text-foreground/70 px-4 leading-relaxed">{enrollState.message || 'Sensor mesin tidak membaca jari dengan benar.'}</p>
+                    <p className="text-xs text-foreground/70 px-4 leading-relaxed">{enrollState.message || t('fingerprint.enrollModal.sensorError', 'Sensor mesin tidak membaca jari dengan benar.')}</p>
                     <button 
                       onClick={() => setEnrollState(prev => ({ ...prev, status: 'enrolling', message: '' }))}
                       className="mt-2 text-xs font-bold text-blue-600 hover:underline"

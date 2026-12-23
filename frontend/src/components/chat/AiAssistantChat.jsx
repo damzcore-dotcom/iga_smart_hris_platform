@@ -2,11 +2,13 @@ import React, { useState, useRef, useEffect } from 'react';
 import { MessageSquare, Send, X, Bot, Sparkles, Loader2, RefreshCw } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import api, { authAPI } from '../../services/api';
+import { useTranslation } from 'react-i18next';
 
 const AiAssistantChat = () => {
   const enableAI = import.meta.env.VITE_ENABLE_AI !== 'false';
   if (!enableAI) return null;
 
+  const { t, i18n } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   
   const { data: userData } = useQuery({
@@ -15,12 +17,12 @@ const AiAssistantChat = () => {
   });
 
   const user = userData?.data || authAPI.getStoredUser() || { role: 'EMPLOYEE' };
-  const isEnglish = user.role === 'DIREKTUR' || user.role === 'MANAGER';
+  const langKey = i18n.language;
 
   const [messages, setMessages] = useState([
     {
       role: 'model',
-      text: 'Halo! Saya adalah Asisten AI Smart HRIS Platform. Ada yang bisa saya bantu terkait data karyawan, absensi, BHL (Buruh Harian Lepas), cuti, atau info statistik lainnya?'
+      text: t('aiChat.greeting', 'Halo! Saya adalah Asisten AI Smart HRIS Platform. Ada yang bisa saya bantu terkait data karyawan, absensi, BHL (Buruh Harian Lepas), cuti, atau info statistik lainnya?')
     }
   ]);
   const [input, setInput] = useState('');
@@ -36,13 +38,11 @@ const AiAssistantChat = () => {
       setMessages([
         {
           role: 'model',
-          text: isEnglish 
-            ? 'Hello! I am the Smart HRIS Platform AI Assistant. How can I help you with employee data, attendance logs, daily workers (BHL), leaves, or other statistical analysis?'
-            : 'Halo! Saya adalah Asisten AI Smart HRIS Platform. Ada yang bisa saya bantu terkait data karyawan, absensi, BHL (Buruh Harian Lepas), cuti, atau info statistik lainnya?'
+          text: t('aiChat.greeting', 'Halo! Saya adalah Asisten AI Smart HRIS Platform. Ada yang bisa saya bantu terkait data karyawan, absensi, BHL (Buruh Harian Lepas), cuti, atau info statistik lainnya?')
         }
       ]);
     }
-  }, [isEnglish]);
+  }, [langKey, t]);
 
   useEffect(() => {
     if (isOpen) {
@@ -75,7 +75,7 @@ const AiAssistantChat = () => {
       if (res.data && res.data.reply) {
         setMessages(prev => [...prev, { role: 'model', text: res.data.reply }]);
       } else {
-        throw new Error(isEnglish ? 'Response format is invalid' : 'Format respon tidak sesuai');
+        throw new Error(t('aiChat.invalidResponse', 'Format respon tidak sesuai'));
       }
     } catch (err) {
       console.error('Chat error:', err);
@@ -83,9 +83,7 @@ const AiAssistantChat = () => {
         ...prev,
         { 
           role: 'model', 
-          text: isEnglish 
-            ? `Sorry, I failed to process your message. ${err.message || 'API connection issue.'}`
-            : `Maaf, saya gagal memproses pesan Anda. ${err.message || 'Koneksi API bermasalah.'}` 
+          text: t('aiChat.errorMsg', { error: err.message || t('aiChat.connectionIssue', 'Koneksi API bermasalah.'), defaultValue: `Maaf, saya gagal memproses pesan Anda. ${err.message || 'Koneksi API bermasalah.'}` })
         }
       ]);
     } finally {
@@ -97,9 +95,7 @@ const AiAssistantChat = () => {
     setMessages([
       {
         role: 'model',
-        text: isEnglish
-          ? 'Hello! The chat session has been reset. How can I help you with employee data, attendance logs, or daily workers today?'
-          : 'Halo! Sesi obrolan telah di-reset. Ada yang bisa saya bantu terkait data karyawan, absensi, atau BHL hari ini?'
+        text: t('aiChat.resetGreeting', 'Halo! Sesi obrolan telah di-reset. Ada yang bisa saya bantu terkait data karyawan, absensi, atau BHL hari ini?')
       }
     ]);
   };
@@ -204,7 +200,7 @@ const AiAssistantChat = () => {
             <div className="flex items-center gap-2">
               <button 
                 onClick={handleClearChat}
-                title={isEnglish ? "Reset Chat" : "Reset Obrolan"}
+                title={t('aiChat.resetChatTitle', 'Reset Obrolan')}
                 className="rounded-lg p-1.5 text-indigo-200 transition-colors hover:bg-card/10 hover:text-white cursor-pointer"
               >
                 <RefreshCw className="h-4 w-4" />
@@ -257,7 +253,7 @@ const AiAssistantChat = () => {
                   <div className="flex items-center gap-1">
                     <Loader2 className="h-4 w-4 animate-spin text-indigo-600 dark:text-indigo-400" />
                     <span className="text-xs text-foreground/60">
-                      {isEnglish ? 'Querying database...' : 'Membaca database...'}
+                      {t('aiChat.queryingDb', 'Membaca database...')}
                     </span>
                   </div>
                 </div>
@@ -276,7 +272,7 @@ const AiAssistantChat = () => {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={isEnglish ? "Ask about today's attendance, daily worker logs..." : "Tanyakan absensi hari ini, data BHL..."}
+              placeholder={t('aiChat.inputPlaceholder', 'Tanyakan absensi hari ini, data BHL...')}
               disabled={isLoading}
               className="flex-1 rounded-xl border border-border bg-card px-3.5 py-2 text-sm outline-none transition-shadow focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 dark:border-gray-700 dark:bg-gray-800"
             />

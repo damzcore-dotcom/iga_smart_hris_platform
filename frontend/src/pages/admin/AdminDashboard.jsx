@@ -238,12 +238,12 @@ const AdminDashboard = () => {
           type: 'warning',
           icon: AlertCircle,
           color: 'orange',
-          title: 'Perhatian Operasional',
+          title: t('dashboard.insight.operationalAlert', 'Perhatian Operasional'),
           desc: `Tim `,
           bold1: worst.fullName || worst.dept,
           desc2: ` mencatat angka hilangnya waktu produksi terbesar yaitu `,
-          bold2: `${worst.minutes} menit`,
-          desc3: `. Direkomendasikan evaluasi shift segera.`
+          bold2: `${worst.minutes} ${t('common.minutes', 'menit')}`,
+          desc3: `. ${t('dashboard.insight.recommendShiftEval', 'Direkomendasikan evaluasi shift segera.')}`
         });
       }
       
@@ -257,7 +257,7 @@ const AdminDashboard = () => {
           desc: `Tim `,
           bold1: best.fullName || best.dept,
           desc2: ` membuktikan tingkat kedisiplinan tertinggi dengan deviasi hanya `,
-          bold2: `${best.minutes} menit`,
+          bold2: `${best.minutes} ${t('common.minutes', 'menit')}`,
           desc3: `.`
         });
       }
@@ -268,10 +268,10 @@ const AdminDashboard = () => {
         type: 'info',
         icon: Activity,
         color: 'blue',
-        title: 'Sistem Optimal',
-        desc: `Alur operasional hari ini terdeteksi `,
+        title: t('dashboard.insight.systemOptimal', 'Sistem Optimal'),
+        desc: `${t('dashboard.insight.optimalDesc1', 'Alur operasional hari ini terdeteksi')} `,
         bold1: `stabil`,
-        desc2: ` tanpa adanya anomali keterlambatan struktural. Semua divisi `,
+        desc2: ` ${t('dashboard.insight.optimalDesc2', 'tanpa adanya anomali keterlambatan struktural. Semua divisi')} `,
         bold2: `berfungsi normal`,
         desc3: `.`
       });
@@ -423,9 +423,9 @@ const AdminDashboard = () => {
             <AlertCircle className="w-6 h-6 animate-pulse" />
           </div>
           <div className="flex-1 space-y-2 min-w-0">
-            <h4 className="font-extrabold text-amber-900 text-sm uppercase tracking-wider">Perhatian: Kontrak Kerja (PKWT) Segera Berakhir</h4>
+            <h4 className="font-extrabold text-amber-900 text-sm uppercase tracking-wider">{t('dashboard.contractAlert.title', 'Perhatian: Kontrak Kerja (PKWT) Segera Berakhir')}</h4>
             <p className="text-xs text-amber-800 font-semibold leading-relaxed">
-              Ada <span className="font-bold text-amber-900">{contractAlertsData.data.length} karyawan</span> yang kontrak kerjanya akan berakhir dalam waktu kurang dari 30 hari. Harap segera lakukan evaluasi perpanjangan kontrak.
+              {t('dashboard.contractAlert.desc', { count: contractAlertsData.data.length, defaultValue: `Ada ${contractAlertsData.data.length} karyawan yang kontrak kerjanya akan berakhir dalam waktu kurang dari 30 hari. Harap segera lakukan evaluasi perpanjangan kontrak.` })}
             </p>
             <div className="pt-1">
               <div className={`flex flex-wrap gap-2 transition-all duration-300 ${showAllAlerts ? 'max-h-48 overflow-y-auto pr-2' : ''}`}>
@@ -443,7 +443,7 @@ const AdminDashboard = () => {
                     onClick={() => setShowAllAlerts(!showAllAlerts)}
                     className="bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-300/50 px-3 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-wider transition-all active:scale-95 shadow-sm cursor-pointer"
                   >
-                    {showAllAlerts ? 'Sembunyikan' : `+ ${contractAlertsData.data.length - 10} Lainnya`}
+                    {showAllAlerts ? t('common.hide', 'Sembunyikan') : `+ ${contractAlertsData.data.length - 10} ${t('common.more', 'Lainnya')}`}
                   </button>
                 )}
               </div>
@@ -668,7 +668,7 @@ const AdminDashboard = () => {
                     contentStyle={{backgroundColor: 'var(--sys-card)', borderRadius: '16px', border: '1px solid var(--sys-border)', color: 'var(--sys-text)', boxShadow: 'var(--sys-shadow-lg)'}}
                     labelStyle={{color: 'var(--sys-text)', fontWeight: '700'}}
                   />
-                  <Bar dataKey="minutes" radius={[0, 6, 6, 0]} barSize={18} name="Mulai Terlambat (Menit)" animationDuration={1500}>
+                  <Bar dataKey="minutes" radius={[0, 6, 6, 0]} barSize={18} name={t('dashboard.charts.lateMinutesBar', 'Rata-rata Terlambat (Menit)')} animationDuration={1500}>
                     {chartData.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={entry.color || (index === 0 ? 'var(--sys-primary)' : 'var(--sys-primary-light)')} className="transition-all duration-300 hover:opacity-80" />
                     ))}
@@ -730,7 +730,7 @@ const AdminDashboard = () => {
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className={`px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-wider border ${badgeClass}`}>
-                          {n.title.toLowerCase().includes("face") ? "Wajah" : n.title.toLowerCase().includes("leave") ? "Izin" : n.title.toLowerCase().includes("kontrak") || n.title.toLowerCase().includes("pkwt") ? "PKWT" : "Koreksi"}
+                          {n.title.toLowerCase().includes("face") ? t('dashboard.notifBadge.face', 'Wajah') : n.title.toLowerCase().includes("leave") ? t('dashboard.notifBadge.leave', 'Izin') : n.title.toLowerCase().includes("kontrak") || n.title.toLowerCase().includes("pkwt") ? "PKWT" : t('dashboard.notifBadge.correction', 'Koreksi')}
                         </span>
                         <p className="text-xs font-bold text-foreground truncate group-hover/item:text-blue-600 transition-colors">
                           {n.desc}

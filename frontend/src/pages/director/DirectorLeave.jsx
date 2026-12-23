@@ -128,15 +128,15 @@ const DirectorLeave = () => {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-foreground tracking-tight">Leave Review</h1>
-          <p className="text-sm text-foreground/70 mt-1">Institutional leave auditing</p>
+          <h1 className="text-3xl font-bold text-foreground tracking-tight">{t('directorLeave.title', 'Tinjauan Cuti & Izin')}</h1>
+          <p className="text-sm text-foreground/70 mt-1">{t('directorLeave.subtitle', 'Audit pengajuan cuti & izin perusahaan')}</p>
         </div>
         <button 
           onClick={handleExport}
           disabled={!records.length}
           className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow-sm disabled:opacity-30 transition-all active:scale-95"
         >
-          <Download className="w-4 h-4" /> Export Records
+          <Download className="w-4 h-4" /> {t('directorLeave.exportRecords', 'Ekspor Data')}
         </button>
       </div>
 
@@ -144,12 +144,12 @@ const DirectorLeave = () => {
       <div className="bg-card p-6 border border-border rounded-2xl shadow-sm">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="space-y-2">
-            <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1">Search</label>
+            <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1">{t('common.search', 'Cari')}</label>
             <div className="relative group">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-foreground/50 group-focus-within:text-blue-500 transition-colors" />
               <input 
                 type="text" 
-                placeholder="Name or NIK..." 
+                placeholder={t('directorLeave.searchPlaceholder', 'Nama atau NIK...')} 
                 value={search}
                 onChange={e => { setSearch(e.target.value); setPage(1); }}
                 className="w-full bg-secondary border border-border rounded-xl pl-10 pr-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 placeholder:text-foreground/50"
@@ -158,27 +158,27 @@ const DirectorLeave = () => {
           </div>
 
           <div className="space-y-2">
-            <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1">Status</label>
+            <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1">{t('common.status', 'Status')}</label>
             <select 
               value={status} 
               onChange={e => { setStatus(e.target.value); setPage(1); }}
               className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 appearance-none cursor-pointer"
             >
-              <option value="">All Status</option>
-              <option value="PENDING">Pending</option>
-              <option value="APPROVED">Approved</option>
-              <option value="REJECTED">Rejected</option>
+              <option value="">{t('common.allStatus', 'Semua Status')}</option>
+              <option value="PENDING">{t('leave.status.PENDING', 'Menunggu')}</option>
+              <option value="APPROVED">{t('leave.status.APPROVED', 'Disetujui')}</option>
+              <option value="REJECTED">{t('leave.status.REJECTED', 'Ditolak')}</option>
             </select>
           </div>
 
           <div className="space-y-2">
-            <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1">Department</label>
+            <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1">{t('common.department', 'Departemen')}</label>
             <select 
               value={dept} 
               onChange={e => { setDept(e.target.value); setPage(1); }}
               className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 appearance-none cursor-pointer"
             >
-              <option value="">All Departments</option>
+              <option value="">{t('common.allDepartments', 'Semua Departemen')}</option>
               {departments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
             </select>
           </div>
@@ -189,7 +189,7 @@ const DirectorLeave = () => {
       <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-sm">
         <div className="px-6 py-4 border-b border-border flex items-center justify-between bg-secondary">
           <p className="text-xs font-semibold text-foreground/70">
-            Showing <span className="text-foreground font-bold">{total}</span> records
+            {t('directorLeave.showingRecords', { total, defaultValue: `Menampilkan ${total} data` })}
           </p>
         </div>
         
@@ -199,31 +199,31 @@ const DirectorLeave = () => {
               <tr className="bg-secondary border-b border-border">
                 <th className="px-6 py-4">
                   <button onClick={() => handleSort('name')} className="flex items-center gap-2 group/btn">
-                    <span className="text-xs font-semibold text-foreground/70 uppercase tracking-wider group-hover/btn:text-blue-600 transition-colors">Personnel</span>
+                    <span className="text-xs font-semibold text-foreground/70 uppercase tracking-wider group-hover/btn:text-blue-600 transition-colors">{t('directorLeave.colPersonnel', 'Karyawan')}</span>
                     <SortIcon column="name" />
                   </button>
                 </th>
                 <th className="px-4 py-4">
                   <button onClick={() => handleSort('type')} className="flex items-center gap-2 group/btn">
-                    <span className="text-xs font-semibold text-foreground/70 uppercase tracking-wider group-hover/btn:text-blue-600 transition-colors">Type</span>
+                    <span className="text-xs font-semibold text-foreground/70 uppercase tracking-wider group-hover/btn:text-blue-600 transition-colors">{t('directorLeave.colType', 'Jenis')}</span>
                     <SortIcon column="type" />
                   </button>
                 </th>
                 <th className="px-4 py-4">
                   <button onClick={() => handleSort('startDate')} className="flex items-center gap-2 group/btn">
-                    <span className="text-xs font-semibold text-foreground/70 uppercase tracking-wider group-hover/btn:text-blue-600 transition-colors">Date Range</span>
+                    <span className="text-xs font-semibold text-foreground/70 uppercase tracking-wider group-hover/btn:text-blue-600 transition-colors">{t('directorLeave.colDateRange', 'Rentang Tanggal')}</span>
                     <SortIcon column="startDate" />
                   </button>
                 </th>
                 <th className="px-4 py-4 text-center">
-                  <span className="text-xs font-semibold text-foreground/70 uppercase tracking-wider">Duration</span>
+                  <span className="text-xs font-semibold text-foreground/70 uppercase tracking-wider">{t('directorLeave.colDuration', 'Durasi')}</span>
                 </th>
                 <th className="px-4 py-4">
-                  <span className="text-xs font-semibold text-foreground/70 uppercase tracking-wider">Reason</span>
+                  <span className="text-xs font-semibold text-foreground/70 uppercase tracking-wider">{t('directorLeave.colReason', 'Alasan')}</span>
                 </th>
                 <th className="px-6 py-4 text-center">
                   <button onClick={() => handleSort('status')} className="flex items-center gap-2 mx-auto group/btn">
-                    <span className="text-xs font-semibold text-foreground/70 uppercase tracking-wider group-hover/btn:text-blue-600 transition-colors">Status</span>
+                    <span className="text-xs font-semibold text-foreground/70 uppercase tracking-wider group-hover/btn:text-blue-600 transition-colors">{t('common.status', 'Status')}</span>
                     <SortIcon column="status" />
                   </button>
                 </th>
@@ -235,7 +235,7 @@ const DirectorLeave = () => {
                   <td colSpan="6" className="text-center py-20">
                     <div className="flex flex-col items-center gap-4">
                       <Loader2 className="w-10 h-10 animate-spin text-blue-600" />
-                      <p className="text-sm text-foreground/50">Loading...</p>
+                      <p className="text-sm text-foreground/50">{t('common.loading', 'Memuat...')}</p>
                     </div>
                   </td>
                 </tr>
@@ -247,8 +247,8 @@ const DirectorLeave = () => {
                         <FileText className="w-8 h-8 text-foreground/40" />
                       </div>
                       <div>
-                        <p className="text-sm font-semibold text-foreground/70">No records found</p>
-                        <p className="text-xs text-foreground/50 mt-1">Try adjusting your filters</p>
+                        <p className="text-sm font-semibold text-foreground/70">{t('directorLeave.noRecords', 'Tidak ada data ditemukan')}</p>
+                        <p className="text-xs text-foreground/50 mt-1">{t('directorLeave.tryAdjustFilters', 'Coba sesuaikan filter pencarian Anda')}</p>
                       </div>
                     </div>
                   </td>
@@ -270,7 +270,7 @@ const DirectorLeave = () => {
                     </td>
                     <td className="px-4 py-4">
                        <span className="px-3 py-1 rounded-lg bg-secondary text-foreground/80 text-xs font-semibold border border-border">
-                        {LEAVE_TYPE_MAP[r.type] || r.type}
+                        {['Cuti', 'CUTI'].includes(r.type) ? t('employee.leavePage.typeLeave', 'Cuti') : ['Sakit', 'SAKIT'].includes(r.type) ? t('employee.leavePage.typeSick', 'Sakit') : ['Izin', 'IZIN'].includes(r.type) ? t('employee.leavePage.typePermit', 'Izin') : r.type}
                       </span>
                     </td>
                     <td className="px-4 py-4">
@@ -289,7 +289,7 @@ const DirectorLeave = () => {
                     </td>
                     <td className="px-6 py-4 text-center">
                       <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border ${cfg.color}`}>
-                        {cfg.label}
+                        {t(`leave.status.${r.status}`, cfg.label)}
                       </span>
                     </td>
                   </tr>
@@ -303,7 +303,7 @@ const DirectorLeave = () => {
         {!isLoading && records.length > 0 && (
           <div className="px-6 py-4 border-t border-border bg-secondary flex items-center justify-between">
             <p className="text-xs text-foreground/70 font-medium">
-              Page <span className="text-foreground font-bold">{page}</span> of <span className="text-foreground font-bold">{totalPages}</span>
+              {t('common.pageOf', { page, totalPages, defaultValue: `Halaman ${page} dari ${totalPages}` })}
             </p>
             <div className="flex gap-2">
               <button

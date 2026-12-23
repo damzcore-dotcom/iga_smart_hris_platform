@@ -194,10 +194,10 @@ const AttendanceSummary = ({
           { key: 'Hadir', label: t('attendancePage.kpiPresent'), value: displaySummary.hadir, color: 'emerald', icon: CheckCircle2, desc: t('attendancePage.presentOnTime') },
           { key: 'Terlambat', label: t('attendancePage.kpiLate'), value: displaySummary.telat, color: 'amber', icon: Clock, desc: t('attendancePage.lateArrival') },
           { key: 'Pulang Cepat', label: t('attendancePage.kpiEarlyDeparture'), value: displaySummary.earlyDeparture ?? displaySummary.pulangCepat ?? 0, color: 'purple', icon: Clock, desc: t('attendancePage.kpiEarlyDeparture') },
-          { key: 'Mangkir', label: 'Tdk Lengkap', value: displaySummary.mangkir, color: 'rose', icon: AlertCircle, desc: 'Tanpa Masuk/Pulang' },
+          { key: 'Mangkir', label: t('attendancePage.kpiIncomplete', 'Tdk Lengkap'), value: displaySummary.mangkir, color: 'rose', icon: AlertCircle, desc: t('attendancePage.kpiIncompleteDesc', 'Tanpa Masuk/Pulang') },
           { key: 'Alpa', label: t('attendancePage.kpiAbsent'), value: displaySummary.absen, color: 'red', icon: XCircle, desc: t('attendancePage.kpiAbsent') },
           displaySummary.uniqueEmployeeCount === 1 && { key: 'Total Terlambat', label: t('attendancePage.kpiTotalLate'), value: formatDuration(displaySummary.totalLate || 0, i18n.language), color: 'rose', icon: Clock, desc: t('attendancePage.kpiTotalLate') },
-          { key: 'Lainnya', label: t('attendancePage.kpiOther'), value: (displaySummary.holiday || 0) + (displaySummary.cuti || 0) + (displaySummary.sakit || 0) + (displaySummary.izin || 0) + (displaySummary.dinas || 0), color: 'slate', icon: Calendar, desc: 'Libur / Cuti / Sakit / Izin' },
+          { key: 'Lainnya', label: t('attendancePage.kpiOther'), value: (displaySummary.holiday || 0) + (displaySummary.cuti || 0) + (displaySummary.sakit || 0) + (displaySummary.izin || 0) + (displaySummary.dinas || 0), color: 'slate', icon: Calendar, desc: t('attendancePage.kpiOtherDesc', 'Libur / Cuti / Sakit / Izin') },
         ].filter(Boolean).map((item) => {
           const isActive = 
             (item.key === 'Total Data' && !appliedFilters.status) ||
@@ -250,7 +250,7 @@ const AttendanceSummary = ({
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-[10px] font-bold text-blue-600 bg-blue-50 border border-blue-100 px-2 py-0.5 rounded-md uppercase tracking-widest">
-                    Rapor Kehadiran Karyawan
+                    {t('attendancePage.employeeReportCard', 'Rapor Kehadiran Karyawan')}
                   </span>
                   {dataList[0]?.employeeCode && (
                     <span className="text-[10px] font-mono font-bold text-foreground/60 bg-secondary px-2 py-0.5 rounded-md">
@@ -271,24 +271,24 @@ const AttendanceSummary = ({
 
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
               <div className="bg-emerald-50/70 border border-emerald-100 rounded-xl px-3.5 py-2">
-                <p className="text-[9px] font-bold text-emerald-700 uppercase">Kehadiran</p>
+                <p className="text-[9px] font-bold text-emerald-700 uppercase">{t('attendancePage.attendanceLabel', 'Kehadiran')}</p>
                 <p className="text-base font-black text-emerald-700">{attendanceRatePct === null ? '—' : `${attendanceRatePct}%`}</p>
               </div>
               <div className="bg-secondary/70 border border-border rounded-xl px-3.5 py-2">
-                <p className="text-[9px] font-bold text-foreground/60 uppercase">Hadir Tepat</p>
-                <p className="text-base font-black text-foreground">{displaySummary.hadir || 0} hr</p>
+                <p className="text-[9px] font-bold text-foreground/60 uppercase">{t('attendancePage.onTimeShort', 'Hadir Tepat')}</p>
+                <p className="text-base font-black text-foreground">{displaySummary.hadir || 0} {t('common.daysShort', 'hr')}</p>
               </div>
               <div className="bg-amber-50/70 border border-amber-100 rounded-xl px-3.5 py-2">
-                <p className="text-[9px] font-bold text-amber-700 uppercase">Terlambat</p>
+                <p className="text-[9px] font-bold text-amber-700 uppercase">{t('attendancePage.kpiLate')}</p>
                 <p className="text-base font-black text-amber-700">{displaySummary.telat || 0}x ({formatDuration(displaySummary.totalLate || 0, i18n.language)})</p>
               </div>
               <div className="bg-rose-50/70 border border-rose-100 rounded-xl px-3.5 py-2">
-                <p className="text-[9px] font-bold text-rose-700 uppercase">Alpa / Mangkir</p>
-                <p className="text-base font-black text-rose-700">{(displaySummary.absen || 0) + (displaySummary.mangkir || 0)} hr</p>
+                <p className="text-[9px] font-bold text-rose-700 uppercase">{t('attendancePage.absentIncompleteShort', 'Alpa / Tdk Lengkap')}</p>
+                <p className="text-base font-black text-rose-700">{(displaySummary.absen || 0) + (displaySummary.mangkir || 0)} {t('common.daysShort', 'hr')}</p>
               </div>
               <div className="bg-purple-50/70 border border-purple-100 rounded-xl px-3.5 py-2 col-span-2 sm:col-span-1">
-                <p className="text-[9px] font-bold text-purple-700 uppercase">Cuti/Izin/Sakit</p>
-                <p className="text-base font-black text-purple-700">{(displaySummary.cuti || 0) + (displaySummary.izin || 0) + (displaySummary.sakit || 0)} hr</p>
+                <p className="text-[9px] font-bold text-purple-700 uppercase">{t('attendancePage.leaveSickPermitShort', 'Cuti/Izin/Sakit')}</p>
+                <p className="text-base font-black text-purple-700">{(displaySummary.cuti || 0) + (displaySummary.izin || 0) + (displaySummary.sakit || 0)} {t('common.daysShort', 'hr')}</p>
               </div>
             </div>
           </div>

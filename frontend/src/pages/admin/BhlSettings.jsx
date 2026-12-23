@@ -218,15 +218,15 @@ export default function BhlSettings() {
           {/* Kebijakan Perhitungan Jam Kerja, Istirahat & Lembur BHL Harian Flat */}
           <div className="pt-5 border-t border-border space-y-4">
             <div>
-              <h3 className="text-sm font-bold text-foreground">Kebijakan Perhitungan Upah BHL Harian (Flat)</h3>
+              <h3 className="text-sm font-bold text-foreground">{t('bhlSettings.policy.title', 'Kebijakan Perhitungan Upah BHL Harian (Flat)')}</h3>
               <p className="text-[11px] text-foreground/60 mt-0.5">
-                Atur jam kerja standar harian, potongan jam istirahat, dan apakah jam lebih dihitung lembur otomatis.
+                {t('bhlSettings.policy.subtitle', 'Atur jam kerja standar harian, potongan jam istirahat, dan apakah jam lebih dihitung lembur otomatis.')}
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="space-y-1.5">
                 <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">
-                  Jam Kerja Standar / Hari
+                  {t('bhlSettings.policy.standardHoursLabel', 'Jam Kerja Standar / Hari')}
                 </label>
                 <div className="relative">
                   <input
@@ -238,14 +238,14 @@ export default function BhlSettings() {
                     onChange={(e) => setBhlPolicy(prev => ({ ...prev, bhlStandardHours: e.target.value }))}
                     className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                   />
-                  <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-foreground/50">Jam</span>
+                  <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-foreground/50">{t('common.hours', 'Jam')}</span>
                 </div>
-                <p className="text-[10px] text-foreground/50 ml-1">Default: 8 jam (= 100% upah harian)</p>
+                <p className="text-[10px] text-foreground/50 ml-1">{t('bhlSettings.policy.standardHoursHelp', 'Default: 8 jam (= 100% upah harian)')}</p>
               </div>
 
               <div className="space-y-1.5">
                 <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">
-                  Potongan Jam Istirahat
+                  {t('bhlSettings.policy.breakMinutesLabel', 'Potongan Jam Istirahat')}
                 </label>
                 <div className="relative">
                   <input
@@ -257,24 +257,24 @@ export default function BhlSettings() {
                     onChange={(e) => setBhlPolicy(prev => ({ ...prev, bhlBreakMinutes: e.target.value }))}
                     className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                   />
-                  <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-foreground/50">Menit</span>
+                  <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-foreground/50">{t('common.minutes', 'Menit')}</span>
                 </div>
-                <p className="text-[10px] text-foreground/50 ml-1">Mis. 60 mnt (07:30–16:30 = 8 jam bersih)</p>
+                <p className="text-[10px] text-foreground/50 ml-1">{t('bhlSettings.policy.breakMinutesHelp', 'Mis. 60 mnt (07:30–16:30 = 8 jam bersih)')}</p>
               </div>
 
               <div className="space-y-1.5">
                 <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">
-                  Lembur Otomatis BHL
+                  {t('bhlSettings.policy.autoOvertimeLabel', 'Lembur Otomatis BHL')}
                 </label>
                 <select
                   value={bhlPolicy.bhlOvertimeEnabled}
                   onChange={(e) => setBhlPolicy(prev => ({ ...prev, bhlOvertimeEnabled: e.target.value }))}
                   className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 cursor-pointer"
                 >
-                  <option value="false">Tidak (Maks. 100% Upah Harian)</option>
-                  <option value="true">Ya (Hitung Jam Lebih Per Jam)</option>
+                  <option value="false">{t('bhlSettings.policy.overtimeNo', 'Tidak (Maks. 100% Upah Harian)')}</option>
+                  <option value="true">{t('bhlSettings.policy.overtimeYes', 'Ya (Hitung Jam Lebih Per Jam)')}</option>
                 </select>
-                <p className="text-[10px] text-foreground/50 ml-1">Bila Ya, jam kerja &gt; standar dibayar per jam</p>
+                <p className="text-[10px] text-foreground/50 ml-1">{t('bhlSettings.policy.autoOvertimeHelp', 'Bila Ya, jam kerja > standar dibayar per jam')}</p>
               </div>
             </div>
           </div>
@@ -300,15 +300,15 @@ export default function BhlSettings() {
               <Clock className="w-6 h-6" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-foreground tracking-tight">Default Jam Kerja BHL per Bagian</h2>
-              <p className="text-xs text-foreground/70 mt-1">Konfigurasi jam masuk & jam pulang otomatis saat input absen BHL</p>
+              <h2 className="text-xl font-bold text-foreground tracking-tight">{t('bhlSettings.schedules.title', 'Default Jam Kerja BHL per Bagian')}</h2>
+              <p className="text-xs text-foreground/70 mt-1">{t('bhlSettings.schedules.subtitle', 'Konfigurasi jam masuk & jam pulang otomatis saat input absen BHL')}</p>
             </div>
           </div>
           <button
             onClick={openAddScheduleModal}
             className="px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl text-xs flex items-center gap-2 shadow-sm transition-all"
           >
-            <Plus className="w-4 h-4" /> Tambah Jadwal Bagian
+            <Plus className="w-4 h-4" /> {t('bhlSettings.schedules.addBtn', 'Tambah Jadwal Bagian')}
           </button>
         </div>
 
@@ -323,19 +323,19 @@ export default function BhlSettings() {
             <table className="w-full text-left text-xs">
               <thead className="bg-secondary/70 text-[10px] font-bold text-foreground/70 uppercase tracking-wider">
                 <tr>
-                  <th className="px-4 py-3">Departemen</th>
-                  <th className="px-4 py-3">Bagian (Section)</th>
-                  <th className="px-4 py-3 text-center">Jam Masuk</th>
-                  <th className="px-4 py-3 text-center">Jam Keluar</th>
-                  <th className="px-4 py-3">Catatan</th>
-                  <th className="px-4 py-3 text-center">Aksi</th>
+                  <th className="px-4 py-3">{t('common.department', 'Departemen')}</th>
+                  <th className="px-4 py-3">{t('bhlSettings.schedules.colSection', 'Bagian (Section)')}</th>
+                  <th className="px-4 py-3 text-center">{t('attendancePage.colCheckIn', 'Jam Masuk')}</th>
+                  <th className="px-4 py-3 text-center">{t('attendancePage.colCheckOut', 'Jam Keluar')}</th>
+                  <th className="px-4 py-3">{t('common.notes', 'Catatan')}</th>
+                  <th className="px-4 py-3 text-center">{t('common.actions', 'Aksi')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {scheduleRules.map((rule) => (
                   <tr key={rule.id} className="hover:bg-secondary/40 transition-colors">
                     <td className="px-4 py-3 font-bold text-foreground">{rule.deptName}</td>
-                    <td className="px-4 py-3 text-foreground/80">{rule.sectionName || <span className="text-foreground/40 italic">Semua Bagian</span>}</td>
+                    <td className="px-4 py-3 text-foreground/80">{rule.sectionName || <span className="text-foreground/40 italic">{t('common.allSections', 'Semua Bagian')}</span>}</td>
                     <td className="px-4 py-3 text-center font-bold text-emerald-600 bg-emerald-50/50 rounded-lg">{rule.startTime}</td>
                     <td className="px-4 py-3 text-center font-bold text-blue-600 bg-blue-50/50 rounded-lg">{rule.endTime}</td>
                     <td className="px-4 py-3 text-foreground/60">{rule.notes || '-'}</td>
@@ -344,7 +344,7 @@ export default function BhlSettings() {
                         <button
                           onClick={() => openEditScheduleModal(rule)}
                           className="p-1.5 rounded-lg text-foreground/60 hover:text-blue-600 hover:bg-blue-50"
-                          title="Edit"
+                          title={t('common.edit', 'Edit')}
                         >
                           <Edit2 className="w-3.5 h-3.5" />
                         </button>
@@ -355,7 +355,7 @@ export default function BhlSettings() {
                             }
                           }}
                           className="p-1.5 rounded-lg text-foreground/60 hover:text-rose-600 hover:bg-rose-50"
-                          title="Hapus"
+                          title={t('common.delete', 'Hapus')}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -375,7 +375,7 @@ export default function BhlSettings() {
           <div className="bg-card border border-border w-full max-w-md rounded-3xl p-6 shadow-xl space-y-5">
             <div className="flex items-center justify-between pb-3 border-b border-border">
               <h3 className="font-bold text-foreground text-base">
-                {editingSchedule ? 'Edit Jadwal Jam Kerja BHL' : 'Tambah Jadwal Jam Kerja BHL'}
+                {editingSchedule ? t('bhlSettings.schedules.editTitle', 'Edit Jadwal Jam Kerja BHL') : t('bhlSettings.schedules.addTitle', 'Tambah Jadwal Jam Kerja BHL')}
               </h3>
               <button 
                 onClick={() => setIsScheduleModalOpen(false)}
@@ -388,12 +388,12 @@ export default function BhlSettings() {
             <form onSubmit={handleSaveSchedule} className="space-y-4 text-xs">
               <div>
                 <label className="font-bold text-foreground/70 uppercase tracking-wider block mb-1">
-                  Nama Departemen <span className="text-rose-500">*</span>
+                  {t('bhlSettings.schedules.deptName', 'Nama Departemen')} <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="Misal: PRODUKSI, MAINTENANCE, WWTP, FINISHING"
+                  placeholder={t('bhlSettings.schedules.deptPlaceholder', 'Misal: PRODUKSI, MAINTENANCE, WWTP, FINISHING')}
                   value={scheduleForm.deptName}
                   onChange={(e) => setScheduleForm({ ...scheduleForm, deptName: e.target.value })}
                   className="w-full bg-secondary border border-border rounded-xl px-4 py-2.5 text-foreground font-semibold"
@@ -402,11 +402,11 @@ export default function BhlSettings() {
 
               <div>
                 <label className="font-bold text-foreground/70 uppercase tracking-wider block mb-1">
-                  Bagian / Section <span className="text-foreground/40 font-normal">(Opsional)</span>
+                  {t('bhlSettings.schedules.sectionLabel', 'Bagian / Section')} <span className="text-foreground/40 font-normal">({t('common.optional', 'Opsional')})</span>
                 </label>
                 <input
                   type="text"
-                  placeholder="Misal: Buang Benang, Packing, Utility"
+                  placeholder={t('bhlSettings.schedules.sectionPlaceholder', 'Misal: Buang Benang, Packing, Utility')}
                   value={scheduleForm.sectionName}
                   onChange={(e) => setScheduleForm({ ...scheduleForm, sectionName: e.target.value })}
                   className="w-full bg-secondary border border-border rounded-xl px-4 py-2.5 text-foreground"
@@ -416,7 +416,7 @@ export default function BhlSettings() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="font-bold text-foreground/70 uppercase tracking-wider block mb-1">
-                    Jam Masuk <span className="text-rose-500">*</span>
+                    {t('attendancePage.colCheckIn', 'Jam Masuk')} <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="time"
@@ -428,7 +428,7 @@ export default function BhlSettings() {
                 </div>
                 <div>
                   <label className="font-bold text-foreground/70 uppercase tracking-wider block mb-1">
-                    Jam Keluar <span className="text-rose-500">*</span>
+                    {t('attendancePage.colCheckOut', 'Jam Keluar')} <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="time"
@@ -441,10 +441,10 @@ export default function BhlSettings() {
               </div>
 
               <div>
-                <label className="font-bold text-foreground/70 uppercase tracking-wider block mb-1">Catatan</label>
+                <label className="font-bold text-foreground/70 uppercase tracking-wider block mb-1">{t('common.notes', 'Catatan')}</label>
                 <input
                   type="text"
-                  placeholder="Catatan shift atau toleransi"
+                  placeholder={t('bhlSettings.schedules.notesPlaceholder', 'Catatan shift atau toleransi')}
                   value={scheduleForm.notes}
                   onChange={(e) => setScheduleForm({ ...scheduleForm, notes: e.target.value })}
                   className="w-full bg-secondary border border-border rounded-xl px-4 py-2.5 text-foreground"

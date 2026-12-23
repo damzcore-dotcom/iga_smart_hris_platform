@@ -19,26 +19,27 @@ const toCommaString = (arr) => {
   return arr.join(',');
 };
 
-const ATTENDANCE_STATUS_OPTIONS = [
-  { value: 'HADIR', label: 'Hadir' },
-  { value: 'TERLAMBAT', label: 'Terlambat' },
-  { value: 'ALPA', label: 'Alpa / Tidak Hadir' },
-  { value: 'TIDAK_LENGKAP', label: 'Tidak Lengkap (Lupa Pulang)' },
-  { value: 'SAKIT', label: 'Sakit' },
-  { value: 'IZIN', label: 'Izin' },
-  { value: 'CUTI', label: 'Cuti' },
-  { value: 'LIBUR', label: 'Libur' },
-  { value: 'BELUM_ABSEN', label: 'Belum Absen' }
-];
-
-const EMPLOYEE_STATUS_OPTIONS = [
-  { value: 'ACTIVE', label: 'Karyawan Aktif' },
-  { value: 'ON_LEAVE', label: 'Sedang Cuti' },
-  { value: 'TERMINATED', label: 'Sudah Keluar' }
-];
-
 const AttendanceFilters = ({ onApply, isLoading, currentSearch, initialFilters }) => {
   const { t } = useTranslation();
+
+  const ATTENDANCE_STATUS_OPTIONS = useMemo(() => [
+    { value: 'HADIR', label: t('attendanceStatuses.HADIR.label', 'Hadir') },
+    { value: 'TERLAMBAT', label: t('attendanceStatuses.TERLAMBAT.label', 'Terlambat') },
+    { value: 'ALPA', label: t('attendanceStatuses.ALPA.filterLabel', 'Alpa / Tidak Hadir') },
+    { value: 'TIDAK_LENGKAP', label: t('attendanceStatuses.TIDAK_LENGKAP.filterLabel', 'Tidak Lengkap (Lupa Pulang)') },
+    { value: 'SAKIT', label: t('attendanceStatuses.SAKIT.label', 'Sakit') },
+    { value: 'IZIN', label: t('attendanceStatuses.IZIN.label', 'Izin') },
+    { value: 'CUTI', label: t('attendanceStatuses.CUTI.label', 'Cuti') },
+    { value: 'DINAS', label: t('attendanceStatuses.DINAS.label', 'Dinas') },
+    { value: 'LIBUR', label: t('attendanceStatuses.LIBUR.label', 'Libur') },
+    { value: 'BELUM_ABSEN', label: t('attendanceStatuses.BELUM_ABSEN.label', 'Belum Absen') }
+  ], [t]);
+
+  const EMPLOYEE_STATUS_OPTIONS = useMemo(() => [
+    { value: 'ACTIVE', label: t('attendancePage.empStatusActive', 'Karyawan Aktif') },
+    { value: 'ON_LEAVE', label: t('attendancePage.empStatusOnLeave', 'Sedang Cuti') },
+    { value: 'TERMINATED', label: t('attendancePage.empStatusTerminated', 'Sudah Keluar') }
+  ], [t]);
   
   const [filterDate, setFilterDate] = useState(initialFilters?.period || 'Today');
   const [customStart, setCustomStart] = useState(initialFilters?.startDate || '');
@@ -266,7 +267,7 @@ const AttendanceFilters = ({ onApply, isLoading, currentSearch, initialFilters }
     selectedDepts.forEach(d => {
       chips.push({
         id: `dept-${d}`,
-        label: `Dept: ${d}`,
+        label: `${t('attendancePage.department')}: ${d}`,
         onRemove: () => {
           const next = selectedDepts.filter(item => item !== d);
           setSelectedDepts(next);
@@ -279,7 +280,7 @@ const AttendanceFilters = ({ onApply, isLoading, currentSearch, initialFilters }
     selectedSections.forEach(s => {
       chips.push({
         id: `sec-${s}`,
-        label: `Bagian: ${s}`,
+        label: `${t('attendancePage.section')}: ${s}`,
         onRemove: () => {
           const next = selectedSections.filter(item => item !== s);
           setSelectedSections(next);
@@ -292,7 +293,7 @@ const AttendanceFilters = ({ onApply, isLoading, currentSearch, initialFilters }
     selectedPositions.forEach(p => {
       chips.push({
         id: `pos-${p}`,
-        label: `Jabatan: ${p}`,
+        label: `${t('attendancePage.position')}: ${p}`,
         onRemove: () => {
           const next = selectedPositions.filter(item => item !== p);
           setSelectedPositions(next);
@@ -306,7 +307,7 @@ const AttendanceFilters = ({ onApply, isLoading, currentSearch, initialFilters }
       const match = ATTENDANCE_STATUS_OPTIONS.find(o => o.value === st);
       chips.push({
         id: `st-${st}`,
-        label: `Status: ${match ? match.label : st}`,
+        label: `${t('attendancePage.status')}: ${match ? match.label : st}`,
         onRemove: () => {
           const next = selectedStatuses.filter(item => item !== st);
           setSelectedStatuses(next);
@@ -320,7 +321,7 @@ const AttendanceFilters = ({ onApply, isLoading, currentSearch, initialFilters }
       const match = EMPLOYEE_STATUS_OPTIONS.find(o => o.value === es);
       chips.push({
         id: `es-${es}`,
-        label: `Karyawan: ${match ? match.label : es}`,
+        label: `${t('attendancePage.employeeStatusLabel', 'Status Karyawan')}: ${match ? match.label : es}`,
         onRemove: () => {
           const next = selectedEmpStatuses.filter(item => item !== es);
           setSelectedEmpStatuses(next);
@@ -334,7 +335,7 @@ const AttendanceFilters = ({ onApply, isLoading, currentSearch, initialFilters }
       const match = locationOptions.find(o => o.value === locId);
       chips.push({
         id: `loc-${locId}`,
-        label: `Cabang: ${match ? match.label : locId}`,
+        label: `${t('attendancePage.branchLabel', 'Cabang')}: ${match ? match.label : locId}`,
         onRemove: () => {
           const next = selectedLocations.filter(item => item !== locId);
           setSelectedLocations(next);
@@ -347,7 +348,7 @@ const AttendanceFilters = ({ onApply, isLoading, currentSearch, initialFilters }
     if (searchQuery.trim()) {
       chips.push({
         id: `search-${searchQuery}`,
-        label: `Cari: "${searchQuery}"`,
+        label: `${t('common.search', 'Cari')}: "${searchQuery}"`,
         onRemove: () => {
           setSearchQuery('');
           triggerApply({ search: '' });
@@ -379,12 +380,12 @@ const AttendanceFilters = ({ onApply, isLoading, currentSearch, initialFilters }
           {/* Quick period buttons: Today, This Week, This Month, Last Month, Custom */}
           <div className="flex flex-wrap bg-secondary p-1 rounded-xl border border-border">
             {[
-              { id: 'Today', label: t('attendancePage.filterToday') || 'Hari Ini' },
-              { id: '7 days', label: '7 Hari Terakhir' },
-              { id: 'This Week', label: t('attendancePage.filterThisWeek') || 'Minggu Ini' },
-              { id: 'This Month', label: t('attendancePage.filterThisMonth') || 'Bulan Ini' },
-              { id: 'Last Month', label: 'Bulan Lalu' },
-              { id: 'Custom', label: t('attendancePage.filterSelectDate') || 'Kustom' },
+              { id: 'Today', label: t('attendancePage.filterToday', 'Hari Ini') },
+              { id: '7 days', label: t('attendancePage.filterLast7Days', '7 Hari Terakhir') },
+              { id: 'This Week', label: t('attendancePage.filterThisWeek', 'Minggu Ini') },
+              { id: 'This Month', label: t('attendancePage.filterThisMonth', 'Bulan Ini') },
+              { id: 'Last Month', label: t('attendancePage.filterLastMonth', 'Bulan Lalu') },
+              { id: 'Custom', label: t('attendancePage.filterSelectDate', 'Pilih Tanggal') },
             ].map((period) => (
               <button
                 key={period.id}
@@ -422,13 +423,13 @@ const AttendanceFilters = ({ onApply, isLoading, currentSearch, initialFilters }
                 onClick={() => triggerApply()}
                 className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition-all shadow-xs"
               >
-                Terapkan
+                {t('common.apply', 'Terapkan')}
               </button>
             </div>
           )}
         </div>
 
-        {/* Toggle Tampilkan Karyawan Belum/Tidak Absen */}
+        {/* Toggle Show Absent / Not Clocked In Employees */}
         <div className="flex items-center">
           <label className="flex items-center gap-2 bg-secondary/80 hover:bg-secondary py-2 px-3.5 rounded-xl border border-border cursor-pointer select-none transition-all shadow-xs group">
             <input 
@@ -438,7 +439,7 @@ const AttendanceFilters = ({ onApply, isLoading, currentSearch, initialFilters }
               className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-border cursor-pointer transition-all"
             />
             <span className="text-[10px] font-bold uppercase tracking-wider text-foreground/80 group-hover:text-foreground">
-              Tampilkan Karyawan Belum/Tidak Absen
+              {t('attendancePage.showAbsentEmployees', 'Tampilkan Karyawan Belum/Tidak Absen')}
             </span>
           </label>
         </div>
@@ -449,13 +450,13 @@ const AttendanceFilters = ({ onApply, isLoading, currentSearch, initialFilters }
         {/* Search */}
         <div className="space-y-1.5 xl:col-span-1">
           <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">
-            {t('attendancePage.filterSearch') || 'Cari NIK / Nama'}
+            {t('attendancePage.filterSearch', 'Cari Karyawan')}
           </label>
           <div className="relative group">
             <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-foreground/40 group-focus-within:text-blue-500 transition-colors" />
             <input 
               type="text" 
-              placeholder={t('attendancePage.placeholderSearch') || 'NIK / Nama...'} 
+              placeholder={t('attendancePage.placeholderSearch', 'Nama / NIK...')} 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && triggerApply({ search: searchQuery })}
@@ -479,11 +480,11 @@ const AttendanceFilters = ({ onApply, isLoading, currentSearch, initialFilters }
         {/* Departemen */}
         <div className="space-y-1.5">
           <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">
-            {t('attendancePage.department') || 'Departemen'}
+            {t('attendancePage.department', 'Departemen')}
           </label>
           <MultiSelectFilter
-            label="Departemen"
-            placeholder="Cari departemen..."
+            label={t('attendancePage.department', 'Departemen')}
+            placeholder={t('attendancePage.searchDeptPlaceholder', 'Cari departemen...')}
             options={departmentOptions}
             selectedValues={selectedDepts}
             onChange={handleDeptChange}
@@ -493,11 +494,11 @@ const AttendanceFilters = ({ onApply, isLoading, currentSearch, initialFilters }
         {/* Bagian */}
         <div className="space-y-1.5">
           <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">
-            {t('attendancePage.section') || 'Bagian'}
+            {t('attendancePage.section', 'Bagian')}
           </label>
           <MultiSelectFilter
-            label="Bagian"
-            placeholder="Cari bagian..."
+            label={t('attendancePage.section', 'Bagian')}
+            placeholder={t('attendancePage.searchSectionPlaceholder', 'Cari bagian...')}
             options={sectionOptions}
             selectedValues={selectedSections}
             onChange={handleSectionChange}
@@ -507,11 +508,11 @@ const AttendanceFilters = ({ onApply, isLoading, currentSearch, initialFilters }
         {/* Jabatan */}
         <div className="space-y-1.5">
           <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">
-            {t('attendancePage.position') || 'Jabatan'}
+            {t('attendancePage.position', 'Jabatan')}
           </label>
           <MultiSelectFilter
-            label="Jabatan"
-            placeholder="Cari jabatan..."
+            label={t('attendancePage.position', 'Jabatan')}
+            placeholder={t('attendancePage.searchPositionPlaceholder', 'Cari jabatan...')}
             options={positionOptions}
             selectedValues={selectedPositions}
             onChange={handlePositionChange}
@@ -521,11 +522,11 @@ const AttendanceFilters = ({ onApply, isLoading, currentSearch, initialFilters }
         {/* Status Kehadiran */}
         <div className="space-y-1.5">
           <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">
-            {t('attendancePage.filterStatus') || 'Status Kehadiran'}
+            {t('attendancePage.filterStatus', 'Status Kehadiran')}
           </label>
           <MultiSelectFilter
-            label="Kehadiran"
-            placeholder="Cari status..."
+            label={t('attendancePage.attendanceLabel', 'Kehadiran')}
+            placeholder={t('attendancePage.searchStatusPlaceholder', 'Cari status...')}
             options={ATTENDANCE_STATUS_OPTIONS}
             selectedValues={selectedStatuses}
             onChange={handleStatusChange}
@@ -535,11 +536,11 @@ const AttendanceFilters = ({ onApply, isLoading, currentSearch, initialFilters }
         {/* Status Karyawan */}
         <div className="space-y-1.5">
           <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">
-            Status Karyawan
+            {t('attendancePage.employeeStatusLabel', 'Status Karyawan')}
           </label>
           <MultiSelectFilter
-            label="Status Karyawan"
-            placeholder="Pilih status..."
+            label={t('attendancePage.employeeStatusLabel', 'Status Karyawan')}
+            placeholder={t('attendancePage.selectStatusPlaceholder', 'Pilih status...')}
             options={EMPLOYEE_STATUS_OPTIONS}
             selectedValues={selectedEmpStatuses}
             onChange={handleEmpStatusChange}
@@ -549,11 +550,11 @@ const AttendanceFilters = ({ onApply, isLoading, currentSearch, initialFilters }
         {/* Cabang / Lokasi */}
         <div className="space-y-1.5">
           <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">
-            Cabang / Lokasi
+            {t('attendancePage.branchLocationLabel', 'Cabang / Lokasi')}
           </label>
           <MultiSelectFilter
-            label="Cabang"
-            placeholder="Cari cabang..."
+            label={t('attendancePage.branchLabel', 'Cabang')}
+            placeholder={t('attendancePage.searchBranchPlaceholder', 'Cari cabang...')}
             options={locationOptions}
             selectedValues={selectedLocations}
             onChange={handleLocationChange}

@@ -189,19 +189,19 @@ const AttendanceTable = ({
               type="button"
               onClick={() => handleHorizontalScroll(-1)}
               className="px-2 py-1.5 rounded-md text-foreground/70 hover:text-blue-600 hover:bg-card transition-all flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider cursor-pointer"
-              title="Geser Tabel ke Kiri"
+              title={t('attendancePage.scrollLeft', 'Geser Tabel ke Kiri')}
             >
               <ChevronLeft className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">Geser</span>
+              <span className="hidden md:inline">{t('attendancePage.scrollBtn', 'Geser')}</span>
             </button>
             <div className="w-px h-3.5 bg-border mx-0.5" />
             <button
               type="button"
               onClick={() => handleHorizontalScroll(1)}
               className="px-2 py-1.5 rounded-md text-foreground/70 hover:text-blue-600 hover:bg-card transition-all flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider cursor-pointer"
-              title="Geser Tabel ke Kanan"
+              title={t('attendancePage.scrollRight', 'Geser Tabel ke Kanan')}
             >
-              <span className="hidden md:inline">Geser</span>
+              <span className="hidden md:inline">{t('attendancePage.scrollBtn', 'Geser')}</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -243,7 +243,7 @@ const AttendanceTable = ({
             <div className="flex items-center justify-between bg-blue-50/90 dark:bg-blue-950/60 border-b border-blue-200 dark:border-blue-900 px-6 py-2.5 animate-in fade-in duration-200">
               <div className="flex items-center gap-2 text-xs font-bold text-blue-700 dark:text-blue-300">
                 <Check className="w-4 h-4 stroke-[3]" />
-                <span>{selectedRowIds.size} baris dipilih</span>
+                <span>{t('common.rowsSelected', { count: selectedRowIds.size, defaultValue: `${selectedRowIds.size} baris dipilih` })}</span>
               </div>
               <div className="flex items-center gap-2">
                 <button
@@ -255,18 +255,18 @@ const AttendanceTable = ({
                       .filter(Boolean)
                       .join(', ');
                     navigator.clipboard.writeText(selectedNiks);
-                    alert(`Disalin ${selectedRowIds.size} NIK ke clipboard!`);
+                    alert(t('attendancePage.copiedNikCount', { count: selectedRowIds.size, defaultValue: `Disalin ${selectedRowIds.size} NIK ke clipboard!` }));
                   }}
                   className="px-3 py-1 bg-card hover:bg-secondary border border-border text-foreground rounded-lg text-xs font-bold transition-all shadow-2xs"
                 >
-                  Salin NIK Terpilih
+                  {t('attendancePage.copySelectedNik', 'Salin NIK Terpilih')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setSelectedRowIds(new Set())}
                   className="px-3 py-1 text-foreground/60 hover:text-foreground text-xs font-bold transition-all"
                 >
-                  Batal
+                  {t('common.cancel', 'Batal')}
                 </button>
               </div>
             </div>
@@ -281,7 +281,7 @@ const AttendanceTable = ({
                       checked={isAllSelected}
                       onChange={toggleSelectAll}
                       className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-border cursor-pointer transition-all"
-                      title="Pilih Semua"
+                      title={t('common.selectAll', 'Pilih Semua')}
                     />
                   </th>
                   <th className="px-6 py-4">
@@ -370,7 +370,7 @@ const AttendanceTable = ({
                                 type="button"
                                 onClick={(e) => handleCopyNik(e, row.employeeCode)}
                                 className="p-0.5 rounded hover:bg-secondary text-foreground/40 hover:text-blue-600 transition-colors cursor-pointer"
-                                title="Salin NIK"
+                                title={t('attendancePage.copyNik', 'Salin NIK')}
                               >
                                 {copiedNik === row.employeeCode ? (
                                   <Check className="w-3 h-3 text-emerald-600 stroke-[3]" />
@@ -382,7 +382,7 @@ const AttendanceTable = ({
                             <span className="text-[8px] text-foreground/40 font-black">•</span>
                             <span 
                               className="inline-flex items-center gap-1 text-[8px] font-black bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-300 px-1.5 py-0.5 rounded border border-blue-100 dark:border-blue-900 uppercase tracking-widest shadow-2xs cursor-help hover:bg-blue-100 transition-all"
-                              title={`Jam Kerja: ${row.shiftTime || '08:00 - 17:00'}${isMidnightCrossing(row.shiftTime) ? ' (Lintas Tengah Malam)' : ''}`}
+                              title={`${t('attendancePage.workHoursLabel', 'Jam Kerja')}: ${row.shiftTime || '08:00 - 17:00'}${isMidnightCrossing(row.shiftTime) ? ` (${t('attendancePage.overnightShift', 'Lintas Tengah Malam')})` : ''}`}
                             >
                               <span>{row.shiftName || 'Default Shift'}</span>
                               {row.shiftTime && <span className="opacity-75 font-semibold">({row.shiftTime}{isMidnightCrossing(row.shiftTime) ? ' ↦ +1' : ''})</span>}
@@ -398,29 +398,29 @@ const AttendanceTable = ({
                       </td>
                       <td className="px-4 py-4 text-center">
                         {(row.source === 'face_cctv' || row.mode === 'Face CCTV') ? (
-                          <span className="inline-flex items-center gap-1.5 bg-indigo-50 text-indigo-700 px-2 py-1 rounded-lg text-[10px] font-bold border border-indigo-100 shadow-sm" title={i18n.language.startsWith('id') ? 'Deteksi Wajah via CCTV' : 'Face Detection via CCTV'}>
+                          <span className="inline-flex items-center gap-1.5 bg-indigo-50 text-indigo-700 px-2 py-1 rounded-lg text-[10px] font-bold border border-indigo-100 shadow-sm" title={t('attendancePage.methodTooltipCctv', 'Deteksi Wajah via CCTV')}>
                             <Camera className="w-3.5 h-3.5 text-indigo-500" />
                             {translateMethod('Face CCTV', i18n.language)}
                           </span>
                         ) : (row.source === 'face_web' || row.mode === 'Face ID' || row.mode === 'Face HP') ? (
-                          <span className="inline-flex items-center gap-1.5 bg-teal-50 text-teal-700 px-2 py-1 rounded-lg text-[10px] font-bold border border-teal-100 shadow-sm" title={i18n.language.startsWith('id') ? 'Deteksi Wajah via HP' : 'Face Detection via HP'}>
+                          <span className="inline-flex items-center gap-1.5 bg-teal-50 text-teal-700 px-2 py-1 rounded-lg text-[10px] font-bold border border-teal-100 shadow-sm" title={t('attendancePage.methodTooltipMobile', 'Deteksi Wajah via HP')}>
                             <Smartphone className="w-3.5 h-3.5 text-teal-500" />
                             {translateMethod('Face HP', i18n.language)}
                           </span>
                         ) : (row.mode === 'Pinned' || row.mode === 'Pin') ? (
-                          <span className="inline-flex items-center gap-1.5 bg-amber-50 text-amber-700 px-2 py-1 rounded-lg text-[10px] font-bold border border-amber-100 shadow-sm" title={i18n.language.startsWith('id') ? 'Menggunakan PIN pada Mesin' : 'Using PIN on Device'}>
+                          <span className="inline-flex items-center gap-1.5 bg-amber-50 text-amber-700 px-2 py-1 rounded-lg text-[10px] font-bold border border-amber-100 shadow-sm" title={t('attendancePage.methodTooltipPin', 'Menggunakan PIN pada Mesin')}>
                             <Key className="w-3.5 h-3.5 text-amber-500" />
                             {translateMethod('Pinned', i18n.language)}
                           </span>
                         ) : (row.mode === 'Fingered' || row.mode === 'Fingerprint' || row.source === 'fingerprint') ? (
-                          <span className="inline-flex items-center gap-1.5 bg-sky-50 text-sky-700 px-2 py-1 rounded-lg text-[10px] font-bold border border-sky-100 shadow-sm" title={i18n.language.startsWith('id') ? 'Menggunakan Sidik Jari (Fingerprint)' : 'Using Fingerprint'}>
+                          <span className="inline-flex items-center gap-1.5 bg-sky-50 text-sky-700 px-2 py-1 rounded-lg text-[10px] font-bold border border-sky-100 shadow-sm" title={t('attendancePage.methodTooltipFinger', 'Menggunakan Sidik Jari (Fingerprint)')}>
                             <Fingerprint className="w-3.5 h-3.5 text-sky-500" />
                             {translateMethod('Fingered', i18n.language)}
                           </span>
                         ) : (((!row.checkIn || row.checkIn === '--:--' || row.checkIn === '-- : --') && (!row.checkOut || row.checkOut === '--:--' || row.checkOut === '-- : --')) || row.isVirtual || row.mode === '-') ? (
                           <span className="text-foreground/50">—</span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 bg-secondary text-foreground/80 px-2 py-1 rounded-lg text-[10px] font-bold border border-border shadow-sm" title={i18n.language.startsWith('id') ? 'Manual / Koreksi HRD' : 'Manual / HR Correction'}>
+                          <span className="inline-flex items-center gap-1.5 bg-secondary text-foreground/80 px-2 py-1 rounded-lg text-[10px] font-bold border border-border shadow-sm" title={t('attendancePage.methodTooltipManual', 'Manual / Koreksi HRD')}>
                             <Edit2 className="w-3.5 h-3.5 text-foreground/50" />
                             {translateMethod('Manual', i18n.language)}
                           </span>
@@ -448,7 +448,7 @@ const AttendanceTable = ({
                                 source: row.source
                               })}
                               className="p-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 hover:text-indigo-700 text-indigo-500 border border-indigo-100 transition-all hover:scale-110 active:scale-95 ml-1"
-                              title={i18n.language.startsWith('id') ? 'Lihat Foto CCTV Masuk' : 'View Check-In CCTV Photo'}
+                              title={t('attendancePage.viewCheckInCctv', 'Lihat Foto CCTV Masuk')}
                             >
                               <Camera className="w-3.5 h-3.5" />
                             </button>
@@ -477,7 +477,7 @@ const AttendanceTable = ({
                                 source: row.source
                               })}
                               className="p-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 hover:text-indigo-700 text-indigo-500 border border-indigo-100 transition-all hover:scale-110 active:scale-95 ml-1"
-                              title={i18n.language.startsWith('id') ? 'Lihat Foto CCTV Pulang' : 'View Check-Out CCTV Photo'}
+                              title={t('attendancePage.viewCheckOutCctv', 'Lihat Foto CCTV Pulang')}
                             >
                               <Camera className="w-3.5 h-3.5" />
                             </button>
@@ -557,7 +557,7 @@ const AttendanceTable = ({
                               type="button"
                               onClick={() => handleQuickWaiver(row)}
                               className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-600 border border-emerald-200 hover:border-emerald-300 transition-all active:scale-95"
-                              title="Beri Dispensasi Keterlambatan"
+                              title={t('attendancePage.giveLatenessWaiver', 'Beri Dispensasi Keterlambatan')}
                             >
                               <ShieldCheck className="w-3.5 h-3.5" />
                             </button>
@@ -580,7 +580,7 @@ const AttendanceTable = ({
                               attachment: ''
                             })}
                             className="p-1.5 rounded-lg bg-secondary hover:bg-blue-50 text-foreground/50 hover:text-blue-600 border border-border hover:border-blue-200 transition-all active:scale-95"
-                            title="Koreksi Status"
+                            title={t('attendancePage.correctStatusTooltip', 'Koreksi Status')}
                           >
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
@@ -594,7 +594,7 @@ const AttendanceTable = ({
                               } 
                             })}
                             className="p-1.5 rounded-lg bg-secondary hover:bg-rose-50 text-foreground/50 hover:text-rose-600 border border-border hover:border-rose-200 transition-all active:scale-95 cursor-pointer"
-                            title="Koreksi Bulk HRD"
+                            title={t('attendancePage.btnBulkCorrection', 'Koreksi Massal HRD')}
                           >
                             <ArrowRight className="w-3.5 h-3.5" />
                           </button>

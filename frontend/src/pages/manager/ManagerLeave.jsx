@@ -16,6 +16,7 @@ import {
   FileCheck
 } from 'lucide-react';
 import { managerAPI } from '../../services/api';
+import { useTranslation } from 'react-i18next';
 
 const LEAVE_TYPE_MAP = {
   'Cuti': 'Leave',
@@ -27,6 +28,7 @@ const LEAVE_TYPE_MAP = {
 };
 
 const ManagerLeave = () => {
+  const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [reviewNote, setReviewNote] = useState('');
@@ -42,7 +44,7 @@ const ManagerLeave = () => {
       queryClient.invalidateQueries(['manager-leave-requests']);
       setSelectedRequest(null);
       setReviewNote('');
-      alert('Success: Leave request processed.');
+      alert(t('managerLeave.processedSuccess', 'Berhasil: Pengajuan cuti telah diproses.'));
     },
     onError: (err) => {
       alert('Error: ' + err.message);
@@ -65,7 +67,7 @@ const ManagerLeave = () => {
     return (
       <div className="flex flex-col items-center justify-center h-64 gap-4">
         <Loader2 className="w-10 h-10 animate-spin text-blue-600" />
-        <p className="text-sm text-foreground/50 font-medium">Loading leave requests...</p>
+        <p className="text-sm text-foreground/50 font-medium">{t('managerLeave.loading', 'Memuat pengajuan cuti...')}</p>
       </div>
     );
   }
@@ -75,13 +77,13 @@ const ManagerLeave = () => {
       {/* Header */}
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-6">
         <div>
-          <h1 className="text-3xl font-bold text-foreground tracking-tight">Leave Approval</h1>
-          <p className="text-sm text-foreground/70 mt-1">Review and process leave requests</p>
+          <h1 className="text-3xl font-bold text-foreground tracking-tight">{t('managerLeave.title', 'Persetujuan Cuti & Izin')}</h1>
+          <p className="text-sm text-foreground/70 mt-1">{t('managerLeave.subtitle', 'Tinjau dan proses pengajuan cuti tim Anda')}</p>
         </div>
         {pendingRequests.length > 0 && (
           <div className="flex items-center gap-2 px-4 py-2 bg-amber-50 border border-amber-200 rounded-xl text-amber-700 text-sm font-semibold">
             <div className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-            {pendingRequests.length} Pending
+            {pendingRequests.length} {t('leave.status.PENDING', 'Menunggu')}
           </div>
         )}
       </div>
@@ -90,7 +92,7 @@ const ManagerLeave = () => {
         {/* Pending Request List */}
         <div className="lg:col-span-2 space-y-4">
           <h2 className="text-xs font-semibold text-foreground/50 uppercase tracking-wider px-1">
-            Pending Requests
+            {t('managerLeave.pendingRequests', 'Pengajuan Menunggu')}
           </h2>
 
           {pendingRequests.length === 0 ? (
@@ -98,7 +100,7 @@ const ManagerLeave = () => {
               <div className="w-16 h-16 bg-emerald-50 rounded-2xl flex items-center justify-center mx-auto mb-6 border border-emerald-100">
                 <CheckCircle2 className="w-8 h-8 text-emerald-500" />
               </div>
-              <p className="text-sm text-foreground/70 font-medium">All requests have been processed.</p>
+              <p className="text-sm text-foreground/70 font-medium">{t('managerLeave.allProcessed', 'Semua pengajuan telah diproses.')}</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-4">
@@ -130,7 +132,7 @@ const ManagerLeave = () => {
                           </div>
                         </div>
                         <div className="text-right">
-                          <p className="text-[10px] font-semibold text-foreground/50 mb-1">Duration</p>
+                          <p className="text-[10px] font-semibold text-foreground/50 mb-1">{t('directorLeave.colDuration', 'Durasi')}</p>
                           <p className="text-xs font-semibold text-foreground">
                             {new Date(request.startDate).toLocaleDateString('id-ID')} — {new Date(request.endDate).toLocaleDateString('id-ID')}
                           </p>
@@ -139,7 +141,7 @@ const ManagerLeave = () => {
                       <div className="flex items-center gap-3 mb-3">
                          <div className="px-3 py-1 rounded-lg bg-blue-50 border border-blue-100 text-blue-600 text-[10px] font-semibold flex items-center gap-1.5">
                            <FileText className="w-3 h-3" />
-                           {LEAVE_TYPE_MAP[request.type] || request.type}
+                           {['Cuti', 'CUTI'].includes(request.type) ? t('employee.leavePage.typeLeave', 'Cuti') : ['Sakit', 'SAKIT'].includes(request.type) ? t('employee.leavePage.typeSick', 'Sakit') : ['Izin', 'IZIN'].includes(request.type) ? t('employee.leavePage.typePermit', 'Izin') : request.type}
                          </div>
                       </div>
                       <p className="text-sm text-foreground/70 italic leading-relaxed bg-secondary p-4 rounded-xl border border-border group-hover:text-foreground/80 transition-colors">
@@ -157,14 +159,14 @@ const ManagerLeave = () => {
         <div className="space-y-6">
           <div className="bg-card p-8 border border-border rounded-2xl shadow-sm sticky top-6">
             <h3 className="text-xs font-semibold text-foreground/50 uppercase tracking-wider mb-8">
-              Review Panel
+              {t('managerLeave.reviewPanel', 'Panel Tinjauan')}
             </h3>
 
             {selectedRequest ? (
               <div className="space-y-6 animate-in slide-in-from-bottom-4 duration-500">
                 {selectedRequest.type === 'Sakit' && selectedRequest.medicalAttachment && (
                   <div className="space-y-2">
-                    <label className="text-xs font-semibold text-foreground/70">Medical Documentation</label>
+                    <label className="text-xs font-semibold text-foreground/70">{t('managerLeave.medicalDoc', 'Surat Keterangan Dokter')}</label>
                     <div className="relative group overflow-hidden rounded-xl border border-border bg-secondary shadow-sm">
                       <img 
                         src={selectedRequest.medicalAttachment} 
@@ -174,18 +176,18 @@ const ManagerLeave = () => {
                       />
                       <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-2 pointer-events-none">
                         <Search className="w-6 h-6 text-white" />
-                        <p className="text-white text-xs font-semibold">Click to enlarge</p>
+                        <p className="text-white text-xs font-semibold">{t('managerLeave.clickToEnlarge', 'Klik untuk memperbesar')}</p>
                       </div>
                     </div>
                   </div>
                 )}
                 
                 <div className="space-y-2">
-                  <label className="text-xs font-semibold text-foreground/70">Review Note</label>
+                  <label className="text-xs font-semibold text-foreground/70">{t('managerLeave.reviewNote', 'Catatan Tinjauan')}</label>
                   <textarea
                     value={reviewNote}
                     onChange={(e) => setReviewNote(e.target.value)}
-                    placeholder="Add review notes..."
+                    placeholder={t('managerLeave.reviewNotePlaceholder', 'Tambahkan catatan tinjauan...')}
                     className="w-full bg-secondary border border-border rounded-xl p-4 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 h-32 resize-none placeholder:text-foreground/50 transition-all"
                   />
                 </div>
@@ -196,14 +198,14 @@ const ManagerLeave = () => {
                     disabled={mutation.isPending}
                     className="flex items-center justify-center gap-2 bg-red-50 text-red-600 hover:bg-red-600 hover:text-white py-3.5 rounded-xl font-semibold text-sm transition-all border border-red-200 hover:border-red-600 disabled:opacity-20 active:scale-95"
                   >
-                    <XCircle className="w-4 h-4" /> Reject
+                    <XCircle className="w-4 h-4" /> {t('common.reject', 'Tolak')}
                   </button>
                   <button
                     onClick={() => handleReview('APPROVED')}
                     disabled={mutation.isPending}
                     className="flex items-center justify-center gap-2 bg-blue-600 text-white hover:bg-blue-700 py-3.5 rounded-xl font-semibold text-sm transition-all shadow-sm disabled:opacity-20 active:scale-95"
                   >
-                    <CheckCircle2 className="w-4 h-4" /> Approve
+                    <CheckCircle2 className="w-4 h-4" /> {t('common.approve', 'Setujui')}
                   </button>
                 </div>
               </div>
@@ -212,7 +214,7 @@ const ManagerLeave = () => {
                 <div className="w-16 h-16 bg-card rounded-2xl flex items-center justify-center mx-auto mb-4 border border-border shadow-sm">
                    <Clock className="w-8 h-8 text-foreground/40" />
                 </div>
-                <p className="text-sm text-foreground/50 font-medium">Select a request to review</p>
+                <p className="text-sm text-foreground/50 font-medium">{t('managerLeave.selectToReview', 'Pilih pengajuan untuk ditinjau')}</p>
               </div>
             )}
           </div>
@@ -220,7 +222,7 @@ const ManagerLeave = () => {
           {/* History */}
           <div className="space-y-3">
             <h3 className="text-xs font-semibold text-foreground/50 uppercase tracking-wider px-1">
-              Recent History
+              {t('managerLeave.recentHistory', 'Riwayat Terbaru')}
             </h3>
             <div className="space-y-2">
               {recentHistory.map((history) => (
@@ -229,11 +231,11 @@ const ManagerLeave = () => {
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold text-foreground truncate group-hover:text-blue-600 transition-colors">{history.name}</p>
                     <p className="text-[10px] text-foreground/50 font-medium mt-0.5">
-                      {LEAVE_TYPE_MAP[history.type] || history.type} • {new Date(history.startDate).toLocaleDateString('id-ID')}
+                      {['Cuti', 'CUTI'].includes(history.type) ? t('employee.leavePage.typeLeave', 'Cuti') : ['Sakit', 'SAKIT'].includes(history.type) ? t('employee.leavePage.typeSick', 'Sakit') : ['Izin', 'IZIN'].includes(history.type) ? t('employee.leavePage.typePermit', 'Izin') : history.type} • {new Date(history.startDate).toLocaleDateString('id-ID')}
                     </p>
                   </div>
                   <span className={`text-[10px] font-semibold px-2.5 py-1 rounded-lg border ${history.status === 'APPROVED' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'}`}>
-                    {history.status}
+                    {t(`leave.status.${history.status}`, history.status)}
                   </span>
                 </div>
               ))}

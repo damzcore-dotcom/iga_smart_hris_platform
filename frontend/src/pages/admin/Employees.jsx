@@ -1059,17 +1059,17 @@ const Employees = ({ isReadOnly = false }) => {
           </div>
 
           <div className="space-y-2">
-            <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1">Status Karyawan</label>
+            <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1">{t('attendancePage.employeeStatusLabel', 'Status Karyawan')}</label>
             <div className="relative">
               <select 
                 value={statusFilter} 
                 onChange={e => setStatusFilter(e.target.value)} 
                 className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 cursor-pointer appearance-none transition-all"
               >
-                <option value="ACTIVE">Hanya Aktif</option>
-                <option value="All">Semua Status</option>
-                <option value="ON_LEAVE">Sedang Cuti</option>
-                <option value="TERMINATED">Sudah Keluar</option>
+                <option value="ACTIVE">{t('employees.filters.activeOnly', 'Hanya Aktif')}</option>
+                <option value="All">{t('employees.filters.allStatus', 'Semua Status')}</option>
+                <option value="ON_LEAVE">{t('attendancePage.empStatusOnLeave', 'Sedang Cuti')}</option>
+                <option value="TERMINATED">{t('attendancePage.empStatusTerminated', 'Sudah Keluar')}</option>
               </select>
               <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
                 <Filter className="w-4 h-4 text-foreground/50" />
@@ -1078,14 +1078,14 @@ const Employees = ({ isReadOnly = false }) => {
           </div>
 
           <div className="space-y-2">
-            <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1">Cabang / Lokasi</label>
+            <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1">{t('attendancePage.branchLocationLabel', 'Cabang / Lokasi')}</label>
             <div className="relative">
               <select 
                 value={locationFilter} 
                 onChange={e => setLocationFilter(e.target.value)} 
                 className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 cursor-pointer appearance-none transition-all"
               >
-                <option value="">Semua Cabang</option>
+                <option value="">{t('employees.filters.allBranches', 'Semua Cabang')}</option>
                 {locations.map(loc => <option key={loc.id} value={loc.id}>{loc.name}</option>)}
               </select>
               <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
@@ -1100,13 +1100,13 @@ const Employees = ({ isReadOnly = false }) => {
         <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-rose-800 animate-in fade-in">
           <div className="flex items-center gap-2.5">
             <UserMinus className="w-4 h-4 text-rose-600 shrink-0" />
-            <span>Menampilkan data <strong>Karyawan Keluar (Terminated)</strong>. Anda dapat melihat analisis masa kerja, kategori alasan, atau mengunduh laporan khusus di halaman monitoring.</span>
+            <span>{t('employees.terminatedBanner', 'Menampilkan data Karyawan Keluar (Terminated). Anda dapat melihat analisis masa kerja, kategori alasan, atau mengunduh laporan khusus di halaman monitoring.')}</span>
           </div>
           <button
             onClick={() => navigate('/admin/terminated')}
             className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-bold text-[10px] uppercase tracking-wider shrink-0 transition-all flex items-center gap-1.5 shadow-sm active:scale-95 cursor-pointer"
           >
-            Buka Karyawan Keluar <ChevronRight className="w-3.5 h-3.5" />
+            {t('employees.openTerminatedPage', 'Buka Karyawan Keluar')} <ChevronRight className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
@@ -1156,8 +1156,8 @@ const Employees = ({ isReadOnly = false }) => {
                   <FileSpreadsheet className="w-6 h-6 text-emerald-600" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-foreground text-xl tracking-tight">Import Data</h3>
-                  <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider mt-0.5">Bulk Database Insertion</p>
+                  <h3 className="font-bold text-foreground text-xl tracking-tight">{t('employees.importModal.title', 'Impor Data')}</h3>
+                  <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider mt-0.5">{t('employees.importModal.subtitle', 'Impor Massal Database')}</p>
                 </div>
               </div>
               <button onClick={() => !isUploading && setImportModalOpen(false)}>
@@ -1172,16 +1172,16 @@ const Employees = ({ isReadOnly = false }) => {
                     <div className="bg-secondary p-4 rounded-2xl border border-border group hover:border-blue-200 transition-all">
                       <div className="flex items-center gap-2 mb-2">
                         <ShieldCheck className="w-4 h-4 text-blue-600" />
-                        <span className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">Protocol</span>
+                        <span className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">{t('employees.importModal.protocol', 'Format')}</span>
                       </div>
-                      <p className="text-xs text-foreground/80 leading-relaxed font-medium">Mendukung format MASTER (form.xlsx) & template sistem. NIK yang sudah ada otomatis diperbarui, NIK baru ditambahkan.</p>
+                      <p className="text-xs text-foreground/80 leading-relaxed font-medium">{t('employees.importModal.protocolDesc', 'Mendukung format MASTER (form.xlsx) & template sistem. NIK yang sudah ada otomatis diperbarui, NIK baru ditambahkan.')}</p>
                     </div>
                     <div className="bg-secondary p-4 rounded-2xl border border-border group hover:border-blue-200 transition-all">
                       <div className="flex items-center gap-2 mb-2">
                         <Download className="w-4 h-4 text-blue-600" />
-                        <span className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">Template</span>
+                        <span className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">{t('employees.importModal.templateLabel', 'Template')}</span>
                       </div>
-                      <button onClick={handleDownloadTemplate} className="text-xs text-blue-600 font-bold hover:text-blue-700 transition-colors">Download Excel Template</button>
+                      <button onClick={handleDownloadTemplate} className="text-xs text-blue-600 font-bold hover:text-blue-700 transition-colors">{t('employees.importModal.downloadTemplate', 'Unduh Template Excel')}</button>
                     </div>
                   </div>
 
@@ -1191,8 +1191,8 @@ const Employees = ({ isReadOnly = false }) => {
                       <div className="w-16 h-16 bg-card rounded-2xl shadow-sm border border-border flex items-center justify-center mb-4 transition-all group-hover:scale-110">
                         <Upload className="w-8 h-8 text-foreground/50 group-hover:text-blue-600" />
                       </div>
-                      <h4 className="font-bold text-foreground text-sm">Select Database File</h4>
-                      <p className="text-[10px] text-foreground/50 mt-1 font-semibold uppercase tracking-wider">Supported: XLSX, XLS, CSV</p>
+                      <h4 className="font-bold text-foreground text-sm">{t('employees.importModal.selectFile', 'Pilih File Database')}</h4>
+                      <p className="text-[10px] text-foreground/50 mt-1 font-semibold uppercase tracking-wider">{t('employees.importModal.supported', 'Format didukung: XLSX, XLS, CSV')}</p>
                       
                       <div className="mt-6 px-6 py-2.5 bg-blue-50 group-hover:bg-blue-600 text-blue-600 group-hover:text-white rounded-xl text-xs font-bold transition-all">
                         Browse Files
@@ -1211,8 +1211,8 @@ const Employees = ({ isReadOnly = false }) => {
                       </div>
                     </div>
                     <div>
-                      <h4 className="font-bold text-foreground text-lg">Processing Data...</h4>
-                      <p className="text-[10px] text-foreground/70 mt-1 font-semibold uppercase tracking-wider">Syncing with server</p>
+                      <h4 className="font-bold text-foreground text-lg">{t('employees.importModal.processing', 'Memproses Data...')}</h4>
+                      <p className="text-[10px] text-foreground/70 mt-1 font-semibold uppercase tracking-wider">{t('employees.importModal.syncing', 'Menyinkronkan dengan server')}</p>
                     </div>
                     <div className="w-full bg-secondary h-2 rounded-full overflow-hidden">
                       <div className="bg-blue-600 h-full transition-all duration-300" style={{ width: `${uploadProgress}%` }} />
@@ -1226,22 +1226,22 @@ const Employees = ({ isReadOnly = false }) => {
                       {importResult.success ? <CheckCircle2 className="w-6 h-6 text-emerald-600" /> : <AlertCircle className="w-6 h-6 text-rose-600" />}
                     </div>
                     <div>
-                      <h4 className="font-bold text-foreground">Import Complete</h4>
+                      <h4 className="font-bold text-foreground">{t('employees.importModal.complete', 'Impor Selesai')}</h4>
                       <p className="text-xs text-foreground/80 mt-0.5">{importResult.message}</p>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-3 gap-4">
                     <div className="bg-secondary p-5 rounded-2xl border border-border text-center">
-                      <span className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider mb-1 block">Baru Ditambahkan</span>
+                      <span className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider mb-1 block">{t('employees.importModal.newlyAdded', 'Baru Ditambahkan')}</span>
                       <span className="text-3xl font-bold text-blue-600">{importResult.data?.imported || 0}</span>
                     </div>
                     <div className="bg-secondary p-5 rounded-2xl border border-emerald-200 text-center">
-                      <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider mb-1 block">Diperbarui</span>
+                      <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider mb-1 block">{t('employees.importModal.updated', 'Diperbarui')}</span>
                       <span className="text-3xl font-bold text-emerald-600">{importResult.data?.updated || 0}</span>
                     </div>
                     <div className="bg-secondary p-5 rounded-2xl border border-border text-center">
-                      <span className="text-[10px] font-bold text-rose-500 uppercase tracking-wider mb-1 block">Gagal</span>
+                      <span className="text-[10px] font-bold text-rose-500 uppercase tracking-wider mb-1 block">{t('common.failed', 'Gagal')}</span>
                       <span className="text-3xl font-bold text-rose-500">{importResult.data?.errors?.length || 0}</span>
                     </div>
                   </div>
@@ -1269,7 +1269,7 @@ const Employees = ({ isReadOnly = false }) => {
                 <div className="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center border border-blue-100">
                   <RefreshCw className="w-5 h-5 text-blue-600" />
                 </div>
-                <h3 className="font-bold text-foreground text-lg">Ubah Shift Massal</h3>
+                <h3 className="font-bold text-foreground text-lg">{t('employees.batchShiftModal.title', 'Ubah Shift Massal')}</h3>
               </div>
               <button onClick={() => setQuickShiftModalOpen(false)} className="w-8 h-8 flex items-center justify-center hover:bg-border rounded-lg transition-all">
                 <X className="w-4 h-4 text-foreground/70" />
@@ -1281,12 +1281,12 @@ const Employees = ({ isReadOnly = false }) => {
                 <div className="bg-amber-50 border border-amber-200 p-4 rounded-xl flex gap-3">
                   <AlertCircle className="w-5 h-5 text-amber-600 shrink-0" />
                   <p className="text-xs text-amber-800 font-medium leading-relaxed">
-                    Peringatan: Tindakan ini akan mengubah shift default secara permanen untuk <b className="font-bold">semua karyawan</b> di grup yang dipilih.
+                    {t('employees.batchShiftModal.warning', 'Peringatan: Tindakan ini akan mengubah shift default secara permanen untuk semua karyawan di grup yang dipilih.')}
                   </p>
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">Target Departemen</label>
+                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('employees.batchShiftModal.targetDept', 'Target Departemen')}</label>
                   <div className="relative">
                     <select 
                       required
@@ -1294,8 +1294,8 @@ const Employees = ({ isReadOnly = false }) => {
                       onChange={(e) => setQuickShiftForm({...quickShiftForm, departmentId: e.target.value})}
                       className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 appearance-none cursor-pointer pr-10"
                     >
-                      <option value="">Pilih Target...</option>
-                      <option value="0" className="font-bold text-blue-600">-- SEMUA DEPARTEMEN --</option>
+                      <option value="">{t('employees.batchShiftModal.selectTarget', 'Pilih Target...')}</option>
+                      <option value="0" className="font-bold text-blue-600">-- {t('common.allDepartments', 'SEMUA DEPARTEMEN')} --</option>
                       {masterOptions.departments.map(d => (
                         <option key={d.id} value={d.id}>{d.name}</option>
                       ))}
@@ -1307,7 +1307,7 @@ const Employees = ({ isReadOnly = false }) => {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">Shift Baru</label>
+                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('employees.batchShiftModal.newShift', 'Shift Baru')}</label>
                   <div className="relative">
                     <select 
                       required
@@ -1315,7 +1315,7 @@ const Employees = ({ isReadOnly = false }) => {
                       onChange={(e) => setQuickShiftForm({...quickShiftForm, shiftId: e.target.value})}
                       className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 appearance-none cursor-pointer pr-10"
                     >
-                      <option value="">Pilih Shift...</option>
+                      <option value="">{t('employees.batchShiftModal.selectShift', 'Pilih Shift...')}</option>
                       {shifts.map(s => (
                         <option key={s.id} value={s.id}>{s.name} [{s.startTime} - {s.endTime}]</option>
                       ))}
@@ -1333,7 +1333,7 @@ const Employees = ({ isReadOnly = false }) => {
                   onClick={() => setQuickShiftModalOpen(false)}
                   className="px-5 py-2.5 text-sm font-bold text-foreground/70 hover:text-foreground hover:bg-border rounded-xl transition-all"
                 >
-                  Batal
+                  {t('common.cancel', 'Batal')}
                 </button>
                 <button 
                   type="submit"
@@ -1341,7 +1341,7 @@ const Employees = ({ isReadOnly = false }) => {
                   className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl transition-all disabled:opacity-50 shadow-sm flex items-center gap-2"
                 >
                   {batchShiftMutation.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
-                  {batchShiftMutation.isPending ? 'Memperbarui...' : 'Konfirmasi Perubahan'}
+                  {batchShiftMutation.isPending ? t('common.updating', 'Memperbarui...') : t('employees.batchShiftModal.confirm', 'Konfirmasi Perubahan')}
                 </button>
               </div>
             </form>

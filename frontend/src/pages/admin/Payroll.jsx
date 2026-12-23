@@ -225,7 +225,7 @@ const Payroll = () => {
                     <button 
                       onClick={() => handleCancel(p.id)}
                       className="px-3 py-1.5 text-xs font-semibold bg-rose-100 text-rose-700 hover:bg-rose-200 rounded-lg transition-colors flex items-center gap-1"
-                      title="Batalkan dan Reset Periode"
+                      title={t('payroll.cancelResetPeriodTip', 'Batalkan dan Reset Periode')}
                     >
                       Batalkan
                     </button>

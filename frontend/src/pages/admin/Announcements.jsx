@@ -233,9 +233,9 @@ const Announcements = () => {
                 </div>
                 <div>
                   <h2 className="text-lg font-bold text-foreground uppercase tracking-tight">
-                    {editingItem ? 'Edit Announcement' : 'Post New Announcement'}
+                    {editingItem ? t('announcementsPage.modal.editTitle', 'Edit Pengumuman') : t('announcementsPage.modal.newTitle', 'Buat Pengumuman Baru')}
                   </h2>
-                  <p className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider mt-0.5">Broadcast Message</p>
+                  <p className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider mt-0.5">{t('announcementsPage.modal.subtitle', 'Siaran Pesan')}</p>
                 </div>
               </div>
               <button onClick={closeModal} className="p-2 hover:bg-border rounded-lg transition-colors text-foreground/70">
@@ -246,20 +246,20 @@ const Announcements = () => {
             <form onSubmit={handleSubmit} className="p-8 space-y-6">
               <div className="space-y-6">
                 <div>
-                  <label className="block text-[10px] font-bold text-foreground/70 uppercase tracking-wider mb-2 ml-1">Announcement Title</label>
+                  <label className="block text-[10px] font-bold text-foreground/70 uppercase tracking-wider mb-2 ml-1">{t('announcementsPage.modal.titleLabel', 'Judul Pengumuman')}</label>
                   <input 
                     type="text" 
                     required
                     value={formData.title}
                     onChange={(e) => setFormData({...formData, title: e.target.value})}
-                    placeholder="e.g., Annual Company Gathering 2026"
+                    placeholder={t('announcementsPage.modal.titlePlaceholder', 'Misal: Gathering Tahunan Perusahaan 2026')}
                     className="w-full bg-card border border-border rounded-xl px-4 py-3 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all font-semibold text-sm text-foreground placeholder:text-foreground/50 shadow-sm"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-5">
                   <div>
-                    <label className="block text-[10px] font-bold text-foreground/70 uppercase tracking-wider mb-2 ml-1">Category</label>
+                    <label className="block text-[10px] font-bold text-foreground/70 uppercase tracking-wider mb-2 ml-1">{t('announcementsPage.modal.category', 'Kategori')}</label>
                     <div className="relative">
                       <Tag className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground/50" />
                       <select 
@@ -267,15 +267,15 @@ const Announcements = () => {
                         onChange={(e) => setFormData({...formData, type: e.target.value})}
                         className="w-full bg-card border border-border rounded-xl pl-11 pr-4 py-3 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none transition-all font-semibold text-foreground cursor-pointer text-sm shadow-sm"
                       >
-                        <option value="General">General News</option>
-                        <option value="Urgent">Urgent Notice</option>
-                        <option value="Holiday">Holiday Announcement</option>
+                        <option value="General">{t('announcementsPage.modal.catGeneral', 'Berita Umum')}</option>
+                        <option value="Urgent">{t('announcementsPage.modal.catUrgent', 'Pemberitahuan Penting')}</option>
+                        <option value="Holiday">{t('announcementsPage.modal.catHoliday', 'Pengumuman Libur')}</option>
                       </select>
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-bold text-foreground/70 uppercase tracking-wider mb-2 ml-1">Posted By</label>
+                    <label className="block text-[10px] font-bold text-foreground/70 uppercase tracking-wider mb-2 ml-1">{t('announcementsPage.modal.postedBy', 'Diposting Oleh')}</label>
                     <div className="relative">
                       <UserIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground/50" />
                       <input 
@@ -289,13 +289,13 @@ const Announcements = () => {
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-bold text-foreground/70 uppercase tracking-wider mb-2 ml-1">Detailed Content</label>
+                  <label className="block text-[10px] font-bold text-foreground/70 uppercase tracking-wider mb-2 ml-1">{t('announcementsPage.modal.contentLabel', 'Isi Pengumuman')}</label>
                   <textarea 
                     required
                     rows={4}
                     value={formData.content}
                     onChange={(e) => setFormData({...formData, content: e.target.value})}
-                    placeholder="Enter the full details of your announcement..."
+                    placeholder={t('announcementsPage.modal.contentPlaceholder', 'Tulis detail lengkap pengumuman Anda...')}
                     className="w-full bg-card border border-border rounded-xl px-5 py-4 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all font-medium text-foreground resize-none leading-relaxed placeholder:text-foreground/50 text-sm shadow-sm"
                   />
                 </div>

@@ -646,7 +646,7 @@ const LiveCameraMonitor = () => {
                         {/* Progress Bar Queue Size */}
                         <div className="space-y-1">
                           <div className="flex justify-between text-[10px] font-semibold text-foreground/70">
-                            <span>Antrian Frame (Queue Size)</span>
+                            <span>{t('liveCamera.frameQueue', 'Antrian Frame (Queue Size)')}</span>
                             <span className={queueSize >= 4 ? 'text-amber-500' : 'text-foreground/70'}>
                               {queueSize} / 5 frames
                             </span>
@@ -662,8 +662,8 @@ const LiveCameraMonitor = () => {
                         </div>
 
                         <div className="flex items-center justify-between text-[10px] font-mono text-foreground/50 pt-1">
-                          <span>FPS Pemrosesan: <strong className="text-foreground/80 font-bold">{fps}</strong></span>
-                          <span>Motion Detection: <strong className="text-foreground/80 font-bold">{fps > 0 ? 'SIGNIFICANT' : 'NO MOTION'}</strong></span>
+                          <span>{t('liveCamera.processingFps', 'FPS Pemrosesan:')} <strong className="text-foreground/80 font-bold">{fps}</strong></span>
+                          <span>{t('liveCamera.motionDetection', 'Deteksi Gerakan:')} <strong className="text-foreground/80 font-bold">{fps > 0 ? 'SIGNIFICANT' : 'NO MOTION'}</strong></span>
                         </div>
                       </div>
                     );
@@ -702,9 +702,7 @@ const LiveCameraMonitor = () => {
                   {t('liveCamera.allEmployeesRecognizedWell')}
                 </p>
                 <p className="text-xs text-foreground/50 mt-1 max-w-xs mx-auto">
-                  {isIndo 
-                    ? "Tidak ada karyawan yang perlu re-enrollment saat ini. Sistem akan otomatis memperingatkan jika akurasi menurun."
-                    : "No employees need re-enrollment right now. The system will automatically alert if accuracy degrades."}
+                  {t('liveCamera.noReenrollNeeded', 'Tidak ada karyawan yang perlu re-enrollment saat ini. Sistem akan otomatis memperingatkan jika akurasi menurun.')}
                 </p>
               </div>
             ) : (
@@ -829,9 +827,9 @@ const LiveCameraMonitor = () => {
               className="w-full px-3 py-2 text-xs border rounded-lg outline-none bg-card font-medium text-foreground"
             >
               <option value="ALL">{t('liveCamera.allStatus')}</option>
-              <option value="RECOGNIZED">{isIndo ? "Hanya Dikenali" : "Only Recognized"}</option>
-              <option value="UNKNOWN">{isIndo ? "Hanya Tidak Dikenal" : "Only Unknown"}</option>
-              <option value="SPOOF">{isIndo ? "Hanya Spoof / Foto" : "Only Spoof"}</option>
+              <option value="RECOGNIZED">{t('liveCamera.filterRecognized', 'Hanya Dikenali')}</option>
+              <option value="UNKNOWN">{t('liveCamera.filterUnknown', 'Hanya Tidak Dikenal')}</option>
+              <option value="SPOOF">{t('liveCamera.filterSpoof', 'Hanya Spoof / Foto')}</option>
             </select>
 
             {/* Reset Filter Button */}
@@ -930,7 +928,7 @@ const LiveCameraMonitor = () => {
 
                         {/* Time stamp */}
                         <div className="text-center min-w-[80px]">
-                          <p className="text-[9px] font-bold text-foreground/50 uppercase">{isIndo ? "Jam Deteksi" : "Detection Time"}</p>
+                          <p className="text-[9px] font-bold text-foreground/50 uppercase">{t('liveCamera.detectionTime', 'Jam Deteksi')}</p>
                           <p className="text-sm font-mono font-bold text-foreground/80">
                             {new Date(event.eventTime).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
                           </p>

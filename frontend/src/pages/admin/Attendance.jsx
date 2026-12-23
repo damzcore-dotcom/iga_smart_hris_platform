@@ -1493,7 +1493,7 @@ const Attendance = () => {
                     setIsExportDialogOpen(true);
                   }}
                   className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all shadow-sm active:scale-95 group whitespace-nowrap"
-                  title="Buka dialog Export lengkap"
+                  title={t('attendancePage.openExportDialogTooltip', 'Buka dialog Export lengkap')}
                 >
                   <FileSpreadsheet className="w-3.5 h-3.5 group-hover:rotate-12 transition-transform" /> 
                   <span>{t('attendancePage.btnExportExcel')}</span>
@@ -1584,7 +1584,7 @@ const Attendance = () => {
             }`}
           >
             <Calendar className="w-3.5 h-3.5" />
-            <span>Matriks Bulanan</span>
+            <span>{t('attendancePage.tabMonthlyMatrix', 'Matriks Bulanan')}</span>
           </button>
         </div>
 

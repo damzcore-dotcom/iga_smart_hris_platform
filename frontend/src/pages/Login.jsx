@@ -319,14 +319,14 @@ const Login = () => {
 
   const getStatusLabel = () => {
     switch (scanStatus) {
-      case 'detecting': return { text: 'Mendeteksi Wajah...', color: 'text-amber-500', icon: <Loader2 className="w-4 h-4 animate-spin" /> };
-      case 'verifying': return { text: 'Memverifikasi Identitas...', color: 'text-blue-500', icon: <Loader2 className="w-4 h-4 animate-spin" /> };
-      case 'success': return { text: 'Identitas Terverifikasi!', color: 'text-emerald-500', icon: <CheckCircle2 className="w-4 h-4" /> };
-      case 'error': return { text: 'Verifikasi Gagal', color: 'text-red-500', icon: <AlertCircle className="w-4 h-4" /> };
+      case 'detecting': return { text: t('login.face.detecting', 'Mendeteksi Wajah...'), color: 'text-amber-500', icon: <Loader2 className="w-4 h-4 animate-spin" /> };
+      case 'verifying': return { text: t('login.face.verifying', 'Memverifikasi Identitas...'), color: 'text-blue-500', icon: <Loader2 className="w-4 h-4 animate-spin" /> };
+      case 'success': return { text: t('login.face.verified', 'Identitas Terverifikasi!'), color: 'text-emerald-500', icon: <CheckCircle2 className="w-4 h-4" /> };
+      case 'error': return { text: t('login.face.failed', 'Verifikasi Gagal'), color: 'text-red-500', icon: <AlertCircle className="w-4 h-4" /> };
       default:
-        if (faceGuideStatus === 'detected') return { text: `Wajah Terdeteksi — Auto-capture ${Math.min(stableCountRef.current, 5)}/5...`, color: 'text-emerald-500', icon: <CheckCircle2 className="w-4 h-4" /> };
-        if (faceGuideStatus === 'not-detected') return { text: 'Posisikan wajah di tengah frame', color: 'text-orange-500', icon: <AlertCircle className="w-4 h-4" /> };
-        return { text: 'Siap Untuk Scan', color: 'text-foreground/50', icon: <ScanFace className="w-4 h-4" /> };
+        if (faceGuideStatus === 'detected') return { text: t('login.face.autoCapture', { count: Math.min(stableCountRef.current, 5), defaultValue: `Wajah Terdeteksi — Auto-capture ${Math.min(stableCountRef.current, 5)}/5...` }), color: 'text-emerald-500', icon: <CheckCircle2 className="w-4 h-4" /> };
+        if (faceGuideStatus === 'not-detected') return { text: t('login.face.positionCenter', 'Posisikan wajah di tengah frame'), color: 'text-orange-500', icon: <AlertCircle className="w-4 h-4" /> };
+        return { text: t('login.face.readyToScan', 'Siap Untuk Scan'), color: 'text-foreground/50', icon: <ScanFace className="w-4 h-4" /> };
     }
   };
 
@@ -505,8 +505,8 @@ const Login = () => {
               <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-blue-50 mb-4">
                 <ScanFace className="w-6 h-6 text-blue-600" />
               </div>
-              <h2 className="text-xl font-bold text-foreground mb-1">Verifikasi Wajah</h2>
-              <p className="text-sm text-foreground/70">Posisikan wajah Anda di dalam frame</p>
+              <h2 className="text-xl font-bold text-foreground mb-1">{t('login.face.title', 'Verifikasi Wajah')}</h2>
+              <p className="text-sm text-foreground/70">{t('login.face.subtitle', 'Posisikan wajah Anda di dalam frame')}</p>
             </div>
 
             {/* Camera Area */}
@@ -537,8 +537,8 @@ const Login = () => {
                   ) : (
                     <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-emerald-500 to-emerald-600">
                       <CheckCircle2 className="w-16 h-16 text-white mb-3 face-success-pop" />
-                      <p className="text-white font-bold text-lg">Berhasil!</p>
-                      <p className="text-white/70 text-sm">Mengalihkan...</p>
+                      <p className="text-white font-bold text-lg">{t('common.success', 'Berhasil!')}</p>
+                      <p className="text-white/70 text-sm">{t('login.face.redirecting', 'Mengalihkan...')}</p>
                     </div>
                   )}
                   
@@ -585,7 +585,7 @@ const Login = () => {
             <div className="mx-8 mb-2 p-4 bg-secondary rounded-2xl border border-border">
               <div className="flex items-center gap-2 mb-2 text-blue-600">
                 <ShieldCheck className="w-4 h-4" />
-                <span className="text-[10px] font-bold uppercase tracking-widest">Tips Pemindaian</span>
+                <span className="text-[10px] font-bold uppercase tracking-widest">{t('login.face.tipsTitle', 'Tips Pemindaian')}</span>
               </div>
               <ul className="text-[10px] text-foreground/70 space-y-1.5 font-medium">
                 <li className="flex items-start gap-2">
@@ -668,16 +668,16 @@ const Login = () => {
               <div className="w-16 h-16 bg-amber-100 text-amber-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
                 <ShieldCheck className="w-8 h-8" />
               </div>
-              <h2 className="text-xl font-bold text-foreground">Ubah Password Anda</h2>
-              <p className="text-sm text-foreground/70 mt-2">Demi keamanan, Anda wajib mengganti password default sebelum melanjutkan.</p>
+              <h2 className="text-xl font-bold text-foreground">{t('login.changePwd.title', 'Ubah Password Anda')}</h2>
+              <p className="text-sm text-foreground/70 mt-2">{t('login.changePwd.subtitle', 'Demi keamanan, Anda wajib mengganti password default sebelum melanjutkan.')}</p>
             </div>
 
             <form onSubmit={handleChangePassword} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-foreground/70 mb-2 ml-1">Password Baru</label>
+                <label className="block text-xs font-semibold text-foreground/70 mb-2 ml-1">{t('login.changePwd.newPassword', 'Password Baru')}</label>
                 <input
                   type="password"
-                  placeholder="Minimal 6 karakter"
+                  placeholder={t('login.changePwd.min6Chars', 'Minimal 6 karakter')}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   required
@@ -686,10 +686,10 @@ const Login = () => {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-foreground/70 mb-2 ml-1">Konfirmasi Password Baru</label>
+                <label className="block text-xs font-semibold text-foreground/70 mb-2 ml-1">{t('login.changePwd.confirmPassword', 'Konfirmasi Password Baru')}</label>
                 <input
                   type="password"
-                  placeholder="Ketik ulang password baru"
+                  placeholder={t('login.changePwd.retypePassword', 'Ketik ulang password baru')}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   required
@@ -721,7 +721,7 @@ const Login = () => {
                   {changingPassword ? (
                     <><Loader2 className="w-4 h-4 animate-spin" /> Menyimpan...</>
                   ) : (
-                    <><ShieldCheck className="w-4 h-4" /> Simpan</>
+                    <><ShieldCheck className="w-4 h-4" /> {t('common.save', 'Simpan')}</>
                   )}
                 </button>
               </div>

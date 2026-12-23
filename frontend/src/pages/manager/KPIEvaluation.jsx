@@ -479,7 +479,7 @@ const KPIEvaluation = () => {
                   <p className="text-[10px] font-semibold text-foreground/50 uppercase tracking-wider">{t('kpi.stats.totalEvaluated')}</p>
                   <p className="text-xl font-extrabold text-foreground">{stats.totalEvaluated} {t('kpi.stats.staf')}</p>
                   {kpis.filter(k => k.status === 'PENDING').length > 0 && (
-                    <p className="text-[10px] font-bold text-amber-600 mt-0.5">{kpis.filter(k => k.status === 'PENDING').length} menunggu persetujuan</p>
+                    <p className="text-[10px] font-bold text-amber-600 mt-0.5">{t('kpi.pendingApprovalCount', { count: kpis.filter(k => k.status === 'PENDING').length, defaultValue: `${kpis.filter(k => k.status === 'PENDING').length} menunggu persetujuan` })}</p>
                   )}
                 </div>
               </div>
@@ -590,7 +590,7 @@ const KPIEvaluation = () => {
               ) : kpis.length === 0 ? (
                 <p className="text-sm text-foreground/50 text-center py-12">{t('kpi.noKpiPeriod')}</p>
               ) : filteredKpis.length === 0 ? (
-                <p className="text-sm text-foreground/50 text-center py-12">Tidak ada hasil pencarian yang cocok.</p>
+                <p className="text-sm text-foreground/50 text-center py-12">{t('kpi.noMatchingSearch', 'Tidak ada hasil pencarian yang cocok.')}</p>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
@@ -701,7 +701,7 @@ const KPIEvaluation = () => {
               >
                 <option value="">
                   {filteredEmployeesForEval.length === 0 
-                    ? "Tidak ada hasil" 
+                    ? t('common.noResults', 'Tidak ada hasil') 
                     : t('kpi.selectEmployee')}
                 </option>
                 {filteredEmployeesForEval.map(emp => (
@@ -749,27 +749,27 @@ const KPIEvaluation = () => {
                     Rangkuman Absensi Periode Ini ({selectedPeriod})
                   </h4>
                   {isFetchingAttendance ? (
-                    <p className="text-xs text-foreground/50 font-medium">Menghitung kehadiran dari data log...</p>
+                    <p className="text-xs text-foreground/50 font-medium">{t('kpi.calculatingAttendance', 'Menghitung kehadiran dari data log...')}</p>
                   ) : attendanceData ? (
                     <p className="text-xs text-foreground/70 font-medium">
-                      Hadir: <span className="font-bold text-foreground">{attendanceData.present} hari</span> | 
-                      Cuti/Izin/Sakit: <span className="font-bold text-foreground">{attendanceData.leave} hari</span> | 
-                      Mangkir/Alpa: <span className="font-bold text-rose-600">{attendanceData.absent} hari</span>
-                      {attendanceData.holiday > 0 && ` | Libur: ${attendanceData.holiday} hari`}
+                      {t('attendanceStatuses.HADIR.label', 'Hadir')}: <span className="font-bold text-foreground">{attendanceData.present} {t('common.daysLower', 'hari')}</span> | 
+                      {t('kpi.leavePermitSick', 'Cuti/Izin/Sakit')}: <span className="font-bold text-foreground">{attendanceData.leave} {t('common.daysLower', 'hari')}</span> | 
+                      {t('kpi.absentLabel', 'Mangkir/Alpa')}: <span className="font-bold text-rose-600">{attendanceData.absent} {t('common.daysLower', 'hari')}</span>
+                      {attendanceData.holiday > 0 && ` | ${t('attendanceStatuses.LIBUR.label', 'Libur')}: ${attendanceData.holiday} ${t('common.daysLower', 'hari')}`}
                     </p>
                   ) : (
-                    <p className="text-xs text-foreground/50 font-medium">Tidak ada log absensi terdaftar.</p>
+                    <p className="text-xs text-foreground/50 font-medium">{t('kpi.noAttendanceLogs', 'Tidak ada log absensi terdaftar.')}</p>
                   )}
                 </div>
               </div>
 
               {!isFetchingAttendance && attendanceData && !attendanceData.hasData && (
-                <div className="text-xs text-amber-600 font-semibold shrink-0">Tidak ada data absensi pada periode ini — skor kehadiran diisi manual.</div>
+                <div className="text-xs text-amber-600 font-semibold shrink-0">{t('kpi.noAttendanceManualNote', 'Tidak ada data absensi pada periode ini — skor kehadiran diisi manual.')}</div>
               )}
               {!isFetchingAttendance && attendanceData && attendanceData.hasData && (
                 <div className="flex items-center gap-4 shrink-0">
                   <div className="text-right">
-                    <span className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider block">Persentase Kehadiran (otomatis)</span>
+                    <span className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider block">{t('kpi.autoAttendanceRate', 'Persentase Kehadiran (otomatis)')}</span>
                     <span className="text-lg font-black text-blue-600">{attendanceData.attendanceRate}%</span>
                   </div>
                   <button
@@ -870,7 +870,7 @@ const KPIEvaluation = () => {
                         <select
                           value={row.mode || 'manual'}
                           onChange={e => handleRowChange(index, 'mode', e.target.value)}
-                          title="Cara penilaian skor"
+                          title={t('kpi.scoringMethodTip', 'Cara penilaian skor')}
                           className="w-full mb-1 bg-card border border-border rounded-lg px-2 py-1 text-[10px] font-semibold text-foreground/70 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
                         >
                           <option value="manual">Manual</option>

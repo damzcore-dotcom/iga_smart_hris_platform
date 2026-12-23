@@ -289,9 +289,9 @@ const EmployeeFormModal = ({
             </div>
             <div>
               <h3 className="font-bold text-foreground text-xl tracking-tight">
-                {newEmployee.dbId ? 'Ubah Data Karyawan' : 'Tambah Karyawan Baru'}
+                {newEmployee.dbId ? t('employeeForm.editTitle', 'Ubah Data Karyawan') : t('employeeForm.addTitle', 'Tambah Karyawan Baru')}
               </h3>
-              <p className="text-xs text-foreground/70 mt-1">Lengkapi semua kolom informasi yang diperlukan</p>
+              <p className="text-xs text-foreground/70 mt-1">{t('employeeForm.subtitle', 'Lengkapi semua kolom informasi yang diperlukan')}</p>
             </div>
           </div>
           <button 
@@ -315,7 +315,7 @@ const EmployeeFormModal = ({
               onClick={() => setActiveTab(tab)} 
               className={`px-4 xl:px-6 py-4 text-xs font-bold uppercase tracking-wider transition-all relative whitespace-nowrap ${activeTab === tab ? 'text-blue-600' : 'text-foreground/70 hover:text-foreground'}`}
             >
-              {tab === 'basic' ? 'Info Utama' : tab === 'biometric' ? 'Registrasi Wajah' : tab === 'cctv' ? 'Wajah CCTV' : tab === 'finger' ? 'Sidik Jari' : tab === 'hr' ? 'Informasi Kerja' : tab === 'personal' ? 'Data Pribadi' : tab === 'family' ? 'Data Keluarga' : tab === 'bpjs' ? 'BPJS' : 'Dokumen'}
+              {t(`employeeForm.tabs.${tab}`, tab === 'basic' ? 'Info Utama' : tab === 'biometric' ? 'Registrasi Wajah' : tab === 'cctv' ? 'Wajah CCTV' : tab === 'finger' ? 'Sidik Jari' : tab === 'hr' ? 'Informasi Kerja' : tab === 'personal' ? 'Data Pribadi' : tab === 'family' ? 'Data Keluarga' : tab === 'bpjs' ? 'BPJS' : 'Dokumen')}
               {activeTab === tab && (
                 <div className="absolute bottom-0 left-4 right-4 h-0.5 bg-blue-600 rounded-t-full"></div>
               )}
@@ -329,15 +329,15 @@ const EmployeeFormModal = ({
               <div className="flex flex-col lg:flex-row gap-6">
                 {/* Kartu foto - kiri */}
                 <div className="lg:w-52 shrink-0">
-                  <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider mb-1.5 block ml-1">Pas Foto (Foto Profil)</label>
+                  <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider mb-1.5 block ml-1">{t('employeeForm.profilePhoto', 'Pas Foto (Foto Profil)')}</label>
                   <div className="bg-card border border-border rounded-2xl p-4 flex flex-col items-center gap-3 shadow-sm">
                     <div className="relative w-32 h-40 rounded-xl overflow-hidden border border-border bg-secondary flex items-center justify-center">
                       {newEmployee.profilePhoto ? (
-                        <img src={getFileUrl(newEmployee.profilePhoto)} alt="Pratinjau" className="w-full h-full object-cover" />
+                        <img src={getFileUrl(newEmployee.profilePhoto)} alt={t('common.preview', 'Pratinjau')} className="w-full h-full object-cover" />
                       ) : (
                         <div className="flex flex-col items-center gap-1.5 text-foreground/40">
                           <Camera className="w-8 h-8" />
-                          <span className="text-[10px] font-semibold uppercase tracking-wider">Belum ada foto</span>
+                          <span className="text-[10px] font-semibold uppercase tracking-wider">{t('employeeForm.noPhoto', 'Belum ada foto')}</span>
                         </div>
                       )}
                       {newEmployee.profilePhoto && (
@@ -352,7 +352,7 @@ const EmployeeFormModal = ({
                     </div>
                     <label className="w-full flex items-center justify-center gap-2 px-3 py-2.5 bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-600 rounded-xl cursor-pointer transition-all text-[10px] font-bold uppercase tracking-wider">
                       <Camera className="w-4 h-4" />
-                      {newEmployee.profilePhoto ? 'Ganti Foto' : 'Unggah Foto'}
+                      {newEmployee.profilePhoto ? t('employeeForm.changePhoto', 'Ganti Foto') : t('employeeForm.uploadPhoto', 'Unggah Foto')}
                       <input
                         type="file"
                         accept="image/*"
@@ -388,7 +388,7 @@ const EmployeeFormModal = ({
                 <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
                   <div className="flex items-center justify-between mb-1.5 ml-1">
-                    <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider block">NIK (ID Karyawan)</label>
+                    <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider block">{t('employeeForm.nikLabel', 'NIK (ID Karyawan)')}</label>
                     {newEmployee.dbId && newEmployee.originalEmployeeCode && newEmployee.employeeCode !== newEmployee.originalEmployeeCode && (
                       <span className="text-[10px] font-bold text-amber-600 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">
                         Diubah dari {newEmployee.originalEmployeeCode}
@@ -400,7 +400,7 @@ const EmployeeFormModal = ({
                       value={newEmployee.employeeCode}
                       onChange={e => { setNewEmployee({...newEmployee, employeeCode: e.target.value}); setNikError(''); }}
                       onBlur={handleNikBlur}
-                      placeholder={newEmployee.dbId ? 'Masukkan NIK baru' : 'Dibuat otomatis jika kosong'}
+                      placeholder={newEmployee.dbId ? t('employeeForm.enterNewNik', 'Masukkan NIK baru') : t('employeeForm.autoIfEmpty', 'Dibuat otomatis jika kosong')}
                       className={`flex-1 border rounded-xl px-4 py-3 text-sm transition-all focus:outline-none ${
                         nikError ? 'border-rose-300 bg-rose-50 text-rose-700 focus:ring-2 focus:ring-rose-500/20' : 
                         'bg-card border-border focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 text-foreground placeholder:text-foreground/50'
@@ -433,16 +433,16 @@ const EmployeeFormModal = ({
                     </p>
                   ) : newEmployee.dbId ? (
                     <p className="text-[10px] text-muted-foreground mt-1 ml-1">
-                      Mengubah NIK akan otomatis memperbarui username login akun karyawan.
+                      {t('employeeForm.nikLoginHint', 'Mengubah NIK akan otomatis memperbarui username login akun karyawan.')}
                     </p>
                   ) : null}
                 </div>
                 <div>
                   <div className="flex items-center justify-between mb-1.5 ml-1">
-                    <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider block">ID Sidik Jari (No. AC)</label>
+                    <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider block">{t('employeeForm.fingerIdLabel', 'ID Sidik Jari (No. AC)')}</label>
                     {newEmployee.dbId && (newEmployee.fingerPrintId || '').trim() !== (newEmployee.originalFingerPrintId || '').trim() && (
                       <span className="text-[10px] font-bold text-amber-600 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">
-                        Diubah dari {newEmployee.originalFingerPrintId || 'Kosong'}
+                        {t('employeeForm.changedFrom', { val: newEmployee.originalFingerPrintId || t('common.empty', 'Kosong'), defaultValue: `Diubah dari ${newEmployee.originalFingerPrintId || 'Kosong'}` })}
                       </span>
                     )}
                   </div>
@@ -452,7 +452,7 @@ const EmployeeFormModal = ({
                       onChange={e => { setNewEmployee({...newEmployee, fingerPrintId: e.target.value}); setFingerIdError(''); }}
                       onBlur={handleFingerIdBlur}
                       maxLength={9}
-                      placeholder="Masukkan ID Perangkat (maks 9 karakter)"
+                      placeholder={t('employeeForm.fingerIdPlaceholder', 'Masukkan ID Perangkat (maks 9 karakter)')}
                       className={`flex-1 border rounded-xl px-4 py-3 text-sm focus:outline-none transition-all ${
                         fingerIdError
                           ? 'border-rose-300 bg-rose-50 text-rose-700 focus:ring-2 focus:ring-rose-500/20'
@@ -472,7 +472,7 @@ const EmployeeFormModal = ({
                           alert(`Gagal membuat ID Sidik Jari: ${err.message}`);
                         }
                       }}
-                      title="Generate ID Sidik Jari berikutnya yang belum terpakai"
+                      title={t('employeeForm.generateFingerIdTitle', 'Generate ID Sidik Jari berikutnya yang belum terpakai')}
                       className="bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-600 px-3 py-2 rounded-xl text-xs font-bold transition-all active:scale-95 shrink-0 cursor-pointer"
                     >
                       Oto
@@ -490,29 +490,29 @@ const EmployeeFormModal = ({
                         onChange={e => setNewEmployee({...newEmployee, syncToDevices: e.target.checked})}
                         className="w-3.5 h-3.5 rounded text-blue-600 border-border focus:ring-blue-500 cursor-pointer"
                       />
-                      <span>Sinkronkan perubahan Finger ID ke mesin sebelumnya (sidik jari utuh)</span>
+                      <span>{t('employeeForm.syncFingerIdToDevice', 'Sinkronkan perubahan Finger ID ke mesin sebelumnya (sidik jari utuh)')}</span>
                     </label>
                   ) : (
                     <p className="text-[10px] text-muted-foreground mt-1 ml-1">
-                      Maks 9 karakter (PIN/No. AC mesin). Otomatis dicek duplikat sebelum disimpan.
+                      {t('employeeForm.fingerIdHint', 'Maks 9 karakter (PIN/No. AC mesin). Otomatis dicek duplikat sebelum disimpan.')}
                     </p>
                   )}
                 </div>
                 <div>
-                  <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider mb-1.5 block ml-1">Nama Lengkap</label>
+                  <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider mb-1.5 block ml-1">{t('employeeForm.fullName', 'Nama Lengkap')}</label>
                   <input required value={newEmployee.name} onChange={e => setNewEmployee({...newEmployee, name: e.target.value})} className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all" />
                 </div>
                 <div>
-                  <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider mb-1.5 block ml-1">Alamat Email</label>
+                  <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider mb-1.5 block ml-1">{t('employeeForm.emailAddress', 'Alamat Email')}</label>
                   <input required type="email" value={newEmployee.email} onChange={e => setNewEmployee({...newEmployee, email: e.target.value})} className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all" />
                 </div>
                 <div>
-                  <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider mb-1.5 block ml-1">Departemen</label>
+                  <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider mb-1.5 block ml-1">{t('attendancePage.department', 'Departemen')}</label>
                   <input 
                     list="dept-options"
                     value={newEmployee.dept || ''} 
                     onChange={(e) => setNewEmployee({...newEmployee, dept: e.target.value})}
-                    placeholder="Pilih atau ketik..."
+                    placeholder={t('common.selectOrType', 'Pilih atau ketik...')}
                     className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all"
                   />
                   <datalist id="dept-options">
@@ -520,12 +520,12 @@ const EmployeeFormModal = ({
                   </datalist>
                 </div>
                 <div>
-                  <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider mb-1.5 block ml-1">Jabatan</label>
+                  <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider mb-1.5 block ml-1">{t('attendancePage.position', 'Jabatan')}</label>
                   <input 
                     list="position-options"
                     value={newEmployee.position || ''} 
                     onChange={(e) => setNewEmployee({...newEmployee, position: e.target.value})}
-                    placeholder="Pilih atau ketik..."
+                    placeholder={t('common.selectOrType', 'Pilih atau ketik...')}
                     className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all"
                   />
                   <datalist id="position-options">
@@ -533,12 +533,12 @@ const EmployeeFormModal = ({
                   </datalist>
                 </div>
                 <div>
-                  <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider mb-1.5 block ml-1">Bagian (Section)</label>
+                  <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider mb-1.5 block ml-1">{t('attendancePage.section', 'Bagian')}</label>
                   <input 
                     list="section-options"
                     value={newEmployee.section || ''} 
                     onChange={(e) => setNewEmployee({...newEmployee, section: e.target.value})}
-                    placeholder="Pilih atau ketik..."
+                    placeholder={t('common.selectOrType', 'Pilih atau ketik...')}
                     className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all"
                   />
                   <datalist id="section-options">
@@ -548,7 +548,7 @@ const EmployeeFormModal = ({
                 {newEmployee.dbId && (
                   <div className="md:col-span-2">
                     <p className="text-[10px] text-foreground/50 flex items-center gap-1 ml-1">
-                      <AlertCircle className="w-3 h-3 shrink-0" /> NIK &amp; ID sidik jari terkunci saat edit agar tidak mengganggu pencocokan absensi.
+                      <AlertCircle className="w-3 h-3 shrink-0" /> {t('employeeForm.nikFingerLockedHint', 'NIK & ID sidik jari terkunci saat edit agar tidak mengganggu pencocokan absensi.')}
                     </p>
                   </div>
                 )}
@@ -627,7 +627,7 @@ const EmployeeFormModal = ({
                           <div className="w-16 h-16 rounded-full bg-card flex items-center justify-center mb-4 border border-border shadow-sm group-hover/cam:scale-110 transition-transform">
                             <Camera className="w-6 h-6 text-foreground/50 group-hover/cam:text-blue-500" />
                           </div>
-                          <p className="text-foreground/50 text-[10px] font-semibold uppercase tracking-wider">Camera Inactive</p>
+                          <p className="text-foreground/50 text-[10px] font-semibold uppercase tracking-wider">{t('employeeForm.cameraInactive', 'Kamera Tidak Aktif')}</p>
                         </div>
                       )}
                       
@@ -670,7 +670,7 @@ const EmployeeFormModal = ({
                       {isCapturing && (
                         <div className="absolute inset-0 bg-blue-900/20 backdrop-blur-sm flex flex-col items-center justify-center pointer-events-none z-20">
                           <Loader2 className="w-10 h-10 text-white animate-spin mb-3" />
-                          <p className="text-white text-xs font-bold uppercase tracking-wider animate-pulse">Analyzing...</p>
+                          <p className="text-white text-xs font-bold uppercase tracking-wider animate-pulse">{t('employeeForm.analyzing', 'Menganalisis...')}</p>
                         </div>
                       )}
                       
@@ -693,20 +693,20 @@ const EmployeeFormModal = ({
                       <Fingerprint className="w-5 h-5"/>
                     </div>
                     <div>
-                      <h4 className="font-bold text-foreground">Pendaftaran Sidik Jari</h4>
-                      <p className="text-[10px] uppercase font-bold text-foreground/50 tracking-wider">Sinkronisasi dengan Mesin Absensi</p>
+                      <h4 className="font-bold text-foreground">{t('employeeForm.fingerTabTitle', 'Pendaftaran Sidik Jari')}</h4>
+                      <p className="text-[10px] uppercase font-bold text-foreground/50 tracking-wider">{t('employeeForm.fingerTabSubtitle', 'Sinkronisasi dengan Mesin Absensi')}</p>
                     </div>
                   </div>
 
                   {!newEmployee.dbId ? (
                     <div className="bg-amber-50 border border-amber-200 text-amber-800 p-4 rounded-xl text-sm font-medium flex items-start gap-3">
                       <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
-                      <p>Silakan <strong className="font-bold">Simpan Karyawan</strong> terlebih dahulu sebelum mendaftarkan sidik jari ke mesin.</p>
+                      <p>{t('employeeForm.saveEmployeeFirst', 'Silakan Simpan Karyawan terlebih dahulu sebelum mendaftarkan sidik jari ke mesin.')}</p>
                     </div>
                   ) : (
                     <div className="space-y-5">
                       <div>
-                        <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1.5 ml-1">No. AC / ID Sidik Jari</label>
+                        <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1.5 ml-1">{t('employeeForm.fingerIdLabel', 'No. AC / ID Sidik Jari')}</label>
                         <div className="flex gap-2">
                           <div className="flex-1 bg-secondary border border-border px-4 py-3 rounded-xl text-foreground font-mono font-bold">
                             {newEmployee.fingerPrintId || '-'}
@@ -734,11 +734,11 @@ const EmployeeFormModal = ({
                             </button>
                           )}
                         </div>
-                        <p className="text-[10px] text-foreground/50 mt-1 ml-1">Jika kosong, ID baru akan dibuat oleh mesin atau Anda dapat mengaturnya di Info Utama.</p>
+                        <p className="text-[10px] text-foreground/50 mt-1 ml-1">{t('employeeForm.fingerIdEmptyHint', 'Jika kosong, ID baru akan dibuat oleh mesin atau Anda dapat mengaturnya di Info Utama.')}</p>
                       </div>
 
                       <div>
-                        <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1.5 ml-1">Pilih Mesin Absensi</label>
+                        <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1.5 ml-1">{t('employeeForm.selectDevice', 'Pilih Mesin Absensi')}</label>
                         <select
                           value={selectedDeviceForFinger}
                           onChange={async (e) => {
@@ -758,7 +758,7 @@ const EmployeeFormModal = ({
                           }}
                           className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 appearance-none cursor-pointer"
                         >
-                          <option value="">-- Pilih Mesin --</option>
+                          <option value="">-- {t('employeeForm.selectDevice', 'Pilih Mesin')} --</option>
                           {devices.map(d => (
                             <option key={d.id} value={d.id}>{d.name} ({d.ipAddress}) {d.location?.name ? `- Lokasi: ${d.location.name}` : ''}</option>
                           ))}
@@ -778,7 +778,7 @@ const EmployeeFormModal = ({
                           className="flex-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs uppercase tracking-wider py-3 rounded-xl flex items-center justify-center gap-2 border border-emerald-200 transition-all disabled:opacity-50"
                         >
                           {pushFingerMutation && pushFingerMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin"/> : <Upload className="w-4 h-4"/>}
-                          Kirim ke Mesin
+                          {t('employeeForm.pushToDevice', 'Kirim ke Mesin')}
                         </button>
                         <button
                           type="button"
@@ -793,7 +793,7 @@ const EmployeeFormModal = ({
                           className="flex-1 bg-card hover:bg-secondary text-foreground font-bold text-xs uppercase tracking-wider py-3 rounded-xl flex items-center justify-center gap-2 border border-border transition-all disabled:opacity-50"
                         >
                           {pullFingerMutation && pullFingerMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin"/> : <Download className="w-4 h-4"/>}
-                          Tarik Templat
+                          {t('employeeForm.pullTemplate', 'Tarik Templat')}
                         </button>
                       </div>
                     </div>
@@ -808,7 +808,7 @@ const EmployeeFormModal = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                 <div>
                   <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">
-                    Status Karyawan <span className="text-rose-500">*</span>
+                    {t('attendancePage.employeeStatusLabel', 'Status Karyawan')} <span className="text-rose-500">*</span>
                   </label>
                   <select
                     required
@@ -840,12 +840,12 @@ const EmployeeFormModal = ({
                     }}
                     className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all appearance-none cursor-pointer"
                   >
-                    <option value="">Pilih status karyawan...</option>
-                    <option value="TETAP">Karyawan Tetap</option>
-                    <option value="PKWT">Karyawan Kontrak (PKWT)</option>
-                    <option value="Training">Karyawan Training</option>
-                    <option value="HARIAN">Karyawan Harian (BHL)</option>
-                    {newEmployee.dbId && <option value="Keluar">Karyawan Keluar (Out)</option>}
+                    <option value="">{t('employeeForm.selectEmpStatus', 'Pilih status karyawan...')}</option>
+                    <option value="TETAP">{t('employeeForm.empPermanent', 'Karyawan Tetap')}</option>
+                    <option value="PKWT">{t('employeeForm.empContract', 'Karyawan Kontrak (PKWT)')}</option>
+                    <option value="Training">{t('employeeForm.empTraining', 'Karyawan Training')}</option>
+                    <option value="HARIAN">{t('employeeForm.empDaily', 'Karyawan Harian (BHL)')}</option>
+                    {newEmployee.dbId && <option value="Keluar">{t('employeeForm.empTerminated', 'Karyawan Keluar (Out)')}</option>}
                     {newEmployee.employmentStatus && !['TETAP', 'PKWT', 'Training', 'HARIAN', 'Keluar'].includes(newEmployee.employmentStatus) && (
                       <option value={newEmployee.employmentStatus}>{newEmployee.employmentStatus} (lama)</option>
                     )}
@@ -853,7 +853,7 @@ const EmployeeFormModal = ({
                 </div>
                 {/* — Tanggal Masuk (selalu) — */}
                 <div>
-                  <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">Tanggal Masuk <span className="text-rose-500">*</span></label>
+                  <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">{t('employees.table.joinDate', 'Tanggal Masuk')} <span className="text-rose-500">*</span></label>
                   <input type="date" required value={newEmployee.joinDate} onChange={e => {
                     const newJoinDate = e.target.value;
                     let newEnd = newEmployee.contractEnd;
@@ -881,7 +881,7 @@ const EmployeeFormModal = ({
                   <>
                     <div>
                       <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">
-                        {(newEmployee.employmentStatus || '').toUpperCase().includes('TRAINING') ? 'Durasi Training' : 'Durasi Kontrak'}
+                        {(newEmployee.employmentStatus || '').toUpperCase().includes('TRAINING') ? t('employeeForm.trainingDuration', 'Durasi Training') : t('employeeForm.contractDuration', 'Durasi Kontrak')}
                       </label>
                       <CreatableSelect menuPortalTarget={document.body} styles={customSelectStyles} isClearable options={toSelectOptions(masterOptions.contractDurations)} value={newEmployee.contractDuration ? {label: newEmployee.contractDuration, value: newEmployee.contractDuration} : null} onChange={(val) => {
                         const duration = val ? val.value : '';
@@ -905,7 +905,7 @@ const EmployeeFormModal = ({
                     </div>
                     <div>
                       <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">
-                        {(newEmployee.employmentStatus || '').toUpperCase().includes('TRAINING') ? 'Tanggal Selesai Training' : 'Tanggal Selesai Kontrak'} <span className="text-rose-500">*</span>
+                        {(newEmployee.employmentStatus || '').toUpperCase().includes('TRAINING') ? t('employeeForm.trainingEndDate', 'Tanggal Selesai Training') : t('employeeForm.contractEndDate', 'Tanggal Selesai Kontrak')} <span className="text-rose-500">*</span>
                       </label>
                       <input type="date" required value={newEmployee.contractEnd} onChange={e => setNewEmployee({...newEmployee, contractEnd: e.target.value})} className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" />
                     </div>
@@ -915,7 +915,7 @@ const EmployeeFormModal = ({
                 </div>
                 {/* — Status keaktifan & lainnya — */}
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 block">Status Keaktifan</label>
+                  <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 block">{t('employeeForm.activityStatus', 'Status Keaktifan')}</label>
                   <select
                     value={
                       (newEmployee.status || '').toUpperCase() === 'TERMINATED'
@@ -927,15 +927,15 @@ const EmployeeFormModal = ({
                     onChange={e => setNewEmployee({...newEmployee, status: e.target.value})}
                     className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all appearance-none cursor-pointer"
                   >
-                    <option value="Active">Aktif</option>
-                    <option value="On Leave">Cuti</option>
-                    <option value="Terminated">Diberhentikan</option>
+                    <option value="Active">{t('common.active', 'Aktif')}</option>
+                    <option value="On Leave">{t('attendanceStatuses.CUTI.label', 'Cuti')}</option>
+                    <option value="Terminated">{t('employeeForm.statusTerminated', 'Diberhentikan')}</option>
                   </select>
                 </div>
                 {((newEmployee.status || '').toUpperCase() === 'TERMINATED' || isTerminated(newEmployee)) && (
                   <>
                     <div className="space-y-1.5 animate-in fade-in duration-300">
-                      <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 block">Tanggal Keluar</label>
+                      <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 block">{t('employees.table.terminationDate', 'Tanggal Keluar')}</label>
                       <input 
                         type="date" 
                         value={newEmployee.terminationDate || ''} 
@@ -944,12 +944,12 @@ const EmployeeFormModal = ({
                       />
                     </div>
                     <div className="space-y-1.5 animate-in fade-in duration-300">
-                      <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 block">Alasan Keluar</label>
+                      <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 block">{t('employees.table.terminationReason', 'Alasan Keluar')}</label>
                       <input 
                         list="termination-reasons"
                         value={newEmployee.terminationReason || ''} 
                         onChange={e => setNewEmployee({...newEmployee, terminationReason: e.target.value})}
-                        placeholder="Pilih atau ketik..."
+                        placeholder={t('common.selectOrType', 'Pilih atau ketik...')}
                         className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all"
                       />
                       <datalist id="termination-reasons">
@@ -964,23 +964,23 @@ const EmployeeFormModal = ({
                   </>
                 )}
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 block">Shift Kerja</label>
+                  <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 block">{t('exportDialog.columns.shift', 'Shift Kerja')}</label>
                   <select 
                     value={newEmployee.shiftId || ''} 
                     onChange={e => setNewEmployee({...newEmployee, shiftId: e.target.value})}
                     className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all appearance-none cursor-pointer"
                   >
-                    <option value="">Pilih Shift...</option>
+                    <option value="">{t('employeeForm.selectShift', 'Pilih Shift...')}</option>
                     {shifts.map(s => <option key={s.id} value={s.id}>{s.name} [{s.startTime}-{s.endTime}]</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">Golongan / Grade</label>
+                  <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">{t('employeeForm.grade', 'Golongan / Grade')}</label>
                   <input 
                     list="grade-options"
                     value={newEmployee.grade || ''} 
                     onChange={(e) => setNewEmployee({...newEmployee, grade: e.target.value})}
-                    placeholder="Pilih atau ketik..."
+                    placeholder={t('common.selectOrType', 'Pilih atau ketik...')}
                     className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all"
                   />
                   <datalist id="grade-options">
@@ -988,7 +988,7 @@ const EmployeeFormModal = ({
                   </datalist>
                 </div>
                 <div>
-                  <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">Tipe Gaji</label>
+                  <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">{t('employeeForm.salaryType', 'Tipe Gaji')}</label>
                   <select 
                     value={newEmployee.salaryCategory || 'UMK/UMR'} 
                     onChange={e => setNewEmployee({...newEmployee, salaryCategory: e.target.value})} 
@@ -996,18 +996,18 @@ const EmployeeFormModal = ({
                   >
                     <option value="UMK/UMR">UMK / UMR</option>
                     <option value="ALL IN">ALL IN</option>
-                    <option value="HARIAN">HARIAN</option>
+                    <option value="HARIAN">{t('employeeForm.dailyOption', 'HARIAN')}</option>
                   </select>
                 </div>
                 <div><label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">NPWP</label><input value={newEmployee.npwp} onChange={e => setNewEmployee({...newEmployee, npwp: e.target.value})} className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" /></div>
                 <div className="grid grid-cols-2 gap-4">
-                  <div><label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">Kuota Cuti</label><input type="number" value={newEmployee.leaveQuota} onChange={e => setNewEmployee({...newEmployee, leaveQuota: e.target.value})} className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 text-foreground" /></div>
+                  <div><label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">{t('employeeForm.leaveQuota', 'Kuota Cuti')}</label><input type="number" value={newEmployee.leaveQuota} onChange={e => setNewEmployee({...newEmployee, leaveQuota: e.target.value})} className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 text-foreground" /></div>
                   {!!newEmployee.dbId && (
-                    <div><label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">Sisa Cuti</label><input type="number" value={newEmployee.remainingLeave} onChange={e => setNewEmployee({...newEmployee, remainingLeave: e.target.value})} className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 text-foreground" /></div>
+                    <div><label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">{t('employeeForm.remainingLeave', 'Sisa Cuti')}</label><input type="number" value={newEmployee.remainingLeave} onChange={e => setNewEmployee({...newEmployee, remainingLeave: e.target.value})} className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 text-foreground" /></div>
                   )}
                 </div>
                 <div className="space-y-1.5 md:col-span-2 lg:col-span-3">
-                  <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 block">Cabang / Lokasi Absensi (Multi-select)</label>
+                  <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 block">{t('employeeForm.branchLocationsMulti', 'Cabang / Lokasi Absensi (Multi-select)')}</label>
                   <div className="bg-secondary border border-border rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-h-40 overflow-y-auto">
                     {locations.map(loc => {
                       const assignedIds = (newEmployee.locationId || '').split(',').filter(Boolean);
@@ -1035,7 +1035,7 @@ const EmployeeFormModal = ({
                       );
                     })}
                     {locations.length === 0 && (
-                      <span className="text-xs text-foreground/50 italic">Belum ada lokasi kantor yang dikonfigurasi.</span>
+                      <span className="text-xs text-foreground/50 italic">{t('employeeForm.noLocationsConfigured', 'Belum ada lokasi kantor yang dikonfigurasi.')}</span>
                     )}
                   </div>
                 </div>
@@ -1043,38 +1043,38 @@ const EmployeeFormModal = ({
             )}
             {activeTab === 'personal' && (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                <div><label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">Nomor KTP (ID Card)</label><input value={newEmployee.idNumber} onChange={e => setNewEmployee({...newEmployee, idNumber: e.target.value})} className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" /></div>
-                <div><label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">Nomor KK (Kartu Keluarga)</label><input value={newEmployee.kkNumber} onChange={e => setNewEmployee({...newEmployee, kkNumber: e.target.value})} className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" /></div>
-                <div><label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">Tanggal Lahir</label><input type="date" value={newEmployee.birthDate} onChange={e => setNewEmployee({...newEmployee, birthDate: e.target.value})} className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" /></div>
-                <div><label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">Tempat Lahir</label><input value={newEmployee.birthPlace} onChange={e => setNewEmployee({...newEmployee, birthPlace: e.target.value})} className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" /></div>
+                <div><label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">{t('employeeForm.idCardNo', 'Nomor KTP (ID Card)')}</label><input value={newEmployee.idNumber} onChange={e => setNewEmployee({...newEmployee, idNumber: e.target.value})} className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" /></div>
+                <div><label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">{t('employeeForm.familyCardNo', 'Nomor KK (Kartu Keluarga)')}</label><input value={newEmployee.kkNumber} onChange={e => setNewEmployee({...newEmployee, kkNumber: e.target.value})} className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" /></div>
+                <div><label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">{t('employee.profilePage.birthDate', 'Tanggal Lahir')}</label><input type="date" value={newEmployee.birthDate} onChange={e => setNewEmployee({...newEmployee, birthDate: e.target.value})} className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" /></div>
+                <div><label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">{t('employeeForm.birthPlace', 'Tempat Lahir')}</label><input value={newEmployee.birthPlace} onChange={e => setNewEmployee({...newEmployee, birthPlace: e.target.value})} className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" /></div>
                 <div>
-                  <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">Agama</label>
+                  <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">{t('employee.profilePage.religion', 'Agama')}</label>
                   <select 
                     value={newEmployee.religion || ''} 
                     onChange={e => setNewEmployee({...newEmployee, religion: e.target.value})} 
                     className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all appearance-none cursor-pointer"
                   >
-                    <option value="">Pilih Agama...</option>
+                    <option value="">{t('employeeForm.selectReligion', 'Pilih Agama...')}</option>
                     {['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Konghucu'].map(rel => (
                       <option key={rel} value={rel}>{rel}</option>
                     ))}
                   </select>
                 </div>
                 <div>
-                  <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">Pendidikan</label>
+                  <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">{t('employeeForm.education', 'Pendidikan')}</label>
                   <select 
                     value={newEmployee.education || ''} 
                     onChange={e => setNewEmployee({...newEmployee, education: e.target.value})} 
                     className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all appearance-none cursor-pointer"
                   >
-                    <option value="">Pilih Pendidikan...</option>
+                    <option value="">{t('employeeForm.selectEducation', 'Pilih Pendidikan...')}</option>
                     {['SD', 'SMP', 'SMA', 'D1', 'D2', 'D3', 'S1', 'S2', 'S3'].map(edu => (
                       <option key={edu} value={edu}>{edu}</option>
                     ))}
                   </select>
                 </div>
                 <div className="lg:col-span-2 lg:row-span-2 flex flex-col">
-                  <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">Alamat Tinggal</label>
+                  <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">{t('employee.profilePage.address', 'Alamat Tinggal')}</label>
                   <textarea
                     value={newEmployee.address}
                     onChange={e => setNewEmployee({...newEmployee, address: e.target.value})}
@@ -1082,17 +1082,17 @@ const EmployeeFormModal = ({
                     className="w-full flex-1 min-h-[120px] resize-y bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground leading-relaxed focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400"
                   />
                 </div>
-                <div><label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">Jurusan</label><input value={newEmployee.major} onChange={e => setNewEmployee({...newEmployee, major: e.target.value})} className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" /></div>
+                <div><label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">{t('employeeForm.major', 'Jurusan')}</label><input value={newEmployee.major} onChange={e => setNewEmployee({...newEmployee, major: e.target.value})} className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" /></div>
                 <div>
-                  <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">Jenis Kelamin</label>
+                  <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">{t('employeeForm.gender', 'Jenis Kelamin')}</label>
                   <select
                     value={newEmployee.gender || ''}
                     onChange={e => setNewEmployee({...newEmployee, gender: e.target.value})}
                     className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all appearance-none cursor-pointer"
                   >
-                    <option value="">Pilih...</option>
-                    <option value="L">Laki-laki</option>
-                    <option value="P">Perempuan</option>
+                    <option value="">{t('common.select', 'Pilih...')}</option>
+                    <option value="L">{t('employeeForm.male', 'Laki-laki')}</option>
+                    <option value="P">{t('employeeForm.female', 'Perempuan')}</option>
                   </select>
                 </div>
               </div>
@@ -1100,38 +1100,38 @@ const EmployeeFormModal = ({
             {activeTab === 'family' && (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <div>
-                  <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">Status Pernikahan</label>
+                  <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">{t('employee.profilePage.maritalStatus', 'Status Pernikahan')}</label>
                   <select 
                     value={newEmployee.maritalStatus || ''} 
                     onChange={e => setNewEmployee({...newEmployee, maritalStatus: e.target.value})}
                     className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all appearance-none cursor-pointer"
                   >
-                    <option value="">Pilih Status...</option>
-                    <option value="Menikah">Menikah</option>
-                    <option value="Belum Menikah">Belum Menikah</option>
+                    <option value="">{t('attendancePage.selectStatusPlaceholder', 'Pilih Status...')}</option>
+                    <option value="Menikah">{t('employee.profilePage.maritalMarried', 'Menikah')}</option>
+                    <option value="Belum Menikah">{t('employee.profilePage.maritalSingle', 'Belum Menikah')}</option>
                   </select>
                 </div>
-                <div><label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">Jumlah Anak</label><input type="number" value={newEmployee.numberOfChildren} onChange={e => setNewEmployee({...newEmployee, numberOfChildren: e.target.value})} className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" /></div>
-                <div><label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">Nama Ayah</label><input value={newEmployee.fatherName} onChange={e => setNewEmployee({...newEmployee, fatherName: e.target.value})} className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" /></div>
-                <div><label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">Nama Ibu</label><input value={newEmployee.motherName} onChange={e => setNewEmployee({...newEmployee, motherName: e.target.value})} className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" /></div>
-                <div><label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">Nama Pasangan (Suami/Istri)</label><input value={newEmployee.spouseName} onChange={e => setNewEmployee({...newEmployee, spouseName: e.target.value})} className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" /></div>
-                <div><label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">No. Telepon / HP</label><input value={newEmployee.phone} onChange={e => setNewEmployee({...newEmployee, phone: e.target.value})} className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" /></div>
-                <div><label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">Kontak Darurat</label><input value={newEmployee.emergencyContact} onChange={e => setNewEmployee({...newEmployee, emergencyContact: e.target.value})} className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" /></div>
-                <div className="lg:col-span-3"><div className="border-t border-border pt-4 mb-2"><p className="text-[10px] font-bold text-blue-600 uppercase tracking-widest">💳 Informasi Bank</p></div></div>
+                <div><label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">{t('employee.profilePage.numberOfChildren', 'Jumlah Anak')}</label><input type="number" value={newEmployee.numberOfChildren} onChange={e => setNewEmployee({...newEmployee, numberOfChildren: e.target.value})} className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" /></div>
+                <div><label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">{t('employeeForm.fatherName', 'Nama Ayah')}</label><input value={newEmployee.fatherName} onChange={e => setNewEmployee({...newEmployee, fatherName: e.target.value})} className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" /></div>
+                <div><label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">{t('employeeForm.motherName', 'Nama Ibu')}</label><input value={newEmployee.motherName} onChange={e => setNewEmployee({...newEmployee, motherName: e.target.value})} className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" /></div>
+                <div><label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">{t('employee.profilePage.spouseName', 'Nama Pasangan (Suami/Istri)')}</label><input value={newEmployee.spouseName} onChange={e => setNewEmployee({...newEmployee, spouseName: e.target.value})} className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" /></div>
+                <div><label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">{t('employee.profilePage.phone', 'No. Telepon / HP')}</label><input value={newEmployee.phone} onChange={e => setNewEmployee({...newEmployee, phone: e.target.value})} className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" /></div>
+                <div><label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">{t('employee.profilePage.emergencyContact', 'Kontak Darurat')}</label><input value={newEmployee.emergencyContact} onChange={e => setNewEmployee({...newEmployee, emergencyContact: e.target.value})} className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" /></div>
+                <div className="lg:col-span-3"><div className="border-t border-border pt-4 mb-2"><p className="text-[10px] font-bold text-blue-600 uppercase tracking-widest">💳 {t('employeeForm.bankInfo', 'Informasi Bank')}</p></div></div>
                 <div>
-                  <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">Nama Bank</label>
+                  <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">{t('employeeForm.bankName', 'Nama Bank')}</label>
                   <select
                     value={newEmployee.bankName || ''}
                     onChange={e => setNewEmployee({...newEmployee, bankName: e.target.value})}
                     className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all appearance-none cursor-pointer"
                   >
-                    <option value="">Pilih Bank...</option>
+                    <option value="">{t('employeeForm.selectBank', 'Pilih Bank...')}</option>
                     {['BCA', 'BRI', 'BNI', 'Mandiri', 'BTN', 'CIMB Niaga', 'Danamon', 'Permata', 'BSI', 'Lainnya'].map(b => (
                       <option key={b} value={b}>{b}</option>
                     ))}
                   </select>
                 </div>
-                <div><label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">Nomor Rekening</label><input value={newEmployee.bankAccountNumber || ''} onChange={e => setNewEmployee({...newEmployee, bankAccountNumber: e.target.value})} placeholder="Contoh: 1234567890" className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" /></div>
+                <div><label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">{t('employeeForm.bankAccountNo', 'Nomor Rekening')}</label><input value={newEmployee.bankAccountNumber || ''} onChange={e => setNewEmployee({...newEmployee, bankAccountNumber: e.target.value})} placeholder="1234567890" className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" /></div>
               </div>
             )}
             {activeTab === 'bpjs' && (
@@ -1139,29 +1139,29 @@ const EmployeeFormModal = ({
                 <div className="bg-card border border-border rounded-2xl p-6 shadow-sm">
                   <div className="flex items-center gap-2 mb-4">
                     <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                    <h4 className="text-xs font-bold text-foreground uppercase tracking-widest">BPJS Kesehatan</h4>
+                    <h4 className="text-xs font-bold text-foreground uppercase tracking-widest">{t('employeeForm.bpjsHealth', 'BPJS Kesehatan')}</h4>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                     <div>
-                      <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">Nomor Kartu BPJS Kesehatan</label>
-                      <input value={newEmployee.bpjsKesehatan || ''} onChange={e => setNewEmployee({...newEmployee, bpjsKesehatan: e.target.value})} placeholder="Contoh: 0001234567890" className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" />
+                      <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">{t('employeeForm.bpjsHealthNo', 'Nomor Kartu BPJS Kesehatan')}</label>
+                      <input value={newEmployee.bpjsKesehatan || ''} onChange={e => setNewEmployee({...newEmployee, bpjsKesehatan: e.target.value})} placeholder="0001234567890" className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" />
                     </div>
                     <div>
-                      <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">Faskes / Klinik Tujuan</label>
-                      <input value={newEmployee.bpjsKesehatanFaskes || ''} onChange={e => setNewEmployee({...newEmployee, bpjsKesehatanFaskes: e.target.value})} placeholder="Contoh: Klinik Sehat Sentosa" className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" />
-                      <p className="text-[10px] text-foreground/50 mt-1.5 ml-1">Nama klinik / faskes tingkat 1 yang terdaftar di kartu BPJS Kesehatan.</p>
+                      <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">{t('employeeForm.bpjsClinic', 'Faskes / Klinik Tujuan')}</label>
+                      <input value={newEmployee.bpjsKesehatanFaskes || ''} onChange={e => setNewEmployee({...newEmployee, bpjsKesehatanFaskes: e.target.value})} placeholder={t('employeeForm.bpjsClinicPlaceholder', 'Contoh: Klinik Sehat Sentosa')} className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" />
+                      <p className="text-[10px] text-foreground/50 mt-1.5 ml-1">{t('employeeForm.bpjsClinicHint', 'Nama klinik / faskes tingkat 1 yang terdaftar di kartu BPJS Kesehatan.')}</p>
                     </div>
                   </div>
                 </div>
                 <div className="bg-card border border-border rounded-2xl p-6 shadow-sm">
                   <div className="flex items-center gap-2 mb-4">
                     <ShieldCheck className="w-4 h-4 text-blue-600" />
-                    <h4 className="text-xs font-bold text-foreground uppercase tracking-widest">BPJS Ketenagakerjaan</h4>
+                    <h4 className="text-xs font-bold text-foreground uppercase tracking-widest">{t('employeeForm.bpjsEmployment', 'BPJS Ketenagakerjaan')}</h4>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                     <div>
-                      <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">Nomor Kartu BPJS Ketenagakerjaan</label>
-                      <input value={newEmployee.bpjsTk || ''} onChange={e => setNewEmployee({...newEmployee, bpjsTk: e.target.value})} placeholder="Contoh: 1234567890" className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" />
+                      <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 mb-1.5 block">{t('employeeForm.bpjsEmploymentNo', 'Nomor Kartu BPJS Ketenagakerjaan')}</label>
+                      <input value={newEmployee.bpjsTk || ''} onChange={e => setNewEmployee({...newEmployee, bpjsTk: e.target.value})} placeholder="1234567890" className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" />
                     </div>
                   </div>
                 </div>
@@ -1173,7 +1173,7 @@ const EmployeeFormModal = ({
           </form>
         </div>
         <div className="p-6 border-t border-border flex justify-end gap-3 bg-secondary">
-          <button onClick={closeFormModal} className="px-6 py-2.5 rounded-xl font-bold text-sm text-foreground/70 hover:text-foreground hover:bg-border transition-all">Batal</button>
+          <button onClick={closeFormModal} className="px-6 py-2.5 rounded-xl font-bold text-sm text-foreground/70 hover:text-foreground hover:bg-border transition-all">{t('common.cancel', 'Batal')}</button>
           <button 
             type="submit" 
             form="add-emp-form" 
@@ -1181,7 +1181,7 @@ const EmployeeFormModal = ({
             className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-xl font-bold text-sm flex items-center gap-2 shadow-sm transition-all disabled:opacity-50"
           >
             {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4"/>} 
-            Simpan Karyawan
+            {t('employeeForm.saveEmployee', 'Simpan Karyawan')}
           </button>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Fingerprint, Monitor, Upload, CheckCircle2, AlertCircle, Loader2, X, Radio, Share2, Plus
 } from 'lucide-react';
@@ -22,6 +23,7 @@ const FINGER_OPTIONS = [
  * Mengurangi perulangan input manual di keypad mesin dan mencegah kesalahan ID / nama.
  */
 const EmployeeOnboardingDeviceModal = ({ isOpen, employee, devices = [], onClose, onSynced }) => {
+  const { t } = useTranslation();
   const [step, setStep] = useState('select'); // select | scanning | done
   const [selectedDeviceId, setSelectedDeviceId] = useState('');
   const [fingerId, setFingerId] = useState('1');
@@ -182,8 +184,8 @@ const EmployeeOnboardingDeviceModal = ({ isOpen, employee, devices = [], onClose
               <Fingerprint className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-foreground">Karyawan Tersimpan — Sinkronkan ke Mesin</h3>
-              <p className="text-[11px] text-foreground/70 mt-0.5">Kirim ID & nama langsung ke mesin agar tidak perlu input manual di mesin</p>
+              <h3 className="text-base font-bold text-foreground">{t('employeeOnboarding.title', 'Karyawan Tersimpan — Sinkronkan ke Mesin')}</h3>
+              <p className="text-[11px] text-foreground/70 mt-0.5">{t('employeeOnboarding.subtitle', 'Kirim ID & nama langsung ke mesin agar tidak perlu input manual di mesin')}</p>
             </div>
           </div>
           <button
@@ -207,7 +209,7 @@ const EmployeeOnboardingDeviceModal = ({ isOpen, employee, devices = [], onClose
               </p>
             </div>
             <div className="shrink-0 text-right bg-card px-3 py-1.5 rounded-xl border border-blue-200 shadow-2xs">
-              <span className="block text-[9px] font-bold text-blue-500 uppercase tracking-wider">ID Finger (No. AC)</span>
+              <span className="block text-[9px] font-bold text-blue-500 uppercase tracking-wider">{t('employeeOnboarding.fingerIdLabel', 'ID Finger (No. AC)')}</span>
               <span className="text-sm font-black font-mono text-blue-700">{employee.fingerPrintId || 'Auto'}</span>
             </div>
           </div>
@@ -224,13 +226,13 @@ const EmployeeOnboardingDeviceModal = ({ isOpen, employee, devices = [], onClose
             <div className="space-y-4">
               {sortedDevices.length === 0 ? (
                 <div className="p-5 rounded-2xl bg-secondary border border-border text-center text-xs text-foreground/70">
-                  Belum ada mesin fingerprint yang terdaftar di menu <strong>Pengaturan Perangkat</strong>. Anda dapat mendaftarkan mesin terlebih dahulu lalu melakukan <em>Push User</em> kapan saja.
+                  {t('employeeOnboarding.noDeviceNotice', 'Belum ada mesin fingerprint yang terdaftar di menu Pengaturan Perangkat. Anda dapat mendaftarkan mesin terlebih dahulu lalu melakukan Push User kapan saja.')}
                 </div>
               ) : (
                 <>
                   <div>
                     <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1.5">
-                      Pilih Mesin Target Registrasi
+                      {t('employeeOnboarding.selectTargetDevice', 'Pilih Mesin Target Registrasi')}
                     </label>
                     <select
                       value={selectedDeviceId}
@@ -241,7 +243,7 @@ const EmployeeOnboardingDeviceModal = ({ isOpen, employee, devices = [], onClose
                         const isSameLoc = d.locationId && empLocationIds.has(String(d.locationId));
                         return (
                           <option key={d.id} value={d.id}>
-                            {d.name} ({d.ipAddress}) — {d.status || 'UNKNOWN'}{isSameLoc ? ' ★ Sesuai Lokasi' : ''}
+                            {d.name} ({d.ipAddress}) — {d.status || 'UNKNOWN'}{isSameLoc ? ` ★ ${t('employeeOnboarding.sameLocation', 'Sesuai Lokasi')}` : ''}
                           </option>
                         );
                       })}
@@ -250,7 +252,7 @@ const EmployeeOnboardingDeviceModal = ({ isOpen, employee, devices = [], onClose
 
                   <div>
                     <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1.5">
-                      Jari yang Akan Direkam (Untuk Mode Remote Enroll)
+                      {t('employeeOnboarding.selectFinger', 'Jari yang Akan Direkam (Untuk Mode Remote Enroll)')}
                     </label>
                     <select
                       value={fingerId}
@@ -273,7 +275,7 @@ const EmployeeOnboardingDeviceModal = ({ isOpen, employee, devices = [], onClose
                       className="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm transition-all disabled:opacity-50 cursor-pointer"
                     >
                       {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Radio className="w-4 h-4" />}
-                      <span>Kirim Data & Mulai Rekam Jari Sekarang</span>
+                      <span>{t('employeeOnboarding.startRemoteEnrollBtn', 'Kirim Data & Mulai Rekam Jari Sekarang')}</span>
                     </button>
 
                     <button
@@ -283,7 +285,7 @@ const EmployeeOnboardingDeviceModal = ({ isOpen, employee, devices = [], onClose
                       className="w-full py-2.5 px-4 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
                     >
                       <Upload className="w-4 h-4" />
-                      <span>Kirim ID & Nama Saja (Rekam Jari Nanti di Mesin)</span>
+                      <span>{t('employeeOnboarding.pushOnlyBtn', 'Kirim ID & Nama Saja (Rekam Jari Nanti di Mesin)')}</span>
                     </button>
                   </div>
                 </>
@@ -299,13 +301,13 @@ const EmployeeOnboardingDeviceModal = ({ isOpen, employee, devices = [], onClose
               </div>
               <div className="space-y-1.5">
                 <h4 className="font-bold text-foreground text-sm">
-                  Menunggu Scan Sidik Jari di {selectedDevice?.name || 'Mesin'}
+                  {t('employeeOnboarding.waitingScan', { device: selectedDevice?.name || t('common.machine', 'Mesin'), defaultValue: `Menunggu Scan Sidik Jari di ${selectedDevice?.name || 'Mesin'}` })}
                 </h4>
                 <p className="text-xs text-foreground/70 leading-relaxed max-w-sm mx-auto">
                   {statusMsg}
                 </p>
                 <p className="text-[11px] font-semibold text-blue-600">
-                  Minta <strong>{employee.name}</strong> menempelkan jari <strong>3 kali</strong> di sensor mesin, lalu klik tombol Verifikasi di bawah.
+                  {t('employeeOnboarding.askEmployeeScan', { name: employee.name, defaultValue: `Minta ${employee.name} menempelkan jari 3 kali di sensor mesin, lalu klik tombol Verifikasi di bawah.` })}
                 </p>
               </div>
 
@@ -317,7 +319,7 @@ const EmployeeOnboardingDeviceModal = ({ isOpen, employee, devices = [], onClose
                   className="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm transition-all disabled:opacity-50 cursor-pointer"
                 >
                   {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-                  <span>Verifikasi & Simpan Template ke Database</span>
+                  <span>{t('employeeOnboarding.verifyAndSaveBtn', 'Verifikasi & Simpan Template ke Database')}</span>
                 </button>
                 <div className="flex gap-2">
                   <button
@@ -326,7 +328,7 @@ const EmployeeOnboardingDeviceModal = ({ isOpen, employee, devices = [], onClose
                     onClick={() => { setStep('select'); setErrorMsg(''); }}
                     className="flex-1 py-2 bg-secondary hover:bg-border text-foreground/80 rounded-xl text-xs font-bold transition-all cursor-pointer"
                   >
-                    Ganti Mesin / Jari
+                    {t('employeeOnboarding.changeDeviceFinger', 'Ganti Mesin / Jari')}
                   </button>
                   <button
                     type="button"
@@ -334,7 +336,7 @@ const EmployeeOnboardingDeviceModal = ({ isOpen, employee, devices = [], onClose
                     onClick={handlePushOnly}
                     className="flex-1 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-xl text-xs font-bold transition-all cursor-pointer"
                   >
-                    Cukup Push User Saja
+                    {t('employeeOnboarding.justPushUser', 'Cukup Push User Saja')}
                   </button>
                 </div>
               </div>
@@ -350,7 +352,7 @@ const EmployeeOnboardingDeviceModal = ({ isOpen, employee, devices = [], onClose
                   <p className="font-bold">{statusMsg}</p>
                   {pushedOnly ? (
                     <p className="text-emerald-700">
-                      Di mesin <strong>{selectedDevice?.name}</strong>, PIN <strong>{employee.fingerPrintId}</strong> & nama sudah siap — karyawan tinggal langsung rekam sidik jari tanpa ketik ulang ID/nama.
+                      {t('employeeOnboarding.pushReadyDesc', { device: selectedDevice?.name, pin: employee.fingerPrintId, defaultValue: `Di mesin ${selectedDevice?.name}, PIN ${employee.fingerPrintId} & nama sudah siap — karyawan tinggal langsung rekam sidik jari tanpa ketik ulang ID/nama.` })}
                     </p>
                   ) : (
                     <div className="flex flex-wrap gap-1.5 pt-1">
@@ -377,7 +379,7 @@ const EmployeeOnboardingDeviceModal = ({ isOpen, employee, devices = [], onClose
                   className="w-full py-2.5 px-4 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
-                  <span>Rekam Jari Cadangan (Disarankan Minimal 2 Jari)</span>
+                  <span>{t('employeeOnboarding.enrollBackupFinger', 'Rekam Jari Cadangan (Disarankan Minimal 2 Jari)')}</span>
                 </button>
               )}
 
@@ -386,12 +388,12 @@ const EmployeeOnboardingDeviceModal = ({ isOpen, employee, devices = [], onClose
                 <div className="p-4 rounded-2xl bg-secondary/60 border border-border space-y-3">
                   <div className="flex items-center gap-2 text-xs font-bold text-foreground">
                     <Share2 className="w-4 h-4 text-blue-600" />
-                    <span>Sebar ke Mesin Fingerprint Lain ({otherDevices.length} tersedia)</span>
+                    <span>{t('employeeOnboarding.distributeOtherDevices', { count: otherDevices.length, defaultValue: `Sebar ke Mesin Fingerprint Lain (${otherDevices.length} tersedia)` })}</span>
                   </div>
                   <p className="text-[11px] text-foreground/70">
                     {pushedOnly
-                      ? 'Kirim ID & Nama karyawan ini ke mesin lain sekaligus:'
-                      : 'Kirim ID, Nama, beserta Template Sidik Jari ke mesin lain agar karyawan tidak perlu daftar ulang:'}
+                      ? t('employeeOnboarding.distributeIdOnlyDesc', 'Kirim ID & Nama karyawan ini ke mesin lain sekaligus:')
+                      : t('employeeOnboarding.distributeWithTemplateDesc', 'Kirim ID, Nama, beserta Template Sidik Jari ke mesin lain agar karyawan tidak perlu daftar ulang:')}
                   </p>
                   <div className="space-y-1.5 max-h-36 overflow-y-auto">
                     {otherDevices.map(dev => {
@@ -408,7 +410,7 @@ const EmployeeOnboardingDeviceModal = ({ isOpen, employee, devices = [], onClose
                             <Monitor className="w-3.5 h-3.5 text-foreground/50" />
                             <div>
                               <span className="text-xs font-bold text-foreground block">{dev.name}</span>
-                              <span className="text-[10px] text-foreground/60">{dev.ipAddress}{isSameLoc ? ' · Sesuai Lokasi' : ''}</span>
+                              <span className="text-[10px] text-foreground/60">{dev.ipAddress}{isSameLoc ? ` · ${t('employeeOnboarding.sameLocation', 'Sesuai Lokasi')}` : ''}</span>
                             </div>
                           </div>
                           <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${dev.status === 'ONLINE' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-600'}`}>
@@ -426,7 +428,7 @@ const EmployeeOnboardingDeviceModal = ({ isOpen, employee, devices = [], onClose
                     className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
                   >
                     {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Share2 className="w-4 h-4" />}
-                    <span>Sebar ke {selectedOtherDevices.size} Mesin Terpilih</span>
+                    <span>{t('employeeOnboarding.distributeSelectedBtn', { count: selectedOtherDevices.size, defaultValue: `Sebar ke ${selectedOtherDevices.size} Mesin Terpilih` })}</span>
                   </button>
 
                   {distributeResults.length > 0 && (

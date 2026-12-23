@@ -9,14 +9,14 @@ import {
 } from 'lucide-react';
 
 const ACTION_ICONS = {
-  CREATE: { icon: Upload, color: 'emerald', label: 'Tambah Data' },
-  UPDATE: { icon: Edit2, color: 'blue', label: 'Ubah Data' },
-  DELETE: { icon: Trash2, color: 'rose', label: 'Hapus Data' },
-  IMPORT: { icon: FileSpreadsheet, color: 'violet', label: 'Import Data' },
-  EXPORT: { icon: FileSpreadsheet, color: 'indigo', label: 'Export Data' },
-  SYNC: { icon: RefreshCw, color: 'cyan', label: 'Sinkronisasi' },
+  CREATE: { icon: Upload, color: 'emerald', labelKey: 'auditLog.actions.create', label: 'Tambah Data' },
+  UPDATE: { icon: Edit2, color: 'blue', labelKey: 'auditLog.actions.update', label: 'Ubah Data' },
+  DELETE: { icon: Trash2, color: 'rose', labelKey: 'auditLog.actions.delete', label: 'Hapus Data' },
+  IMPORT: { icon: FileSpreadsheet, color: 'violet', labelKey: 'auditLog.actions.import', label: 'Import Data' },
+  EXPORT: { icon: FileSpreadsheet, color: 'indigo', labelKey: 'auditLog.actions.export', label: 'Export Data' },
+  SYNC: { icon: RefreshCw, color: 'cyan', labelKey: 'auditLog.actions.sync', label: 'Sinkronisasi' },
   LOGIN: { icon: LogIn, color: 'slate', label: 'Login' },
-  CORRECTION: { icon: Edit2, color: 'amber', label: 'Koreksi' },
+  CORRECTION: { icon: Edit2, color: 'amber', labelKey: 'auditLog.actions.correction', label: 'Koreksi' },
 };
 
 const AuditLog = () => {
@@ -70,7 +70,7 @@ const AuditLog = () => {
             {user.role === 'SUPER_ADMIN' ? 'Super Admin Access' : `${user.role || 'User'} Access`}
           </span>
           <div className="w-1 h-1 rounded-full bg-slate-300" />
-          <span className="text-[10px] font-bold text-rose-600 uppercase tracking-wider">Restricted Zone</span>
+          <span className="text-[10px] font-bold text-rose-600 uppercase tracking-wider">{t('auditLog.restrictedZone', 'Zona Terbatas')}</span>
         </div>
         
         <div className="flex flex-row items-center justify-between w-full gap-4">
@@ -113,7 +113,7 @@ const AuditLog = () => {
       <div className="bg-card border border-border rounded-2xl shadow-sm p-5">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 items-end">
           <div className="space-y-2">
-            <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">Username</label>
+            <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('auditLog.username', 'Nama Pengguna')}</label>
             <div className="relative group">
               <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-foreground/50 group-focus-within:text-blue-500 transition-colors" />
               <input 

@@ -237,7 +237,7 @@ const SlipTemplateBuilder = ({ formData, handleInputChange }) => {
                   )}
                   {config.showOvertimeDetails && (
                     <div className="flex justify-between text-sm">
-                      <span className="text-foreground/80">{t('settingsPage.slipBuilder.previewOvertime')} <span className="text-[10px] text-blue-500 font-bold ml-1">(5 Jam)</span></span>
+                      <span className="text-foreground/80">{t('settingsPage.slipBuilder.previewOvertime')} <span className="text-[10px] text-blue-500 font-bold ml-1">(5 {t('common.hours', 'Jam')})</span></span>
                       <span className="font-bold">Rp 433.000</span>
                     </div>
                   )}
@@ -373,28 +373,28 @@ const SlipTemplateBuilder = ({ formData, handleInputChange }) => {
                   <div className="flex-1 space-y-4">
                     <h4 className="font-bold text-sm uppercase tracking-wider border-b-2 border-border pb-3">{t('settingsPage.slipBuilder.previewIncome')}</h4>
                     <div className="flex justify-between text-base">
-                      <span className="text-foreground/80 font-medium">Gaji Pokok</span>
+                      <span className="text-foreground/80 font-medium">{t('payroll.baseSalary', 'Gaji Pokok')}</span>
                       <span className="font-bold">Rp 10.000.000</span>
                     </div>
                     <div className="flex justify-between text-base">
-                      <span className="text-foreground/80 font-medium">Tunjangan Jabatan</span>
+                      <span className="text-foreground/80 font-medium">{t('settingsPage.slipBuilder.previewPosAllowance', 'Tunjangan Jabatan')}</span>
                       <span className="font-bold">Rp 1.500.000</span>
                     </div>
                     {(!config.hideZeroAllowances) && (
                       <div className="flex justify-between text-base text-slate-400">
-                        <span className="font-medium">Tunjangan Transport</span>
+                        <span className="font-medium">{t('settingsPage.slipBuilder.previewTransAllowance', 'Tunjangan Transport')}</span>
                         <span>Rp 0</span>
                       </div>
                     )}
                     {config.showOvertimeDetails && (
                       <div className="flex justify-between text-base">
-                        <span className="text-foreground/80 font-medium">Lembur <span className="text-xs text-blue-500 font-bold ml-1">(5 Jam)</span></span>
+                        <span className="text-foreground/80 font-medium">{t('settingsPage.slipBuilder.previewOvertime', 'Lembur')} <span className="text-xs text-blue-500 font-bold ml-1">(5 {t('common.hours', 'Jam')})</span></span>
                         <span className="font-bold">Rp 433.000</span>
                       </div>
                     )}
                     {!config.showOvertimeDetails && (
                       <div className="flex justify-between text-base">
-                        <span className="text-foreground/80 font-medium">Lembur</span>
+                        <span className="text-foreground/80 font-medium">{t('settingsPage.slipBuilder.previewOvertime', 'Lembur')}</span>
                         <span className="font-bold">Rp 433.000</span>
                       </div>
                     )}
@@ -403,11 +403,11 @@ const SlipTemplateBuilder = ({ formData, handleInputChange }) => {
                   <div className="flex-1 space-y-4">
                     <h4 className="font-bold text-sm uppercase tracking-wider border-b-2 border-border pb-3">{t('settingsPage.slipBuilder.previewDeductions')}</h4>
                     <div className="flex justify-between text-base">
-                      <span className="text-foreground/80 font-medium">BPJS Kesehatan</span>
+                      <span className="text-foreground/80 font-medium">{t('settingsPage.slipBuilder.previewBpjs', 'BPJS Kesehatan')}</span>
                       <span className="font-bold text-red-500">-Rp 100.000</span>
                     </div>
                     <div className="flex justify-between text-base">
-                      <span className="text-foreground/80 font-medium">Potongan Absen/Telat</span>
+                      <span className="text-foreground/80 font-medium">{t('settingsPage.slipBuilder.previewPenalty', 'Potongan Absen/Telat')}</span>
                       <span className="font-bold text-red-500">-Rp 50.000</span>
                     </div>
                   </div>

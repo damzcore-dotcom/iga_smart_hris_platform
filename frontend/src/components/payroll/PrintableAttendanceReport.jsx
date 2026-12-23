@@ -1,7 +1,9 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { getStatusLabel, getStatusColor, normalizeStatus } from '../../utils/statusUtils';
 
 const PrintableAttendanceReport = ({ detail, logs, company, config }) => {
+  const { t, i18n } = useTranslation();
   if (!detail || !config) return null;
 
 
@@ -17,7 +19,7 @@ const PrintableAttendanceReport = ({ detail, logs, company, config }) => {
     if (!dateStr) return '-';
     const d = new Date(dateStr);
     if (isNaN(d.getTime())) return String(dateStr);
-    return d.toLocaleDateString('id-ID', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' });
+    return d.toLocaleDateString(i18n.language === 'en' ? 'en-US' : i18n.language === 'ko' ? 'ko-KR' : i18n.language === 'zh' ? 'zh-CN' : 'id-ID', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' });
   };
 
   const formatTime = (dateStr) => {
@@ -60,20 +62,20 @@ const PrintableAttendanceReport = ({ detail, logs, company, config }) => {
           </div>
         )}
         <div className={config.themeStyle !== 'modern' ? 'mt-4' : 'text-right'}>
-          <h2 className={`font-black tracking-tight ${config.themeStyle === 'thermal' ? 'text-xl uppercase' : 'text-2xl text-blue-800'}`}>LAPORAN ABSENSI</h2>
-          <p className="text-xs font-bold text-foreground/70 uppercase tracking-wider">Periode: {detail.payroll?.periodName || 'N/A'}</p>
+          <h2 className={`font-black tracking-tight ${config.themeStyle === 'thermal' ? 'text-xl uppercase' : 'text-2xl text-blue-800'}`}>{t('printReport.title', 'LAPORAN ABSENSI')}</h2>
+          <p className="text-xs font-bold text-foreground/70 uppercase tracking-wider">{t('printReport.period', 'Periode')}: {detail.payroll?.periodName || 'N/A'}</p>
         </div>
       </div>
 
       {/* Employee Info */}
       <div className="mt-6 grid grid-cols-2 gap-4 text-sm">
         <div>
-          <p className="text-foreground/70 text-xs">Nama Karyawan</p>
+          <p className="text-foreground/70 text-xs">{t('printReport.employeeName', 'Nama Karyawan')}</p>
           <p className="font-bold">{detail.employeeName}</p>
           <p className="text-xs text-foreground/70 mt-1">NIK: {detail.employeeCode}</p>
         </div>
         <div>
-          <p className="text-foreground/70 text-xs">Departemen / Posisi</p>
+          <p className="text-foreground/70 text-xs">{t('printReport.deptPosition', 'Departemen / Posisi')}</p>
           <p className="font-bold">{detail.department}</p>
           <p className="text-xs text-foreground/70 mt-1">{detail.employmentType}</p>
         </div>
@@ -82,24 +84,24 @@ const PrintableAttendanceReport = ({ detail, logs, company, config }) => {
       {/* Summary Stats */}
       <div className="mt-6 border border-border rounded-lg p-4 grid grid-cols-4 md:grid-cols-5 gap-4 text-center text-xs">
         <div>
-          <p className="text-foreground/70 font-medium">Hari Kerja</p>
+          <p className="text-foreground/70 font-medium">{t('printReport.workingDays', 'Hari Kerja')}</p>
           <p className="font-bold text-foreground text-sm">{detail.workingDays || 0}</p>
         </div>
         <div>
-          <p className="text-emerald-600 font-medium">Hadir</p>
+          <p className="text-emerald-600 font-medium">{t('attendanceStatuses.HADIR.label', 'Hadir')}</p>
           <p className="font-bold text-emerald-700 text-sm">{detail.daysPresent || 0}</p>
         </div>
         <div>
-          <p className="text-red-500 font-medium">Absen/Mangkir</p>
+          <p className="text-red-500 font-medium">{t('printReport.absentUnexcused', 'Absen/Mangkir')}</p>
           <p className="font-bold text-red-600 text-sm">{detail.daysAbsent || 0}</p>
         </div>
         <div>
-          <p className="text-amber-500 font-medium">Telat (Kali)</p>
+          <p className="text-amber-500 font-medium">{t('printReport.lateCount', 'Telat (Kali)')}</p>
           <p className="font-bold text-amber-600 text-sm">{detail.daysLate || 0}</p>
         </div>
         <div>
-          <p className="text-amber-600 font-medium">Total Menit Telat</p>
-          <p className="font-bold text-amber-700 text-sm">{detail.totalLateMinutes || 0} Mnt</p>
+          <p className="text-amber-600 font-medium">{t('printReport.totalLateMin', 'Total Menit Telat')}</p>
+          <p className="font-bold text-amber-700 text-sm">{detail.totalLateMinutes || 0} {t('common.minShort', 'Mnt')}</p>
         </div>
       </div>
 
@@ -107,15 +109,15 @@ const PrintableAttendanceReport = ({ detail, logs, company, config }) => {
       {/* Daily Logs Table */}
       {config.showDailyLogs && logs && logs.length > 0 && (
         <div className="mt-8">
-          <h4 className="font-bold text-xs uppercase tracking-wider border-b border-border pb-2 mb-4">Rincian Absensi Harian</h4>
+          <h4 className="font-bold text-xs uppercase tracking-wider border-b border-border pb-2 mb-4">{t('printReport.dailyBreakdown', 'Rincian Absensi Harian')}</h4>
           <table className="w-full text-xs text-left border-collapse">
             <thead>
               <tr className="bg-secondary border-y border-border">
-                <th className="py-2 px-2">Tanggal</th>
-                <th className="py-2 px-2">Masuk</th>
-                <th className="py-2 px-2">Keluar</th>
-                <th className="py-2 px-2">Status</th>
-                <th className="py-2 px-2 text-right">Telat (Mnt)</th>
+                <th className="py-2 px-2">{t('common.date', 'Tanggal')}</th>
+                <th className="py-2 px-2">{t('printReport.checkIn', 'Masuk')}</th>
+                <th className="py-2 px-2">{t('printReport.checkOut', 'Keluar')}</th>
+                <th className="py-2 px-2">{t('common.status', 'Status')}</th>
+                <th className="py-2 px-2 text-right">{t('printReport.lateMin', 'Telat (Mnt)')}</th>
               </tr>
             </thead>
             <tbody>

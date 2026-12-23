@@ -1,4 +1,5 @@
-import { STATUS_CATEGORY, normalizeStatusCategory, getStatusLabel } from '../../utils/statusUtils';
+import { useTranslation } from 'react-i18next';
+import { STATUS_CATEGORY, normalizeStatusCategory } from '../../utils/statusUtils';
 
 /**
  * Standard StatusBadge based on U.2 design tokens
@@ -116,16 +117,24 @@ const STATUS_CONFIG = {
 };
 
 const StatusBadge = ({ row, status, statusCategory, size = 'md', className = '' }) => {
+  const { t } = useTranslation();
   const category = statusCategory || (row ? normalizeStatusCategory(row) : (status ? normalizeStatusCategory({ status }) : STATUS_CATEGORY.ALPA));
   const config = STATUS_CONFIG[category] || {
     code: '?',
-    label: row?.status || status || 'Unknown',
+    label: row?.status || status || t('common.unknown', 'Unknown'),
     textColor: 'text-foreground/70',
     bgColor: 'bg-secondary',
     borderColor: 'border-border',
     codeBg: 'bg-secondary text-foreground/60',
     description: ''
   };
+
+  const translatedLabel = STATUS_CONFIG[category]
+    ? t(`attendanceStatuses.${category}.label`, config.label)
+    : config.label;
+  const translatedDesc = STATUS_CONFIG[category]
+    ? t(`attendanceStatuses.${category}.desc`, config.description)
+    : config.description;
 
   const isSmall = size === 'sm';
 
@@ -134,12 +143,12 @@ const StatusBadge = ({ row, status, statusCategory, size = 'md', className = '' 
       className={`inline-flex items-center gap-1.5 rounded-md border font-bold uppercase tracking-wider transition-all shadow-2xs ${config.bgColor} ${config.borderColor} ${config.textColor} ${
         isSmall ? 'px-1.5 py-0.5 text-[8px]' : 'px-2.5 py-1 text-[9px]'
       } ${className}`}
-      title={config.description || config.label}
+      title={translatedDesc || translatedLabel}
     >
       <span className={`inline-block px-1 py-0.2 rounded font-black text-[8px] leading-tight ${config.codeBg}`}>
         {config.code}
       </span>
-      <span>{config.label}</span>
+      <span>{translatedLabel}</span>
     </span>
   );
 };

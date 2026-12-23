@@ -268,7 +268,7 @@ const FaceCheck = () => {
                 screenshotQuality={0.82}
                 onUserMediaError={() => {
                   setScanStatus('error');
-                  setError('Gagal membuka kamera. Pastikan izin kamera aktif dan dibuka melalui HTTPS.');
+                  setError(t('employee.faceCheck.cameraOpenFailed', 'Gagal membuka kamera. Pastikan izin kamera aktif dan dibuka melalui HTTPS.'));
                 }}
               />
             )}

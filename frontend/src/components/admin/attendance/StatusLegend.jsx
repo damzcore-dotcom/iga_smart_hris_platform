@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { STATUS_CATEGORY } from '../../../utils/statusUtils';
 import { X } from 'lucide-react';
 
@@ -16,15 +17,17 @@ export const LEGEND_ITEMS = [
 ];
 
 export default function StatusLegend({ activeCode, onSelectCode }) {
+  const { t } = useTranslation();
   return (
     <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-card border border-border text-xs">
       <span className="text-[11px] font-bold text-foreground/70 uppercase tracking-wider mr-1">
-        Legenda:
+        {t('attendancePage.legend', 'Legenda')}:
       </span>
 
       <div className="flex flex-wrap items-center gap-1.5">
         {LEGEND_ITEMS.map((item) => {
           const isSelected = activeCode === item.code;
+          const label = t(`attendanceStatuses.${item.category}.shortLabel`, t(`attendanceStatuses.${item.category}.label`, item.label));
 
           return (
             <button
@@ -38,10 +41,10 @@ export default function StatusLegend({ activeCode, onSelectCode }) {
                   ? 'opacity-40 hover:opacity-80 bg-background border-border text-foreground/70'
                   : `${item.bg} ${item.text} border-transparent hover:border-border`
               }`}
-              title={`Klik untuk menyorot seluruh status [${item.code}] ${item.label}`}
+              title={t('attendancePage.highlightStatusHint', { code: item.code, label, defaultValue: `Klik untuk menyorot seluruh status [${item.code}] ${label}` })}
             >
               <span className="font-bold">[{item.code}]</span>
-              <span className="text-[11px] font-medium">{item.label}</span>
+              <span className="text-[11px] font-medium">{label}</span>
             </button>
           );
         })}
@@ -54,7 +57,7 @@ export default function StatusLegend({ activeCode, onSelectCode }) {
           className="flex items-center gap-1 text-[11px] text-blue-600 hover:text-blue-700 font-bold ml-auto px-2 py-1 bg-blue-50 dark:bg-blue-950/40 rounded-lg hover:underline"
         >
           <X className="w-3 h-3" />
-          <span>Reset Sorotan</span>
+          <span>{t('attendancePage.resetHighlight', 'Reset Sorotan')}</span>
         </button>
       )}
     </div>

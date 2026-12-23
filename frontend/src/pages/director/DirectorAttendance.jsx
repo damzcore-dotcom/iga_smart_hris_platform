@@ -454,10 +454,10 @@ const DirectorAttendance = () => {
       {/* Header */}
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-foreground tracking-tight">Attendance Analytics</h1>
+          <h1 className="text-3xl font-bold text-foreground tracking-tight">{t('directorAttendance.title', 'Analitik Kehadiran')}</h1>
           <p className="text-sm text-foreground/70 mt-1 flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-blue-500" />
-            Enterprise-wide temporal monitoring (Director View)
+            {t('directorAttendance.subtitle', 'Pemantauan kehadiran seluruh perusahaan (Tampilan Direktur)')}
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -855,27 +855,27 @@ const DirectorAttendance = () => {
                         {(!r.checkIn && !r.checkOut) ? (
                           <span className="text-foreground/50">—</span>
                         ) : (r.mode === 'Face CCTV' || r.source === 'face_cctv') ? (
-                          <span className="inline-flex items-center gap-1.5 bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-lg text-[10px] font-bold border border-indigo-100 shadow-sm" title="Face Detection via CCTV">
+                          <span className="inline-flex items-center gap-1.5 bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-lg text-[10px] font-bold border border-indigo-100 shadow-sm" title={t('attendancePage.methodTooltipCctv', 'Deteksi Wajah via CCTV')}>
                             <Camera className="w-3 h-3 text-indigo-500" />
                             Face CCTV
                           </span>
                         ) : (r.mode === 'Face ID' || r.mode === 'Face HP' || r.source === 'face_web') ? (
-                          <span className="inline-flex items-center gap-1.5 bg-teal-50 text-teal-700 px-2 py-0.5 rounded-lg text-[10px] font-bold border border-teal-100 shadow-sm" title="Face Detection via HP">
+                          <span className="inline-flex items-center gap-1.5 bg-teal-50 text-teal-700 px-2 py-0.5 rounded-lg text-[10px] font-bold border border-teal-100 shadow-sm" title={t('attendancePage.methodTooltipMobile', 'Deteksi Wajah via HP')}>
                             <Smartphone className="w-3 h-3 text-teal-500" />
                             Face HP
                           </span>
                         ) : (r.mode === 'Pinned' || r.mode === 'Pin') ? (
-                          <span className="inline-flex items-center gap-1.5 bg-amber-50 text-amber-700 px-2 py-0.5 rounded-lg text-[10px] font-bold border border-amber-100 shadow-sm" title="Menggunakan PIN pada Mesin">
+                          <span className="inline-flex items-center gap-1.5 bg-amber-50 text-amber-700 px-2 py-0.5 rounded-lg text-[10px] font-bold border border-amber-100 shadow-sm" title={t('attendancePage.methodTooltipPin', 'Menggunakan PIN pada Mesin')}>
                             <Key className="w-3 h-3 text-amber-500" />
                             Pinned
                           </span>
                         ) : (r.mode === 'Fingered' || r.mode === 'Fingerprint' || r.mode === 'Finger' || r.source === 'fingerprint') ? (
-                          <span className="inline-flex items-center gap-1.5 bg-sky-50 text-sky-700 px-2 py-0.5 rounded-lg text-[10px] font-bold border border-sky-100 shadow-sm" title="Menggunakan Sidik Jari (Fingerprint)">
+                          <span className="inline-flex items-center gap-1.5 bg-sky-50 text-sky-700 px-2 py-0.5 rounded-lg text-[10px] font-bold border border-sky-100 shadow-sm" title={t('attendancePage.methodTooltipFinger', 'Menggunakan Sidik Jari (Fingerprint)')}>
                             <Fingerprint className="w-3 h-3 text-sky-500" />
                             Fingered
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 bg-secondary text-foreground/80 px-2 py-0.5 rounded-lg text-[10px] font-bold border border-border shadow-sm" title="Manual / Koreksi HRD">
+                          <span className="inline-flex items-center gap-1.5 bg-secondary text-foreground/80 px-2 py-0.5 rounded-lg text-[10px] font-bold border border-border shadow-sm" title={t('attendancePage.methodTooltipManual', 'Manual / Koreksi HRD')}>
                             <Edit2 className="w-3 h-3 text-foreground/50" />
                             Manual
                           </span>
@@ -1038,7 +1038,7 @@ const DirectorAttendance = () => {
                                 {row.absentDetails.map((d, i) => (
                                   <div key={i} className="flex justify-between gap-4 py-0.5 border-b border-slate-800 last:border-0">
                                     <span className="font-bold text-slate-200">{formatDate(d.date, i18n.language)}</span>
-                                    <span className="text-rose-400">Alpa</span>
+                                    <span className="text-rose-400">{t('attendanceStatuses.ALPA.label', 'Alpa')}</span>
                                   </div>
                                 ))}
                               </div>

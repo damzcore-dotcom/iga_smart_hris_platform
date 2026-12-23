@@ -166,32 +166,32 @@ const Users = () => {
       
       const menus = [
         { key: 'dashboard', label: 'Dashboard' },
-        { key: 'announcements', label: 'Pengumuman' },
-        { key: 'employees', label: 'Master Karyawan' },
-        { key: 'contracts', label: 'Kontrak Kerja (PKWT)' },
-        { key: 'shift-roster', label: 'Jadwal Shift' },
-        { key: 'leave-requests', label: 'Pengajuan Cuti' },
-        { key: 'attendance', label: 'Manajemen Kehadiran' },
-        { key: 'overtime-spl', label: 'Lembur (SPL)' },
-        { key: 'daily-workers', label: 'Pekerja Harian (BHL)' },
-        { key: 'manual-correction', label: 'Koreksi Manual' },
-        { key: 'corrections', label: 'Koreksi' },
+        { key: 'announcements', labelKey: 'navigation.announcements', label: 'Pengumuman' },
+        { key: 'employees', labelKey: 'navigation.employees', label: 'Master Karyawan' },
+        { key: 'contracts', labelKey: 'navigation.contracts', label: 'Kontrak Kerja (PKWT)' },
+        { key: 'shift-roster', labelKey: 'navigation.shiftRoster', label: 'Jadwal Shift' },
+        { key: 'leave-requests', labelKey: 'navigation.leaveRequests', label: 'Pengajuan Cuti' },
+        { key: 'attendance', labelKey: 'navigation.attendanceData', label: 'Manajemen Kehadiran' },
+        { key: 'overtime-spl', labelKey: 'navigation.overtimeSpl', label: 'Lembur (SPL)' },
+        { key: 'daily-workers', labelKey: 'navigation.dailyWorkers', label: 'Pekerja Harian (BHL)' },
+        { key: 'manual-correction', labelKey: 'navigation.manualCorrection', label: 'Koreksi Manual' },
+        { key: 'corrections', labelKey: 'navigation.corrections', label: 'Koreksi' },
         { key: 'payroll', label: 'Proses Penggajian' },
-        { key: 'payroll-settings', label: 'Pengaturan Penggajian' },
+        { key: 'payroll-settings', labelKey: 'navigation.payrollSettings', label: 'Pengaturan Penggajian' },
         { key: 'face-check', label: 'Face Recognition CCTV' },
-        { key: 'devices', label: 'Perangkat Fingerprint' },
-        { key: 'fingerprint', label: 'Data Fingerprint' },
+        { key: 'devices', labelKey: 'navigation.devices', label: 'Perangkat Fingerprint' },
+        { key: 'fingerprint', labelKey: 'navigation.fingerprint', label: 'Data Fingerprint' },
         { key: 'users', label: 'Manajemen Pengguna' },
         { key: 'backup', label: 'Backup Database' },
-        { key: 'settings', label: 'Pengaturan Sistem' },
+        { key: 'settings', labelKey: 'navigation.settings', label: 'Pengaturan Sistem' },
         { key: 'settings-company-profile', label: '↳ Profil Perusahaan' },
         { key: 'settings-geofencing', label: '↳ Geofencing' },
-        { key: 'settings-shift-rules', label: '↳ Aturan Shift & Overtime' },
-        { key: 'settings-calendar', label: '↳ Kalender & Hari Libur' },
+        { key: 'settings-shift-rules', labelKey: 'usersPage.permSub.shiftRules', label: '↳ Aturan Shift & Overtime' },
+        { key: 'settings-calendar', labelKey: 'usersPage.permSub.calendar', label: '↳ Kalender & Hari Libur' },
         { key: 'settings-biometrics', label: '↳ Biometrik' },
-        { key: 'settings-cctv', label: '↳ Kamera CCTV AI' },
+        { key: 'settings-cctv', labelKey: 'usersPage.permSub.cctv', label: '↳ Kamera CCTV AI' },
         { key: 'settings-slip', label: '↳ Konfigurasi Slip' },
-        { key: 'settings-report', label: '↳ Laporan Kehadiran' },
+        { key: 'settings-report', labelKey: 'usersPage.permSub.report', label: '↳ Laporan Kehadiran' },
         { key: 'settings-id-card', label: '↳ Template Kartu ID' }
       ];
 
@@ -534,7 +534,7 @@ const Users = () => {
         {!isLoading && filteredUsers.length > 0 && (
           <div className="px-6 py-4 border border-border bg-secondary flex items-center justify-between rounded-xl mt-4">
             <p className="text-xs text-foreground/70 font-medium">
-              Menampilkan <span className="font-bold text-foreground">{filteredUsers.length}</span> data | Halaman <span className="font-bold text-foreground">{page}</span> dari <span className="font-bold text-foreground">{totalPages}</span>
+              {t('usersPage.paginationInfo', { count: filteredUsers.length, page, totalPages, defaultValue: `Menampilkan ${filteredUsers.length} data | Halaman ${page} dari ${totalPages}` })}
             </p>
             <div className="flex gap-2">
               <button
@@ -668,9 +668,9 @@ const Users = () => {
                   className="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm flex items-center justify-center gap-2 disabled:opacity-50 transition-all"
                 >
                   {isLoadingModels ? (
-                    <><Loader2 className="w-4 h-4 animate-spin" /> Memuat AI...</>
+                    <><Loader2 className="w-4 h-4 animate-spin" /> {t('usersPage.loadingAi', 'Memuat AI...')}</>
                   ) : isCapturing ? (
-                    <><Loader2 className="w-4 h-4 animate-spin" /> Memproses...</>
+                    <><Loader2 className="w-4 h-4 animate-spin" /> {t('common.processing', 'Memproses...')}</>
                   ) : (
                     <><Camera className="w-4 h-4" /> {t('users.faceModal.capture')}</>
                   )}
@@ -877,7 +877,7 @@ const EditUserModal = ({ isOpen, onClose, user, departments, onSave, isPending }
           <div className="p-4 bg-blue-50 rounded-xl border border-blue-100 flex gap-3">
             <AlertCircle className="w-5 h-5 text-blue-600 shrink-0" />
             <div className="text-xs text-blue-800 leading-relaxed font-medium">
-              Anda sedang mengubah akses untuk <strong>{user?.username}</strong> ({user?.employeeName}).
+              {t('usersPage.editingAccessFor', { username: user?.username, name: user?.employeeName, defaultValue: `Anda sedang mengubah akses untuk ${user?.username} (${user?.employeeName}).` })}
             </div>
           </div>
           <div className="space-y-4">
@@ -1001,7 +1001,7 @@ const PermissionModal = ({ isOpen, onClose, user, initialPermissions, onSave, is
                       <td className={`py-3.5 rounded-l-xl border-y border-l border-border ${
                         isSubSettings ? 'pl-10 text-foreground/50 font-medium italic text-xs' : 'pl-4'
                       }`}>
-                        <span className={`text-sm font-semibold ${isSubSettings ? 'text-foreground/70' : 'text-foreground'}`}>{perm.label}</span>
+                        <span className={`text-sm font-semibold ${isSubSettings ? 'text-foreground/70' : 'text-foreground'}`}>{t(`usersPage.menuPerm.${perm.menuKey}`, perm.label)}</span>
                       </td>
                       <td className="py-3.5 text-center border-y border-border">
                         <input type="checkbox" checked={perm.canRead} onChange={() => togglePermission(perm.menuKey, 'canRead')} className="w-4 h-4 rounded border-border text-blue-600 focus:ring-blue-500/20 cursor-pointer" />

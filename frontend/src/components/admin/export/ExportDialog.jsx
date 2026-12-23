@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { 
   X, Download, FileSpreadsheet, FileText, Archive, 
   Settings, ChevronRight, ChevronDown, AlertTriangle, 
@@ -33,6 +34,24 @@ export default function ExportDialog({
   initialFilters = {},
   availableDepartments = []
 }) {
+  const { t } = useTranslation();
+  const translatedReportTypes = useMemo(() => [
+    { id: 'DAILY_DETAIL', label: t('exportDialog.types.dailyDetail', 'Detail Harian'), desc: t('exportDialog.types.dailyDetailDesc', 'Rincian absensi harian per baris scan') },
+    { id: 'EMPLOYEE_SUMMARY', label: t('exportDialog.types.empSummary', 'Rekap per Karyawan'), desc: t('exportDialog.types.empSummaryDesc', 'Total kehadiran, telat, & alpa per orang') },
+    { id: 'DEPARTMENT_SUMMARY', label: t('exportDialog.types.deptSummary', 'Rekap per Departemen'), desc: t('exportDialog.types.deptSummaryDesc', 'Total kehadiran & rasio per divisi') },
+    { id: 'MONTHLY_MATRIX', label: t('exportDialog.types.monthlyMatrix', 'Matriks Bulanan'), desc: t('exportDialog.types.monthlyMatrixDesc', 'Grid tanggal 1 s/d akhir bulan per karyawan') },
+    { id: 'LATE_LIST', label: t('exportDialog.types.lateList', 'Daftar Terlambat'), desc: t('exportDialog.types.lateListDesc', 'Hanya karyawan yang terlambat') },
+    { id: 'ABSENT_LIST', label: t('exportDialog.types.absentList', 'Daftar Alpa'), desc: t('exportDialog.types.absentListDesc', 'Hanya ketidakhadiran tanpa keterangan') },
+    { id: 'OVERTIME', label: t('exportDialog.types.overtime', 'Lembur'), desc: t('exportDialog.types.overtimeDesc', 'Daftar jam lembur karyawan') },
+  ], [t]);
+
+  const translatedPeriodPresets = useMemo(() => [
+    { id: 'TODAY', label: t('attendancePage.filterToday', 'Hari Ini') },
+    { id: 'THIS_WEEK', label: t('attendancePage.filterThisWeek', 'Minggu Ini') },
+    { id: 'THIS_MONTH', label: t('attendancePage.filterThisMonth', 'Bulan Ini') },
+    { id: 'LAST_MONTH', label: t('attendancePage.filterLastMonth', 'Bulan Lalu') },
+    { id: 'CUSTOM', label: t('attendancePage.filterSelectDate', 'Kustom') },
+  ], [t]);
   // ─── Dialog State (semua hooks wajib dipanggil sebelum conditional return agar React tidak crash) ───
   const [reportType, setReportType] = useState(initialFilters.reportType || 'DAILY_DETAIL');
   
@@ -297,10 +316,10 @@ export default function ExportDialog({
             </div>
             <div>
               <h2 className="text-base sm:text-lg font-bold text-foreground tracking-tight">
-                Export Laporan Absensi
+                {t('exportDialog.title', 'Export Laporan Absensi')}
               </h2>
               <p className="text-[11px] text-muted-foreground">
-                Mesin export terpusat dengan format Excel, CSV, multi-sheet, dan ZIP
+                {t('exportDialog.subtitle', 'Mesin export terpusat dengan format Excel, CSV, multi-sheet, dan ZIP')}
               </p>
             </div>
           </div>
@@ -323,10 +342,10 @@ export default function ExportDialog({
             <div className="space-y-2">
               <label className="text-xs font-bold text-foreground/80 uppercase tracking-wider flex items-center gap-1.5">
                 <span className="w-4 h-4 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-[10px]">1</span>
-                Jenis Laporan
+                {t('exportDialog.sectionReportType', 'Jenis Laporan')}
               </label>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                {REPORT_TYPES.map((rt) => (
+                {translatedReportTypes.map((rt) => (
                   <button
                     key={rt.id}
                     type="button"
@@ -350,10 +369,10 @@ export default function ExportDialog({
             <div className="space-y-2">
               <label className="text-xs font-bold text-foreground/80 uppercase tracking-wider flex items-center gap-1.5">
                 <span className="w-4 h-4 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-[10px]">2</span>
-                Periode
+                {t('exportDialog.sectionPeriod', 'Periode')}
               </label>
               <div className="flex flex-wrap gap-1.5">
-                {PERIOD_PRESETS.map((p) => {
+                {translatedPeriodPresets.map((p) => {
                   const isBlockedByMatrix = reportType === 'MONTHLY_MATRIX' && (p.id === 'TODAY' || p.id === 'THIS_WEEK');
                   return (
                     <button
@@ -368,7 +387,7 @@ export default function ExportDialog({
                           ? 'bg-blue-600 text-white shadow-xs'
                           : 'bg-secondary text-foreground/70 hover:text-foreground hover:bg-accent'
                       }`}
-                      title={isBlockedByMatrix ? 'Matriks bulanan memerlukan rentang 1 bulan penuh' : ''}
+                      title={isBlockedByMatrix ? t('exportDialog.matrixNeedsFullMonth', 'Matriks bulanan memerlukan rentang 1 bulan penuh') : ''}
                     >
                       {p.label}
                     </button>
@@ -379,7 +398,7 @@ export default function ExportDialog({
               {periodPreset === 'CUSTOM' && (
                 <div className="flex items-center gap-2 pt-1 animate-in fade-in duration-150">
                   <div className="flex-1">
-                    <span className="text-[10px] text-muted-foreground block mb-0.5">Mulai:</span>
+                    <span className="text-[10px] text-muted-foreground block mb-0.5">{t('common.start', 'Mulai')}:</span>
                     <input
                       type="date"
                       value={customStartDate}
@@ -389,7 +408,7 @@ export default function ExportDialog({
                   </div>
                   <span className="text-muted-foreground pt-4">→</span>
                   <div className="flex-1">
-                    <span className="text-[10px] text-muted-foreground block mb-0.5">Sampai:</span>
+                    <span className="text-[10px] text-muted-foreground block mb-0.5">{t('common.until', 'Sampai')}:</span>
                     <input
                       type="date"
                       value={customEndDate}
@@ -405,7 +424,7 @@ export default function ExportDialog({
             <div className="space-y-2">
               <label className="text-xs font-bold text-foreground/80 uppercase tracking-wider flex items-center gap-1.5">
                 <span className="w-4 h-4 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-[10px]">3</span>
-                Cakupan
+                {t('exportDialog.sectionScope', 'Cakupan')}
               </label>
               <div className="space-y-2 bg-background border border-border rounded-xl p-3">
                 <label className="flex items-center gap-2 text-xs text-foreground cursor-pointer">
@@ -416,7 +435,7 @@ export default function ExportDialog({
                     onChange={() => setScopeMode('SCREEN')}
                     className="text-blue-600 focus:ring-blue-500"
                   />
-                  <span>Sesuai filter di layar {initialFilters.dept ? `(${initialFilters.dept})` : '(Semua Departemen)'}</span>
+                  <span>{t('exportDialog.scopeScreen', 'Sesuai filter di layar')} {initialFilters.dept ? `(${initialFilters.dept})` : `(${t('employees.filters.allDepts', 'Semua Departemen')})`}</span>
                 </label>
 
                 <label className="flex items-center gap-2 text-xs text-foreground cursor-pointer">
@@ -427,7 +446,7 @@ export default function ExportDialog({
                     onChange={() => setScopeMode('MANUAL')}
                     className="text-blue-600 focus:ring-blue-500"
                   />
-                  <span>Pilih manual departemen…</span>
+                  <span>{t('exportDialog.scopeManual', 'Pilih manual departemen…')}</span>
                 </label>
 
                 {scopeMode === 'MANUAL' && (
@@ -437,7 +456,7 @@ export default function ExportDialog({
                       onChange={(e) => setManualDept(e.target.value)}
                       className="w-full text-xs px-3 py-1.5 bg-card border border-border rounded-lg"
                     >
-                      <option value="">-- Semua Departemen --</option>
+                      <option value="">-- {t('employees.filters.allDepts', 'Semua Departemen')} --</option>
                       {availableDepartments.map(d => (
                         <option key={d.id || d.name} value={d.name}>{d.name}</option>
                       ))}
@@ -453,7 +472,7 @@ export default function ExportDialog({
                       onChange={(e) => setIncludeTerminated(e.target.checked)}
                       className="rounded text-blue-600 focus:ring-blue-500"
                     />
-                    <span>Sertakan karyawan yang keluar di periode ini (hanya untuk tanggal sebelum keluar)</span>
+                    <span>{t('exportDialog.includeTerminated', 'Sertakan karyawan yang keluar di periode ini (hanya untuk tanggal sebelum keluar)')}</span>
                   </label>
                 </div>
               </div>
@@ -463,7 +482,7 @@ export default function ExportDialog({
             <div className="space-y-2">
               <label className="text-xs font-bold text-foreground/80 uppercase tracking-wider flex items-center gap-1.5">
                 <span className="w-4 h-4 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-[10px]">4</span>
-                Format & Susunan File
+                {t('exportDialog.sectionFormat', 'Format & Susunan File')}
               </label>
               
               <div className="grid grid-cols-2 gap-2">
@@ -495,7 +514,7 @@ export default function ExportDialog({
 
               {format === 'xlsx' && (
                 <div className="space-y-1.5 pt-1">
-                  <span className="text-[11px] font-medium text-foreground/70">Susunan sheet Excel:</span>
+                  <span className="text-[11px] font-medium text-foreground/70">{t('exportDialog.sheetLayout', 'Susunan sheet Excel')}:</span>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <label className={`flex items-center gap-2 p-2 rounded-lg border text-xs cursor-pointer ${grouping === 'SINGLE_SHEET' ? 'bg-blue-50/50 border-blue-300 font-medium' : 'bg-background border-border text-foreground/70'}`}>
                       <input
@@ -505,7 +524,7 @@ export default function ExportDialog({
                         onChange={() => setGrouping('SINGLE_SHEET')}
                         className="text-blue-600"
                       />
-                      <span>Satu sheet gabungan</span>
+                      <span>{t('exportDialog.singleSheet', 'Satu sheet gabungan')}</span>
                     </label>
 
                     <label className={`flex items-center gap-2 p-2 rounded-lg border text-xs cursor-pointer ${grouping === 'SHEET_PER_DEPARTMENT' ? 'bg-blue-50/50 border-blue-300 font-medium' : 'bg-background border-border text-foreground/70'}`}>
@@ -516,7 +535,7 @@ export default function ExportDialog({
                         onChange={() => setGrouping('SHEET_PER_DEPARTMENT')}
                         className="text-blue-600"
                       />
-                      <span>1 sheet per departemen</span>
+                      <span>{t('exportDialog.sheetPerDept', '1 sheet per departemen')}</span>
                     </label>
 
                     <label className={`flex items-center gap-2 p-2 rounded-lg border text-xs ${isZipDisabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'} ${grouping === 'ZIP_PER_DEPARTMENT' ? 'bg-blue-50/50 border-blue-300 font-medium' : 'bg-background border-border text-foreground/70'}`}>
@@ -528,7 +547,7 @@ export default function ExportDialog({
                         onChange={() => setGrouping('ZIP_PER_DEPARTMENT')}
                         className="text-blue-600"
                       />
-                      <span>File per dept (ZIP)</span>
+                      <span>{t('exportDialog.zipPerDept', 'File per dept (ZIP)')}</span>
                     </label>
                   </div>
                 </div>
@@ -544,10 +563,10 @@ export default function ExportDialog({
               >
                 <div className="flex items-center gap-2">
                   <span className="w-4 h-4 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-[10px]">5</span>
-                  <span>Kolom ({columns.length} dipilih)</span>
+                  <span>{t('exportDialog.columnsSelected', { count: columns.length, defaultValue: `Kolom (${columns.length} dipilih)` })}</span>
                 </div>
                 <div className="flex items-center gap-1 text-blue-600 font-medium">
-                  <span>{isColumnPickerOpen ? 'Tutup' : 'Atur'}</span>
+                  <span>{isColumnPickerOpen ? t('common.close', 'Tutup') : t('common.configure', 'Atur')}</span>
                   {isColumnPickerOpen ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
                 </div>
               </button>
@@ -567,7 +586,7 @@ export default function ExportDialog({
               >
                 <div className="flex items-center gap-2">
                   <Settings className="w-3.5 h-3.5 text-muted-foreground" />
-                  <span>Opsi Lanjutan</span>
+                  <span>{t('exportDialog.advancedOptions', 'Opsi Lanjutan')}</span>
                 </div>
                 {isAdvancedOpen ? <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />}
               </button>
@@ -580,7 +599,7 @@ export default function ExportDialog({
                       onChange={(e) => setOptions(prev => ({ ...prev, includeSummarySheet: e.target.checked }))}
                       className="rounded text-blue-600"
                     />
-                    <span>Sertakan sheet "Ringkasan" metadata (waktu cetak, filter, jumlah baris)</span>
+                    <span>{t('exportDialog.includeSummarySheet', 'Sertakan sheet "Ringkasan" metadata (waktu cetak, filter, jumlah baris)')}</span>
                   </label>
                   <label className="flex items-center gap-2 text-foreground/80 cursor-pointer">
                     <input
@@ -589,7 +608,7 @@ export default function ExportDialog({
                       onChange={(e) => setOptions(prev => ({ ...prev, useFormulas: e.target.checked }))}
                       className="rounded text-blue-600"
                     />
-                    <span>Gunakan rumus Excel asli (COUNTIF, SUM) untuk baris total</span>
+                    <span>{t('exportDialog.useExcelFormulas', 'Gunakan rumus Excel asli (COUNTIF, SUM) untuk baris total')}</span>
                   </label>
                 </div>
               )}
@@ -604,7 +623,7 @@ export default function ExportDialog({
               >
                 <div className="flex items-center gap-2">
                   <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                  <span>Preset Konfigurasi</span>
+                  <span>{t('exportDialog.presetConfig', 'Preset Konfigurasi')}</span>
                 </div>
                 {isPresetOpen ? <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />}
               </button>
@@ -625,11 +644,11 @@ export default function ExportDialog({
             <div className="space-y-4">
               <div className="flex items-center justify-between border-b border-border pb-3">
                 <span className="text-xs font-bold uppercase tracking-wider text-foreground/70">
-                  Ringkasan Hidup
+                  {t('exportDialog.liveSummary', 'Ringkasan Hidup')}
                 </span>
                 {isPreviewLoading && (
                   <span className="flex items-center gap-1.5 text-[11px] text-blue-600 font-medium">
-                    <Loader2 className="w-3 h-3 animate-spin" /> Menghitung...
+                    <Loader2 className="w-3 h-3 animate-spin" /> {t('exportDialog.calculating', 'Menghitung...')}
                   </span>
                 )}
               </div>
@@ -641,51 +660,51 @@ export default function ExportDialog({
               ) : (
                 <div className="space-y-2.5 text-xs">
                   <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">Laporan:</span>
+                    <span className="text-muted-foreground">{t('exportDialog.reportLabel', 'Laporan')}:</span>
                     <span className="font-semibold text-foreground">
-                      {REPORT_TYPES.find(r => r.id === reportType)?.label || reportType}
+                      {translatedReportTypes.find(r => r.id === reportType)?.label || reportType}
                     </span>
                   </div>
 
                   <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">Periode:</span>
+                    <span className="text-muted-foreground">{t('exportDialog.sectionPeriod', 'Periode')}:</span>
                     <span className="font-semibold text-foreground">
-                      {previewData?.period?.label || 'Memuat...'}
+                      {previewData?.period?.label || t('common.loading', 'Memuat...')}
                     </span>
                   </div>
 
                   <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">Cakupan:</span>
+                    <span className="text-muted-foreground">{t('exportDialog.sectionScope', 'Cakupan')}:</span>
                     <span className="font-semibold text-foreground">
-                      {previewData ? `${previewData.departmentCount} departemen` : '—'}
+                      {previewData ? `${previewData.departmentCount} ${t('attendancePage.departmentsCount', 'departemen')}` : '—'}
                     </span>
                   </div>
 
                   <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">Karyawan:</span>
+                    <span className="text-muted-foreground">{t('common.employees', 'Karyawan')}:</span>
                     <span className="font-bold text-foreground">
-                      {previewData ? `${previewData.employeeCount.toLocaleString()} orang` : '—'}
+                      {previewData ? `${previewData.employeeCount.toLocaleString()} ${t('employees.stats.people', 'orang')}` : '—'}
                     </span>
                   </div>
 
                   <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">Perkiraan baris:</span>
+                    <span className="text-muted-foreground">{t('exportDialog.estimatedRows', 'Perkiraan baris')}:</span>
                     <span className="font-bold text-blue-600">
-                      {previewData ? `± ${previewData.estimatedRows.toLocaleString()} baris` : '—'}
+                      {previewData ? `± ${previewData.estimatedRows.toLocaleString()} ${t('exportDialog.rowsUnit', 'baris')}` : '—'}
                     </span>
                   </div>
 
                   <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">Format:</span>
+                    <span className="text-muted-foreground">{t('exportDialog.formatLabel', 'Format')}:</span>
                     <span className="font-semibold text-foreground uppercase">
                       {format}
                     </span>
                   </div>
 
                   <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">Susunan:</span>
+                    <span className="text-muted-foreground">{t('exportDialog.layoutLabel', 'Susunan')}:</span>
                     <span className="font-semibold text-foreground">
-                      {grouping === 'SHEET_PER_DEPARTMENT' ? '1 sheet per departemen' : (grouping === 'ZIP_PER_DEPARTMENT' ? 'File ZIP per departemen' : 'Satu sheet gabungan')}
+                      {grouping === 'SHEET_PER_DEPARTMENT' ? t('exportDialog.sheetPerDept', '1 sheet per departemen') : (grouping === 'ZIP_PER_DEPARTMENT' ? t('exportDialog.zipPerDept', 'File ZIP per departemen') : t('exportDialog.singleSheet', 'Satu sheet gabungan'))}
                     </span>
                   </div>
                 </div>
@@ -696,9 +715,9 @@ export default function ExportDialog({
                 <div className="flex items-start gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs animate-in fade-in">
                   <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                   <div>
-                    <span className="font-bold block">Laporan Besar (&gt; 5.000 baris)</span>
+                    <span className="font-bold block">{t('exportDialog.largeReportTitle', 'Laporan Besar (> 5.000 baris)')}</span>
                     <span className="text-[11px] text-amber-800">
-                      Diproses di latar belakang agar sistem tidak membeku. Anda dapat terus bekerja dan mengunduh setelah selesai.
+                      {t('exportDialog.largeReportDesc', 'Diproses di latar belakang agar sistem tidak membeku. Anda dapat terus bekerja dan mengunduh setelah selesai.')}
                     </span>
                   </div>
                 </div>
@@ -708,7 +727,7 @@ export default function ExportDialog({
               {previewData && previewData.estimatedRows === 0 && (
                 <div className="flex items-start gap-2 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs">
                   <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-                  <span>Tidak ada data pada cakupan ini. Ubah filter atau periode.</span>
+                  <span>{t('exportDialog.noDataInScope', 'Tidak ada data pada cakupan ini. Ubah filter atau periode.')}</span>
                 </div>
               )}
 
@@ -716,7 +735,7 @@ export default function ExportDialog({
               {activeJob && (
                 <div className="p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-xs space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-blue-900">Status Background Export:</span>
+                    <span className="font-bold text-blue-900">{t('exportDialog.bgStatusTitle', 'Status Background Export')}:</span>
                     <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-200 text-blue-900">
                       {jobStatus || 'PENDING'}
                     </span>
@@ -727,11 +746,11 @@ export default function ExportDialog({
                       onClick={handleDownloadJob}
                       className="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm"
                     >
-                      <Download className="w-3.5 h-3.5" /> Unduh File Siap
+                      <Download className="w-3.5 h-3.5" /> {t('exportDialog.downloadReady', 'Unduh File Siap')}
                     </button>
                   ) : (
                     <div className="flex items-center gap-2 text-blue-700 text-[11px]">
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" /> Sedang memproses baris di server...
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" /> {t('exportDialog.processingServer', 'Sedang memproses baris di server...')}
                     </div>
                   )}
                 </div>
@@ -739,7 +758,7 @@ export default function ExportDialog({
             </div>
 
             <div className="mt-4 pt-3 border-t border-border text-[11px] text-muted-foreground">
-              💡 NIK otomatis diformat sebagai teks untuk menjaga angka 0 di depan.
+              💡 {t('exportDialog.nikTextTip', 'NIK otomatis diformat sebagai teks untuk menjaga angka 0 di depan.')}
             </div>
           </div>
 
@@ -752,7 +771,7 @@ export default function ExportDialog({
             onClick={onClose}
             className="px-4 py-2 text-xs font-semibold text-foreground/70 hover:text-foreground rounded-xl hover:bg-accent transition-colors"
           >
-            Batal
+            {t('common.cancel', 'Batal')}
           </button>
 
           <button
@@ -764,15 +783,15 @@ export default function ExportDialog({
             {isExporting ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Membuat file...</span>
+                <span>{t('exportDialog.creatingFile', 'Membuat file...')}</span>
               </>
             ) : (
               <>
                 <Download className="w-4 h-4" />
                 <span>
                   {previewData && previewData.estimatedRows === 0
-                    ? 'Tidak ada data'
-                    : `⬇ Export ${previewData?.employeeCount || 0} karyawan`}
+                    ? t('common.noData', 'Tidak ada data')
+                    : t('exportDialog.exportEmployeesBtn', { count: previewData?.employeeCount || 0, defaultValue: `Export ${previewData?.employeeCount || 0} karyawan` })}
                 </span>
               </>
             )}

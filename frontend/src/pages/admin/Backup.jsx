@@ -37,7 +37,7 @@ const formatBytes = (b) => {
 const WEEKDAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
 const Backup = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [isRestoring, setIsRestoring] = useState(false);
   const [restoreStatus, setRestoreStatus] = useState(null);
   const [isExporting, setIsExporting] = useState(false);
@@ -275,7 +275,7 @@ const Backup = () => {
           <div className="w-16 h-16 bg-rose-50 border border-rose-100 rounded-full flex items-center justify-center text-rose-500 mb-4 shadow-sm">
             <ShieldAlert className="w-8 h-8" />
           </div>
-          <h3 className="text-xl font-bold text-foreground mb-2">Fitur Tidak Tersedia</h3>
+          <h3 className="text-xl font-bold text-foreground mb-2">{t('backup.featureUnavailable', 'Fitur Tidak Tersedia')}</h3>
           <p className="text-sm text-foreground/70 max-w-sm mb-4">
             Fitur Backup & Restore tidak tersedia di versi Demo untuk menjaga stabilitas data demonstrasi.
           </p>
@@ -371,8 +371,8 @@ const Backup = () => {
               <Clock className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="text-xl font-bold text-foreground">Backup Otomatis Terjadwal</h3>
-              <p className="text-sm text-foreground/70">Sistem membuat cadangan ke server secara otomatis sesuai jadwal.</p>
+              <h3 className="text-xl font-bold text-foreground">{t('backup.scheduled.title', 'Backup Otomatis Terjadwal')}</h3>
+              <p className="text-sm text-foreground/70">{t('backup.scheduled.subtitle', 'Sistem membuat cadangan ke server secara otomatis sesuai jadwal.')}</p>
             </div>
           </div>
           <button
@@ -387,19 +387,19 @@ const Backup = () => {
 
         <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 transition-opacity ${schedule.enabled ? '' : 'opacity-50 pointer-events-none'}`}>
           <div>
-            <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider mb-1.5 block ml-1">Frekuensi</label>
+            <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider mb-1.5 block ml-1">{t('backup.scheduled.frequency', 'Frekuensi')}</label>
             <select
               value={schedule.frequency}
               onChange={e => setSchedule(s => ({ ...s, frequency: e.target.value }))}
               className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary-light appearance-none cursor-pointer"
             >
-              <option value="daily">Harian</option>
-              <option value="weekly">Mingguan</option>
+              <option value="daily">{t('backup.scheduled.daily', 'Harian')}</option>
+              <option value="weekly">{t('backup.scheduled.weekly', 'Mingguan')}</option>
             </select>
           </div>
           {schedule.frequency === 'weekly' && (
             <div>
-              <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider mb-1.5 block ml-1">Hari</label>
+              <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider mb-1.5 block ml-1">{t('backup.scheduled.day', 'Hari')}</label>
               <select
                 value={schedule.weekday}
                 onChange={e => setSchedule(s => ({ ...s, weekday: parseInt(e.target.value) }))}
@@ -410,7 +410,7 @@ const Backup = () => {
             </div>
           )}
           <div>
-            <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider mb-1.5 block ml-1">Jam (24 jam)</label>
+            <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider mb-1.5 block ml-1">{t('backup.scheduled.hour24', 'Jam (24 jam)')}</label>
             <input
               type="time"
               value={schedule.time}
@@ -419,7 +419,7 @@ const Backup = () => {
             />
           </div>
           <div>
-            <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider mb-1.5 block ml-1">Simpan (jumlah file)</label>
+            <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider mb-1.5 block ml-1">{t('backup.scheduled.keepFiles', 'Simpan (jumlah file)')}</label>
             <input
               type="number"
               min="1"
@@ -433,8 +433,8 @@ const Backup = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
           <p className="text-xs text-foreground/50">
             {schedule.lastRun
-              ? <>Backup otomatis terakhir: <span className="font-bold text-foreground/80">{new Date(schedule.lastRun).toLocaleString('id-ID')}</span></>
-              : 'Belum pernah ada backup otomatis.'}
+              ? <>{t('backup.scheduled.lastRun', 'Backup otomatis terakhir:')} <span className="font-bold text-foreground/80">{new Date(schedule.lastRun).toLocaleString(i18n.language || 'id-ID')}</span></>
+              : t('backup.scheduled.neverRun', 'Belum pernah ada backup otomatis.')}
           </p>
           <button
             type="button"
@@ -451,7 +451,7 @@ const Backup = () => {
         <div className="bg-secondary border border-border rounded-2xl p-4 space-y-3">
           <div className="flex items-center gap-2">
             <FolderArchive className="w-5 h-5 text-primary shrink-0" />
-            <p className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider">Lokasi penyimpanan backup</p>
+            <p className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider">{t('backup.scheduled.storagePath', 'Lokasi penyimpanan backup')}</p>
           </div>
           <div className="flex flex-col lg:flex-row lg:items-center gap-3">
             <div className="flex-1 min-w-0 flex items-center gap-2 bg-card border border-border rounded-xl px-4 py-2.5">
@@ -466,7 +466,7 @@ const Backup = () => {
                 onClick={openPicker}
                 className="bg-primary hover:bg-primary-dark text-white px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm transition-all active:scale-95"
               >
-                <Folder className="w-4 h-4" /> Pilih Folder
+                <Folder className="w-4 h-4" /> {t('backup.scheduled.chooseFolder', 'Pilih Folder')}
               </button>
               <button
                 type="button"
@@ -481,7 +481,7 @@ const Backup = () => {
           </div>
           <p className="text-[10px] text-foreground/50 ml-1">
             {schedule.customLocation
-              ? <>Pilih <span className="font-bold">Simpan Jadwal</span> untuk menerapkan lokasi baru. <button type="button" onClick={() => setSchedule(s => ({ ...s, customLocation: '' }))} className="text-primary font-bold hover:underline">Gunakan default</button></>
+              ? <>Pilih <span className="font-bold">Simpan Jadwal</span> untuk menerapkan lokasi baru. <button type="button" onClick={() => setSchedule(s => ({ ...s, customLocation: '' }))} className="text-primary font-bold hover:underline">{t('backup.scheduled.useDefault', 'Gunakan default')}</button></>
               : <>Memakai lokasi default. Klik <span className="font-bold">Pilih Folder</span> untuk mengubah.</>}
           </p>
         </div>
@@ -492,7 +492,7 @@ const Backup = () => {
             <HardDrive className="w-4 h-4" /> Backup tersimpan di server ({backupFiles.length})
           </h4>
           {backupFiles.length === 0 ? (
-            <p className="text-sm text-foreground/50 text-center py-6 bg-secondary rounded-2xl border border-border">Belum ada file backup di server.</p>
+            <p className="text-sm text-foreground/50 text-center py-6 bg-secondary rounded-2xl border border-border">{t('backup.scheduled.noFiles', 'Belum ada file backup di server.')}</p>
           ) : (
             <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
               {backupFiles.map(f => (
@@ -509,7 +509,7 @@ const Backup = () => {
                     onClick={() => handleRestoreServerFile(f.name)}
                     disabled={isRestoring}
                     className="p-2 rounded-lg text-foreground/70 hover:bg-amber-50 hover:text-amber-600 transition-all disabled:opacity-40"
-                    title="Pulihkan (Restore) dari file ini"
+                    title={t('backup.scheduled.restoreTitle', 'Pulihkan (Restore) dari file ini')}
                   >
                     <RefreshCw className="w-4 h-4" />
                   </button>
@@ -517,7 +517,7 @@ const Backup = () => {
                     type="button"
                     onClick={() => handleDownloadServerFile(f.name)}
                     className="p-2 rounded-lg text-foreground/70 hover:bg-primary-light/50 hover:text-primary transition-all"
-                    title="Unduh"
+                    title={t('common.download', 'Unduh')}
                   >
                     <Download className="w-4 h-4" />
                   </button>
@@ -525,7 +525,7 @@ const Backup = () => {
                     type="button"
                     onClick={() => handleDeleteServerFile(f.name)}
                     className="p-2 rounded-lg text-foreground/50 hover:bg-rose-50 hover:text-rose-600 transition-all"
-                    title="Hapus"
+                    title={t('common.delete', 'Hapus')}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -602,8 +602,8 @@ const Backup = () => {
                   <Folder className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-foreground">Pilih folder penyimpanan</h3>
-                  <p className="text-[11px] text-foreground/50">Telusuri folder di server backup</p>
+                  <h3 className="text-base font-bold text-foreground">{t('backup.scheduled.pickFolderTitle', 'Pilih folder penyimpanan')}</h3>
+                  <p className="text-[11px] text-foreground/50">{t('backup.scheduled.browseFolderDesc', 'Telusuri folder di server backup')}</p>
                 </div>
               </div>
               <button type="button" onClick={() => setPickerOpen(false)} className="p-2 rounded-lg text-foreground/50 hover:bg-secondary transition-all">
@@ -618,12 +618,12 @@ const Backup = () => {
                 onClick={() => pickerData?.parent !== null && pickerData?.parent !== undefined && browseTo(pickerData.parent)}
                 disabled={pickerData?.parent === null || pickerData?.parent === undefined}
                 className="p-1.5 rounded-lg text-foreground/70 hover:bg-border transition-all disabled:opacity-30 disabled:cursor-not-allowed shrink-0"
-                title="Naik satu tingkat"
+                title={t('backup.scheduled.upOneLevel', 'Naik satu tingkat')}
               >
                 <ArrowUp className="w-4 h-4" />
               </button>
               <span className="text-xs font-mono text-foreground/80 truncate flex-1" title={pickerData?.current}>
-                {pickerData?.isRoot ? 'Komputer (pilih drive)' : (pickerData?.current || '…')}
+                {pickerData?.isRoot ? t('backup.scheduled.computerPickDrive', 'Komputer (pilih drive)') : (pickerData?.current || '…')}
               </span>
             </div>
 
@@ -632,7 +632,7 @@ const Backup = () => {
               {pickerLoading ? (
                 <div className="flex justify-center py-12"><Loader2 className="w-7 h-7 animate-spin text-primary" /></div>
               ) : !pickerData || pickerData.folders.length === 0 ? (
-                <p className="text-sm text-foreground/50 text-center py-10">Tidak ada subfolder di sini.</p>
+                <p className="text-sm text-foreground/50 text-center py-10">{t('backup.scheduled.noSubfolders', 'Tidak ada subfolder di sini.')}</p>
               ) : (
                 pickerData.folders.map(f => (
                   <button
@@ -682,7 +682,7 @@ const Backup = () => {
                 disabled={!pickerData?.current || pickerData?.isRoot}
                 className="bg-primary hover:bg-primary-dark text-white px-5 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-sm transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                <Check className="w-4 h-4" /> Pilih folder ini
+                <Check className="w-4 h-4" /> {t('backup.scheduled.selectThisFolder', 'Pilih folder ini')}
               </button>
             </div>
           </div>

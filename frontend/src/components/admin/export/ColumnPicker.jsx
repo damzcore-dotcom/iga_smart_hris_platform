@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { ArrowUp, ArrowDown, CheckSquare, Square, RotateCcw } from 'lucide-react';
 
 export const ALL_COLUMNS = [
@@ -24,6 +25,7 @@ export const ALL_COLUMNS = [
 export const DEFAULT_COLUMNS = ALL_COLUMNS.filter(c => c.defaultChecked).map(c => c.id);
 
 export default function ColumnPicker({ selectedColumns = [], onChange }) {
+  const { t } = useTranslation();
   const toggleColumn = (colId) => {
     if (selectedColumns.includes(colId)) {
       if (selectedColumns.length <= 1) return; // Keep at least one column
@@ -69,7 +71,7 @@ export default function ColumnPicker({ selectedColumns = [], onChange }) {
     <div className="bg-card border border-border rounded-xl p-3.5 space-y-3">
       <div className="flex items-center justify-between gap-2 border-b border-border pb-2">
         <span className="text-xs font-semibold text-foreground/80">
-          Pilih & Urutkan Kolom ({selectedColumns.length} dipilih)
+          {t('exportDialog.pickAndOrderColumns', { count: selectedColumns.length, defaultValue: `Pilih & Urutkan Kolom (${selectedColumns.length} dipilih)` })}
         </span>
         <div className="flex items-center gap-1.5 text-[11px]">
           <button
@@ -77,7 +79,7 @@ export default function ColumnPicker({ selectedColumns = [], onChange }) {
             onClick={handleSelectAll}
             className="text-blue-600 hover:text-blue-700 hover:underline font-medium"
           >
-            Pilih semua
+            {t('common.selectAll', 'Pilih semua')}
           </button>
           <span className="text-muted-foreground">·</span>
           <button
@@ -85,7 +87,7 @@ export default function ColumnPicker({ selectedColumns = [], onChange }) {
             onClick={handleResetDefault}
             className="text-foreground/70 hover:text-foreground hover:underline font-medium"
           >
-            Default
+            {t('common.default', 'Default')}
           </button>
           <span className="text-muted-foreground">·</span>
           <button
@@ -93,7 +95,7 @@ export default function ColumnPicker({ selectedColumns = [], onChange }) {
             onClick={handleClear}
             className="text-rose-600 hover:text-rose-700 hover:underline font-medium"
           >
-            Kosongkan
+            {t('common.clear', 'Kosongkan')}
           </button>
         </div>
       </div>
@@ -119,7 +121,7 @@ export default function ColumnPicker({ selectedColumns = [], onChange }) {
                 ) : (
                   <Square className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                 )}
-                <span className="truncate">{col.label}</span>
+                <span className="truncate">{t(`exportDialog.columns.${col.id}`, col.label)}</span>
               </div>
 
               {isChecked && (
@@ -129,7 +131,7 @@ export default function ColumnPicker({ selectedColumns = [], onChange }) {
                     onClick={(e) => moveUp(orderIndex, e)}
                     disabled={orderIndex === 0}
                     className="p-1 rounded hover:bg-blue-200/50 text-blue-800 disabled:opacity-30"
-                    title="Geser ke atas"
+                    title={t('exportDialog.moveUp', 'Geser ke atas')}
                   >
                     <ArrowUp className="w-3 h-3" />
                   </button>
@@ -138,7 +140,7 @@ export default function ColumnPicker({ selectedColumns = [], onChange }) {
                     onClick={(e) => moveDown(orderIndex, e)}
                     disabled={orderIndex === selectedColumns.length - 1}
                     className="p-1 rounded hover:bg-blue-200/50 text-blue-800 disabled:opacity-30"
-                    title="Geser ke bawah"
+                    title={t('exportDialog.moveDown', 'Geser ke bawah')}
                   >
                     <ArrowDown className="w-3 h-3" />
                   </button>
@@ -149,7 +151,7 @@ export default function ColumnPicker({ selectedColumns = [], onChange }) {
         })}
       </div>
       <p className="text-[11px] text-muted-foreground italic">
-        Gunakan tombol panah untuk mengubah urutan kolom pada file Excel/CSV.
+        {t('exportDialog.columnOrderHint', 'Gunakan tombol panah untuk mengubah urutan kolom pada file Excel/CSV.')}
       </p>
     </div>
   );

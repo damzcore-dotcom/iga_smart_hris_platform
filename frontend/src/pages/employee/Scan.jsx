@@ -51,7 +51,7 @@ const Scan = () => {
   const queryClient = useQueryClient();
   const [scanStatus, setScanStatus] = useState('loading'); // loading, ready, detecting, verifying, success, error
   const [error, setError] = useState(null);
-  const [statusText, setStatusText] = useState('Memuat model wajah & konfigurasi...');
+  const [statusText, setStatusText] = useState(() => t('employee.scanPage.loadingModelsConfig', 'Memuat model wajah & konfigurasi...'));
 
   const coordsRef = useRef(null);
   const gpsCancelRef = useRef(null);
@@ -110,13 +110,13 @@ const Scan = () => {
   const livenessRequired = attendanceConfig.livenessDetection !== false;
 
   const getGuideMessage = () => {
-    if (faceGuideStatus === 'too-far') return 'Dekatkan wajah Anda ke kamera';
-    if (faceGuideStatus === 'off-center') return 'Posisikan wajah tepat di tengah lingkaran';
+    if (faceGuideStatus === 'too-far') return t('employee.scanPage.moveCloser', 'Dekatkan wajah Anda ke kamera');
+    if (faceGuideStatus === 'off-center') return t('employee.scanPage.centerFace', 'Posisikan wajah tepat di tengah lingkaran');
     if (faceGuideStatus !== 'detected') return t('employee.scanPage.guideAlign', 'Arahkan wajah ke lingkaran');
     if (livenessRequired) {
-      if (blinkStatus === 'detected') return 'Kedipan terverifikasi! Memproses...';
-      if (blinkStatus === 'eyes-closed') return 'Mata tertutup... silakan buka kembali';
-      return 'Wajah pas! Silakan KEDIPKAN MATA 1x';
+      if (blinkStatus === 'detected') return t('employee.scanPage.blinkVerified', 'Kedipan terverifikasi! Memproses...');
+      if (blinkStatus === 'eyes-closed') return t('employee.scanPage.eyesClosed', 'Mata tertutup... silakan buka kembali');
+      return t('employee.scanPage.blinkNow', 'Wajah pas! Silakan KEDIPKAN MATA 1x');
     }
     return t('employee.scanPage.guideVerified', 'Wajah terdeteksi! Tahan posisi...');
   };
@@ -249,7 +249,7 @@ const Scan = () => {
         console.error('Model load failed:', err);
         if (!cancelled) {
           setScanStatus('error');
-          setError('Gagal memuat model wajah. Coba muat ulang halaman.');
+          setError(t('employee.scanPage.loadModelsFailed', 'Gagal memuat model wajah. Coba muat ulang halaman.'));
         }
       });
 
@@ -266,7 +266,7 @@ const Scan = () => {
         setFaceNotEnrolled(true);
       }
       if (typeof window !== 'undefined' && !window.isSecureContext && window.location.hostname !== 'localhost') {
-        setCameraError('Akses kamera & GPS membutuhkan koneksi HTTPS. Buka sistem melalui domain HTTPS resmi.');
+        setCameraError(t('employee.scanPage.httpsRequired', 'Akses kamera & GPS membutuhkan koneksi HTTPS. Buka sistem melalui domain HTTPS resmi.'));
       }
       const cfg = currentUser?.attendanceConfig || {};
       const resolvedCfg = {
@@ -309,7 +309,7 @@ const Scan = () => {
     setIsRefreshingGps(true);
     setGpsError(null);
     setGpsSampleInfo(null);
-    setStatusText('Mengunci sinyal GPS terbaik...');
+    setStatusText(t('employee.scanPage.lockingGps', 'Mengunci sinyal GPS terbaik...'));
 
     gpsCancelRef.current = acquireAccurateLocation(
       (position) => {
@@ -364,7 +364,7 @@ const Scan = () => {
   useEffect(() => {
     if (modelsReady && configReady && gpsReady && scanStatus === 'loading') {
       setScanStatus('ready');
-      setStatusText('Arahkan wajah Anda ke kamera');
+      setStatusText(t('employee.scanPage.faceCamera', 'Arahkan wajah Anda ke kamera'));
     }
   }, [modelsReady, configReady, gpsReady, scanStatus]);
 
@@ -400,7 +400,7 @@ const Scan = () => {
         });
         const encrypted = await encryptData(JSON.stringify(pending), secret);
         localStorage.setItem('pending_sync', encrypted);
-        return { message: 'Offline! Absen disimpan di HP. Segera dapatkan sinyal agar data terkirim otomatis.', offline: true };
+        return { message: t('employee.scanPage.savedOffline', 'Offline! Absen disimpan di HP. Segera dapatkan sinyal agar data terkirim otomatis.'), offline: true };
       }
 
       if (isCheckOut) {
@@ -418,32 +418,32 @@ const Scan = () => {
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['today-attendance'] });
       setScanStatus('success');
-      setStatusText(data.message || 'Berhasil!');
+      setStatusText(data.message || t('common.success', 'Berhasil!'));
       setTimeout(() => navigate('/employee'), 2000);
     },
     onError: (err) => {
       setScanStatus('error');
-      setError(err.message || 'Gagal memproses absensi.');
+      setError(err.message || t('employee.scanPage.attendanceFailed', 'Gagal memproses absensi.'));
     },
   });
 
   // 1:1 Face verification (does NOT touch refreshToken and does NOT leak other employees)
   const doVerify = async (descriptorArray, livenessPassed) => {
     setScanStatus('verifying');
-    setStatusText('Memverifikasi wajah...');
+    setStatusText(t('cctvEnroll.verifying', 'Memverifikasi wajah...'));
     try {
       const result = await authAPI.verifySelfFace(descriptorArray, livenessPassed);
       if (result.success && result.faceVerificationToken) {
-        setStatusText('Wajah terverifikasi! Mencatat kehadiran...');
+        setStatusText(t('employee.scanPage.faceVerifiedRecording', 'Wajah terverifikasi! Mencatat kehadiran...'));
         mutation.mutate(result.faceVerificationToken);
       } else {
         setScanStatus('error');
-        setError(result.message || 'Wajah tidak cocok dengan akun Anda.');
+        setError(result.message || t('employee.scanPage.faceMismatch', 'Wajah tidak cocok dengan akun Anda.'));
       }
     } catch (err) {
       console.error('Verify self face error:', err);
       setScanStatus('error');
-      setError(err.message || 'Gagal memverifikasi wajah.');
+      setError(err.message || t('employee.scanPage.verifyFailed', 'Gagal memverifikasi wajah.'));
     }
   };
 
@@ -456,7 +456,7 @@ const Scan = () => {
     lastImageSrcRef.current = imageSrc;
 
     setScanStatus('detecting');
-    setStatusText('Menganalisis wajah...');
+    setStatusText(t('employee.scanPage.analyzingFace', 'Menganalisis wajah...'));
     setError(null);
 
     try {
@@ -476,12 +476,12 @@ const Scan = () => {
         doVerify(Array.from(detection.descriptor), livenessPassed);
       } else {
         setScanStatus('error');
-        setError('Wajah tidak terdeteksi dengan jelas. Pastikan pencahayaan cukup dan wajah di tengah lingkaran.');
+        setError(t('employee.scanPage.faceNotClear', 'Wajah tidak terdeteksi dengan jelas. Pastikan pencahayaan cukup dan wajah di tengah lingkaran.'));
       }
     } catch (err) {
       console.error('Capture error:', err);
       setScanStatus('error');
-      setError(err.message || 'Gagal memindai wajah.');
+      setError(err.message || t('employee.scanPage.scanFailed', 'Gagal memindai wajah.'));
     }
   }, [empId]);
 
@@ -559,7 +559,7 @@ const Scan = () => {
           setError(
             livenessRequired
               ? 'Verifikasi kedipan mata habis waktu (30 detik). Pastikan pencahayaan cukup lalu kedipkan mata 1x dengan jelas.'
-              : 'Waktu pemindaian wajah habis. Silakan coba lagi.'
+              : t('employee.scanPage.scanTimeout', 'Waktu pemindaian wajah habis. Silakan coba lagi.')
           );
           return;
         }
@@ -632,7 +632,7 @@ const Scan = () => {
   const resetScan = () => {
     setScanStatus('ready');
     setError(null);
-    setStatusText('Arahkan wajah Anda ke kamera');
+    setStatusText(t('employee.scanPage.faceCamera', 'Arahkan wajah Anda ke kamera'));
     setFaceGuideStatus('none');
     stableCountRef.current = 0;
     autoCaptureTriggeredRef.current = false;
@@ -682,7 +682,7 @@ const Scan = () => {
           type="button"
           onClick={() => startGpsAcquisition()}
           disabled={isRefreshingGps}
-          title="Perbarui Lokasi GPS"
+          title={t('employee.scanPage.refreshGps', 'Perbarui Lokasi GPS')}
           className="h-9 px-2.5 flex items-center justify-center gap-1.5 bg-card/10 backdrop-blur-sm border border-white/20 hover:bg-card/20 rounded-xl text-white text-[10px] font-bold transition-all disabled:opacity-60"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingGps ? 'animate-spin text-blue-400' : 'text-emerald-400'}`} />
@@ -719,7 +719,7 @@ const Scan = () => {
             <div className="w-16 h-16 bg-rose-500/15 rounded-full flex items-center justify-center border border-rose-500/30 text-rose-400">
               <ScanFace className="w-8 h-8" />
             </div>
-            <h3 className="text-white font-bold text-lg">Wajah Belum Terdaftar</h3>
+            <h3 className="text-white font-bold text-lg">{t('employee.scanPage.faceNotRegistered', 'Wajah Belum Terdaftar')}</h3>
             <p className="text-white/70 text-sm max-w-xs leading-relaxed">
               Data wajah Anda belum terdaftar di sistem. Silakan daftarkan wajah terlebih dahulu melalui menu Profil atau hubungi HRD.
             </p>
@@ -748,7 +748,7 @@ const Scan = () => {
             <div className="w-16 h-16 bg-amber-500/15 rounded-full flex items-center justify-center border border-amber-500/30 text-amber-400">
               <XCircle className="w-8 h-8" />
             </div>
-            <h3 className="text-white font-bold text-lg">Kamera Tidak Dapat Diakses</h3>
+            <h3 className="text-white font-bold text-lg">{t('employee.scanPage.cameraUnavailable', 'Kamera Tidak Dapat Diakses')}</h3>
             <p className="text-white/70 text-sm max-w-xs leading-relaxed">{cameraError}</p>
             <button
               type="button"
@@ -769,7 +769,7 @@ const Scan = () => {
             <div className="w-16 h-16 bg-amber-500/15 rounded-full flex items-center justify-center border border-amber-500/30 text-amber-400">
               <MapPin className="w-8 h-8" />
             </div>
-            <h3 className="text-white font-bold text-lg">Sinyal GPS Belum Akurat</h3>
+            <h3 className="text-white font-bold text-lg">{t('employee.scanPage.gpsNotAccurate', 'Sinyal GPS Belum Akurat')}</h3>
             <p className="text-white/70 text-sm max-w-xs leading-relaxed">{gpsError}</p>
             {gpsAccuracy !== null && (
               <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-bold ${gpsBadge.cls}`}>
@@ -784,7 +784,7 @@ const Scan = () => {
               className="mt-2 inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl text-sm font-bold shadow-lg transition-all active:scale-95 disabled:opacity-60"
             >
               <RefreshCw className={`w-4 h-4 ${isRefreshingGps ? 'animate-spin' : ''}`} />
-              {isRefreshingGps ? 'Mencari Sinyal GPS...' : 'Perbarui Lokasi GPS'}
+              {isRefreshingGps ? t('employee.scanPage.searchingGps', 'Mencari Sinyal GPS...') : t('employee.scanPage.refreshGps', 'Perbarui Lokasi GPS')}
             </button>
           </div>
         )}
@@ -817,7 +817,7 @@ const Scan = () => {
               className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl text-sm font-bold shadow-lg transition-all active:scale-95 disabled:opacity-60"
             >
               <RefreshCw className={`w-4 h-4 ${isRefreshingGps ? 'animate-spin' : ''}`} />
-              {isRefreshingGps ? 'Mengunci Ulang GPS...' : 'Perbarui Lokasi GPS'}
+              {isRefreshingGps ? t('employee.scanPage.relockingGps', 'Mengunci Ulang GPS...') : t('employee.scanPage.refreshGps', 'Perbarui Lokasi GPS')}
             </button>
           </div>
         )}

@@ -1,8 +1,12 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ShieldCheck, ShieldAlert, Clock } from 'lucide-react';
 import { settingsAPI } from '../services/api';
 
+const LOCALE_MAP = { id: 'id-ID', en: 'en-US', ko: 'ko-KR', zh: 'zh-CN' };
+
 const LicenseFooter = () => {
+  const { t, i18n } = useTranslation();
   const [license, setLicense] = useState(null);
 
   useEffect(() => {
@@ -13,9 +17,10 @@ const LicenseFooter = () => {
 
   if (!license) return null;
 
+  const locale = LOCALE_MAP[(i18n.language || 'id').slice(0, 2)] || 'id-ID';
   const formatDate = (dateStr) => {
     try {
-      return new Date(dateStr).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+      return new Date(dateStr).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
     } catch { return dateStr; }
   };
 
@@ -34,17 +39,21 @@ const LicenseFooter = () => {
       {!license.valid || license.expired ? (
         <>
           <ShieldAlert className="w-3.5 h-3.5" />
-          <span>Lisensi {license.expired ? `kedaluwarsa (${formatDate(license.expiry)})` : license.message || 'tidak valid'} — Hubungi vendor</span>
+          <span>
+            {license.expired
+              ? t('licenseFooter.expired', { date: formatDate(license.expiry), defaultValue: `Lisensi kedaluwarsa (${formatDate(license.expiry)}) — Hubungi vendor` })
+              : t('licenseFooter.invalid', { message: license.message || t('licenseFooter.invalidStatus', 'tidak valid'), defaultValue: `Lisensi ${license.message || 'tidak valid'} — Hubungi vendor` })}
+          </span>
         </>
       ) : isWarning ? (
         <>
           <Clock className="w-3.5 h-3.5" />
-          <span>Lisensi aktif sampai {formatDate(license.expiry)} ({daysLeft} hari lagi) — Segera perpanjang</span>
+          <span>{t('licenseFooter.expiringSoon', { date: formatDate(license.expiry), days: daysLeft, defaultValue: `Lisensi aktif sampai ${formatDate(license.expiry)} (${daysLeft} hari lagi) — Segera perpanjang` })}</span>
         </>
       ) : (
         <>
           <ShieldCheck className="w-3.5 h-3.5" />
-          <span>Lisensi aktif sampai {formatDate(license.expiry)}</span>
+          <span>{t('licenseFooter.activeUntil', { date: formatDate(license.expiry), defaultValue: `Lisensi aktif sampai ${formatDate(license.expiry)}` })}</span>
         </>
       )}
     </div>

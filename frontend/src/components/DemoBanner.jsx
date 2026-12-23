@@ -1,6 +1,8 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 
 const DemoBanner = ({ expiry, contact = '082124130065' }) => {
+  const { t, i18n } = useTranslation();
   return (
     <div style={{
       position: 'fixed',
@@ -22,11 +24,11 @@ const DemoBanner = ({ expiry, contact = '082124130065' }) => {
       gap: '16px',
       flexWrap: 'wrap'
     }}>
-      <span>🔶 DEMO MODE — Versi demonstrasi, data bersifat sample</span>
+      <span>🔶 {t('demoBanner.label', 'DEMO MODE — Versi demonstrasi, data bersifat sample')}</span>
       {expiry && (
-        <span>│ Berlaku hingga: {new Date(expiry).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+        <span>│ {t('demoBanner.validUntil', 'Berlaku hingga')}: {new Date(expiry).toLocaleDateString(i18n.language === 'en' ? 'en-US' : i18n.language === 'ko' ? 'ko-KR' : i18n.language === 'zh' ? 'zh-CN' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
       )}
-      <span>│ 📞 Hubungi: {contact}</span>
+      <span>│ 📞 {t('demoBanner.contact', 'Hubungi')}: {contact}</span>
     </div>
   );
 };

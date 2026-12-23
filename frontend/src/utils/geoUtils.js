@@ -6,6 +6,8 @@
  * sebelum mengunci koordinat absensi.
  */
 
+import i18n from '../i18n';
+
 export const DEFAULT_MAX_GPS_ACCURACY = 100;      // meter (selaras dengan backend)
 export const DEFAULT_GPS_ACCURACY_TOLERANCE = 50; // meter (selaras dengan backend)
 export const ACCURACY_TOLERANCE_FACTOR = 0.6;     // 60% akurasi, dibatasi toleranceCap
@@ -61,7 +63,7 @@ export const computeEffectiveRadius = (
  */
 export const acquireAccurateLocation = (onSuccess, onError, opts = {}) => {
   if (!navigator.geolocation) {
-    const err = new Error('Browser Anda tidak mendukung layanan lokasi (GPS).');
+    const err = new Error(i18n.t('geo.unsupported', 'Browser Anda tidak mendukung layanan lokasi (GPS).'));
     err.code = 'GPS_UNSUPPORTED';
     onError(err);
     return () => {};
@@ -101,7 +103,7 @@ export const acquireAccurateLocation = (onSuccess, onError, opts = {}) => {
     cleanup();
 
     if (!bestPos) {
-      const err = new Error('Gagal mengunci sinyal GPS. Pastikan GPS/Lokasi aktif dan coba lagi di area lebih terbuka.');
+      const err = new Error(i18n.t('geo.lockFailed', 'Gagal mengunci sinyal GPS. Pastikan GPS/Lokasi aktif dan coba lagi di area lebih terbuka.'));
       err.code = 'GPS_TIMEOUT';
       onError(err);
       return;
@@ -109,14 +111,14 @@ export const acquireAccurateLocation = (onSuccess, onError, opts = {}) => {
 
     const bestAcc = bestPos.coords.accuracy;
     if (!Number.isFinite(bestAcc) || bestAcc <= 0) {
-      const err = new Error('Nilai akurasi GPS tidak valid (terindikasi lokasi palsu). Matikan aplikasi Fake GPS.');
+      const err = new Error(i18n.t('geo.invalidAccuracy', 'Nilai akurasi GPS tidak valid (terindikasi lokasi palsu). Matikan aplikasi Fake GPS.'));
       err.code = 'GPS_MOCK_SUSPECT';
       onError(err);
       return;
     }
 
     if (impossibleJumpCount >= 2) {
-      const err = new Error('Terdeteksi loncatan koordinat GPS tidak wajar. Pastikan aplikasi Fake GPS / Mock Location dimatikan.');
+      const err = new Error(i18n.t('geo.mockJump', 'Terdeteksi loncatan koordinat GPS tidak wajar. Pastikan aplikasi Fake GPS / Mock Location dimatikan.'));
       err.code = 'GPS_MOCK_SUSPECT';
       onError(err);
       return;
@@ -124,7 +126,7 @@ export const acquireAccurateLocation = (onSuccess, onError, opts = {}) => {
 
     if (bestAcc > maxAccuracy) {
       const err = new Error(
-        `Akurasi GPS masih terlalu rendah (±${Math.round(bestAcc)}m, batas maks ${maxAccuracy}m). Pindah ke area terbuka atau dekat jendela lalu tekan "Perbarui GPS".`
+        i18n.t('geo.accuracyTooLow', { acc: Math.round(bestAcc), max: maxAccuracy, defaultValue: `Akurasi GPS masih terlalu rendah (±${Math.round(bestAcc)}m, batas maks ${maxAccuracy}m). Pindah ke area terbuka atau dekat jendela lalu tekan "Perbarui GPS".` })
       );
       err.code = 'GPS_ACCURACY_TOO_LOW';
       err.bestPosition = bestPos;
@@ -211,16 +213,16 @@ export const acquireAccurateLocation = (onSuccess, onError, opts = {}) => {
       finished = true;
       cleanup();
 
-      let msg = 'Harap aktifkan layanan lokasi (GPS) untuk melakukan absensi.';
+      let msg = i18n.t('geo.enableGps', 'Harap aktifkan layanan lokasi (GPS) untuk melakukan absensi.');
       let code = 'GPS_ERROR';
       if (err.code === 1) {
-        msg = 'Izin lokasi ditolak. Aktifkan izin Lokasi untuk browser di pengaturan HP Anda.';
+        msg = i18n.t('geo.permissionDenied', 'Izin lokasi ditolak. Aktifkan izin Lokasi untuk browser di pengaturan HP Anda.');
         code = 'GPS_PERMISSION_DENIED';
       } else if (err.code === 2) {
-        msg = 'Lokasi GPS tidak tersedia. Pastikan GPS/Lokasi HP menyala.';
+        msg = i18n.t('geo.unavailable', 'Lokasi GPS tidak tersedia. Pastikan GPS/Lokasi HP menyala.');
         code = 'GPS_UNAVAILABLE';
       } else if (err.code === 3) {
-        msg = 'Waktu pencarian GPS habis. Coba pindah ke area lebih terbuka lalu tekan "Perbarui GPS".';
+        msg = i18n.t('geo.timeout', 'Waktu pencarian GPS habis. Coba pindah ke area lebih terbuka lalu tekan "Perbarui GPS".');
         code = 'GPS_TIMEOUT';
       }
       const errorObj = new Error(msg);

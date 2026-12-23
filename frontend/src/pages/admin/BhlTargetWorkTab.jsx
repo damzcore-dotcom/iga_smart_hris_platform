@@ -218,7 +218,7 @@ export default function BhlTargetWorkTab() {
               subTab === 'DAILY' ? 'bg-primary-light text-primary shadow-sm' : 'text-foreground/70 hover:text-foreground'
             }`}
           >
-            <Target className="w-4 h-4" /> Input Capaian Harian
+            <Target className="w-4 h-4" /> {t('bhlTarget.tabDailyInput', 'Input Capaian Harian')}
           </button>
           <button
             onClick={() => setSubTab('LEDGER')}
@@ -234,7 +234,7 @@ export default function BhlTargetWorkTab() {
               subTab === 'RATES' ? 'bg-primary-light text-primary shadow-sm' : 'text-foreground/70 hover:text-foreground'
             }`}
           >
-            <Layers className="w-4 h-4" /> Katalog Tarif & Pekerjaan
+            <Layers className="w-4 h-4" /> {t('bhlTarget.tabCatalog', 'Katalog Tarif & Pekerjaan')}
           </button>
         </div>
 
@@ -243,7 +243,7 @@ export default function BhlTargetWorkTab() {
             <button
               onClick={() => handleSetTargetAll(1000)}
               className="px-3 py-2 bg-secondary hover:bg-secondary/80 text-foreground text-xs font-bold rounded-xl border border-border flex items-center gap-1.5 transition-all"
-              title="Set target 1000 pcs untuk semua baris"
+              title={t('bhlTarget.setTarget1000Tip', 'Set target 1000 pcs untuk semua baris')}
             >
               <Sparkles className="w-3.5 h-3.5 text-amber-500" /> Set Target 1.000
             </button>
@@ -263,7 +263,7 @@ export default function BhlTargetWorkTab() {
             onClick={openAddRate}
             className="px-4 py-2 bg-primary hover:opacity-90 text-primary-foreground text-xs font-bold rounded-xl shadow-sm flex items-center gap-2 transition-all"
           >
-            <Plus className="w-4 h-4" /> Tambah Jenis Pekerjaan
+            <Plus className="w-4 h-4" /> {t('bhlTarget.addJobTypeBtn', 'Tambah Jenis Pekerjaan')}
           </button>
         )}
       </div>
@@ -276,7 +276,7 @@ export default function BhlTargetWorkTab() {
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2 bg-secondary px-3 py-2 rounded-xl border border-border">
                 <Calendar className="w-4 h-4 text-primary" />
-                <span className="font-bold text-foreground/70 uppercase">Tanggal Target:</span>
+                <span className="font-bold text-foreground/70 uppercase">{t('bhlTarget.targetDateLabel', 'Tanggal Target:')}</span>
                 <input
                   type="date"
                   value={selectedDate}
@@ -291,7 +291,7 @@ export default function BhlTargetWorkTab() {
                 <Search className="w-3.5 h-3.5 text-foreground/40 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
-                  placeholder="Cari BHL / NIK..."
+                  placeholder={t('bhlTarget.searchPlaceholder', 'Cari BHL / NIK...')}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   className="bg-secondary border border-border rounded-xl pl-9 pr-3 py-2 text-foreground font-semibold placeholder:text-foreground/40 outline-none"
@@ -303,7 +303,7 @@ export default function BhlTargetWorkTab() {
                 onChange={(e) => setDeptFilter(e.target.value)}
                 className="bg-secondary border border-border rounded-xl px-3 py-2 text-foreground font-semibold outline-none cursor-pointer"
               >
-                <option value="">Semua Departemen</option>
+                <option value="">{t('common.allDepartments', 'Semua Departemen')}</option>
                 {[...new Set(targetEmployees.map(e => e.department?.name || e.dept).filter(Boolean))].map(d => (
                   <option key={d} value={d}>{d}</option>
                 ))}
@@ -318,14 +318,14 @@ export default function BhlTargetWorkTab() {
                 <thead className="bg-secondary/70 text-[10px] font-bold text-foreground/70 uppercase tracking-wider border-b border-border">
                   <tr>
                     <th className="px-4 py-3.5 w-10 text-center">No</th>
-                    <th className="px-4 py-3.5">Karyawan BHL</th>
-                    <th className="px-4 py-3.5">Bagian</th>
-                    <th className="px-4 py-3.5">Pekerjaan / Aktivitas</th>
-                    <th className="px-3 py-3.5 text-center w-28">Target (Pcs)</th>
-                    <th className="px-3 py-3.5 text-center w-32">Realisasi (Pcs)</th>
+                    <th className="px-4 py-3.5">{t('bhlTarget.colWorker', 'Karyawan BHL')}</th>
+                    <th className="px-4 py-3.5">{t('common.section', 'Bagian')}</th>
+                    <th className="px-4 py-3.5">{t('bhlTarget.colActivity', 'Pekerjaan / Aktivitas')}</th>
+                    <th className="px-3 py-3.5 text-center w-28">{t('bhlTarget.colTargetPcs', 'Target (Pcs)')}</th>
+                    <th className="px-3 py-3.5 text-center w-32">{t('bhlTarget.colActualPcs', 'Realisasi (Pcs)')}</th>
                     <th className="px-3 py-3.5 text-center w-28">Selisih (+/-)</th>
-                    <th className="px-3 py-3.5 text-right w-32">Upah Harian</th>
-                    <th className="px-4 py-3.5">Catatan</th>
+                    <th className="px-3 py-3.5 text-right w-32">{t('bhlTarget.colDailyWage', 'Upah Harian')}</th>
+                    <th className="px-4 py-3.5">{t('common.notes', 'Catatan')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -333,7 +333,7 @@ export default function BhlTargetWorkTab() {
                     <tr>
                       <td colSpan={9} className="text-center py-20">
                         <Loader2 className="w-8 h-8 animate-spin text-primary mx-auto mb-2" />
-                        <span className="text-foreground/50 font-bold">Memuat data target BHL...</span>
+                        <span className="text-foreground/50 font-bold">{t('bhlTarget.loadingTarget', 'Memuat data target BHL...')}</span>
                       </td>
                     </tr>
                   ) : filteredEmployees.length === 0 ? (
@@ -425,7 +425,7 @@ export default function BhlTargetWorkTab() {
                           <td className="px-4 py-3">
                             <input
                               type="text"
-                              placeholder="Keterangan..."
+                              placeholder={t('common.notesPlaceholder', 'Keterangan...')}
                               value={input.notes || ''}
                               onChange={(e) => handleDailyChange(emp.dbId, 'notes', e.target.value)}
                               className="w-full bg-secondary border border-border rounded-lg px-2.5 py-1.5 text-xs text-foreground placeholder:text-foreground/40 outline-none"
@@ -448,7 +448,7 @@ export default function BhlTargetWorkTab() {
           <div className="bg-card p-4 rounded-2xl border border-border shadow-sm flex items-center justify-between gap-4 text-xs">
             <div className="flex items-center gap-3">
               <Calendar className="w-4 h-4 text-primary" />
-              <span className="font-bold text-foreground/70 uppercase">Pilih Periode Bulan:</span>
+              <span className="font-bold text-foreground/70 uppercase">{t('bhlTarget.selectMonthLabel', 'Pilih Periode Bulan:')}</span>
               <input
                 type="month"
                 value={selectedMonth}
@@ -467,15 +467,15 @@ export default function BhlTargetWorkTab() {
                 <thead className="bg-secondary/70 text-[10px] font-bold text-foreground/70 uppercase tracking-wider border-b border-border">
                   <tr>
                     <th className="px-4 py-3.5 w-10 text-center">No</th>
-                    <th className="px-4 py-3.5">Karyawan BHL</th>
-                    <th className="px-4 py-3.5">Bagian</th>
-                    <th className="px-4 py-3.5">Pekerjaan</th>
-                    <th className="px-3 py-3.5 text-center">Hari Kerja Target</th>
-                    <th className="px-3 py-3.5 text-center">Total Target</th>
-                    <th className="px-3 py-3.5 text-center">Total Realisasi</th>
-                    <th className="px-3 py-3.5 text-center">Saldo Akumulasi</th>
-                    <th className="px-4 py-3.5 text-right">Total Upah Akumulasi</th>
-                    <th className="px-4 py-3.5 text-center">Rincian Hari</th>
+                    <th className="px-4 py-3.5">{t('bhlTarget.colWorker', 'Karyawan BHL')}</th>
+                    <th className="px-4 py-3.5">{t('common.section', 'Bagian')}</th>
+                    <th className="px-4 py-3.5">{t('bhlTarget.colJob', 'Pekerjaan')}</th>
+                    <th className="px-3 py-3.5 text-center">{t('bhlTarget.colTargetDays', 'Hari Kerja Target')}</th>
+                    <th className="px-3 py-3.5 text-center">{t('bhlTarget.colTotalTarget', 'Total Target')}</th>
+                    <th className="px-3 py-3.5 text-center">{t('bhlTarget.colTotalActual', 'Total Realisasi')}</th>
+                    <th className="px-3 py-3.5 text-center">{t('bhlTarget.colAccumBalance', 'Saldo Akumulasi')}</th>
+                    <th className="px-4 py-3.5 text-right">{t('bhlTarget.colAccumWage', 'Total Upah Akumulasi')}</th>
+                    <th className="px-4 py-3.5 text-center">{t('bhlTarget.colDailyDetail', 'Rincian Hari')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -483,7 +483,7 @@ export default function BhlTargetWorkTab() {
                     <tr>
                       <td colSpan={10} className="text-center py-20">
                         <Loader2 className="w-8 h-8 animate-spin text-primary mx-auto mb-2" />
-                        <span className="text-foreground/50 font-bold">Menghitung buku besar akumulasi...</span>
+                        <span className="text-foreground/50 font-bold">{t('bhlTarget.loadingLedger', 'Menghitung buku besar akumulasi...')}</span>
                       </td>
                     </tr>
                   ) : ledgerList.length === 0 ? (
@@ -504,7 +504,7 @@ export default function BhlTargetWorkTab() {
                           </td>
                           <td className="px-4 py-3 text-foreground/80 font-semibold">{row.section}</td>
                           <td className="px-4 py-3 text-foreground/80">{row.jobName}</td>
-                          <td className="px-3 py-3 text-center font-bold">{row.daysWorked} Hari</td>
+                          <td className="px-3 py-3 text-center font-bold">{row.daysWorked} {t('common.days', 'Hari')}</td>
                           <td className="px-3 py-3 text-center font-semibold text-foreground/70">{row.totalTargetUnits.toLocaleString('id-ID')} Pcs</td>
                           <td className="px-3 py-3 text-center font-bold text-foreground">{row.totalActualUnits.toLocaleString('id-ID')} Pcs</td>
                           
@@ -555,8 +555,8 @@ export default function BhlTargetWorkTab() {
         <div className="bg-card border border-border shadow-sm rounded-2xl overflow-hidden p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="font-bold text-base text-foreground">Katalog Pekerjaan & Standar Tarif Borongan</h3>
-              <p className="text-xs text-foreground/60 mt-0.5">Daftar rasio standar target kuota terhadap nominal upah yang dibayarkan</p>
+              <h3 className="font-bold text-base text-foreground">{t('bhlTarget.catalogTitle', 'Katalog Pekerjaan & Standar Tarif Borongan')}</h3>
+              <p className="text-xs text-foreground/60 mt-0.5">{t('bhlTarget.catalogDesc', 'Daftar rasio standar target kuota terhadap nominal upah yang dibayarkan')}</p>
             </div>
           </div>
 
@@ -564,14 +564,14 @@ export default function BhlTargetWorkTab() {
             <table className="w-full text-left text-xs">
               <thead className="bg-secondary/70 text-[10px] font-bold text-foreground/70 uppercase tracking-wider">
                 <tr>
-                  <th className="px-4 py-3">Kode</th>
-                  <th className="px-4 py-3">Nama Aktivitas / Pekerjaan</th>
-                  <th className="px-4 py-3 text-center">Satuan</th>
-                  <th className="px-4 py-3 text-center">Target Standar</th>
-                  <th className="px-4 py-3 text-right">Nilai Upah Target</th>
-                  <th className="px-4 py-3 text-right">Tarif Satuan (Rate)</th>
-                  <th className="px-4 py-3">Deskripsi</th>
-                  <th className="px-4 py-3 text-center">Aksi</th>
+                  <th className="px-4 py-3">{t('bhlTarget.colCode', 'Kode')}</th>
+                  <th className="px-4 py-3">{t('bhlTarget.colActivityName', 'Nama Aktivitas / Pekerjaan')}</th>
+                  <th className="px-4 py-3 text-center">{t('bhlTarget.colUnit', 'Satuan')}</th>
+                  <th className="px-4 py-3 text-center">{t('bhlTarget.colStdTarget', 'Target Standar')}</th>
+                  <th className="px-4 py-3 text-right">{t('bhlTarget.colTargetWageVal', 'Nilai Upah Target')}</th>
+                  <th className="px-4 py-3 text-right">{t('bhlTarget.colUnitRate', 'Tarif Satuan (Rate)')}</th>
+                  <th className="px-4 py-3">{t('common.description', 'Deskripsi')}</th>
+                  <th className="px-4 py-3 text-center">{t('common.actions', 'Aksi')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -584,7 +584,7 @@ export default function BhlTargetWorkTab() {
                 ) : jobRates.length === 0 ? (
                   <tr>
                     <td colSpan={8} className="text-center py-10 text-foreground/50">
-                      Belum ada katalog pekerjaan target. Silakan klik tombol "Tambah Jenis Pekerjaan".
+                      {t('bhlTarget.emptyCatalog', 'Belum ada katalog pekerjaan target. Silakan klik tombol "Tambah Jenis Pekerjaan".')}
                     </td>
                   </tr>
                 ) : (
@@ -602,7 +602,7 @@ export default function BhlTargetWorkTab() {
                           <button
                             onClick={() => openEditRate(jr)}
                             className="p-1.5 rounded-lg text-foreground/60 hover:text-blue-600 hover:bg-blue-50"
-                            title="Edit"
+                            title={t('common.edit', 'Edit')}
                           >
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
@@ -613,7 +613,7 @@ export default function BhlTargetWorkTab() {
                               }
                             }}
                             className="p-1.5 rounded-lg text-foreground/60 hover:text-rose-600 hover:bg-rose-50"
-                            title="Hapus"
+                            title={t('common.delete', 'Hapus')}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -634,7 +634,7 @@ export default function BhlTargetWorkTab() {
           <div className="bg-card border border-border w-full max-w-md rounded-3xl p-6 shadow-xl space-y-5">
             <div className="flex items-center justify-between pb-3 border-b border-border">
               <h3 className="font-bold text-foreground text-base">
-                {editingRate ? 'Edit Pekerjaan Target BHL' : 'Tambah Pekerjaan Target BHL'}
+                {editingRate ? t('bhlTarget.editRateTitle', 'Edit Pekerjaan Target BHL') : t('bhlTarget.addRateTitle', 'Tambah Pekerjaan Target BHL')}
               </h3>
               <button onClick={() => setIsRateModalOpen(false)} className="text-foreground/50 hover:text-foreground text-lg">✕</button>
             </div>
@@ -642,12 +642,12 @@ export default function BhlTargetWorkTab() {
             <form onSubmit={handleSaveRate} className="space-y-4 text-xs">
               <div>
                 <label className="font-bold text-foreground/70 uppercase tracking-wider block mb-1">
-                  Kode Pekerjaan <span className="text-rose-500">*</span>
+                  {t('bhlTarget.jobCodeLabel', 'Kode Pekerjaan')} <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="Misal: TRIM-01, SEW-02"
+                  placeholder={t('bhlTarget.jobCodePlaceholder', 'Misal: TRIM-01, SEW-02')}
                   value={rateForm.jobCode}
                   onChange={(e) => setRateForm({ ...rateForm, jobCode: e.target.value })}
                   className="w-full bg-secondary border border-border rounded-xl px-4 py-2.5 font-bold uppercase text-foreground"
@@ -656,12 +656,12 @@ export default function BhlTargetWorkTab() {
 
               <div>
                 <label className="font-bold text-foreground/70 uppercase tracking-wider block mb-1">
-                  Nama Pekerjaan <span className="text-rose-500">*</span>
+                  {t('bhlTarget.jobNameLabel', 'Nama Pekerjaan')} <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="Misal: Buang Benang Kaos Oblong"
+                  placeholder={t('bhlTarget.jobNamePlaceholder', 'Misal: Buang Benang Kaos Oblong')}
                   value={rateForm.jobName}
                   onChange={(e) => setRateForm({ ...rateForm, jobName: e.target.value })}
                   className="w-full bg-secondary border border-border rounded-xl px-4 py-2.5 font-semibold text-foreground"
@@ -670,7 +670,7 @@ export default function BhlTargetWorkTab() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="font-bold text-foreground/70 uppercase tracking-wider block mb-1">Satuan</label>
+                  <label className="font-bold text-foreground/70 uppercase tracking-wider block mb-1">{t('bhlTarget.colUnit', 'Satuan')}</label>
                   <input
                     type="text"
                     required
@@ -695,7 +695,7 @@ export default function BhlTargetWorkTab() {
 
               <div>
                 <label className="font-bold text-foreground/70 uppercase tracking-wider block mb-1">
-                  Nilai Upah untuk Target di Atas (Rp) <span className="text-rose-500">*</span>
+                  {t('bhlTarget.targetWageLabel', 'Nilai Upah untuk Target di Atas (Rp)')} <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="number"
@@ -711,7 +711,7 @@ export default function BhlTargetWorkTab() {
               </div>
 
               <div>
-                <label className="font-bold text-foreground/70 uppercase tracking-wider block mb-1">Keterangan</label>
+                <label className="font-bold text-foreground/70 uppercase tracking-wider block mb-1">{t('common.notes', 'Keterangan')}</label>
                 <input
                   type="text"
                   value={rateForm.description}
@@ -758,13 +758,13 @@ export default function BhlTargetWorkTab() {
               <table className="w-full text-left text-xs">
                 <thead className="bg-secondary/70 text-[10px] font-bold text-foreground/70 uppercase tracking-wider sticky top-0">
                   <tr>
-                    <th className="px-3 py-2.5">Tanggal</th>
-                    <th className="px-3 py-2.5">Pekerjaan</th>
-                    <th className="px-3 py-2.5 text-center">Target</th>
-                    <th className="px-3 py-2.5 text-center">Realisasi</th>
-                    <th className="px-3 py-2.5 text-center">Selisih</th>
-                    <th className="px-3 py-2.5 text-right">Upah</th>
-                    <th className="px-3 py-2.5">Catatan</th>
+                    <th className="px-3 py-2.5">{t('common.date', 'Tanggal')}</th>
+                    <th className="px-3 py-2.5">{t('bhlTarget.colJob', 'Pekerjaan')}</th>
+                    <th className="px-3 py-2.5 text-center">{t('bhlTarget.colTarget', 'Target')}</th>
+                    <th className="px-3 py-2.5 text-center">{t('bhlTarget.colActual', 'Realisasi')}</th>
+                    <th className="px-3 py-2.5 text-center">{t('bhlTarget.colDiff', 'Selisih')}</th>
+                    <th className="px-3 py-2.5 text-right">{t('bhlTarget.colWage', 'Upah')}</th>
+                    <th className="px-3 py-2.5">{t('common.notes', 'Catatan')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -793,7 +793,7 @@ export default function BhlTargetWorkTab() {
 
             <div className="pt-2 flex justify-between items-center text-xs font-bold">
               <span>Total Hasil: {selectedHistoryEmp.totalActualUnits} Pcs (Saldo: {selectedHistoryEmp.accumulatedBalance > 0 ? `+${selectedHistoryEmp.accumulatedBalance}` : selectedHistoryEmp.accumulatedBalance} Pcs)</span>
-              <span className="text-emerald-700 text-sm">Total Upah: Rp {selectedHistoryEmp.totalWageEarned.toLocaleString('id-ID')}</span>
+              <span className="text-emerald-700 text-sm">{t('bhlTarget.totalWageLabel', 'Total Upah')}: Rp {selectedHistoryEmp.totalWageEarned.toLocaleString('id-ID')}</span>
             </div>
           </div>
         </div>

@@ -291,7 +291,7 @@ const Settings = () => {
     { id: 'General', icon: Building2, label: 'Company Profile' },
     { id: 'Appearance', icon: Palette, label: 'Appearance & Theme' },
     { id: 'Location', icon: MapPin, label: 'Geofencing' },
-    { id: 'Shifts', icon: Clock, label: 'Shift Rules' },
+    { id: 'Shifts', icon: Clock, label: t('settingsPage.tabs.shifts', 'Aturan Shift') },
     { id: 'PenaltySettings', icon: AlertCircle, label: 'Penalty Rules' },
     { id: 'Calendar', icon: CalendarCheck, label: 'Calendar & Holidays' },
     { id: 'Security', icon: ShieldCheck, label: 'Biometrics' },
@@ -302,7 +302,7 @@ const Settings = () => {
   ];
 
   if (user?.role === 'SUPER_ADMIN') {
-    tabs.push({ id: 'Permissions', icon: Shield, label: 'Hak Akses Admin' });
+    tabs.push({ id: 'Permissions', icon: Shield, label: t('settingsPage.tabs.permissions', 'Hak Akses Admin') });
     tabs.push({ id: 'License', icon: ShieldCheck, label: 'System License' });
   }
 
@@ -732,8 +732,8 @@ const Settings = () => {
 
                   <div className="flex items-center justify-between p-6 bg-secondary border border-border rounded-2xl hover:border-blue-200 transition-all duration-300">
                     <div className="space-y-1">
-                      <p className="text-sm font-bold text-foreground tracking-tight">Wajib Geofencing saat Check-Out</p>
-                      <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider">Karyawan wajib berada di dalam radius pabrik juga saat absen pulang</p>
+                      <p className="text-sm font-bold text-foreground tracking-tight">{t('settingsPage.geofence.requireCheckoutTitle', 'Wajib Geofencing saat Check-Out')}</p>
+                      <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider">{t('settingsPage.geofence.requireCheckoutDesc', 'Karyawan wajib berada di dalam radius pabrik juga saat absen pulang')}</p>
                     </div>
                     <label className="relative inline-flex items-center cursor-pointer">
                       <input 
@@ -748,7 +748,7 @@ const Settings = () => {
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="p-6 bg-secondary border border-border rounded-2xl space-y-2">
-                      <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">Batas Maksimal Akurasi GPS (meter)</label>
+                      <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('settingsPage.geofence.maxGpsAccuracyTitle', 'Batas Maksimal Akurasi GPS (meter)')}</label>
                       <input
                         type="number"
                         min="20"
@@ -757,7 +757,7 @@ const Settings = () => {
                         onChange={(e) => handleInputChange('maxGpsAccuracy', e.target.value)}
                         className="w-full bg-card border border-border rounded-xl px-5 py-3.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all"
                       />
-                      <p className="text-[10px] text-foreground/50 ml-1 normal-case">Tolak sinyal GPS jika error akurasi lebih besar dari batas ini (default: 100m).</p>
+                      <p className="text-[10px] text-foreground/50 ml-1 normal-case">{t('settingsPage.geofence.maxGpsAccuracyDesc', 'Tolak sinyal GPS jika error akurasi lebih besar dari batas ini (default: 100m).')}</p>
                     </div>
 
                     <div className="p-6 bg-secondary border border-border rounded-2xl space-y-2">
@@ -842,7 +842,7 @@ const Settings = () => {
                                 </button>
                                 <button 
                                   onClick={() => handleOpenAssignDept(shift)}
-                                  title="Terapkan ke Departemen"
+                                  title={t('settingsPage.shifts.applyToDept', 'Terapkan ke Departemen')}
                                   className="w-9 h-9 flex items-center justify-center bg-card hover:bg-secondary text-foreground/50 hover:text-blue-600 rounded-lg transition-all border border-border hover:border-blue-200 cursor-pointer"
                                 >
                                   <Building2 className="w-4 h-4" />
@@ -993,7 +993,7 @@ const Settings = () => {
                         type="number" 
                         min="0"
                         max="31"
-                        placeholder="e.g. 25 (0 for End of Month)"
+                        placeholder={t('settingsPage.payrollCutoffPlaceholder', 'Misal: 25 (0 untuk Akhir Bulan)')}
                         value={formData.payrollCutoffDate || '0'} 
                         onChange={(e) => handleInputChange('payrollCutoffDate', e.target.value)}
                         className="w-full bg-secondary border border-border rounded-xl px-5 py-3.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all"
@@ -1244,8 +1244,8 @@ const Settings = () => {
 
                     <div className="flex items-center justify-between p-6 bg-secondary border border-border rounded-2xl hover:border-blue-200 transition-all duration-300">
                       <div className="space-y-1">
-                        <p className="text-sm font-bold text-foreground tracking-tight">Deteksi Liveness Aktif (Kedip 1x)</p>
-                        <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider">Wajibkan kedipan mata saat absen wajah untuk mencegah titip absen pakai foto</p>
+                        <p className="text-sm font-bold text-foreground tracking-tight">{t('settingsPage.face.activeLivenessTitle', 'Deteksi Liveness Aktif (Kedip 1x)')}</p>
+                        <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider">{t('settingsPage.face.activeLivenessDesc', 'Wajibkan kedipan mata saat absen wajah untuk mencegah titip absen pakai foto')}</p>
                       </div>
                       <label className="relative inline-flex items-center cursor-pointer">
                         <input 
@@ -1649,7 +1649,7 @@ const Settings = () => {
               <div className="p-4 bg-blue-50 border border-blue-100 rounded-2xl flex items-start gap-3">
                 <Clock className="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0" />
                 <div>
-                  <h4 className="text-xs font-bold text-blue-900 uppercase tracking-wide">Detail Jam Kerja Shift</h4>
+                  <h4 className="text-xs font-bold text-blue-900 uppercase tracking-wide">{t('settingsPage.shifts.workHoursDetail', 'Detail Jam Kerja Shift')}</h4>
                   <p className="text-xs font-semibold text-blue-700 mt-1">
                     Jam: {assigningShift.startTime} — {assigningShift.endTime} | Toleransi: {assigningShift.gracePeriod} Menit
                   </p>
@@ -1661,7 +1661,7 @@ const Settings = () => {
 
               <div className="space-y-3">
                 <div className="flex justify-between items-center">
-                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">Pilih Departemen / Bagian</label>
+                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('settingsPage.shifts.selectDeptSection', 'Pilih Departemen / Bagian')}</label>
                   <div className="flex gap-2">
                     <button
                       type="button"
@@ -1712,7 +1712,7 @@ const Settings = () => {
                     );
                   })}
                   {departmentsList.length === 0 && (
-                    <p className="text-xs text-foreground/50 text-center py-4">Tidak ada data departemen.</p>
+                    <p className="text-xs text-foreground/50 text-center py-4">{t('settingsPage.shifts.noDepts', 'Tidak ada data departemen.')}</p>
                   )}
                 </div>
               </div>

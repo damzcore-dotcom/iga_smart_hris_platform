@@ -480,7 +480,7 @@ const DeviceSettings = () => {
                       required 
                       value={editingDevice.name} 
                       onChange={e => setEditingDevice({...editingDevice, name: e.target.value})} 
-                      placeholder="Lobi Utama" 
+                      placeholder={t('deviceSettings.locationPlaceholder', 'Lobi Utama')} 
                       className="w-full bg-secondary border border-border rounded-xl px-4 py-3.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm placeholder:text-foreground/50"
                     />
                   </div>
@@ -532,7 +532,7 @@ const DeviceSettings = () => {
                       required 
                       value={newDevice.name} 
                       onChange={e => setNewDevice({...newDevice, name: e.target.value})} 
-                      placeholder="Lobi Utama" 
+                      placeholder={t('deviceSettings.locationPlaceholder', 'Lobi Utama')} 
                       className="w-full bg-secondary border border-border rounded-xl px-4 py-3.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm placeholder:text-foreground/50"
                     />
                   </div>
@@ -608,7 +608,7 @@ const DeviceSettings = () => {
                                 ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' 
                                 : 'bg-rose-50 text-rose-600 border border-rose-100'
                           }`}>
-                            {isSync ? 'Tarik Absen' : 'Koneksi'}
+                            {isSync ? t('deviceSettings.logTypeSync', 'Tarik Absen') : t('deviceSettings.logTypeConn', 'Koneksi')}
                           </span>
                           <span className="font-bold text-foreground truncate">
                             {log.details.device || log.details.name || 'Mesin'}
@@ -621,7 +621,7 @@ const DeviceSettings = () => {
                           }
                         </p>
                         <div className="text-[10px] text-foreground/50 font-medium flex items-center gap-2">
-                          <span>Oleh: <strong className="text-foreground/70">{log.username}</strong></span>
+                          <span>{t('deviceSettings.byLabel', 'Oleh:')} <strong className="text-foreground/70">{log.username}</strong></span>
                           <span>•</span>
                           <span>{dateStr} {timeStr}</span>
                         </div>
@@ -897,10 +897,10 @@ const DeviceSettings = () => {
                         />
                       </th>
                       <th className="px-5 py-4">{t('deviceSettings.machineName')}</th>
-                      <th className="px-5 py-4">IP & Port</th>
-                      <th className="px-5 py-4">Auto Sync</th>
-                      <th className="px-5 py-4">Terakhir Sync</th>
-                      <th className="px-5 py-4 text-right">Aksi</th>
+                      <th className="px-5 py-4">{t('deviceSettings.table.ipPort', 'IP & Port')}</th>
+                      <th className="px-5 py-4">{t('deviceSettings.table.autoSync', 'Auto Sync')}</th>
+                      <th className="px-5 py-4">{t('deviceSettings.table.lastSync', 'Terakhir Sync')}</th>
+                      <th className="px-5 py-4 text-right">{t('common.actions', 'Aksi')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
@@ -1028,8 +1028,8 @@ const DeviceSettings = () => {
                 <Download className={`w-6 h-6 ${syncProgress.phase !== 'error' && syncProgress.phase !== 'done' ? 'animate-bounce' : ''}`} />
               </div>
               <div>
-                <p className="font-bold text-foreground">{syncProgress.phase === 'error' ? 'Gagal Menarik Data' : 'Menarik Data Absensi'}</p>
-                <p className="text-xs text-foreground/70 mt-0.5">{syncProgress.message || 'Memproses...'}</p>
+                <p className="font-bold text-foreground">{syncProgress.phase === 'error' ? t('deviceSettings.pullFailed', 'Gagal Menarik Data') : t('deviceSettings.pullingAttendance', 'Menarik Data Absensi')}</p>
+                <p className="text-xs text-foreground/70 mt-0.5">{syncProgress.message || t('common.processing', 'Memproses...')}</p>
               </div>
             </div>
             <div className="w-full h-3 bg-secondary rounded-full overflow-hidden">
@@ -1042,7 +1042,7 @@ const DeviceSettings = () => {
               <span className="text-[11px] font-semibold text-foreground/50 uppercase tracking-wider">{syncProgress.phase}</span>
               <span className="text-sm font-bold text-foreground">{syncProgress.percent || 0}%</span>
             </div>
-            <p className="text-[11px] text-foreground/50 mt-4 text-center">Untuk log sangat besar, proses bisa memakan beberapa menit. Jangan tutup halaman ini.</p>
+            <p className="text-[11px] text-foreground/50 mt-4 text-center">{t('deviceSettings.largeLogNote', 'Untuk log sangat besar, proses bisa memakan beberapa menit. Jangan tutup halaman ini.')}</p>
           </div>
         </div>
       )}
@@ -1052,8 +1052,8 @@ const DeviceSettings = () => {
           <div className="bg-card rounded-3xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
             <div className="p-6 border-b border-border flex items-center justify-between bg-card">
               <div>
-                <h3 className="text-xl font-bold text-foreground">Preview Data Absensi Baru</h3>
-                <p className="text-sm text-foreground/70 mt-1">Ditemukan {previewData.length} record absensi dari mesin fingerprint.</p>
+                <h3 className="text-xl font-bold text-foreground">{t('deviceSettings.previewModal.title', 'Preview Data Absensi Baru')}</h3>
+                <p className="text-sm text-foreground/70 mt-1">{t('deviceSettings.previewModal.foundCount', { count: previewData.length, defaultValue: `Ditemukan ${previewData.length} record absensi dari mesin fingerprint.` })}</p>
               </div>
               <button 
                 onClick={() => { setPreviewData(null); setSyncToken(null); }}
@@ -1088,11 +1088,11 @@ const DeviceSettings = () => {
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="bg-secondary border-b border-border text-[10px] font-bold text-foreground/70 uppercase tracking-wider">
-                      <th className="px-6 py-4">Karyawan</th>
-                      <th className="px-6 py-4">Tanggal</th>
-                      <th className="px-6 py-4">Check In</th>
-                      <th className="px-6 py-4">Check Out</th>
-                      <th className="px-6 py-4">Status</th>
+                      <th className="px-6 py-4">{t('common.employee', 'Karyawan')}</th>
+                      <th className="px-6 py-4">{t('common.date', 'Tanggal')}</th>
+                      <th className="px-6 py-4">{t('attendancePage.colCheckIn', 'Check In')}</th>
+                      <th className="px-6 py-4">{t('attendancePage.colCheckOut', 'Check Out')}</th>
+                      <th className="px-6 py-4">{t('common.status', 'Status')}</th>
                     </tr>
                   </thead>
                   <tbody className="text-sm divide-y divide-border">
@@ -1152,7 +1152,7 @@ const DeviceSettings = () => {
           <div className="bg-card rounded-3xl shadow-2xl w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
             <div className="p-6 border-b border-border flex items-center justify-between bg-card">
               <div>
-                <h3 className="text-xl font-bold text-foreground">📋 Detail {t('deviceSettings.syncPersonnel')} — Data Mesin Fingerprint</h3>
+                <h3 className="text-xl font-bold text-foreground">📋 Detail {t('deviceSettings.syncPersonnel')} — {t('deviceSettings.personnelModal.subtitle', 'Data Mesin Fingerprint')}</h3>
                 <p className="text-sm text-foreground/70 mt-1">
                   Preview Data: Silakan centang karyawan yang ingin disinkronkan ke database.
                 </p>
@@ -1177,25 +1177,25 @@ const DeviceSettings = () => {
                 onClick={() => setSyncPersonnelFilter('linked')}
                 className={`bg-emerald-50 rounded-xl p-3 border text-center cursor-pointer transition-all ${syncPersonnelFilter === 'linked' ? 'border-emerald-500 shadow-md ring-2 ring-emerald-500/20' : 'border-emerald-200 hover:border-emerald-400 opacity-60 hover:opacity-100'}`}>
                 <div className="text-2xl font-black text-emerald-600">{syncPersonnelResult.data?.linked || 0}</div>
-                <div className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider mt-1">Auto-Link</div>
+                <div className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider mt-1">{t('deviceSettings.personnelModal.autoLink', 'Auto-Link')}</div>
               </div>
               <div 
                 onClick={() => setSyncPersonnelFilter('new')}
                 className={`bg-blue-50 rounded-xl p-3 border text-center cursor-pointer transition-all ${syncPersonnelFilter === 'new' ? 'border-blue-500 shadow-md ring-2 ring-blue-500/20' : 'border-blue-200 hover:border-blue-400 opacity-60 hover:opacity-100'}`}>
                 <div className="text-2xl font-black text-blue-600">{syncPersonnelResult.data?.new || 0}</div>
-                <div className="text-[10px] font-bold text-blue-600 uppercase tracking-wider mt-1">Baru</div>
+                <div className="text-[10px] font-bold text-blue-600 uppercase tracking-wider mt-1">{t('deviceSettings.personnelModal.newLabel', 'Baru')}</div>
               </div>
               <div 
                 onClick={() => setSyncPersonnelFilter('already_linked')}
                 className={`bg-secondary rounded-xl p-3 border text-center cursor-pointer transition-all ${syncPersonnelFilter === 'already_linked' ? 'border-slate-500 shadow-md ring-2 ring-slate-500/20' : 'border-border hover:border-slate-400 opacity-60 hover:opacity-100'}`}>
                 <div className="text-2xl font-black text-foreground/80">{syncPersonnelResult.data?.alreadyLinked || 0}</div>
-                <div className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider mt-1">Sudah Terlink</div>
+                <div className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider mt-1">{t('deviceSettings.personnelModal.alreadyLinked', 'Sudah Terlink')}</div>
               </div>
               <div 
                 onClick={() => setSyncPersonnelFilter('inactive_ignored')}
                 className={`bg-amber-50 rounded-xl p-3 border text-center cursor-pointer transition-all ${syncPersonnelFilter === 'inactive_ignored' ? 'border-amber-500 shadow-md ring-2 ring-amber-500/20' : 'border-amber-200 hover:border-amber-400 opacity-60 hover:opacity-100'}`}>
                 <div className="text-2xl font-black text-amber-600">{syncPersonnelResult.data?.inactive || 0}</div>
-                <div className="text-[10px] font-bold text-amber-600 uppercase tracking-wider mt-1">Diabaikan</div>
+                <div className="text-[10px] font-bold text-amber-600 uppercase tracking-wider mt-1">{t('deviceSettings.personnelModal.ignored', 'Diabaikan')}</div>
               </div>
             </div>
             
@@ -1242,8 +1242,8 @@ const DeviceSettings = () => {
                       </th>
                       <th className="px-4 py-3">{t('deviceSettings.acNoMachine')}</th>
                       <th className="px-4 py-3">{t('deviceSettings.nameOnMachine')}</th>
-                      <th className="px-4 py-3">Nama di Database</th>
-                      <th className="px-4 py-3">Status</th>
+                      <th className="px-4 py-3">{t('deviceSettings.personnelModal.nameInDb', 'Nama di Database')}</th>
+                      <th className="px-4 py-3">{t('common.status', 'Status')}</th>
                     </tr>
                   </thead>
                   <tbody className="text-sm divide-y divide-border">
@@ -1311,7 +1311,7 @@ const DeviceSettings = () => {
                   <AlertTriangle className="w-5 h-5 text-amber-600" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-foreground">Sync Gagal — Data Tidak Cocok</h3>
+                  <h3 className="text-lg font-bold text-foreground">{t('deviceSettings.diagModal.title', 'Sync Gagal — Data Tidak Cocok')}</h3>
                   <p className="text-xs text-amber-700 font-semibold mt-0.5">{t('deviceSettings.unlinkedEmployeeWarning')}</p>
                 </div>
               </div>
@@ -1331,15 +1331,15 @@ const DeviceSettings = () => {
               </div>
               <div className="bg-blue-50 rounded-xl p-3 border border-blue-200 text-center">
                 <div className="text-2xl font-black text-blue-600">{syncDiagnostics.logsInRange || 0}</div>
-                <div className="text-[10px] font-bold text-blue-600 uppercase tracking-wider mt-1">Dalam Range</div>
+                <div className="text-[10px] font-bold text-blue-600 uppercase tracking-wider mt-1">{t('deviceSettings.diagModal.inRange', 'Dalam Range')}</div>
               </div>
               <div className="bg-rose-50 rounded-xl p-3 border border-rose-200 text-center">
                 <div className="text-2xl font-black text-rose-600">{syncDiagnostics.unmatchedPinCount || 0}</div>
-                <div className="text-[10px] font-bold text-rose-600 uppercase tracking-wider mt-1">PIN Tidak Cocok</div>
+                <div className="text-[10px] font-bold text-rose-600 uppercase tracking-wider mt-1">{t('deviceSettings.diagModal.unmatchedPins', 'PIN Tidak Cocok')}</div>
               </div>
               <div className="bg-emerald-50 rounded-xl p-3 border border-emerald-200 text-center">
                 <div className="text-2xl font-black text-emerald-600">{syncDiagnostics.linkedEmployeeCount || 0}</div>
-                <div className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider mt-1">Karyawan Terlink</div>
+                <div className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider mt-1">{t('deviceSettings.diagModal.linkedEmployees', 'Karyawan Terlink')}</div>
               </div>
             </div>
 
@@ -1349,7 +1349,7 @@ const DeviceSettings = () => {
                 <div className="flex items-start gap-3">
                   <Info className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                   <div className="text-sm text-amber-900">
-                    <p className="font-bold mb-1">Mengapa tidak ada data yang di-sync?</p>
+                    <p className="font-bold mb-1">{t('deviceSettings.diagModal.whyNoData', 'Mengapa tidak ada data yang di-sync?')}</p>
                     
                     {/* Scenario 1: Device has logs but none in date range (old data) */}
                     {syncDiagnostics.totalLogsFromDevice > 0 && syncDiagnostics.logsInRange === 0 && (
@@ -1357,7 +1357,7 @@ const DeviceSettings = () => {
                         <p className="text-amber-800">Mesin memiliki <strong>{syncDiagnostics.totalLogsFromDevice.toLocaleString()}</strong> log absensi, tapi <strong>tidak ada satupun</strong> yang masuk dalam range tanggal yang dipilih.</p>
                         {syncDiagnostics.deviceDateRange && (
                           <div className="mt-2 p-3 bg-card border border-amber-300 rounded-lg">
-                            <p className="text-xs font-bold text-amber-700 uppercase tracking-wider mb-1">Data di Mesin:</p>
+                            <p className="text-xs font-bold text-amber-700 uppercase tracking-wider mb-1">{t('deviceSettings.diagModal.dataOnMachine', 'Data di Mesin:')}</p>
                             <p className="text-amber-900 font-semibold">
                               {new Date(syncDiagnostics.deviceDateRange.earliest).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}
                               {' '}s/d{' '}
@@ -1463,10 +1463,10 @@ const DeviceSettings = () => {
                   ✓
                 </div>
                 <div>
-                  <p className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider">Berhasil</p>
+                  <p className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider">{t('common.success', 'Berhasil')}</p>
                   <p className="text-xl font-bold text-emerald-800 mt-0.5 flex items-baseline gap-1">
                     {Object.values(bulkProgress.deviceStatuses).filter(s => s.status === 'success').length}
-                    <span className="text-xs font-normal text-emerald-600">/ {Object.keys(bulkProgress.deviceStatuses).length} Mesin</span>
+                    <span className="text-xs font-normal text-emerald-600">/ {Object.keys(bulkProgress.deviceStatuses).length} {t('common.machine', 'Mesin')}</span>
                   </p>
                 </div>
               </div>
@@ -1475,10 +1475,10 @@ const DeviceSettings = () => {
                   ✕
                 </div>
                 <div>
-                  <p className="text-[10px] font-bold text-rose-600 uppercase tracking-wider">Gagal</p>
+                  <p className="text-[10px] font-bold text-rose-600 uppercase tracking-wider">{t('common.failed', 'Gagal')}</p>
                   <p className="text-xl font-bold text-rose-800 mt-0.5 flex items-baseline gap-1">
                     {Object.values(bulkProgress.deviceStatuses).filter(s => s.status === 'error').length}
-                    <span className="text-xs font-normal text-rose-600">/ {Object.keys(bulkProgress.deviceStatuses).length} Mesin</span>
+                    <span className="text-xs font-normal text-rose-600">/ {Object.keys(bulkProgress.deviceStatuses).length} {t('common.machine', 'Mesin')}</span>
                   </p>
                 </div>
               </div>
@@ -1489,10 +1489,10 @@ const DeviceSettings = () => {
                       <FileText className="w-5 h-5" />
                     </div>
                     <div>
-                      <p className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">Total Record</p>
+                      <p className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">{t('deviceSettings.bulkModal.totalRecords', 'Total Record')}</p>
                       <p className="text-xl font-bold text-blue-800 mt-0.5 flex items-baseline gap-1">
                         {Object.values(bulkProgress.deviceStatuses).reduce((sum, s) => sum + (s.savedCount || 0), 0)}
-                        <span className="text-xs font-normal text-blue-600">Log</span>
+                        <span className="text-xs font-normal text-blue-600">{t('deviceSettings.bulkModal.logUnit', 'Log')}</span>
                       </p>
                     </div>
                   </div>
@@ -1501,10 +1501,10 @@ const DeviceSettings = () => {
                       <Users className="w-5 h-5" />
                     </div>
                     <div>
-                      <p className="text-[10px] font-bold text-violet-600 uppercase tracking-wider">Karyawan</p>
+                      <p className="text-[10px] font-bold text-violet-600 uppercase tracking-wider">{t('common.employees', 'Karyawan')}</p>
                       <p className="text-xl font-bold text-violet-800 mt-0.5 flex items-baseline gap-1">
                         {Object.values(bulkProgress.deviceStatuses).reduce((sum, s) => sum + (s.employeeCount || 0), 0)}
-                        <span className="text-xs font-normal text-violet-600">Orang</span>
+                        <span className="text-xs font-normal text-violet-600">{t('common.people', 'Orang')}</span>
                       </p>
                     </div>
                   </div>

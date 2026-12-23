@@ -87,7 +87,7 @@ const Calendar = () => {
       list.forEach((h) => {
         const key = toJakartaDateString(h.date);
         if (key) {
-          map[key] = { ...h, label: h.description || h.name || (h.type === 'WORKDAY' ? 'Hari Kerja Khusus' : 'Hari Libur') };
+          map[key] = { ...h, label: h.description || h.name || (h.type === 'WORKDAY' ? t('employee.calendarPage.specialWorkday', 'Hari Kerja Khusus') : t('employee.calendarPage.holiday', 'Hari Libur')) };
         }
       });
     }
@@ -300,7 +300,7 @@ const Calendar = () => {
                     <p className="text-sm font-bold text-foreground truncate">{h.label}</p>
                     <p className="text-[10px] text-foreground/50 font-medium mt-0.5">
                       {new Date(h.date).toLocaleDateString(i18n.language || 'id-ID', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Jakarta' })}
-                      {isWorkday ? ' • Hari Kerja Khusus' : ''}
+                      {isWorkday ? ` • ${t('employee.calendarPage.specialWorkday', 'Hari Kerja Khusus')}` : ''}
                     </p>
                   </div>
                 </div>

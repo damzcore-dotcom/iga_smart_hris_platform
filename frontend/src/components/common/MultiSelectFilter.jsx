@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ChevronDown, Search, Check, X, Lock } from 'lucide-react';
 
 const MultiSelectFilter = ({
@@ -6,14 +7,17 @@ const MultiSelectFilter = ({
   options = [],
   selectedValues = [],
   onChange,
-  placeholder = 'Cari...',
-  allLabel = 'Semua',
+  placeholder,
+  allLabel,
   disabled = false,
   locked = false,
   maxDisplayCount = 1,
   className = '',
   buttonClassName = ''
 }) => {
+  const { t } = useTranslation();
+  const effectivePlaceholder = placeholder || t('common.searchPlaceholder', 'Cari...');
+  const effectiveAllLabel = allLabel || t('common.all', 'Semua');
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const containerRef = useRef(null);
@@ -106,7 +110,7 @@ const MultiSelectFilter = ({
 
   // Button title and display text
   const selectedCount = selectedValues.length;
-  let buttonText = `${allLabel} ${label}`;
+  let buttonText = `${effectiveAllLabel} ${label}`;
   if (selectedCount === 1) {
     const match = normalizedOptions.find(o => o.value === String(selectedValues[0]));
     buttonText = match ? match.label : selectedValues[0];
@@ -144,7 +148,7 @@ const MultiSelectFilter = ({
                 clearAll();
               }}
               className="p-0.5 rounded-full hover:bg-secondary text-foreground/40 hover:text-foreground"
-              title="Hapus pilihan"
+              title={t('common.clearSelection', 'Hapus pilihan')}
             >
               <X className="w-3 h-3" />
             </span>
@@ -166,7 +170,7 @@ const MultiSelectFilter = ({
             <input
               ref={searchInputRef}
               type="text"
-              placeholder={placeholder}
+              placeholder={effectivePlaceholder}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full bg-secondary/60 border border-border rounded-lg pl-8 pr-3 py-1.5 text-xs font-medium text-foreground placeholder:text-foreground/40 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all"
@@ -189,14 +193,14 @@ const MultiSelectFilter = ({
               onClick={selectAll}
               className="text-blue-600 hover:text-blue-700 hover:underline cursor-pointer"
             >
-              Pilih semua ({normalizedOptions.length})
+              {t('common.selectAllCount', { count: normalizedOptions.length, defaultValue: `Pilih semua (${normalizedOptions.length})` })}
             </button>
             <button
               type="button"
               onClick={clearAll}
               className="text-foreground/60 hover:text-foreground hover:underline cursor-pointer"
             >
-              Kosongkan
+              {t('common.clear', 'Kosongkan')}
             </button>
           </div>
 
@@ -204,7 +208,7 @@ const MultiSelectFilter = ({
           <div className="max-h-56 overflow-y-auto space-y-0.5 custom-scrollbar pr-1">
             {filteredOptions.length === 0 ? (
               <div className="py-6 text-center text-xs text-foreground/50">
-                Tidak ada pilihan yang cocok
+                {t('common.noMatchingOptions', 'Tidak ada pilihan yang cocok')}
               </div>
             ) : (
               filteredOptions.map((opt) => {
@@ -244,13 +248,13 @@ const MultiSelectFilter = ({
 
           {/* Footer status */}
           <div className="pt-1.5 border-t border-border flex items-center justify-between text-[10px] text-foreground/60 px-1">
-            <span>{selectedCount} dari {normalizedOptions.length} dipilih</span>
+            <span>{t('common.selectedOfTotal', { selected: selectedCount, total: normalizedOptions.length, defaultValue: `${selectedCount} dari ${normalizedOptions.length} dipilih` })}</span>
             <button
               type="button"
               onClick={() => setIsOpen(false)}
               className="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-md font-bold text-[10px] transition-all"
             >
-              Selesai
+              {t('common.done', 'Selesai')}
             </button>
           </div>
         </div>

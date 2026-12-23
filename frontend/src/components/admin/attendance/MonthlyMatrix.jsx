@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { 
   ChevronLeft, ChevronRight, Calendar, Search, 
@@ -20,6 +21,9 @@ export default function MonthlyMatrix({
   availableDepartments = [],
   initialDept = ''
 }) {
+  const { t, i18n } = useTranslation();
+  const LOCALE_MAP = { id: 'id-ID', en: 'en-US', ko: 'ko-KR', zh: 'zh-CN' };
+  const activeLocale = LOCALE_MAP[(i18n.language || 'id').slice(0, 2)] || 'id-ID';
   const now = new Date();
   const [selectedYear, setSelectedYear] = useState(now.getFullYear());
   const [selectedMonth, setSelectedMonth] = useState(now.getMonth() + 1); // 1-12
@@ -151,20 +155,20 @@ export default function MonthlyMatrix({
               type="button"
               onClick={handlePrevMonth}
               className="w-8 h-8 rounded-lg flex items-center justify-center text-foreground/70 hover:text-foreground hover:bg-card transition-all"
-              title="Bulan Sebelumnya"
+              title={t('attendancePage.prevMonth', 'Bulan Sebelumnya')}
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
 
-            <div className="px-3 py-1 text-xs font-bold text-foreground whitespace-nowrap min-w-[130px] text-center">
-              {MONTH_NAMES[selectedMonth - 1]} {selectedYear}
+            <div className="px-3 py-1 text-xs font-bold text-foreground whitespace-nowrap min-w-[130px] text-center capitalize">
+              {new Date(Date.UTC(selectedYear, selectedMonth - 1, 1)).toLocaleDateString(activeLocale, { month: 'long', year: 'numeric', timeZone: 'UTC' })}
             </div>
 
             <button
               type="button"
               onClick={handleNextMonth}
               className="w-8 h-8 rounded-lg flex items-center justify-center text-foreground/70 hover:text-foreground hover:bg-card transition-all"
-              title="Bulan Berikutnya"
+              title={t('attendancePage.nextMonth', 'Bulan Berikutnya')}
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -175,7 +179,7 @@ export default function MonthlyMatrix({
             onClick={handleCurrentMonth}
             className="px-3 py-2 bg-secondary hover:bg-accent text-foreground/80 hover:text-foreground text-xs font-semibold rounded-xl border border-border transition-all"
           >
-            Bulan Ini
+            {t('attendancePage.filterThisMonth', 'Bulan Ini')}
           </button>
         </div>
 
@@ -188,7 +192,7 @@ export default function MonthlyMatrix({
               onChange={(e) => setSelectedDept(e.target.value)}
               className="w-full text-xs font-semibold px-3 py-2 bg-secondary border border-border rounded-xl appearance-none pr-8 cursor-pointer focus:outline-none focus:ring-1 focus:ring-blue-500"
             >
-              <option value="">-- Semua Departemen --</option>
+              <option value="">-- {t('employees.filters.allDepts', 'Semua Departemen')} --</option>
               {availableDepartments.map(d => (
                 <option key={d.id || d.name} value={d.name}>{d.name}</option>
               ))}
@@ -203,7 +207,7 @@ export default function MonthlyMatrix({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari NIK / Nama..."
+              placeholder={t('attendancePage.placeholderSearch', 'Cari NIK / Nama...')}
               className="w-full text-xs pl-8 pr-7 py-2 bg-secondary border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-blue-500"
             />
             {searchQuery && (
@@ -237,7 +241,7 @@ export default function MonthlyMatrix({
               className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs active:scale-95 transition-all"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Export Matriks</span>
+              <span>{t('attendancePage.exportMatrix', 'Export Matriks')}</span>
             </button>
           )}
         </div>
@@ -256,7 +260,11 @@ export default function MonthlyMatrix({
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
             <span>
-              Hari dengan alpa terbanyak bulan ini: <strong>{highestAlpaDate.dayName}, {highestAlpaDate.dateStr}</strong> ({highestAlpaDate.count} orang tidak hadir).
+              {t('attendancePage.highestAbsentDay', {
+                day: `${highestAlpaDate.dayName}, ${highestAlpaDate.dateStr}`,
+                count: highestAlpaDate.count,
+                defaultValue: `Hari dengan alpa terbanyak bulan ini: ${highestAlpaDate.dayName}, ${highestAlpaDate.dateStr} (${highestAlpaDate.count} orang tidak hadir).`
+              })}
             </span>
           </div>
           <span className="text-[10px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400 bg-rose-100 dark:bg-rose-900/60 px-2 py-0.5 rounded-md">
@@ -270,13 +278,13 @@ export default function MonthlyMatrix({
         {isLoading ? (
           <div className="py-20 flex flex-col items-center justify-center gap-3 text-muted-foreground">
             <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
-            <p className="text-xs font-medium">Menghitung matriks absensi {dates.length || 31} hari...</p>
+            <p className="text-xs font-medium">{t('attendancePage.matrixLoading', { days: dates.length || 31, defaultValue: `Menghitung matriks absensi ${dates.length || 31} hari...` })}</p>
           </div>
         ) : isError ? (
           <div className="py-16 text-center space-y-2">
             <AlertCircle className="w-8 h-8 text-rose-500 mx-auto" />
-            <p className="text-xs font-bold text-foreground">Gagal memuat matriks absensi</p>
-            <p className="text-[11px] text-muted-foreground">{error?.message || 'Terjadi kesalahan sistem'}</p>
+            <p className="text-xs font-bold text-foreground">{t('attendancePage.matrixError', 'Gagal memuat matriks absensi')}</p>
+            <p className="text-[11px] text-muted-foreground">{error?.message || t('common.systemError', 'Terjadi kesalahan sistem')}</p>
             <button
               type="button"
               onClick={() => refetch()}
@@ -287,8 +295,8 @@ export default function MonthlyMatrix({
           </div>
         ) : rows.length === 0 ? (
           <div className="py-16 text-center text-muted-foreground space-y-1">
-            <p className="text-xs font-bold text-foreground">Tidak ada data absensi untuk filter ini</p>
-            <p className="text-[11px]">Coba pilih departemen lain atau kosongkan pencarian.</p>
+            <p className="text-xs font-bold text-foreground">{t('attendancePage.matrixEmpty', 'Tidak ada data absensi untuk filter ini')}</p>
+            <p className="text-[11px]">{t('attendancePage.matrixEmptyHint', 'Coba pilih departemen lain atau kosongkan pencarian.')}</p>
           </div>
         ) : (
           <div className="overflow-x-auto max-h-[72vh] relative">
@@ -317,7 +325,7 @@ export default function MonthlyMatrix({
                           ? 'bg-muted/70 text-muted-foreground font-semibold'
                           : 'text-foreground/80'
                       }`}
-                      title={`${d.dayName}, ${d.dateStr} ${d.isToday ? '(Hari Ini)' : ''}`}
+                      title={`${d.dayName}, ${d.dateStr} ${d.isToday ? `(${t('attendancePage.filterToday', 'Hari Ini')})` : ''}`}
                     >
                       <div className="text-[11px] leading-tight font-bold">{d.day}</div>
                       <div className="text-[9px] uppercase tracking-tighter opacity-70">{d.dayName}</div>
@@ -338,10 +346,10 @@ export default function MonthlyMatrix({
                     ΣS/I/C
                   </th>
                   <th className="sticky right-[35px] z-30 bg-secondary px-2 py-2 text-center font-bold text-foreground/80 w-12 border-r border-border">
-                    Telat
+                    {t('attendancePage.late', 'Telat')}
                   </th>
                   <th className="sticky right-0 z-30 bg-secondary px-2 py-2 text-center font-bold text-blue-700 w-14 shadow-xs">
-                    % Hadir
+                    {t('attendancePage.presentPctShort', '% Hadir')}
                   </th>
                 </tr>
               </thead>
@@ -441,7 +449,7 @@ export default function MonthlyMatrix({
               <tfoot className="sticky bottom-0 z-30 bg-secondary border-t-2 border-border text-[11px] font-bold">
                 <tr>
                   <td colSpan={2} className="sticky left-0 z-40 bg-secondary px-3 py-2 text-right uppercase tracking-wider text-foreground/80 border-r border-border shadow-xs">
-                    Total Hadir Harian:
+                    {t('attendancePage.totalDailyPresent', 'Total Hadir Harian')}:
                   </td>
 
                   {dates.map((d) => {

@@ -242,7 +242,7 @@ const History = () => {
                 <Clock className="w-4 h-4 text-emerald-600" />
                 {t('employee.historyPage.totalOvertime')}
               </span>
-              <span>{stats.overtime.toFixed(1)} Jam</span>
+              <span>{stats.overtime.toFixed(1)} {t('common.hours', 'Jam')}</span>
             </div>
           )}
 
@@ -308,7 +308,7 @@ const History = () => {
                   {item.overtimeHours && item.overtimeHours > 0 && (
                     <div className="mt-2.5 pt-2 border-t border-border flex items-center justify-between text-[10px] font-bold text-emerald-600">
                       <span>{t('employee.historyPage.overtimeLabel')}</span>
-                      <span>+{item.overtimeHours} Jam</span>
+                      <span>+{item.overtimeHours} {t('common.hours', 'Jam')}</span>
                     </div>
                   )}
                 </div>
