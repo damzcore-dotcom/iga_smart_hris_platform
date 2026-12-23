@@ -263,7 +263,8 @@
     },
     "contractAlert": {
       "desc": "Ada {{count}} karyawan yang kontrak kerjanya akan berakhir dalam waktu kurang dari 30 hari. Harap segera lakukan evaluasi perpanjangan kontrak.",
-      "title": "Perhatian: Kontrak Kerja (PKWT) Segera Berakhir"
+      "title": "Perhatian: Kontrak Kerja (PKWT) Segera Berakhir",
+      "manageBtn": "Kelola Karyawan"
     },
     "insight": {
       "operationalAlert": "Perhatian Operasional",

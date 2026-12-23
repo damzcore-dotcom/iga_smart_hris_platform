@@ -263,7 +263,8 @@
     },
     "contractAlert": {
       "desc": "There are {{count}} employees whose contracts will expire within 30 days. Please review contract renewals promptly.",
-      "title": "Attention: Fixed-Term Contracts (PKWT) Expiring Soon"
+      "title": "Attention: Fixed-Term Contracts (PKWT) Expiring Soon",
+      "manageBtn": "Manage Employees"
     },
     "insight": {
       "operationalAlert": "Operational Notice",

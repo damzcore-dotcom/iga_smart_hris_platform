@@ -2,7 +2,7 @@ import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { Camera, AlertCircle, Upload, Loader2, CheckCircle, XCircle, ScanFace, RotateCcw } from 'lucide-react';
-import api from '../../services/api';
+import api, { getAiEngineUrl } from '../../services/api';
 
 const CCTVEnrollmentTab = ({ employee }) => {
   const { t } = useTranslation();
@@ -28,10 +28,7 @@ const CCTVEnrollmentTab = ({ employee }) => {
     { key: "bottom", title: t("cctvEnroll.phases.bottomTitle", "Tengok Bawah"), short: t("cctvEnroll.phases.bottomShort", "Bawah"), desc: t("cctvEnroll.phases.bottomDesc", "Tundukkan wajah sedikit ke bawah"), icon: "🔽" },
   ];
 
-  const envUrl = import.meta.env.VITE_AI_ENGINE_URL;
-  const aiUrl = (envUrl && !envUrl.includes('localhost') && !envUrl.includes('127.0.0.1'))
-    ? envUrl
-    : `${window.location.protocol}//${window.location.hostname}:8002`;
+  const aiUrl = getAiEngineUrl();
 
   const startCamera = async () => {
     try {

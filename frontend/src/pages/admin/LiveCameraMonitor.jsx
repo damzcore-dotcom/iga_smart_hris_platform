@@ -23,7 +23,7 @@ import {
   RefreshCcw,
   UserX
 } from 'lucide-react';
-import api, { getFileUrl } from '../../services/api';
+import api, { getFileUrl, getAiEngineUrl } from '../../services/api';
 
 const LiveCameraMonitor = () => {
   const { t, i18n } = useTranslation();
@@ -63,11 +63,8 @@ const LiveCameraMonitor = () => {
   });
   const cameras = camerasData?.data || [];
 
-  // AI Engine base URL
-  const envUrl = import.meta.env.VITE_AI_ENGINE_URL;
-  const aiUrl = (envUrl && !envUrl.includes('localhost') && !envUrl.includes('127.0.0.1'))
-    ? envUrl
-    : `${window.location.protocol}//${window.location.hostname}:8002`;
+  // AI Engine base URL (via backend proxy /api/ai-engine)
+  const aiUrl = getAiEngineUrl();
 
   // Fetch AI Engine health status
   const { data: aiStatus } = useQuery({
@@ -75,6 +72,7 @@ const LiveCameraMonitor = () => {
     queryFn: async () => {
       try {
         const r = await fetch(`${aiUrl}/health`);
+        if (!r.ok) return { status: 'offline' };
         return await r.json();
       } catch {
         return { status: 'offline' };

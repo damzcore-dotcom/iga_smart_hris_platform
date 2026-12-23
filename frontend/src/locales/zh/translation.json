@@ -263,7 +263,8 @@
     },
     "contractAlert": {
       "desc": "有 {{count}} 名员工的劳动合同将在 30 天内到期，请及时进行续签评估。",
-      "title": "注意：固定期限劳动合同即将到期"
+      "title": "注意：固定期限劳动合同即将到期",
+      "manageBtn": "管理员工"
     },
     "insight": {
       "operationalAlert": "运营提示",

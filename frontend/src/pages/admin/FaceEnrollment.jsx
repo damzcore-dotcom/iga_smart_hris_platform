@@ -2,7 +2,7 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, UserCheck, AlertCircle, Upload, Loader2, CheckCircle, XCircle, ScanFace, Search, RotateCcw } from 'lucide-react';
-import api, { employeeAPI } from '../../services/api';
+import api, { employeeAPI, getAiEngineUrl } from '../../services/api';
 
 const FaceEnrollment = () => {
   const { t } = useTranslation();
@@ -32,10 +32,7 @@ const FaceEnrollment = () => {
     { key: "bottom", icon: "🔽", titleFallback: "Tengok Bawah", descFallback: "Tundukkan wajah sedikit ke bawah", shortFallback: "Bawah" },
   ];
 
-  const envUrl = import.meta.env.VITE_AI_ENGINE_URL;
-  const aiUrl = (envUrl && !envUrl.includes('localhost') && !envUrl.includes('127.0.0.1'))
-    ? envUrl
-    : `${window.location.protocol}//${window.location.hostname}:8002`;
+  const aiUrl = getAiEngineUrl();
 
   // Data Options
   const { data: optionsData } = useQuery({

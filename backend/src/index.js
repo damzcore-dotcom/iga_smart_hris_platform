@@ -129,6 +129,68 @@ app.use('/api', (req, res, next) => {
   next();
 });
 
+// ── AI Face Engine Proxy (/api/ai-engine/* -> http://127.0.0.1:8002/*) ──
+// Dipasang SEBELUM express.json() agar multipart upload (/enroll), JSON,
+// dan MJPEG live camera stream (/cameras/:id/stream) bisa di-pipe langsung
+// lewat jalur HTTPS domain publik (/api/*) tanpa perlu buka port 8002.
+const http = require('http');
+const https = require('https');
+app.use('/api/ai-engine', (req, res) => {
+  const allowedPattern = /^\/(health|metrics|enroll(\/check-duplicate)?|cache\/reload|cameras\/[^/]+\/stream)(\?.*)?$/;
+  if (!allowedPattern.test(req.url)) {
+    return res.status(403).json({ status: 'forbidden', message: 'AI Engine path not allowed' });
+  }
+
+  const aiBase = (process.env.AI_ENGINE_URL || 'http://127.0.0.1:8002').replace(/\/$/, '');
+  let targetUrl;
+  try {
+    targetUrl = new URL(`${aiBase}${req.url}`);
+  } catch (err) {
+    return res.status(500).json({ status: 'error', message: 'Invalid AI_ENGINE_URL configuration' });
+  }
+
+  const transport = targetUrl.protocol === 'https:' ? https : http;
+  const forwardHeaders = { ...req.headers, host: targetUrl.host };
+  delete forwardHeaders['accept-encoding']; // avoid double compression on MJPEG/JSON
+
+  const proxyReq = transport.request(
+    {
+      protocol: targetUrl.protocol,
+      hostname: targetUrl.hostname,
+      port: targetUrl.port || (targetUrl.protocol === 'https:' ? 443 : 80),
+      path: `${targetUrl.pathname}${targetUrl.search}`,
+      method: req.method,
+      headers: forwardHeaders,
+    },
+    (proxyRes) => {
+      const resHeaders = { ...proxyRes.headers };
+      delete resHeaders['connection'];
+      delete resHeaders['keep-alive'];
+      delete resHeaders['transfer-encoding'];
+      resHeaders['x-accel-buffering'] = 'no';
+      res.writeHead(proxyRes.statusCode || 200, resHeaders);
+      proxyRes.pipe(res);
+    }
+  );
+
+  proxyReq.on('error', (err) => {
+    if (!res.headersSent) {
+      res.status(503).json({ status: 'offline', message: err.message || 'AI Engine unavailable' });
+    } else {
+      res.end();
+    }
+  });
+
+  // Putuskan stream upstream segera saat tab/browser klien ditutup (mencegah kebocoran MJPEG stream)
+  res.on('close', () => {
+    if (!res.writableEnded) {
+      proxyReq.destroy();
+    }
+  });
+
+  req.pipe(proxyReq);
+});
+
 app.use(express.json({ limit: '500mb' }));
 app.use(express.urlencoded({ limit: '500mb', extended: true }));
 const path = require('path');

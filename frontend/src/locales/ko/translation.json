@@ -263,7 +263,8 @@
     },
     "contractAlert": {
       "desc": "30일 이내에 계약이 만료되는 사원이 {{count}}명 있습니다. 계약 연장 검토를 진행해 주세요.",
-      "title": "주의: 기간제 계약(PKWT) 만료 임박"
+      "title": "주의: 기간제 계약(PKWT) 만료 임박",
+      "manageBtn": "사원 관리"
     },
     "insight": {
       "operationalAlert": "운영 주의",

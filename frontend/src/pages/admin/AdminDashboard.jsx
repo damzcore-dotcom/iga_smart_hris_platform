@@ -37,7 +37,7 @@ import {
   Cell
 } from 'recharts';
 import { useQuery } from '@tanstack/react-query';
-import api, { dashboardAPI, employeeAPI, attendanceAPI, deviceAPI } from '../../services/api';
+import api, { dashboardAPI, employeeAPI, attendanceAPI, deviceAPI, getAiEngineUrl } from '../../services/api';
 import { getJakartaTodayString } from '../../utils/dateUtils';
 
 
@@ -200,11 +200,9 @@ const AdminDashboard = () => {
     queryKey: ['ai-engine-status-dashboard'],
     queryFn: async () => {
       try {
-        const envUrl = import.meta.env.VITE_AI_ENGINE_URL;
-        const aiUrl = (envUrl && !envUrl.includes('localhost') && !envUrl.includes('127.0.0.1'))
-          ? envUrl
-          : `${window.location.protocol}//${window.location.hostname}:8002`;
+        const aiUrl = getAiEngineUrl();
         const r = await fetch(`${aiUrl}/health`);
+        if (!r.ok) return { status: 'offline' };
         return await r.json();
       } catch {
         return { status: 'offline' };
@@ -454,7 +452,7 @@ const AdminDashboard = () => {
             onClick={() => navigate('/admin/employees')}
             className="bg-primary hover:bg-primary-dark text-white px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all active:scale-95 shrink-0 shadow-lg shadow-primary/20 cursor-pointer"
           >
-            Kelola Karyawan
+            {t('dashboard.contractAlert.manageBtn', 'Kelola Karyawan')}
           </button>
         </div>
       )}

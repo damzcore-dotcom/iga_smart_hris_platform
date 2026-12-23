@@ -84,6 +84,16 @@ export const getFileUrl = (path) => {
   return `${baseUrl}${path.startsWith('/') ? path : '/' + path}`;
 };
 
+// Base URL AI Engine: default lewat proxy backend (/api/ai-engine) agar bekerja mulus
+// baik di domain publik HTTPS (Caddy) maupun LAN/localhost tanpa membuka port 8002.
+export const getAiEngineUrl = () => {
+  const envUrl = import.meta.env.VITE_AI_ENGINE_URL;
+  if (envUrl && typeof envUrl === 'string' && envUrl.trim() !== '' && !envUrl.includes('localhost') && !envUrl.includes('127.0.0.1')) {
+    return envUrl.replace(/\/$/, '');
+  }
+  return `${API_BASE.replace(/\/$/, '')}/ai-engine`;
+};
+
 // ─── Token Management ────────────────────────────
 
 const getAccessToken = () => sessionStorage.getItem('accessToken');
