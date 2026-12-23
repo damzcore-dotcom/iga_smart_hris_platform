@@ -120,7 +120,13 @@
     "until": "Sampai",
     "updating": "Memperbarui...",
     "viewAllCount": "Lihat Semua ({{count}})",
-    "viewDetail": "Lihat Detail"
+    "viewDetail": "Lihat Detail",
+    "trendGood": "Baik",
+    "trendWatch": "Perhatian",
+    "closePreview": "Tutup Preview",
+    "retry": "Coba Lagi",
+    "exportPdf": "Ekspor PDF",
+    "back": "Kembali"
   },
   "navigation": {
     "groups": {
@@ -202,7 +208,8 @@
       "newPassword": "Password Baru",
       "retypePassword": "Ketik ulang password baru",
       "subtitle": "Demi keamanan, Anda wajib mengganti password default sebelum melanjutkan.",
-      "title": "Ubah Password Anda"
+      "title": "Ubah Password Anda",
+      "oldPwdNotice": "Password lama Anda tidak akan bisa digunakan lagi setelah diubah."
     },
     "face": {
       "autoCapture": "Wajah Terdeteksi — Auto-capture {{count}}/5...",
@@ -215,7 +222,9 @@
       "tipsTitle": "Tips Pemindaian",
       "title": "Verifikasi Wajah",
       "verified": "Identitas Terverifikasi!",
-      "verifying": "Memverifikasi Identitas..."
+      "verifying": "Memverifikasi Identitas...",
+      "tip1": "Posisikan wajah tepat di tengah bingkai biru.",
+      "tip2": "Pastikan pencahayaan cukup terang dan wajah tidak gelap."
     }
   },
   "dashboard": {
@@ -319,7 +328,9 @@
       "status": "Status Karyawan",
       "allStatus": "Semua Status",
       "activeOnly": "Hanya Aktif",
-      "allBranches": "Semua Cabang"
+      "allBranches": "Semua Cabang",
+      "employmentType": "Status Kerja",
+      "activityStatus": "Status Keaktifan"
     },
     "table": {
       "actions": "Aksi",
@@ -376,7 +387,9 @@
       "noEmail": "Tidak Ada Email",
       "printIdTooltip": "Cetak Kartu ID",
       "tableMode": "Mode Tabel:",
-      "viewAttendanceTooltip": "Lihat Riwayat Absensi Karyawan Ini"
+      "viewAttendanceTooltip": "Lihat Riwayat Absensi Karyawan Ini",
+      "compactBtn": "Tampilan Ringkas (Atasan)",
+      "fullBtn": "Tampilan Lengkap (HRD)"
     },
     "batchShiftModal": {
       "confirm": "Konfirmasi Perubahan",
@@ -403,7 +416,10 @@
       "updated": "Diperbarui"
     },
     "openTerminatedPage": "Buka Karyawan Keluar",
-    "terminatedBanner": "Menampilkan data Karyawan Keluar (Terminated). Anda dapat melihat analisis masa kerja, kategori alasan, atau mengunduh laporan khusus di halaman monitoring."
+    "terminatedBanner": "Menampilkan data Karyawan Keluar (Terminated). Anda dapat melihat analisis masa kerja, kategori alasan, atau mengunduh laporan khusus di halaman monitoring.",
+    "terminated": {
+      "tenure": "Masa Kerja"
+    }
   },
   "announcements": {
     "title": "Berita & Pengumuman",
@@ -824,8 +840,10 @@
       "title": "Backup Otomatis Terjadwal",
       "upOneLevel": "Naik satu tingkat",
       "useDefault": "Gunakan default",
-      "weekly": "Mingguan"
-    }
+      "weekly": "Mingguan",
+      "saveBtn": "Simpan Jadwal"
+    },
+    "demoDisabledDesc": "Fitur Backup & Restore tidak tersedia di versi Demo untuk menjaga stabilitas data demonstrasi."
   },
   "auditLog": {
     "title": "Histori Aktivitas Admin",
@@ -1445,7 +1463,8 @@
       "hoursPlaceholder": "Contoh: 2",
       "reasonLabel": "Alasan Lembur Massal",
       "reasonPlaceholder": "Contoh: Kejar Target Produksi",
-      "title": "Isian Massal (Auto-Fill Karyawan Tercentang)"
+      "title": "Isian Massal (Auto-Fill Karyawan Tercentang)",
+      "applyBtn": "Terapkan Massal"
     },
     "checkedCount": "{{count}} tercentang",
     "deselectAllBtn": "Lepas Semua",
@@ -1591,7 +1610,8 @@
       "title": "Perbaiki Tautan PIN dari Mesin"
     },
     "searchPinName": "Cari PIN / Nama...",
-    "unlinkTooltip": "Putuskan Tautan (Tanpa Hapus Sidik Jari di Mesin)"
+    "unlinkTooltip": "Putuskan Tautan (Tanpa Hapus Sidik Jari di Mesin)",
+    "saveToDeviceAndDb": "Simpan ke Mesin & DB"
   },
   "users": {
     "title": "Manajemen Pengguna",
@@ -2234,7 +2254,8 @@
       "satMovedToShift": "Aturan hari Sabtu (Setengah Hari / Penuh / Libur) kini diatur per-shift pada setiap kartu Shift di atas — bukan lagi pengaturan global. Buka Edit pada shift terkait untuk mengubahnya.",
       "selectDeptSection": "Pilih Departemen / Bagian",
       "viaShift": "via Shift",
-      "workHoursDetail": "Detail Jam Kerja Shift"
+      "workHoursDetail": "Detail Jam Kerja Shift",
+      "applyModalTitle": "Terapkan Shift ke Departemen"
     },
     "penaltySettings": {
       "title": "Aturan Penalti & Keterlambatan",
@@ -2624,7 +2645,9 @@
       "autoSync": "Auto Sync",
       "ipPort": "IP & Port",
       "lastSync": "Terakhir Sync"
-    }
+    },
+    "saveAndSyncEmp": "Simpan & Sync Karyawan",
+    "runEmpSync": "Jalankan Sinkronisasi Karyawan"
   },
   "attendancePage": {
     "title": "Arsip Absensi",
@@ -2794,7 +2817,9 @@
     "totalDailyPresent": "Total Hadir Harian",
     "viewCheckInCctv": "Lihat Foto CCTV Masuk",
     "viewCheckOutCctv": "Lihat Foto CCTV Pulang",
-    "workHoursLabel": "Jam Kerja"
+    "workHoursLabel": "Jam Kerja",
+    "scheduleShort": "Jdwl",
+    "peakAbsent": "Puncak Alpa"
   },
   "directorDashboard": {
     "badgeActive": "Dashboard Direktur — Aktif",
@@ -2820,7 +2845,8 @@
     "auditLogs": "Log Audit",
     "auditDesc": "Lacak log operasional dan aksi sistem",
     "readOnlyTitle": "Mode Baca-Saja",
-    "readOnlyDesc": "Dashboard ini menyediakan pengawasan baca-saja dari data organisasi. Modifikasi dan persetujuan ditangani oleh peran Admin dan Manajer."
+    "readOnlyDesc": "Dashboard ini menyediakan pengawasan baca-saja dari data organisasi. Modifikasi dan persetujuan ditangani oleh peran Admin dan Manajer.",
+    "auditFullLogs": "Lihat Semua Log"
   },
   "managerDashboard": {
     "title": "Dashboard Unit",
@@ -3028,7 +3054,11 @@
     "noAttendanceManualNote": "Tidak ada data absensi pada periode ini — skor kehadiran diisi manual.",
     "noMatchingSearch": "Tidak ada hasil pencarian yang cocok.",
     "pendingApprovalCount": "{{count}} menunggu persetujuan",
-    "scoringMethodTip": "Cara penilaian skor"
+    "scoringMethodTip": "Cara penilaian skor",
+    "modeManual": "Manual",
+    "modeAutoHigh": "Auto ↑ (tinggi=baik)",
+    "modeAutoLow": "Auto ↓ (rendah=baik)",
+    "exportPdfFailed": "Gagal mengekspor PDF Rapor KPI."
   },
   "employee": {
     "home": "Beranda",
@@ -3258,7 +3288,11 @@
       "scanFailed": "Gagal memindai wajah.",
       "scanTimeout": "Waktu pemindaian wajah habis. Silakan coba lagi.",
       "searchingGps": "Mencari Sinyal GPS...",
-      "verifyFailed": "Gagal memverifikasi wajah."
+      "verifyFailed": "Gagal memverifikasi wajah.",
+      "faceNotRegisteredDesc": "Data wajah Anda belum terdaftar di sistem. Silakan daftarkan wajah terlebih dahulu melalui menu Profil atau hubungi HRD.",
+      "openProfile": "Buka Profil Saya",
+      "backHome": "Kembali ke Beranda",
+      "retryCamera": "Coba Buka Kamera Lagi"
     },
     "correctionPage": {
       "title": "Ajukan Koreksi",
@@ -3667,7 +3701,9 @@
     "tabDailyInput": "Input Capaian Harian",
     "targetDateLabel": "Tanggal Target:",
     "targetWageLabel": "Nilai Upah untuk Target di Atas (Rp)",
-    "totalWageLabel": "Total Upah"
+    "totalWageLabel": "Total Upah",
+    "saveOutputBtn": "Simpan Hasil Kerja",
+    "noMatchingWorkers": "Tidak ada data BHL target yang sesuai dengan filter."
   },
   "cctvEnroll": {
     "cameraOff": "Kamera belum aktif",
@@ -3744,7 +3780,9 @@
     "rejectedSuccess": "Penggajian ditolak.",
     "subtitle": "Tinjau dan setujui draf penggajian bulanan karyawan",
     "title": "Persetujuan Penggajian",
-    "totalPayroll": "Total Periode Gaji"
+    "totalPayroll": "Total Periode Gaji",
+    "approveFailed": "Gagal menyetujui",
+    "rejectFailed": "Gagal menolak"
   },
   "employeeDocs": {
     "archiveTitle": "Arsip Dokumen Karyawan",
@@ -3847,7 +3885,8 @@
     "syncFingerIdToDevice": "Sinkronkan perubahan Finger ID ke mesin sebelumnya (sidik jari utuh)",
     "trainingDuration": "Durasi Training",
     "trainingEndDate": "Tanggal Selesai Training",
-    "uploadPhoto": "Unggah Foto"
+    "uploadPhoto": "Unggah Foto",
+    "autoGenerateId": "Buat ID Otomatis"
   },
   "employeeOnboarding": {
     "askEmployeeScan": "Minta {{name}} menempelkan jari 3 kali di sensor mesin, lalu klik tombol Verifikasi di bawah.",
@@ -4050,5 +4089,14 @@
       "settings-cctv": "↳ Kamera CCTV AI",
       "settings-report": "↳ Laporan Kehadiran"
     }
+  },
+  "locationMap": {
+    "previewTitle": "Pratinjau Lokasi",
+    "meters": "Meter"
+  },
+  "notFound": {
+    "title": "Halaman Tidak Ditemukan",
+    "desc": "Halaman yang Anda cari tidak ada atau telah dipindahkan. Silakan kembali ke halaman utama.",
+    "homeBtn": "Halaman Utama"
   }
 }

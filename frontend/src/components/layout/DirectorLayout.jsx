@@ -143,7 +143,7 @@ const DirectorLayout = () => {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold text-foreground truncate">{user.name || user.username}</p>
-                  <p className="text-[10px] font-bold text-primary uppercase tracking-wider">{user.role}</p>
+                  <p className="text-[10px] font-bold text-primary uppercase tracking-wider">{t(`users.roles.${user.role}`, user.role)}</p>
                 </div>
               </div>
             )}

@@ -2,7 +2,7 @@
   "common": {
     "cancel": "取消",
     "save": "保存",
-    "saveChanges": "保存修改",
+    "saveChanges": "保存更改",
     "saving": "保存中...",
     "delete": "删除",
     "edit": "编辑",
@@ -120,7 +120,13 @@
     "until": "至",
     "updating": "正在更新...",
     "viewAllCount": "查看全部 ({{count}})",
-    "viewDetail": "查看详情"
+    "viewDetail": "查看详情",
+    "trendGood": "良好",
+    "trendWatch": "关注",
+    "closePreview": "关闭预览",
+    "retry": "重试",
+    "exportPdf": "导出 PDF",
+    "back": "返回"
   },
   "navigation": {
     "groups": {
@@ -202,7 +208,8 @@
       "newPassword": "新密码",
       "retypePassword": "请再次输入新密码",
       "subtitle": "为了安全，继续之前您必须更改默认密码。",
-      "title": "修改您的密码"
+      "title": "修改您的密码",
+      "oldPwdNotice": "密码更改后，原密码将无法继续使用。"
     },
     "face": {
       "autoCapture": "已检测到人脸 — 自动抓拍 {{count}}/5...",
@@ -215,7 +222,9 @@
       "tipsTitle": "扫描提示",
       "title": "人脸验证",
       "verified": "身份验证通过！",
-      "verifying": "正在验证身份..."
+      "verifying": "正在验证身份...",
+      "tip1": "请将面部置于蓝色框正中央。",
+      "tip2": "请确保光线充足，面部清晰不过暗。"
     }
   },
   "dashboard": {
@@ -319,7 +328,9 @@
       "status": "员工状态",
       "allStatus": "全部状态",
       "activeOnly": "仅在职",
-      "allBranches": "所有分部"
+      "allBranches": "所有分部",
+      "employmentType": "用工类型",
+      "activityStatus": "在职状态"
     },
     "table": {
       "actions": "操作",
@@ -376,7 +387,9 @@
       "noEmail": "无邮箱",
       "printIdTooltip": "打印工牌",
       "tableMode": "表格模式：",
-      "viewAttendanceTooltip": "查看该员工的考勤记录"
+      "viewAttendanceTooltip": "查看该员工的考勤记录",
+      "compactBtn": "精简视图（管理层）",
+      "fullBtn": "完整视图（人事部）"
     },
     "batchShiftModal": {
       "confirm": "确认更改",
@@ -403,7 +416,10 @@
       "updated": "已更新"
     },
     "openTerminatedPage": "打开离职员工页面",
-    "terminatedBanner": "当前显示已离职员工数据。您可以在离职监控页面查看司龄分析、离职原因分类或下载专项报表。"
+    "terminatedBanner": "当前显示已离职员工数据。您可以在离职监控页面查看司龄分析、离职原因分类或下载专项报表。",
+    "terminated": {
+      "tenure": "在职时长"
+    }
   },
   "announcements": {
     "title": "新闻与公告",
@@ -824,8 +840,10 @@
       "title": "定时自动备份",
       "upOneLevel": "返回上一级",
       "useDefault": "使用默认路径",
-      "weekly": "每周"
-    }
+      "weekly": "每周",
+      "saveBtn": "保存计划"
+    },
+    "demoDisabledDesc": "为保持演示数据稳定，演示版本暂不提供备份与恢复功能。"
   },
   "auditLog": {
     "title": "管理员活动历史",
@@ -1445,7 +1463,8 @@
       "hoursPlaceholder": "例如：2",
       "reasonLabel": "批量加班原因",
       "reasonPlaceholder": "例如：赶生产进度",
-      "title": "批量填充（自动填充已勾选员工）"
+      "title": "批量填充（自动填充已勾选员工）",
+      "applyBtn": "批量应用"
     },
     "checkedCount": "已选 {{count}} 人",
     "deselectAllBtn": "取消全选",
@@ -1591,7 +1610,8 @@
       "title": "从设备修复 PIN 关联"
     },
     "searchPinName": "搜索 PIN / 姓名...",
-    "unlinkTooltip": "解除关联（不删除设备上的指纹）"
+    "unlinkTooltip": "解除关联（不删除设备上的指纹）",
+    "saveToDeviceAndDb": "保存至设备与数据库"
   },
   "users": {
     "title": "用户管理",
@@ -2234,7 +2254,8 @@
       "satMovedToShift": "周六规则（半天 / 全天 / 休息）现已改为在上方各班次卡片中单独配置，不再全局设置。请点击对应班次的编辑按钮进行修改。",
       "selectDeptSection": "选择部门 / 班组",
       "viaShift": "按班次",
-      "workHoursDetail": "班次工时详情"
+      "workHoursDetail": "班次工时详情",
+      "applyModalTitle": "将班次应用到部门"
     },
     "penaltySettings": {
       "title": "处罚与迟到规则",
@@ -2624,7 +2645,9 @@
       "autoSync": "自动同步",
       "ipPort": "IP 与端口",
       "lastSync": "上次同步"
-    }
+    },
+    "saveAndSyncEmp": "保存并同步员工",
+    "runEmpSync": "执行员工同步"
   },
   "attendancePage": {
     "title": "考勤归档",
@@ -2794,7 +2817,9 @@
     "totalDailyPresent": "每日出勤总数",
     "viewCheckInCctv": "查看上班 CCTV 照片",
     "viewCheckOutCctv": "查看下班 CCTV 照片",
-    "workHoursLabel": "工作时间"
+    "workHoursLabel": "工作时间",
+    "scheduleShort": "排班",
+    "peakAbsent": "缺勤高峰"
   },
   "directorDashboard": {
     "badgeActive": "董事看板 — 激活",
@@ -2820,7 +2845,8 @@
     "auditLogs": "系统审计日志",
     "auditDesc": "追踪系统操作日志和行为",
     "readOnlyTitle": "只读模式",
-    "readOnlyDesc": "该控制面板仅提供组织数据的只读监督。修改与审批权限由管理员与部门经理角色处理。"
+    "readOnlyDesc": "该控制面板仅提供组织数据的只读监督。修改与审批权限由管理员与部门经理角色处理。",
+    "auditFullLogs": "查看全部日志"
   },
   "managerDashboard": {
     "title": "部门看板",
@@ -3028,7 +3054,11 @@
     "noAttendanceManualNote": "该周期无考勤数据——请手动填写出勤得分。",
     "noMatchingSearch": "没有匹配的搜索结果。",
     "pendingApprovalCount": "{{count}} 条待审批",
-    "scoringMethodTip": "评分方式"
+    "scoringMethodTip": "评分方式",
+    "modeManual": "手动",
+    "modeAutoHigh": "自动 ↑（越高越好）",
+    "modeAutoLow": "自动 ↓（越低越好）",
+    "exportPdfFailed": "导出 KPI 评估报告 PDF 失败。"
   },
   "employee": {
     "home": "首页",
@@ -3258,7 +3288,11 @@
       "scanFailed": "人脸扫描失败。",
       "scanTimeout": "人脸扫描超时，请重试。",
       "searchingGps": "正在搜索 GPS 信号...",
-      "verifyFailed": "人脸验证失败。"
+      "verifyFailed": "人脸验证失败。",
+      "faceNotRegisteredDesc": "您的人脸数据尚未登记。请先在个人资料页面录入人脸或联系人事部门。",
+      "openProfile": "打开个人资料",
+      "backHome": "返回首页",
+      "retryCamera": "重新尝试打开摄像头"
     },
     "correctionPage": {
       "title": "申请补卡",
@@ -3667,7 +3701,9 @@
     "tabDailyInput": "每日产量录入",
     "targetDateLabel": "目标日期：",
     "targetWageLabel": "达成上述目标对应薪资 (Rp)",
-    "totalWageLabel": "总工资"
+    "totalWageLabel": "总工资",
+    "saveOutputBtn": "保存产量记录",
+    "noMatchingWorkers": "没有符合筛选条件的计件日结工数据。"
   },
   "cctvEnroll": {
     "cameraOff": "摄像头未开启",
@@ -3744,7 +3780,9 @@
     "rejectedSuccess": "薪资已拒绝。",
     "subtitle": "审核并批准员工月度薪资草稿",
     "title": "薪资审批",
-    "totalPayroll": "薪资周期总数"
+    "totalPayroll": "薪资周期总数",
+    "approveFailed": "批准失败",
+    "rejectFailed": "拒绝失败"
   },
   "employeeDocs": {
     "archiveTitle": "员工档案文件",
@@ -3847,7 +3885,8 @@
     "syncFingerIdToDevice": "将指纹 ID 变更同步至原设备（保留原有指纹数据）",
     "trainingDuration": "培训期限",
     "trainingEndDate": "培训结束日期",
-    "uploadPhoto": "上传照片"
+    "uploadPhoto": "上传照片",
+    "autoGenerateId": "自动生成 ID"
   },
   "employeeOnboarding": {
     "askEmployeeScan": "请让 {{name}} 在设备传感器上按压手指 3 次，然后点击下方的验证按钮。",
@@ -4050,5 +4089,14 @@
       "settings-cctv": "↳ AI CCTV 摄像头",
       "settings-report": "↳ 考勤报表"
     }
+  },
+  "locationMap": {
+    "previewTitle": "位置预览",
+    "meters": "米"
+  },
+  "notFound": {
+    "title": "页面未找到",
+    "desc": "您访问的页面不存在或已被移动，请返回首页。",
+    "homeBtn": "返回首页"
   }
 }

@@ -32,8 +32,8 @@ const EmployeeTable = ({
 
   const handleViewAttendance = (emp) => {
     const code = emp.id || emp.employeeCode || emp.name;
-    const basePath = location.pathname.startsWith('/direktur')
-      ? '/direktur/attendance'
+    const basePath = location.pathname.startsWith('/director')
+      ? '/director/attendance'
       : location.pathname.startsWith('/manager')
         ? '/manager/attendance'
         : '/admin/attendance';
@@ -57,7 +57,7 @@ const EmployeeTable = ({
               isCompact ? 'bg-blue-600 text-white shadow-xs' : 'text-foreground/70 hover:text-foreground'
             }`}
           >
-            Tampilan Ringkas (Atasan)
+            {t('employees.table.compactBtn', 'Tampilan Ringkas (Atasan)')}
           </button>
           <button
             type="button"
@@ -66,7 +66,7 @@ const EmployeeTable = ({
               !isCompact ? 'bg-blue-600 text-white shadow-xs' : 'text-foreground/70 hover:text-foreground'
             }`}
           >
-            Tampilan Lengkap (HRD)
+            {t('employees.table.fullBtn', 'Tampilan Lengkap (HRD)')}
           </button>
         </div>
       </div>

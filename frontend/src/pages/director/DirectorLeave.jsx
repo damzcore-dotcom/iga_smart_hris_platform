@@ -276,9 +276,9 @@ const DirectorLeave = () => {
                     <td className="px-4 py-4">
                       <div className="flex items-center gap-2 text-sm text-foreground">
                         <Calendar className="w-4 h-4 text-foreground/50" />
-                        {new Date(r.startDate).toLocaleDateString('id-ID', { day: '2-digit', month: 'short' })}
+                        {new Date(r.startDate).toLocaleDateString(i18n.language === 'en' ? 'en-US' : i18n.language === 'ko' ? 'ko-KR' : i18n.language === 'zh' ? 'zh-CN' : 'id-ID', { day: '2-digit', month: 'short' })}
                         <span className="text-foreground/40">→</span>
-                        {new Date(r.endDate).toLocaleDateString('id-ID', { day: '2-digit', month: 'short' })}
+                        {new Date(r.endDate).toLocaleDateString(i18n.language === 'en' ? 'en-US' : i18n.language === 'ko' ? 'ko-KR' : i18n.language === 'zh' ? 'zh-CN' : 'id-ID', { day: '2-digit', month: 'short' })}
                       </div>
                     </td>
                     <td className="px-4 py-4 text-center">

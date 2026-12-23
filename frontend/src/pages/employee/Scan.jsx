@@ -721,7 +721,7 @@ const Scan = () => {
             </div>
             <h3 className="text-white font-bold text-lg">{t('employee.scanPage.faceNotRegistered', 'Wajah Belum Terdaftar')}</h3>
             <p className="text-white/70 text-sm max-w-xs leading-relaxed">
-              Data wajah Anda belum terdaftar di sistem. Silakan daftarkan wajah terlebih dahulu melalui menu Profil atau hubungi HRD.
+              {t('employee.scanPage.faceNotRegisteredDesc', 'Data wajah Anda belum terdaftar di sistem. Silakan daftarkan wajah terlebih dahulu melalui menu Profil atau hubungi HRD.')}
             </p>
             <div className="flex flex-col gap-2.5 w-full max-w-xs pt-2">
               <button
@@ -729,14 +729,14 @@ const Scan = () => {
                 onClick={() => navigate('/employee/profile')}
                 className="w-full bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl text-sm font-bold transition-colors"
               >
-                Buka Profil Saya
+                {t('employee.scanPage.openProfile', 'Buka Profil Saya')}
               </button>
               <button
                 type="button"
                 onClick={() => navigate('/employee')}
                 className="w-full bg-card/10 hover:bg-card/20 text-white px-6 py-3 rounded-xl text-sm font-semibold border border-white/10 transition-colors"
               >
-                Kembali ke Beranda
+                {t('employee.scanPage.backHome', 'Kembali ke Beranda')}
               </button>
             </div>
           </div>
@@ -758,7 +758,7 @@ const Scan = () => {
               }}
               className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl text-sm font-bold transition-colors"
             >
-              Coba Buka Kamera Lagi
+              {t('employee.scanPage.retryCamera', 'Coba Buka Kamera Lagi')}
             </button>
           </div>
         )}

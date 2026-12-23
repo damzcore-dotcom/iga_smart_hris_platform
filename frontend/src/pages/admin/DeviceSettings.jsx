@@ -1128,7 +1128,7 @@ const DeviceSettings = () => {
                 onClick={() => { setPreviewData(null); setSyncToken(null); }}
                 className="px-6 py-2.5 rounded-xl font-bold text-sm text-foreground/70 hover:text-foreground hover:bg-secondary transition-all"
               >
-                Batal
+                {t('common.cancel', 'Batal')}
               </button>
               <button 
                 onClick={commitSyncAttendance}
@@ -1287,7 +1287,7 @@ const DeviceSettings = () => {
                  onClick={() => { setSyncPersonnelResult(null); fetchDevices(); }}
                  className="px-6 py-2.5 rounded-xl font-bold text-sm text-foreground/70 hover:text-foreground hover:bg-secondary transition-all"
                >
-                 Batal
+                 {t('common.cancel', 'Batal')}
                </button>
               <button 
                 onClick={commitPersonnel}
@@ -1295,7 +1295,7 @@ const DeviceSettings = () => {
                 className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-xl font-bold text-sm flex items-center gap-2 shadow-sm transition-all disabled:opacity-50"
               >
                 {syncing === 'commit-users' ? <RefreshCw className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
-                Simpan & Sync Karyawan
+                {t('deviceSettings.saveAndSyncEmp', 'Simpan & Sync Karyawan')}
               </button>
             </div>
           </div>
@@ -1419,14 +1419,14 @@ const DeviceSettings = () => {
                 onClick={() => setSyncDiagnostics(null)}
                 className="px-5 py-2.5 rounded-xl font-bold text-sm text-foreground/70 hover:text-foreground hover:bg-secondary transition-all"
               >
-                Tutup
+                {t('common.close', 'Tutup')}
               </button>
               <button 
                 onClick={() => { setSyncDiagnostics(null); /* Trigger sync personnel for the first device */ if(devices.length > 0) syncUsers(devices[0].id); }}
                 className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-bold text-sm flex items-center gap-2 shadow-sm transition-all"
               >
                 <Users className="w-4 h-4" />
-                Jalankan Sinkronisasi Karyawan
+                {t('deviceSettings.runEmpSync', 'Jalankan Sinkronisasi Karyawan')}
               </button>
             </div>
           </div>

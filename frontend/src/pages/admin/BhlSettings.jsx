@@ -457,7 +457,7 @@ export default function BhlSettings() {
                   onClick={() => setIsScheduleModalOpen(false)}
                   className="px-4 py-2 rounded-xl border border-border text-foreground/70 hover:bg-secondary font-bold"
                 >
-                  Batal
+                  {t('common.cancel', 'Batal')}
                 </button>
                 <button
                   type="submit"
@@ -465,7 +465,7 @@ export default function BhlSettings() {
                   className="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold flex items-center gap-1.5 shadow-sm"
                 >
                   {upsertScheduleMutation.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  Simpan Jadwal
+                  {t('backup.scheduled.saveBtn', 'Simpan Jadwal')}
                 </button>
               </div>
             </form>

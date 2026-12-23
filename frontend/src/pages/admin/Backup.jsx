@@ -277,7 +277,7 @@ const Backup = () => {
           </div>
           <h3 className="text-xl font-bold text-foreground mb-2">{t('backup.featureUnavailable', 'Fitur Tidak Tersedia')}</h3>
           <p className="text-sm text-foreground/70 max-w-sm mb-4">
-            Fitur Backup & Restore tidak tersedia di versi Demo untuk menjaga stabilitas data demonstrasi.
+            {t('backup.demoDisabledDesc', 'Fitur Backup & Restore tidak tersedia di versi Demo untuk menjaga stabilitas data demonstrasi.')}
           </p>
           <div className="px-4 py-2 bg-amber-50 border border-amber-100 rounded-xl text-xs font-semibold text-amber-800 shadow-sm">
             📞 Hubungi: 082124130065 untuk lisensi penuh
@@ -443,7 +443,7 @@ const Backup = () => {
             className="bg-primary hover:bg-primary-dark text-white px-5 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm transition-all active:scale-95 disabled:opacity-50"
           >
             {isSavingSchedule ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-            Simpan Jadwal
+            {t('backup.scheduled.saveBtn', 'Simpan Jadwal')}
           </button>
         </div>
 
@@ -674,7 +674,7 @@ const Backup = () => {
             {/* Footer */}
             <div className="p-4 border-t border-border flex items-center justify-between gap-3 bg-secondary rounded-b-3xl">
               <button type="button" onClick={() => setPickerOpen(false)} className="px-4 py-2.5 rounded-xl text-sm font-bold text-foreground/70 hover:bg-border transition-all">
-                Batal
+                {t('common.cancel', 'Batal')}
               </button>
               <button
                 type="button"

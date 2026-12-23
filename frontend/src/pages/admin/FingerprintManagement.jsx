@@ -755,7 +755,7 @@ const FingerprintManagement = () => {
               <button onClick={handlePushToDevice} disabled={pushMutation.isPending || !pushDeviceId || selectedEmployees.size === 0}
                 className="px-6 py-2.5 bg-blue-600 text-white rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 hover:bg-blue-700 transition-all disabled:opacity-50 shadow-sm">
                 {pushMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
-                Push ke Mesin
+                {t('employeeForm.pushToDevice', 'Kirim ke Mesin')}
               </button>
             </div>
           </div>
@@ -841,7 +841,7 @@ const FingerprintManagement = () => {
                 onClick={() => setRepairModal({ open: false, loading: false, applying: false, data: null, error: null })}
                 className="px-4 py-2 bg-card border border-border rounded-xl text-xs font-bold text-foreground/70 hover:bg-border transition-all"
               >
-                Tutup
+                {t('common.close', 'Tutup')}
               </button>
               {!repairModal.loading && (repairModal.data?.data?.actions?.length || 0) > 0 && (
                 <button
@@ -959,7 +959,7 @@ const FingerprintManagement = () => {
                   onClick={() => { setLinkingUser(null); setSelectedEmpForLink(''); setLinkSearch(''); }}
                   className="px-4 py-2 bg-secondary hover:bg-border rounded-lg text-xs font-bold text-foreground/80 transition-all"
                 >
-                  Batal
+                  {t('common.cancel', 'Batal')}
                 </button>
                 <button 
                   onClick={() => linkMutation.mutate({ deviceId: selectedDeviceId, uid: linkingUser.uid, employeeId: selectedEmpForLink, syncOtherDevices: syncOtherOnLink })}
@@ -1033,7 +1033,7 @@ const FingerprintManagement = () => {
                 onClick={() => setEditingMachineUser(null)}
                 className="px-4 py-2 bg-secondary hover:bg-border rounded-lg text-xs font-bold text-foreground/80 transition-all"
               >
-                Batal
+                {t('common.cancel', 'Batal')}
               </button>
               <button
                 onClick={() => updateMachineUserMutation.mutate({
@@ -1047,7 +1047,7 @@ const FingerprintManagement = () => {
                 className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold disabled:opacity-50 transition-all shadow-sm flex items-center gap-1.5"
               >
                 {updateMachineUserMutation.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                Simpan ke Mesin & DB
+                {t('fingerprint.saveToDeviceAndDb', 'Simpan ke Mesin & DB')}
               </button>
             </div>
           </div>
@@ -1098,7 +1098,7 @@ const FingerprintManagement = () => {
                     onClick={() => setEnrollState({ open: false })}
                     className="px-4 py-2 bg-secondary hover:bg-border rounded-lg text-xs font-bold text-foreground/80 transition-all"
                   >
-                    Batal
+                    {t('common.cancel', 'Batal')}
                   </button>
                   <button 
                     onClick={() => enrollMutation.mutate({ deviceId: selectedDeviceId, employeeId: enrollState.employeeId, fingerId: enrollState.fingerId })}

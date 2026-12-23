@@ -253,7 +253,7 @@ export default function BhlTargetWorkTab() {
               className="px-5 py-2 bg-primary hover:opacity-90 text-primary-foreground text-xs font-bold rounded-xl shadow-sm flex items-center gap-2 transition-all"
             >
               {saveDailyMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              Simpan Hasil Kerja
+              {t('bhlTarget.saveOutputBtn', 'Simpan Hasil Kerja')}
             </button>
           </div>
         )}
@@ -339,7 +339,7 @@ export default function BhlTargetWorkTab() {
                   ) : filteredEmployees.length === 0 ? (
                     <tr>
                       <td colSpan={9} className="text-center py-20 text-foreground/50">
-                        Tidak ada data BHL target yang sesuai dengan filter.
+                        {t('bhlTarget.noMatchingWorkers', 'Tidak ada data BHL target yang sesuai dengan filter.')}
                       </td>
                     </tr>
                   ) : (
@@ -726,7 +726,7 @@ export default function BhlTargetWorkTab() {
                   onClick={() => setIsRateModalOpen(false)}
                   className="px-4 py-2 rounded-xl border border-border text-foreground/70 hover:bg-secondary font-bold"
                 >
-                  Batal
+                  {t('common.cancel', 'Batal')}
                 </button>
                 <button
                   type="submit"
@@ -734,7 +734,7 @@ export default function BhlTargetWorkTab() {
                   className="px-5 py-2 rounded-xl bg-primary hover:opacity-90 text-primary-foreground font-bold flex items-center gap-1.5 shadow-sm"
                 >
                   {upsertRateMutation.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  Simpan Pekerjaan
+                  {t('masterDataBhl.quickJob.saveBtn', 'Simpan Pekerjaan')}
                 </button>
               </div>
             </form>

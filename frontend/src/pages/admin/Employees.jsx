@@ -1042,7 +1042,7 @@ const Employees = ({ isReadOnly = false }) => {
           </div>
 
           <div className="space-y-2">
-            <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1">{t('employees.filters.status')}</label>
+            <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1">{t('employees.filters.employmentType', 'Status Kerja')}</label>
             <div className="relative">
               <select 
                 value={empStatusFilter} 
@@ -1059,7 +1059,7 @@ const Employees = ({ isReadOnly = false }) => {
           </div>
 
           <div className="space-y-2">
-            <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1">{t('attendancePage.employeeStatusLabel', 'Status Karyawan')}</label>
+            <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1">{t('employees.filters.activityStatus', 'Status Keaktifan')}</label>
             <div className="relative">
               <select 
                 value={statusFilter} 

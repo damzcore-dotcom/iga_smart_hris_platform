@@ -1635,7 +1635,7 @@ const Settings = () => {
                 </div>
                 <div>
                   <h3 className="text-lg font-bold text-foreground tracking-tight">
-                    Terapkan Shift ke Departemen
+                    {t('settingsPage.shifts.applyModalTitle', 'Terapkan Shift ke Departemen')}
                   </h3>
                   <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider mt-0.5">{assigningShift.name}</p>
                 </div>
@@ -1668,7 +1668,7 @@ const Settings = () => {
                       onClick={() => setSelectedDepts(departmentsList.map(d => d.id))}
                       className="text-[9px] font-bold text-blue-600 uppercase hover:underline"
                     >
-                      Pilih Semua
+                      {t('common.selectAll', 'Pilih Semua')}
                     </button>
                     <span className="text-[9px] text-foreground/30 font-bold">•</span>
                     <button
@@ -1676,7 +1676,7 @@ const Settings = () => {
                       onClick={() => setSelectedDepts([])}
                       className="text-[9px] font-bold text-rose-600 uppercase hover:underline"
                     >
-                      Hapus Semua
+                      {t('common.clear', 'Hapus Semua')}
                     </button>
                   </div>
                 </div>
@@ -1723,7 +1723,7 @@ const Settings = () => {
                   onClick={() => setAssignModalOpen(false)}
                   className="flex-1 py-3 text-xs font-bold text-foreground/70 uppercase tracking-wider hover:text-foreground hover:bg-secondary rounded-xl transition-all"
                 >
-                  Batal
+                  {t('common.cancel', 'Batal')}
                 </button>
                 <button 
                   type="submit"
@@ -1731,7 +1731,7 @@ const Settings = () => {
                   className="flex-[2] bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl text-xs font-bold tracking-wider uppercase flex items-center justify-center gap-2 disabled:opacity-50 transition-all shadow-sm"
                 >
                   {assignShiftMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                  Simpan Perubahan
+                  {t('common.saveChanges', 'Simpan Perubahan')}
                 </button>
               </div>
             </form>

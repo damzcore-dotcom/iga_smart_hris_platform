@@ -18,7 +18,7 @@ import {
 } from 'recharts';
 import api from '../../services/api';
 
-const StatCard = ({ title, value, sub, icon: Icon, color, trend }) => (
+const StatCard = ({ title, value, sub, icon: Icon, color, trend, trendGood, trendWatch }) => (
   <div className="bg-card p-6 border border-border rounded-2xl group hover:shadow-md hover:border-blue-200 transition-all duration-300 relative overflow-hidden shadow-sm">
     <div className="flex items-start justify-between mb-4">
       <div className={`w-12 h-12 rounded-xl flex items-center justify-center border shadow-sm transition-all duration-300 ${color} group-hover:scale-105`}>
@@ -31,7 +31,7 @@ const StatCard = ({ title, value, sub, icon: Icon, color, trend }) => (
           'bg-rose-50 text-rose-700 border-rose-200'
         }`}>
           {trend === 'up' ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
-          {trend === 'up' ? 'Good' : 'Watch'}
+          {trend === 'up' ? trendGood : trendWatch}
         </span>
       )}
     </div>
@@ -78,7 +78,7 @@ const DirectorDashboard = () => {
             {t('directorDashboard.badgeActive')}
           </div>
           <h1 className="text-3xl font-bold text-foreground tracking-tight mb-2">
-            {t('directorDashboard.title').split(',')[0]}, <span className="text-blue-600">{t('directorDashboard.title').split(',')[1]?.trim() || 'Director'}</span>
+            {(() => { const parts = t('directorDashboard.title').split(/[,，]/); return parts.length > 1 ? <>{parts[0]}, <span className="text-blue-600">{parts[1].trim()}</span></> : t('directorDashboard.title'); })()}
           </h1>
           <p className="text-foreground/70 text-sm max-w-2xl leading-relaxed">
             {t('directorDashboard.desc')}
@@ -100,6 +100,8 @@ const DirectorDashboard = () => {
             icon={Users} 
             color="bg-blue-50 border-blue-100 text-blue-600"
             trend="up"
+            trendGood={t('common.trendGood', 'Baik')}
+            trendWatch={t('common.trendWatch', 'Perhatian')}
           />
           <StatCard 
             title={t('directorDashboard.dailyPresence')} 
@@ -108,6 +110,8 @@ const DirectorDashboard = () => {
             icon={CalendarCheck} 
             color="bg-emerald-50 border-emerald-100 text-emerald-600"
             trend="up"
+            trendGood={t('common.trendGood', 'Baik')}
+            trendWatch={t('common.trendWatch', 'Perhatian')}
           />
           <StatCard 
             title={t('directorDashboard.lateToday')} 
@@ -116,6 +120,8 @@ const DirectorDashboard = () => {
             icon={Clock} 
             color="bg-amber-50 border-amber-100 text-amber-600"
             trend="warn"
+            trendGood={t('common.trendGood', 'Baik')}
+            trendWatch={t('common.trendWatch', 'Perhatian')}
           />
           <StatCard 
             title={t('directorDashboard.absentToday') || 'Mangkir Hari Ini'} 
@@ -226,7 +232,7 @@ const DirectorDashboard = () => {
             onClick={() => navigate('/director/attendance')}
             className="w-full mt-4 py-3 bg-secondary hover:bg-secondary border border-border text-foreground text-xs font-bold uppercase tracking-wider rounded-xl transition-all text-center"
           >
-            Audit Full Logs
+            {t('directorDashboard.auditFullLogs', 'Lihat Semua Log')}
           </button>
         </div>
       </div>

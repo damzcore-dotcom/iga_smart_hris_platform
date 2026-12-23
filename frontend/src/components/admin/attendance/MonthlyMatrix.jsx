@@ -268,7 +268,7 @@ export default function MonthlyMatrix({
             </span>
           </div>
           <span className="text-[10px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400 bg-rose-100 dark:bg-rose-900/60 px-2 py-0.5 rounded-md">
-            Puncak Alpa
+            {t('attendancePage.peakAbsent', 'Puncak Alpa')}
           </span>
         </div>
       )}
@@ -290,7 +290,7 @@ export default function MonthlyMatrix({
               onClick={() => refetch()}
               className="mt-2 px-3 py-1.5 text-xs bg-blue-600 text-white rounded-lg font-semibold"
             >
-              Coba Lagi
+              {t('common.retry', 'Coba Lagi')}
             </button>
           </div>
         ) : rows.length === 0 ? (
@@ -311,7 +311,7 @@ export default function MonthlyMatrix({
                   </th>
                   {/* Sticky Nama */}
                   <th className="sticky left-24 z-40 bg-secondary px-3 py-2 text-left font-bold text-foreground/80 w-44 border-r border-border shadow-xs">
-                    Nama Karyawan
+                    {t('printReport.employeeName', 'Nama Karyawan')}
                   </th>
 
                   {/* Date Columns 1..28/29/30/31 (TC-23) */}

@@ -590,11 +590,11 @@ const Login = () => {
               <ul className="text-[10px] text-foreground/70 space-y-1.5 font-medium">
                 <li className="flex items-start gap-2">
                   <div className="w-1 h-1 rounded-full bg-blue-400 mt-1" />
-                  Posisikan wajah tepat di tengah bingkai biru.
+                  {t('login.face.tip1', 'Posisikan wajah tepat di tengah bingkai biru.')}
                 </li>
                 <li className="flex items-start gap-2">
                   <div className="w-1 h-1 rounded-full bg-blue-400 mt-1" />
-                  Pastikan pencahayaan cukup terang dan wajah tidak gelap.
+                  {t('login.face.tip2', 'Pastikan pencahayaan cukup terang dan wajah tidak gelap.')}
                 </li>
                 <li className="flex items-start gap-2">
                   <div className="w-1 h-1 rounded-full bg-blue-400 mt-1" />
@@ -624,14 +624,14 @@ const Login = () => {
                 onClick={closeScan}
                 className="flex-1 px-5 py-3.5 rounded-xl bg-secondary hover:bg-border text-foreground font-semibold text-sm transition-all duration-200"
               >
-                Batal
+                {t('common.cancel', 'Batal')}
               </button>
               {scanStatus === 'error' ? (
                 <button
                   onClick={resetScan}
                   className="flex-1 px-5 py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white font-semibold text-sm transition-all duration-200 shadow-lg shadow-amber-500/25"
                 >
-                  Coba Lagi
+                  {t('common.retry', 'Coba Lagi')}
                 </button>
               ) : (
                 <button
@@ -711,7 +711,7 @@ const Login = () => {
                   onClick={handleCloseChangePassword}
                   className="flex-1 px-5 py-3.5 rounded-xl bg-secondary hover:bg-border text-foreground font-semibold text-sm transition-all duration-200 cursor-pointer"
                 >
-                  Batal
+                  {t('common.cancel', 'Batal')}
                 </button>
                 <button
                   type="submit"
@@ -728,7 +728,7 @@ const Login = () => {
             </form>
 
             <p className="text-[10px] text-foreground/50 text-center mt-4">
-              Password lama Anda tidak akan bisa digunakan lagi setelah diubah.
+              {t('login.changePwd.oldPwdNotice', 'Password lama Anda tidak akan bisa digunakan lagi setelah diubah.')}
             </p>
           </div>
         </div>

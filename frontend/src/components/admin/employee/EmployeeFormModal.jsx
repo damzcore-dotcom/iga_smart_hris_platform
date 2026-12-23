@@ -730,7 +730,7 @@ const EmployeeFormModal = ({
                               }}
                               className="bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-600 px-4 py-2 rounded-xl text-xs font-bold transition-all active:scale-95 shrink-0"
                             >
-                              Buat ID Otomatis
+                              {t('employeeForm.autoGenerateId', 'Buat ID Otomatis')}
                             </button>
                           )}
                         </div>

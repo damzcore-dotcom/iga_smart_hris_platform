@@ -47,7 +47,7 @@ const ManagerLeave = () => {
       alert(t('managerLeave.processedSuccess', 'Berhasil: Pengajuan cuti telah diproses.'));
     },
     onError: (err) => {
-      alert('Error: ' + err.message);
+      alert(`${t('common.failed', 'Gagal')}: ${err.message}`);
     }
   });
 
@@ -134,7 +134,7 @@ const ManagerLeave = () => {
                         <div className="text-right">
                           <p className="text-[10px] font-semibold text-foreground/50 mb-1">{t('directorLeave.colDuration', 'Durasi')}</p>
                           <p className="text-xs font-semibold text-foreground">
-                            {new Date(request.startDate).toLocaleDateString('id-ID')} — {new Date(request.endDate).toLocaleDateString('id-ID')}
+                            {new Date(request.startDate).toLocaleDateString(i18n.language === 'en' ? 'en-US' : i18n.language === 'ko' ? 'ko-KR' : i18n.language === 'zh' ? 'zh-CN' : 'id-ID')} — {new Date(request.endDate).toLocaleDateString(i18n.language === 'en' ? 'en-US' : i18n.language === 'ko' ? 'ko-KR' : i18n.language === 'zh' ? 'zh-CN' : 'id-ID')}
                           </p>
                         </div>
                       </div>
@@ -231,7 +231,7 @@ const ManagerLeave = () => {
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold text-foreground truncate group-hover:text-blue-600 transition-colors">{history.name}</p>
                     <p className="text-[10px] text-foreground/50 font-medium mt-0.5">
-                      {['Cuti', 'CUTI'].includes(history.type) ? t('employee.leavePage.typeLeave', 'Cuti') : ['Sakit', 'SAKIT'].includes(history.type) ? t('employee.leavePage.typeSick', 'Sakit') : ['Izin', 'IZIN'].includes(history.type) ? t('employee.leavePage.typePermit', 'Izin') : history.type} • {new Date(history.startDate).toLocaleDateString('id-ID')}
+                      {['Cuti', 'CUTI'].includes(history.type) ? t('employee.leavePage.typeLeave', 'Cuti') : ['Sakit', 'SAKIT'].includes(history.type) ? t('employee.leavePage.typeSick', 'Sakit') : ['Izin', 'IZIN'].includes(history.type) ? t('employee.leavePage.typePermit', 'Izin') : history.type} • {new Date(history.startDate).toLocaleDateString(i18n.language === 'en' ? 'en-US' : i18n.language === 'ko' ? 'ko-KR' : i18n.language === 'zh' ? 'zh-CN' : 'id-ID')}
                     </p>
                   </div>
                   <span className={`text-[10px] font-semibold px-2.5 py-1 rounded-lg border ${history.status === 'APPROVED' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'}`}>

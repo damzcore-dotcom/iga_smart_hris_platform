@@ -369,7 +369,7 @@ const EmployeeTerminated = ({ isReadOnly = false }) => {
                   <th className="px-6 py-4">{t('employees.filters.position')}</th>
                   <th className="px-6 py-4 text-center">{t('employees.table.joinDate')}</th>
                   <th className="px-6 py-4 text-center">{t('employees.table.terminationDate')}</th>
-                  <th className="px-6 py-4 text-center">Masa Kerja</th>
+                  <th className="px-6 py-4 text-center">{t('employees.terminated.tenure', 'Masa Kerja')}</th>
                   <th className="px-6 py-4">{t('employees.table.terminationReason')}</th>
                   <th className="px-6 py-4">{t('employees.table.notes')}</th>
                 </tr>

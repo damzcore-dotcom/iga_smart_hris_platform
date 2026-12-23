@@ -1093,7 +1093,7 @@ const DailyWorkerAttendance = () => {
                                 </span>
                               ) : (
                                 <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                                  ⏱️ Harian Flat
+                                  ⏱️ {t('masterDataBhl.modal.dailyFlat', 'Harian Flat')}
                                 </span>
                               )}
                             </td>

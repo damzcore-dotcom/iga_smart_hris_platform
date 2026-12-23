@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { MapContainer, TileLayer, Marker, Popup, Circle } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -18,6 +19,7 @@ let DefaultIcon = L.icon({
 L.Marker.prototype.options.icon = DefaultIcon;
 
 const LocationMapModal = ({ isOpen, onClose, location }) => {
+  const { t } = useTranslation();
   if (!isOpen || !location) return null;
 
   const position = [parseFloat(location.lat), parseFloat(location.lng)];
@@ -29,7 +31,7 @@ const LocationMapModal = ({ isOpen, onClose, location }) => {
         <div className="p-6 border-b border-slate-50 flex justify-between items-center bg-card shrink-0">
           <div>
             <h3 className="font-bold text-foreground flex items-center gap-2 text-xl">
-              Location Preview: {location.name}
+              {t('locationMap.previewTitle', 'Pratinjau Lokasi')}: {location.name}
             </h3>
             <p className="text-sm text-foreground/70 mt-1">{location.address}</p>
           </div>
@@ -77,14 +79,14 @@ const LocationMapModal = ({ isOpen, onClose, location }) => {
             </div>
             <div className="text-xs">
               <p className="font-bold text-foreground/50 uppercase tracking-wider mb-1">Radius</p>
-              <p className="text-foreground font-medium">{location.radius} Meters</p>
+              <p className="text-foreground font-medium">{location.radius} {t('locationMap.meters', 'Meter')}</p>
             </div>
           </div>
           <button 
             onClick={onClose}
             className="px-8 py-2.5 bg-slate-800 text-white text-sm font-bold rounded-xl hover:bg-slate-700 transition-all"
           >
-            Close Preview
+            {t('common.closePreview', 'Tutup Preview')}
           </button>
         </div>
       </div>

@@ -807,7 +807,7 @@ const AttendanceModals = ({
                 onClick={() => setPhotoModal(prev => ({ ...prev, isOpen: false }))}
                 className="px-6 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all active:scale-95 shadow-sm"
               >
-                Tutup Preview
+                {t('common.closePreview', 'Tutup Preview')}
               </button>
             </div>
           </div>

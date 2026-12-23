@@ -2,7 +2,7 @@
   "common": {
     "cancel": "취소",
     "save": "저장",
-    "saveChanges": "변경사항 저장",
+    "saveChanges": "변경 사항 저장",
     "saving": "저장 중...",
     "delete": "삭제",
     "edit": "수정",
@@ -120,7 +120,13 @@
     "until": "종료",
     "updating": "업데이트 중...",
     "viewAllCount": "모두 보기 ({{count}})",
-    "viewDetail": "상세 보기"
+    "viewDetail": "상세 보기",
+    "trendGood": "양호",
+    "trendWatch": "주의",
+    "closePreview": "미리보기 닫기",
+    "retry": "다시 시도",
+    "exportPdf": "PDF 내보내기",
+    "back": "뒤로"
   },
   "navigation": {
     "groups": {
@@ -202,7 +208,8 @@
       "newPassword": "새 비밀번호",
       "retypePassword": "새 비밀번호 다시 입력",
       "subtitle": "보안을 위해 계속하기 전에 기본 비밀번호를 변경해야 합니다.",
-      "title": "비밀번호 변경"
+      "title": "비밀번호 변경",
+      "oldPwdNotice": "비밀번호 변경 후에는 기존 비밀번호를 사용할 수 없습니다."
     },
     "face": {
       "autoCapture": "얼굴 감지됨 — 자동 촬영 {{count}}/5...",
@@ -215,7 +222,9 @@
       "tipsTitle": "스캔 팁",
       "title": "안면 인증",
       "verified": "신원 확인 완료!",
-      "verifying": "신원 확인 중..."
+      "verifying": "신원 확인 중...",
+      "tip1": "얼굴을 파란색 프레임 중앙에 맞춰주세요.",
+      "tip2": "조명이 충분히 밝고 얼굴이 어둡지 않도록 하세요."
     }
   },
   "dashboard": {
@@ -319,7 +328,9 @@
       "status": "재직 상태",
       "allStatus": "모든 상태",
       "activeOnly": "재직자만",
-      "allBranches": "모든 지점"
+      "allBranches": "모든 지점",
+      "employmentType": "고용 형태",
+      "activityStatus": "재직 상태"
     },
     "table": {
       "actions": "작업",
@@ -376,7 +387,9 @@
       "noEmail": "이메일 없음",
       "printIdTooltip": "사원증 인쇄",
       "tableMode": "테이블 모드:",
-      "viewAttendanceTooltip": "이 사원의 근태 기록 보기"
+      "viewAttendanceTooltip": "이 사원의 근태 기록 보기",
+      "compactBtn": "간략 보기 (관리자용)",
+      "fullBtn": "전체 보기 (HRD)"
     },
     "batchShiftModal": {
       "confirm": "변경 확인",
@@ -403,7 +416,10 @@
       "updated": "업데이트됨"
     },
     "openTerminatedPage": "퇴사자 페이지 열기",
-    "terminatedBanner": "퇴사자 데이터를 표시하고 있습니다. 모니터링 페이지에서 근속 기간 분석, 사유별 분류 및 전용 보고서를 다운로드할 수 있습니다."
+    "terminatedBanner": "퇴사자 데이터를 표시하고 있습니다. 모니터링 페이지에서 근속 기간 분석, 사유별 분류 및 전용 보고서를 다운로드할 수 있습니다.",
+    "terminated": {
+      "tenure": "근속 기간"
+    }
   },
   "announcements": {
     "title": "사내 공지사항",
@@ -824,8 +840,10 @@
       "title": "예약 자동 백업",
       "upOneLevel": "상위 폴더로 이동",
       "useDefault": "기본값 사용",
-      "weekly": "매주"
-    }
+      "weekly": "매주",
+      "saveBtn": "일정 저장"
+    },
+    "demoDisabledDesc": "데모 데이터의 안정성을 위해 데모 버전에서는 백업 및 복원 기능이 비활성화되어 있습니다."
   },
   "auditLog": {
     "title": "관리자 활동 내역",
@@ -1445,7 +1463,8 @@
       "hoursPlaceholder": "예: 2",
       "reasonLabel": "일괄 연장 사유",
       "reasonPlaceholder": "예: 생산 목표 달성",
-      "title": "일괄 입력 (선택한 사원 자동 채우기)"
+      "title": "일괄 입력 (선택한 사원 자동 채우기)",
+      "applyBtn": "일괄 적용"
     },
     "checkedCount": "{{count}}명 선택됨",
     "deselectAllBtn": "모두 해제",
@@ -1591,7 +1610,8 @@
       "title": "기기에서 PIN 연동 복구"
     },
     "searchPinName": "PIN / 이름 검색...",
-    "unlinkTooltip": "연동 해제 (기기 지문은 삭제 안 함)"
+    "unlinkTooltip": "연동 해제 (기기 지문은 삭제 안 함)",
+    "saveToDeviceAndDb": "기기 및 DB에 저장"
   },
   "users": {
     "title": "사용자 관리",
@@ -2234,7 +2254,8 @@
       "satMovedToShift": "토요일 규칙(반일 / 종일 / 휴무)은 이제 전역 설정이 아니라 위 각 교대 카드에서 개별 설정됩니다. 해당 교대를 수정하여 변경하세요.",
       "selectDeptSection": "부서 / 파트 선택",
       "viaShift": "교대 설정",
-      "workHoursDetail": "교대 근무시간 상세"
+      "workHoursDetail": "교대 근무시간 상세",
+      "applyModalTitle": "부서에 교대 적용"
     },
     "penaltySettings": {
       "title": "벌칙 및 지각 규정",
@@ -2624,7 +2645,9 @@
       "autoSync": "자동 동기화",
       "ipPort": "IP 및 포트",
       "lastSync": "최근 동기화"
-    }
+    },
+    "saveAndSyncEmp": "저장 및 사원 동기화",
+    "runEmpSync": "사원 동기화 실행"
   },
   "attendancePage": {
     "title": "근태 보관소",
@@ -2794,7 +2817,9 @@
     "totalDailyPresent": "일별 총 출근",
     "viewCheckInCctv": "출근 CCTV 사진 보기",
     "viewCheckOutCctv": "퇴근 CCTV 사진 보기",
-    "workHoursLabel": "근무 시간"
+    "workHoursLabel": "근무 시간",
+    "scheduleShort": "일정",
+    "peakAbsent": "최다 결근일"
   },
   "directorDashboard": {
     "badgeActive": "이사 대시보드 — 활성",
@@ -2820,7 +2845,8 @@
     "auditLogs": "감사 로그",
     "auditDesc": "시스템 운영 로그 및 작업 추적",
     "readOnlyTitle": "읽기 전용 모드",
-    "readOnlyDesc": "이 대시보드들은 조직 데이터에 대한 읽기 전용 감독 기능을 제공합니다. 수정 및 승인은 관리자 및 매니저 역할에서 처리합니다."
+    "readOnlyDesc": "이 대시보드들은 조직 데이터에 대한 읽기 전용 감독 기능을 제공합니다. 수정 및 승인은 관리자 및 매니저 역할에서 처리합니다.",
+    "auditFullLogs": "전체 로그 보기"
   },
   "managerDashboard": {
     "title": "부서 대시보드",
@@ -3028,7 +3054,11 @@
     "noAttendanceManualNote": "이 기간에 근태 데이터가 없습니다 — 출석 점수를 수동으로 입력하세요.",
     "noMatchingSearch": "일치하는 검색 결과가 없습니다.",
     "pendingApprovalCount": "{{count}}건 승인 대기",
-    "scoringMethodTip": "점수 평가 방식"
+    "scoringMethodTip": "점수 평가 방식",
+    "modeManual": "수동",
+    "modeAutoHigh": "자동 ↑ (높을수록 우수)",
+    "modeAutoLow": "자동 ↓ (낮을수록 우수)",
+    "exportPdfFailed": "KPI 보고서 PDF 내보내기에 실패했습니다."
   },
   "employee": {
     "home": "홈",
@@ -3258,7 +3288,11 @@
       "scanFailed": "얼굴 스캔에 실패했습니다.",
       "scanTimeout": "얼굴 스캔 시간이 초과되었습니다. 다시 시도해 주세요.",
       "searchingGps": "GPS 신호 검색 중...",
-      "verifyFailed": "얼굴 검증에 실패했습니다."
+      "verifyFailed": "얼굴 검증에 실패했습니다.",
+      "faceNotRegisteredDesc": "얼굴 데이터가 아직 시스템에 등록되지 않았습니다. 프로필 메뉴에서 먼저 등록하거나 HR 부서에 문의하세요.",
+      "openProfile": "내 프로필 열기",
+      "backHome": "홈으로 돌아가기",
+      "retryCamera": "카메라 다시 열기"
     },
     "correctionPage": {
       "title": "조정 신청",
@@ -3667,7 +3701,9 @@
     "tabDailyInput": "일일 실적 입력",
     "targetDateLabel": "목표 날짜:",
     "targetWageLabel": "위 목표 달성 시 급여액 (Rp)",
-    "totalWageLabel": "총 급여"
+    "totalWageLabel": "총 급여",
+    "saveOutputBtn": "작업 실적 저장",
+    "noMatchingWorkers": "필터와 일치하는 목표 일용직 데이터가 없습니다."
   },
   "cctvEnroll": {
     "cameraOff": "카메라가 비활성 상태입니다",
@@ -3744,7 +3780,9 @@
     "rejectedSuccess": "급여가 반려되었습니다.",
     "subtitle": "월별 사원 급여 초안을 검토하고 승인합니다",
     "title": "급여 승인",
-    "totalPayroll": "총 급여 회차"
+    "totalPayroll": "총 급여 회차",
+    "approveFailed": "승인 실패",
+    "rejectFailed": "반려 실패"
   },
   "employeeDocs": {
     "archiveTitle": "사원 문서 보관함",
@@ -3847,7 +3885,8 @@
     "syncFingerIdToDevice": "이전 기기에 지문 ID 변경 사항 동기화 (지문 데이터 유지)",
     "trainingDuration": "수습 기간",
     "trainingEndDate": "수습 종료일",
-    "uploadPhoto": "사진 업로드"
+    "uploadPhoto": "사진 업로드",
+    "autoGenerateId": "ID 자동 생성"
   },
   "employeeOnboarding": {
     "askEmployeeScan": "{{name}}님에게 기기 센서에 손가락을 3회 대도록 안내한 후 아래 확인 버튼을 클릭하세요.",
@@ -4050,5 +4089,14 @@
       "settings-cctv": "↳ AI CCTV 카메라",
       "settings-report": "↳ 근태 보고서"
     }
+  },
+  "locationMap": {
+    "previewTitle": "위치 미리보기",
+    "meters": "미터"
+  },
+  "notFound": {
+    "title": "페이지를 찾을 수 없습니다",
+    "desc": "찾으시는 페이지가 없거나 이동되었습니다. 메인 페이지로 돌아가 주세요.",
+    "homeBtn": "메인 페이지"
   }
 }

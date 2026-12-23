@@ -435,7 +435,7 @@ const ManagerAttendance = () => {
       writeFileWithDemo(wb, `${filePrefix}_${getJakartaTodayString()}.xlsx`);
     } catch (err) {
       console.error('Export error:', err);
-      alert('Gagal export data: ' + err.message);
+      alert(`${t('directorPayroll.exportFailed', 'Gagal mengekspor data')}: ${err.message}`);
     }
   };
 
@@ -650,7 +650,7 @@ const ManagerAttendance = () => {
                     <p className="text-xs font-black text-foreground/50 uppercase tracking-[0.2em] mb-1">{t('attendancePage.personalLate')}</p>
                     <div className="flex items-baseline gap-2">
                       <h2 className="text-5xl font-black text-foreground tracking-tighter">
-                        {formatLateAccumulation(summary.totalLate)}
+                        {formatLateAccumulation(summary.totalLate, i18n.language)}
                       </h2>
                     </div>
                     <div className="flex items-center gap-2 text-rose-600 font-bold text-xs mt-3 bg-rose-50 px-3 py-1.5 rounded-full w-fit">
@@ -851,27 +851,27 @@ const ManagerAttendance = () => {
                       ) : (r.mode === 'Face CCTV' || r.source === 'face_cctv') ? (
                         <span className="inline-flex items-center gap-1.5 bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-lg text-[10px] font-bold border border-indigo-100 shadow-sm" title={t('attendancePage.methodTooltipCctv', 'Deteksi Wajah via CCTV')}>
                           <Camera className="w-3.5 h-3.5 text-indigo-500" />
-                          Face CCTV
+                          {translateMethod('Face CCTV', i18n.language)}
                         </span>
                       ) : (r.mode === 'Face ID' || r.mode === 'Face HP' || r.source === 'face_web') ? (
                         <span className="inline-flex items-center gap-1.5 bg-teal-50 text-teal-700 px-2 py-0.5 rounded-lg text-[10px] font-bold border border-teal-100 shadow-sm" title={t('attendancePage.methodTooltipMobile', 'Deteksi Wajah via HP')}>
                           <Smartphone className="w-3.5 h-3.5 text-teal-500" />
-                          Face HP
+                          {translateMethod('Face HP', i18n.language)}
                         </span>
                       ) : (r.mode === 'Pinned' || r.mode === 'Pin') ? (
                         <span className="inline-flex items-center gap-1.5 bg-amber-50 text-amber-700 px-2 py-0.5 rounded-lg text-[10px] font-bold border border-amber-100 shadow-sm" title={t('attendancePage.methodTooltipPin', 'Menggunakan PIN pada Mesin')}>
                           <Key className="w-3.5 h-3.5 text-amber-500" />
-                          Pinned
+                          {translateMethod('Pinned', i18n.language)}
                         </span>
                       ) : (r.mode === 'Fingered' || r.mode === 'Fingerprint' || r.mode === 'Finger' || r.source === 'fingerprint') ? (
                         <span className="inline-flex items-center gap-1.5 bg-sky-50 text-sky-700 px-2 py-0.5 rounded-lg text-[10px] font-bold border border-sky-100 shadow-sm" title={t('attendancePage.methodTooltipFinger', 'Menggunakan Sidik Jari (Fingerprint)')}>
                           <Fingerprint className="w-3.5 h-3.5 text-sky-500" />
-                          Fingered
+                          {translateMethod('Fingered', i18n.language)}
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1.5 bg-secondary text-foreground/80 px-2 py-0.5 rounded-lg text-[10px] font-bold border border-border shadow-sm" title={t('attendancePage.methodTooltipManual', 'Manual / Koreksi HRD')}>
                           <Edit2 className="w-3 h-3 text-foreground/50" />
-                          Manual
+                          {translateMethod('Manual', i18n.language)}
                         </span>
                       )}
                     </td>
@@ -889,7 +889,7 @@ const ManagerAttendance = () => {
                     <td className="px-6 py-3 sticky right-0 bg-card group-hover:bg-blue-50/50 z-10 border-l border-slate-50 text-center shadow-[-2px_0_5px_-2px_rgba(0,0,0,0.01)]">
                       <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[10px] font-black border uppercase tracking-wider ${statusColor}`}>
                         <Icon className="w-3 h-3" />
-                        {statusLabel}
+                        {translateStatus(r.status, i18n.language)}
                       </span>
                     </td>
                   </tr>
@@ -991,7 +991,7 @@ const ManagerAttendance = () => {
                                 {row.pulangCepatDetails.map((d, i) => (
                                   <div key={i} className="flex justify-between gap-4 py-0.5 border-b border-slate-800 last:border-0">
                                     <span className="font-bold text-slate-200">{formatDate(d.date, i18n.language)}</span>
-                                    <span className="text-foreground/50">({d.checkOut || '--:--'} / Jdwl: {d.shiftEnd || '17:00'})</span>
+                                    <span className="text-foreground/50">({d.checkOut || '--:--'} / {t('attendancePage.scheduleShort', 'Jdwl')}: {d.shiftEnd || '17:00'})</span>
                                   </div>
                                 ))}
                               </div>
@@ -1082,7 +1082,7 @@ const ManagerAttendance = () => {
 // ─── Sub-component FilterBar ─────────────────────────────────
 
 const FilterBar = ({ onApply, isLoading, currentSearch, currentStatus }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [filterDate, setFilterDate] = useState('Today');
   const [customStart, setCustomStart] = useState('');
   const [customEnd, setCustomEnd] = useState('');
@@ -1188,7 +1188,7 @@ const FilterBar = ({ onApply, isLoading, currentSearch, currentStatus }) => {
             { label: t('attendancePage.department'), val: filterDept, setter: setFilterDept, opts: masterOptions.departments.map(d => ({ v: d.name, l: d.name })), onChg: () => { setFilterSection(''); setFilterPosition(''); } },
             { label: t('attendancePage.section'), val: filterSection, setter: setFilterSection, opts: (masterOptions.sections || []).map(s => ({ v: s, l: s })) },
             { label: t('attendancePage.position'), val: filterPosition, setter: setFilterPosition, opts: (masterOptions.positions || []).map(p => ({ v: p, l: p })) },
-            { label: t('attendancePage.status'), val: filterStatus, setter: setFilterStatus, opts: (masterOptions.statuses || []).map(s => ({ v: s, l: STATUS_MAP[s] || s })) }
+            { label: t('attendancePage.status'), val: filterStatus, setter: setFilterStatus, opts: (masterOptions.statuses || []).map(s => ({ v: s, l: translateStatus(s, i18n.language) })) }
           ].map((field, idx) => (
             <div key={idx} className="space-y-2">
               <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{field.label}</label>

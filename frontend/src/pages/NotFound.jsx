@@ -1,7 +1,9 @@
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Home, ArrowLeft, MapPinOff } from 'lucide-react';
 
 const NotFound = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
 
   return (
@@ -22,10 +24,10 @@ const NotFound = () => {
         </h1>
 
         <h2 className="text-2xl font-bold text-foreground mb-3">
-          Halaman Tidak Ditemukan
+          {t('notFound.title', 'Halaman Tidak Ditemukan')}
         </h2>
         <p className="text-foreground/70 text-sm mb-10 leading-relaxed max-w-sm mx-auto">
-          Halaman yang Anda cari tidak ada atau telah dipindahkan. Silakan kembali ke halaman utama.
+          {t('notFound.desc', 'Halaman yang Anda cari tidak ada atau telah dipindahkan. Silakan kembali ke halaman utama.')}
         </p>
 
         {/* Actions */}
@@ -35,14 +37,14 @@ const NotFound = () => {
             className="inline-flex items-center gap-2 px-5 py-3 bg-secondary hover:bg-border text-foreground rounded-xl font-semibold text-sm transition-all"
           >
             <ArrowLeft className="w-4 h-4" />
-            Kembali
+            {t('common.back', 'Kembali')}
           </button>
           <button
             onClick={() => navigate('/')}
             className="inline-flex items-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold text-sm transition-all shadow-lg shadow-blue-600/20"
           >
             <Home className="w-4 h-4" />
-            Halaman Utama
+            {t('notFound.homeBtn', 'Halaman Utama')}
           </button>
         </div>
 

@@ -413,7 +413,7 @@ const KPIEvaluation = () => {
       doc.save(`Rapor_KPI_${kpi.employee.name.replace(/\s+/g, '_')}_${kpi.period}.pdf`);
     } catch (err) {
       console.error('Failed to generate KPI PDF:', err);
-      alert('Gagal mengekspor PDF Rapor KPI.');
+      alert(t('kpi.exportPdfFailed', 'Gagal mengekspor PDF Rapor KPI.'));
     }
   };
 
@@ -873,9 +873,9 @@ const KPIEvaluation = () => {
                           title={t('kpi.scoringMethodTip', 'Cara penilaian skor')}
                           className="w-full mb-1 bg-card border border-border rounded-lg px-2 py-1 text-[10px] font-semibold text-foreground/70 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
                         >
-                          <option value="manual">Manual</option>
-                          <option value="higher">Auto ↑ (tinggi=baik)</option>
-                          <option value="lower">Auto ↓ (rendah=baik)</option>
+                          <option value="manual">{t('kpi.modeManual', 'Manual')}</option>
+                          <option value="higher">{t('kpi.modeAutoHigh', 'Auto ↑ (tinggi=baik)')}</option>
+                          <option value="lower">{t('kpi.modeAutoLow', 'Auto ↓ (rendah=baik)')}</option>
                         </select>
                         <input
                           type="number"

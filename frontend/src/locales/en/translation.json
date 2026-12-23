@@ -120,7 +120,13 @@
     "until": "Until",
     "updating": "Updating...",
     "viewAllCount": "View All ({{count}})",
-    "viewDetail": "View Details"
+    "viewDetail": "View Details",
+    "trendGood": "Good",
+    "trendWatch": "Watch",
+    "closePreview": "Close Preview",
+    "retry": "Try Again",
+    "exportPdf": "Export PDF",
+    "back": "Back"
   },
   "navigation": {
     "groups": {
@@ -202,7 +208,8 @@
       "newPassword": "New Password",
       "retypePassword": "Re-type new password",
       "subtitle": "For security, you must change your default password before continuing.",
-      "title": "Change Your Password"
+      "title": "Change Your Password",
+      "oldPwdNotice": "Your old password can no longer be used once changed."
     },
     "face": {
       "autoCapture": "Face Detected — Auto-capture {{count}}/5...",
@@ -215,7 +222,9 @@
       "tipsTitle": "Scanning Tips",
       "title": "Face Verification",
       "verified": "Identity Verified!",
-      "verifying": "Verifying Identity..."
+      "verifying": "Verifying Identity...",
+      "tip1": "Center your face inside the blue frame.",
+      "tip2": "Ensure bright, even lighting on your face."
     }
   },
   "dashboard": {
@@ -319,7 +328,9 @@
       "status": "Employee Status",
       "allStatus": "All Statuses",
       "activeOnly": "Active Only",
-      "allBranches": "All Branches"
+      "allBranches": "All Branches",
+      "employmentType": "Employment Type",
+      "activityStatus": "Activity Status"
     },
     "table": {
       "actions": "Actions",
@@ -376,7 +387,9 @@
       "noEmail": "No Email",
       "printIdTooltip": "Print ID Card",
       "tableMode": "Table Mode:",
-      "viewAttendanceTooltip": "View This Employee's Attendance History"
+      "viewAttendanceTooltip": "View This Employee's Attendance History",
+      "compactBtn": "Compact View (Executive)",
+      "fullBtn": "Full View (HRD)"
     },
     "batchShiftModal": {
       "confirm": "Confirm Changes",
@@ -403,7 +416,10 @@
       "updated": "Updated"
     },
     "openTerminatedPage": "Open Terminated Employees",
-    "terminatedBanner": "Showing Terminated Employees. You can view tenure analytics, reason categories, or download dedicated reports on the monitoring page."
+    "terminatedBanner": "Showing Terminated Employees. You can view tenure analytics, reason categories, or download dedicated reports on the monitoring page.",
+    "terminated": {
+      "tenure": "Tenure"
+    }
   },
   "announcements": {
     "title": "News & Broadcasts",
@@ -824,8 +840,10 @@
       "title": "Scheduled Automatic Backup",
       "upOneLevel": "Up one level",
       "useDefault": "Use default",
-      "weekly": "Weekly"
-    }
+      "weekly": "Weekly",
+      "saveBtn": "Save Schedule"
+    },
+    "demoDisabledDesc": "Backup & Restore is disabled in the Demo version to preserve demonstration data stability."
   },
   "auditLog": {
     "title": "Admin Activity History",
@@ -1445,7 +1463,8 @@
       "hoursPlaceholder": "e.g., 2",
       "reasonLabel": "Bulk Overtime Reason",
       "reasonPlaceholder": "e.g., Meet Production Target",
-      "title": "Bulk Fill (Auto-Fill Checked Employees)"
+      "title": "Bulk Fill (Auto-Fill Checked Employees)",
+      "applyBtn": "Apply Bulk"
     },
     "checkedCount": "{{count}} selected",
     "deselectAllBtn": "Deselect All",
@@ -1591,7 +1610,8 @@
       "title": "Repair PIN Links from Device"
     },
     "searchPinName": "Search PIN / Name...",
-    "unlinkTooltip": "Unlink (Without Deleting Device Fingerprint)"
+    "unlinkTooltip": "Unlink (Without Deleting Device Fingerprint)",
+    "saveToDeviceAndDb": "Save to Device & DB"
   },
   "users": {
     "title": "User Management",
@@ -2234,7 +2254,8 @@
       "satMovedToShift": "Saturday rules (Half Day / Full / Off) are now configured per shift on each Shift card above rather than globally. Edit a shift to update it.",
       "selectDeptSection": "Select Department / Section",
       "viaShift": "via Shift",
-      "workHoursDetail": "Shift Work Hours Details"
+      "workHoursDetail": "Shift Work Hours Details",
+      "applyModalTitle": "Apply Shift to Departments"
     },
     "penaltySettings": {
       "title": "Penalty & Lateness Rules",
@@ -2624,7 +2645,9 @@
       "autoSync": "Auto Sync",
       "ipPort": "IP & Port",
       "lastSync": "Last Sync"
-    }
+    },
+    "saveAndSyncEmp": "Save & Sync Employees",
+    "runEmpSync": "Run Employee Sync"
   },
   "attendancePage": {
     "title": "Attendance Archive",
@@ -2680,7 +2703,7 @@
     "kpiTotal": "Total Records",
     "kpiPresent": "Present",
     "kpiLate": "Late",
-    "kpiMangkir": "Mangkir",
+    "kpiMangkir": "Unexcused",
     "kpiEarlyDeparture": "Early Departure",
     "kpiAbsent": "Absent",
     "kpiTotalLate": "Total Late Time",
@@ -2794,7 +2817,9 @@
     "totalDailyPresent": "Daily Total Present",
     "viewCheckInCctv": "View Check-In CCTV Photo",
     "viewCheckOutCctv": "View Check-Out CCTV Photo",
-    "workHoursLabel": "Work Hours"
+    "workHoursLabel": "Work Hours",
+    "scheduleShort": "Sched",
+    "peakAbsent": "Peak Absence"
   },
   "directorDashboard": {
     "badgeActive": "Director Dashboard — Active",
@@ -2820,7 +2845,8 @@
     "auditLogs": "Audit Logs",
     "auditDesc": "Track system operational logs and actions",
     "readOnlyTitle": "Read-Only Mode",
-    "readOnlyDesc": "This dashboard provides read-only oversight of organizational data. Modifications and approvals are handled by Admin and Manager roles."
+    "readOnlyDesc": "This dashboard provides read-only oversight of organizational data. Modifications and approvals are handled by Admin and Manager roles.",
+    "auditFullLogs": "Audit Full Logs"
   },
   "managerDashboard": {
     "title": "Unit Dashboard",
@@ -3028,7 +3054,11 @@
     "noAttendanceManualNote": "No attendance data for this period — enter attendance score manually.",
     "noMatchingSearch": "No matching search results.",
     "pendingApprovalCount": "{{count}} pending approval",
-    "scoringMethodTip": "Scoring method"
+    "scoringMethodTip": "Scoring method",
+    "modeManual": "Manual",
+    "modeAutoHigh": "Auto ↑ (higher=better)",
+    "modeAutoLow": "Auto ↓ (lower=better)",
+    "exportPdfFailed": "Failed to export KPI Report PDF."
   },
   "employee": {
     "home": "Home",
@@ -3258,7 +3288,11 @@
       "scanFailed": "Failed to scan face.",
       "scanTimeout": "Face scan timed out. Please try again.",
       "searchingGps": "Searching GPS Signal...",
-      "verifyFailed": "Failed to verify face."
+      "verifyFailed": "Failed to verify face.",
+      "faceNotRegisteredDesc": "Your face data is not registered yet. Please enroll your face via the Profile menu or contact HR.",
+      "openProfile": "Open My Profile",
+      "backHome": "Back to Home",
+      "retryCamera": "Retry Opening Camera"
     },
     "correctionPage": {
       "title": "Request Correction",
@@ -3667,7 +3701,9 @@
     "tabDailyInput": "Daily Output Input",
     "targetDateLabel": "Target Date:",
     "targetWageLabel": "Wage Value for Target Above (Rp)",
-    "totalWageLabel": "Total Wage"
+    "totalWageLabel": "Total Wage",
+    "saveOutputBtn": "Save Output",
+    "noMatchingWorkers": "No target daily workers match the filter."
   },
   "cctvEnroll": {
     "cameraOff": "Camera is not active",
@@ -3744,7 +3780,9 @@
     "rejectedSuccess": "Payroll rejected.",
     "subtitle": "Review and approve draft monthly payroll for employees",
     "title": "Payroll Approval",
-    "totalPayroll": "Total Payroll Runs"
+    "totalPayroll": "Total Payroll Runs",
+    "approveFailed": "Failed to approve",
+    "rejectFailed": "Failed to reject"
   },
   "employeeDocs": {
     "archiveTitle": "Employee Document Archive",
@@ -3847,7 +3885,8 @@
     "syncFingerIdToDevice": "Sync Finger ID change to previous devices (keeps fingerprints intact)",
     "trainingDuration": "Training Duration",
     "trainingEndDate": "Training End Date",
-    "uploadPhoto": "Upload Photo"
+    "uploadPhoto": "Upload Photo",
+    "autoGenerateId": "Auto-Generate ID"
   },
   "employeeOnboarding": {
     "askEmployeeScan": "Ask {{name}} to place their finger 3 times on the device sensor, then click Verify below.",
@@ -4050,5 +4089,14 @@
       "settings-cctv": "↳ AI CCTV Cameras",
       "settings-report": "↳ Attendance Reports"
     }
+  },
+  "locationMap": {
+    "previewTitle": "Location Preview",
+    "meters": "Meters"
+  },
+  "notFound": {
+    "title": "Page Not Found",
+    "desc": "The page you are looking for does not exist or has been moved. Please return to the home page.",
+    "homeBtn": "Go to Home"
   }
 }

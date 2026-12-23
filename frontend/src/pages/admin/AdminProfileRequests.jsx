@@ -152,7 +152,7 @@ const AdminProfileRequests = () => {
           className="bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:opacity-70 text-white px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-sm transition-all active:scale-95 cursor-pointer self-start md:self-auto shrink-0"
         >
           <FileText className="w-4 h-4" />
-          Ekspor PDF Log
+          {t('common.exportPdf', 'Ekspor PDF')}
         </button>
       </div>
 

@@ -662,7 +662,7 @@ const OvertimeSPL = () => {
                 onClick={handleApplyBulk}
                 className="w-full bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 px-6 py-3 rounded-xl text-[10px] font-bold uppercase tracking-wider transition-all h-[42px] cursor-pointer"
               >
-                Terapkan Massal
+                {t('overtimeSpl.bulkFill.applyBtn', 'Terapkan Massal')}
               </button>
             </div>
 
@@ -681,7 +681,7 @@ const OvertimeSPL = () => {
                       onClick={handleClearFile}
                       className="text-xs text-red-500 hover:text-red-750 font-bold ml-2 cursor-pointer"
                     >
-                      Batal
+                      {t('common.cancel', 'Batal')}
                     </button>
                   </div>
                 ) : (

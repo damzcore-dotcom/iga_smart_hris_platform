@@ -620,7 +620,7 @@ export default function MasterDataBhl() {
                       onClick={() => setIsQuickShiftOpen(true)}
                       className="text-[10px] font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
                     >
-                      + Buat Shift Baru
+                      + {t('masterDataBhl.quickShift.title', 'Buat Shift Baru')}
                     </button>
                   </div>
                   <select value={newBhl.shiftId} onChange={e => setNewBhl({...newBhl, shiftId: e.target.value})} className="w-full px-4 py-2.5 bg-card border border-border rounded-xl text-xs focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all cursor-pointer">
@@ -689,7 +689,7 @@ export default function MasterDataBhl() {
                           onClick={() => setIsQuickJobOpen(true)}
                           className="text-[10px] font-bold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
                         >
-                          + Buat Pekerjaan Target Baru
+                          + {t('masterDataBhl.quickJob.title', 'Buat Pekerjaan Target Baru')}
                         </button>
                       </div>
                       <select
@@ -803,7 +803,7 @@ export default function MasterDataBhl() {
                 onClick={() => setIsQuickShiftOpen(false)}
                 className="px-4 py-2 text-xs font-bold text-muted-foreground hover:bg-secondary rounded-xl"
               >
-                Batal
+                {t('common.cancel', 'Batal')}
               </button>
               <button
                 type="button"
@@ -898,7 +898,7 @@ export default function MasterDataBhl() {
                 onClick={() => setIsQuickJobOpen(false)}
                 className="px-4 py-2 text-xs font-bold text-muted-foreground hover:bg-secondary rounded-xl"
               >
-                Batal
+                {t('common.cancel', 'Batal')}
               </button>
               <button
                 type="button"

@@ -41,7 +41,7 @@ const DirectorPayroll = () => {
       alert(t('directorPayroll.approvedSuccess', 'Penggajian berhasil disetujui.'));
       fetchPayrolls();
     } catch (err) {
-      alert('Failed to approve: ' + err.message);
+      alert(`${t('directorPayroll.approveFailed', 'Gagal menyetujui')}: ${err.message}`);
     }
   };
 
@@ -53,7 +53,7 @@ const DirectorPayroll = () => {
       alert(t('directorPayroll.rejectedSuccess', 'Penggajian ditolak.'));
       fetchPayrolls();
     } catch (err) {
-      alert('Failed to reject: ' + err.message);
+      alert(`${t('directorPayroll.rejectFailed', 'Gagal menolak')}: ${err.message}`);
     }
   };
 
