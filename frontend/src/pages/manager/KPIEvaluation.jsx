@@ -15,7 +15,7 @@ const STATUS_COLORS = {
 };
 
 const KPIEvaluation = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const currentYear = new Date().getFullYear();
   const currentQuarter = Math.floor(new Date().getMonth() / 3) + 1;
@@ -262,6 +262,9 @@ const KPIEvaluation = () => {
 
   const exportKPIToPDF = (kpi) => {
     try {
+      const lang = i18n.language || 'id';
+      const isIndo = lang.startsWith('id');
+      const localeStr = isIndo ? 'id-ID' : 'en-US';
       const doc = new jsPDF();
       
       // Border & premium frame
@@ -279,8 +282,18 @@ const KPIEvaluation = () => {
       
       doc.setFontSize(10);
       doc.setTextColor(100, 116, 139); // slate-500
-      doc.text('Sistem Manajemen Kinerja & Evaluasi Karyawan', 14, 33);
-      doc.text('Telepon: +62 812-3456-7890 | Email: support@smarthris.com', 14, 38);
+      doc.text(
+        isIndo
+          ? 'Sistem Manajemen Kinerja & Evaluasi Karyawan'
+          : 'Employee Performance Management & Evaluation System',
+        14, 33
+      );
+      doc.text(
+        isIndo
+          ? 'Telepon: +62 812-3456-7890 | Email: support@smarthris.com'
+          : 'Phone: +62 812-3456-7890 | Email: support@smarthris.com',
+        14, 38
+      );
       
       doc.setDrawColor(241, 245, 249); // slate-100
       doc.line(14, 42, 196, 42);
@@ -289,33 +302,61 @@ const KPIEvaluation = () => {
       doc.setFontSize(14);
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(30, 41, 59); // slate-800
-      doc.text('RAPOR EVALUASI KINERJA (KPI)', 14, 50);
+      doc.text(
+        isIndo ? 'RAPOR EVALUASI KINERJA (KPI)' : 'PERFORMANCE EVALUATION REPORT (KPI)',
+        14, 50
+      );
       
       // Employee Info Grid (Two columns)
       doc.setFontSize(9);
       doc.setFont('helvetica', 'bold');
-      doc.text('INFORMASI KARYAWAN', 14, 58);
+      doc.text(isIndo ? 'INFORMASI KARYAWAN' : 'EMPLOYEE INFORMATION', 14, 58);
       
       doc.setFillColor(248, 250, 252); // slate-50
       doc.rect(14, 61, 182, 32, 'F');
       doc.rect(14, 61, 182, 32, 'D');
       
       doc.setFont('helvetica', 'normal');
-      doc.text(`Nama Karyawan  :  ${kpi.employee.name}`, 18, 68);
-      doc.text(`NIK Karyawan   :  ${kpi.employee.employeeCode}`, 18, 74);
-      doc.text(`Jabatan        :  ${kpi.employee.position || '-'}`, 18, 80);
-      doc.text(`Departemen     :  ${kpi.employee.department?.name || 'Umum'}`, 18, 86);
-      
-      doc.text(`Periode Penilaian :  ${kpi.period}`, 110, 68);
-      doc.text(`Tanggal Cetak     :  ${new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}`, 110, 74);
-      doc.text(`Dinilai Oleh      :  @${kpi.evaluatedBy}`, 110, 80);
-      doc.text(`Status Kelulusan  :  ${kpi.status === 'APPROVED' ? 'DISETUJUI (SAH)' : 'MENUNGGU PERSETUJUAN'}`, 110, 86);
+      const approvalText = kpi.status === 'APPROVED'
+        ? (isIndo ? 'DISETUJUI (SAH)' : 'APPROVED (VERIFIED)')
+        : kpi.status === 'REJECTED'
+        ? (isIndo ? 'DITOLAK' : 'REJECTED')
+        : (isIndo ? 'MENUNGGU PERSETUJUAN' : 'PENDING APPROVAL');
+      const printedDate = new Date().toLocaleDateString(localeStr, { day: '2-digit', month: 'long', year: 'numeric' });
+      const defaultDept = isIndo ? 'Umum' : 'General';
+
+      if (isIndo) {
+        doc.text(`Nama Karyawan  :  ${kpi.employee.name}`, 18, 68);
+        doc.text(`NIK Karyawan   :  ${kpi.employee.employeeCode}`, 18, 74);
+        doc.text(`Jabatan        :  ${kpi.employee.position || '-'}`, 18, 80);
+        doc.text(`Departemen     :  ${kpi.employee.department?.name || defaultDept}`, 18, 86);
+        
+        doc.text(`Periode Penilaian :  ${kpi.period}`, 110, 68);
+        doc.text(`Tanggal Cetak     :  ${printedDate}`, 110, 74);
+        doc.text(`Dinilai Oleh      :  @${kpi.evaluatedBy}`, 110, 80);
+        doc.text(`Status Kelulusan  :  ${approvalText}`, 110, 86);
+      } else {
+        doc.text(`Employee Name  :  ${kpi.employee.name}`, 18, 68);
+        doc.text(`Employee ID    :  ${kpi.employee.employeeCode}`, 18, 74);
+        doc.text(`Position       :  ${kpi.employee.position || '-'}`, 18, 80);
+        doc.text(`Department     :  ${kpi.employee.department?.name || defaultDept}`, 18, 86);
+        
+        doc.text(`Evaluation Period :  ${kpi.period}`, 110, 68);
+        doc.text(`Print Date        :  ${printedDate}`, 110, 74);
+        doc.text(`Evaluated By      :  @${kpi.evaluatedBy}`, 110, 80);
+        doc.text(`Approval Status   :  ${approvalText}`, 110, 86);
+      }
       
       // KPI Details Table
       doc.setFont('helvetica', 'bold');
-      doc.text('DETAIL PENCAPAIAN SASARAN KERJA', 14, 101);
+      doc.text(
+        isIndo ? 'DETAIL PENCAPAIAN SASARAN KERJA' : 'KEY PERFORMANCE ACHIEVEMENT DETAILS',
+        14, 101
+      );
       
-      const tableColumn = ["No", "Indikator Kinerja (KPI)", "Bobot", "Target", "Realisasi", "Nilai (0-100)", "Skor Tertimbang"];
+      const tableColumn = isIndo
+        ? ["No", "Indikator Kinerja (KPI)", "Bobot", "Target", "Realisasi", "Nilai (0-100)", "Skor Tertimbang"]
+        : ["No", "KPI Indicator", "Weight", "Target", "Actual", "Score (0-100)", "Weighted Score"];
       const tableRows = [];
       
       let kpiDetails = [];
@@ -366,7 +407,10 @@ const KPIEvaluation = () => {
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(11);
       doc.setTextColor(30, 41, 59);
-      doc.text('TOTAL SKOR EVALUASI AKHIR (WEIGHTED SCORE):', 18, finalY + 10);
+      doc.text(
+        isIndo ? 'TOTAL SKOR EVALUASI AKHIR (WEIGHTED SCORE):' : 'FINAL WEIGHTED EVALUATION SCORE:',
+        18, finalY + 10
+      );
       
       doc.setFontSize(16);
       doc.setTextColor(37, 99, 235); // Royal Blue
@@ -378,7 +422,7 @@ const KPIEvaluation = () => {
         doc.setFontSize(9);
         doc.setFont('helvetica', 'bold');
         doc.setTextColor(100, 116, 139);
-        doc.text('Catatan Evaluator / HRD:', 14, feedbackY);
+        doc.text(isIndo ? 'Catatan Evaluator / HRD:' : 'Evaluator / HRD Notes:', 14, feedbackY);
         
         doc.setFont('helvetica', 'italic');
         doc.setFontSize(9);
@@ -394,23 +438,29 @@ const KPIEvaluation = () => {
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(30, 41, 59);
       
-      doc.text('Karyawan Bersangkutan,', 25, signatureY);
+      doc.text(isIndo ? 'Karyawan Bersangkutan,' : 'Employee,', 25, signatureY);
       doc.line(25, signatureY + 20, 75, signatureY + 20);
       doc.setFont('helvetica', 'normal');
       doc.text(kpi.employee.name, 25, signatureY + 24);
       
       doc.setFont('helvetica', 'bold');
-      doc.text('Evaluator (Manager/HRD),', 125, signatureY);
+      doc.text(isIndo ? 'Evaluator (Manager/HRD),' : 'Evaluator (Manager/HRD),', 125, signatureY);
       doc.line(125, signatureY + 20, 175, signatureY + 20);
       doc.setFont('helvetica', 'normal');
       doc.text(`@${kpi.evaluatedBy}`, 125, signatureY + 24);
       
-      // Footer page numbers
+      // Footer disclaimer
       doc.setFontSize(8);
       doc.setTextColor(148, 163, 184); // slate-400
-      doc.text('Dokumen ini dihasilkan secara otomatis oleh Smart HRIS Platform. Sah dan berlaku tanpa tanda tangan basah.', 14, 280);
+      doc.text(
+        isIndo
+          ? 'Dokumen ini dihasilkan secara otomatis oleh Smart HRIS Platform. Sah dan berlaku tanpa tanda tangan basah.'
+          : 'This document is automatically generated by Smart HRIS Platform and is valid without a physical signature.',
+        14, 280
+      );
       
-      doc.save(`Rapor_KPI_${kpi.employee.name.replace(/\s+/g, '_')}_${kpi.period}.pdf`);
+      const filePrefix = isIndo ? 'Rapor_KPI' : 'KPI_Report';
+      doc.save(`${filePrefix}_${kpi.employee.name.replace(/\s+/g, '_')}_${kpi.period}.pdf`);
     } catch (err) {
       console.error('Failed to generate KPI PDF:', err);
       alert(t('kpi.exportPdfFailed', 'Gagal mengekspor PDF Rapor KPI.'));

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { getStatusLabel, getStatusColor, normalizeStatus } from '../../utils/statusUtils';
+import { getStatusLabel, getStatusColor, normalizeStatusCategory } from '../../utils/statusUtils';
 
 const PrintableAttendanceReport = ({ detail, logs, company, config }) => {
   const { t, i18n } = useTranslation();
@@ -128,7 +128,7 @@ const PrintableAttendanceReport = ({ detail, logs, company, config }) => {
                   <td className="py-2 px-2">{log.checkOut ? formatTime(log.checkOut) : (log.out || '-')}</td>
                   <td className="py-2 px-2 font-semibold">
                     <span className={getStatusColor(log.status).split(' ')[1]}>
-                      {getStatusLabel(log.status)}
+                      {t(`attendanceStatuses.${normalizeStatusCategory(log)}.label`, getStatusLabel(log.status))}
                     </span>
                   </td>
                   <td className="py-2 px-2 text-right text-amber-600 font-bold">{log.lateMinutes > 0 ? log.lateMinutes : '-'}</td>

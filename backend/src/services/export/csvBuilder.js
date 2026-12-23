@@ -1,4 +1,5 @@
 const { COLUMN_DEFS } = require('./excelBuilder');
+const { getExportI18n } = require('./exportI18n');
 
 /**
  * Escape CSV field value
@@ -15,13 +16,20 @@ const escapeCsvValue = (val) => {
 /**
  * Generate CSV string with UTF-8 BOM (mendukung tabel datar maupun MONTHLY_MATRIX)
  */
-const buildCsvStream = (rows = [], columns = [], period = null) => {
+const buildCsvStream = (rows = [], columns = [], period = null, lang = 'id') => {
+  const i18n = getExportI18n(lang);
+  const { columns: colLabels, statuses, meta } = i18n;
   const lines = [];
 
   // Khusus MONTHLY_MATRIX: ratakan kolom tanggal dinamis + ringkasan
   if (rows.length > 0 && rows[0]?.days) {
     const dateKeys = Object.keys(rows[0].days).sort();
-    const headers = ['NIK', 'Nama Karyawan', 'Departemen', ...dateKeys, 'Hadir', 'Telat', 'Tdk Lengkap', 'Alpa', 'S/I/C', 'Telat (Mnt)', '% Kehadiran'];
+    const headers = [
+      colLabels.nik, colLabels.name, colLabels.department,
+      ...dateKeys,
+      colLabels.totalHadir, colLabels.totalTelat, colLabels.totalTidakLengkap,
+      colLabels.totalAlpa, meta.csvLeaveCol, colLabels.lateMinutes, colLabels.rate
+    ];
     lines.push(headers.map(h => escapeCsvValue(h)).join(','));
 
     rows.forEach(row => {
@@ -45,7 +53,10 @@ const buildCsvStream = (rows = [], columns = [], period = null) => {
     return '\uFEFF' + lines.join('\r\n');
   }
 
-  const activeCols = columns.map(c => COLUMN_DEFS[c] || { header: c, key: c });
+  const activeCols = columns.map(c => {
+    const def = COLUMN_DEFS[c];
+    return { key: def ? def.key : c, header: colLabels[c] || (def ? def.header : c) };
+  });
 
   // Header line
   lines.push(activeCols.map(c => escapeCsvValue(c.header)).join(','));
@@ -54,7 +65,9 @@ const buildCsvStream = (rows = [], columns = [], period = null) => {
   rows.forEach(row => {
     const rowValues = activeCols.map(col => {
       let val = row[col.key];
-      if (col.key === 'rate') {
+      if (col.key === 'statusCategory' && val) {
+        val = statuses[val] || val;
+      } else if (col.key === 'rate') {
         if (typeof val === 'number') val = `${(val * 100).toFixed(1)}%`;
         else if (val && typeof val === 'object' && val.percentage !== undefined) val = `${val.percentage}%`;
       }

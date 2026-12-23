@@ -3991,7 +3991,10 @@
       "overtimeDesc": "사원 연장근로 시간 목록"
     },
     "useExcelFormulas": "합계 행에 기본 Excel 수식(COUNTIF, SUM) 사용",
-    "zipPerDept": "부서별 파일 (ZIP)"
+    "zipPerDept": "부서별 파일 (ZIP)",
+    "bgFailed": "백그라운드 내보내기 실패",
+    "exportFailed": "내보내기 실패",
+    "downloadFailed": "파일 다운로드 실패"
   },
   "geo": {
     "accuracyTooLow": "GPS 정확도가 너무 낮습니다 (±{{acc}}m, 최대 허용 {{max}}m). 개방된 공간이나 창가로 이동한 후 \"GPS 새로고침\"을 누르세요.",

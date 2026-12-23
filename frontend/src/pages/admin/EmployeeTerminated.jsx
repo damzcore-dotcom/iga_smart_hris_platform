@@ -13,7 +13,7 @@ import { formatJakartaDate } from '../../utils/dateUtils';
 import { toJakartaDateString, getJakartaTodayString } from '../../utils/dateUtils';
 
 const EmployeeTerminated = ({ isReadOnly = false }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState('');
@@ -102,19 +102,37 @@ const EmployeeTerminated = ({ isReadOnly = false }) => {
   const handleExportToExcel = () => {
     setIsExporting(true);
     try {
-      const headers = [
-        'NIK', 'Nama Karyawan', 'Departemen', 'Jabatan', 'Bagian', 'Status', 
-        'Tanggal Masuk', 'Tanggal Keluar', 'Masa Kerja', 'Kategori Alasan', 'Alasan Keluar', 
+      const lang = i18n.language || 'id';
+      const isIndo = lang.startsWith('id');
+      const isKo = lang.startsWith('ko');
+      const isZh = lang.startsWith('zh');
+
+      const headers = isIndo ? [
+        'NIK', 'Nama Karyawan', 'Departemen', 'Jabatan', 'Bagian', 'Status',
+        'Tanggal Masuk', 'Tanggal Keluar', 'Masa Kerja', 'Kategori Alasan', 'Alasan Keluar',
         'Keterangan', 'Email', 'No HP'
+      ] : isKo ? [
+        '사원번호', '사원명', '부서', '직급', '파트', '상태',
+        '입사일', '퇴사일', '근속 기간', '퇴사 유형', '퇴사 사유',
+        '비고', '이메일', '휴대폰 번호'
+      ] : isZh ? [
+        '工号', '员工姓名', '部门', '职位', '班组', '状态',
+        '入职日期', '离职日期', '工龄', '原因分类', '离职原因',
+        '备注', '邮箱', '手机号'
+      ] : [
+        'Employee ID', 'Employee Name', 'Department', 'Position', 'Section', 'Status',
+        'Join Date', 'Termination Date', 'Tenure', 'Reason Category', 'Termination Reason',
+        'Notes', 'Email', 'Phone Number'
       ];
 
+      const terminatedLabel = isIndo ? 'Keluar' : isKo ? '퇴사' : isZh ? '离职' : 'Terminated';
       const rows = filtered.map(emp => [
         { t: 's', v: String(emp.employeeCode || emp.id || '') },
         emp.name || '',
         emp.dept || '',
         emp.position || '',
         emp.section || '',
-        emp.status || 'Terminated',
+        emp.status || terminatedLabel,
         emp.joinDate ? toJakartaDateString(new Date(emp.joinDate)) : '',
         emp.terminationDate ? toJakartaDateString(new Date(emp.terminationDate)) : '',
         calculateTenure(emp.joinDate, emp.terminationDate),
@@ -127,10 +145,12 @@ const EmployeeTerminated = ({ isReadOnly = false }) => {
 
       const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Karyawan_Keluar");
-      writeFileWithDemo(wb, `Data_Karyawan_Keluar_${getJakartaTodayString()}.xlsx`);
+      const sheetName = isIndo ? 'Karyawan_Keluar' : isKo ? '퇴사자_목록' : isZh ? '离职员工' : 'Terminated_Employees';
+      const filePrefix = isIndo ? 'Data_Karyawan_Keluar' : isKo ? '퇴사자_데이터' : isZh ? '离职员工数据' : 'Terminated_Employees';
+      XLSX.utils.book_append_sheet(wb, ws, sheetName);
+      writeFileWithDemo(wb, `${filePrefix}_${getJakartaTodayString()}.xlsx`);
     } catch (err) {
-      alert(`Gagal mengekspor data: ${err.message}`);
+      alert(`${t('common.error', 'Gagal mengekspor data')}: ${err.message}`);
     } finally {
       setIsExporting(false);
     }

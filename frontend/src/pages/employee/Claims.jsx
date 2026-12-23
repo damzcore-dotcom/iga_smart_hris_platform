@@ -44,6 +44,11 @@ const Claims = () => {
 
   const exportToPDF = () => {
     try {
+      const lang = i18n.language || 'id';
+      const isIndo = lang.startsWith('id');
+      const pdfLang = isIndo ? 'id' : 'en';
+      const pdfT = i18n.getFixedT(pdfLang);
+      const localeStr = isIndo ? 'id-ID' : 'en-US';
       const doc = new jsPDF();
       
       // Page title
@@ -53,26 +58,26 @@ const Claims = () => {
       
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(12);
-      doc.text(t('claims.pdfReportTitle', 'Laporan Riwayat Klaim Reimbursement'), 14, 28);
+      doc.text(pdfT('claims.pdfReportTitle', isIndo ? 'Laporan Riwayat Klaim Reimbursement' : 'Reimbursement Claim History Report'), 14, 28);
       doc.setFontSize(10);
-      doc.text(`${t('claims.pdfPrintedAt', 'Dicetak pada')}: ${new Date().toLocaleString(i18n.language || 'id-ID')}`, 14, 34);
+      doc.text(`${pdfT('claims.pdfPrintedAt', isIndo ? 'Dicetak pada' : 'Printed at')}: ${new Date().toLocaleString(localeStr)}`, 14, 34);
       
       const tableColumn = [
-        t('claims.pdfColNo', 'No'), 
-        t('common.date', 'Tanggal'), 
-        t('claims.pdfColTitle', 'Judul Klaim'), 
-        t('claims.pdfColCategory', 'Kategori'), 
-        t('claims.pdfColAmount', 'Nominal'), 
-        t('common.status', 'Status'), 
-        t('claims.pdfColNote', 'Catatan')
+        pdfT('claims.pdfColNo', 'No'), 
+        pdfT('common.date', isIndo ? 'Tanggal' : 'Date'), 
+        pdfT('claims.pdfColTitle', isIndo ? 'Judul Klaim' : 'Claim Title'), 
+        pdfT('claims.pdfColCategory', isIndo ? 'Kategori' : 'Category'), 
+        pdfT('claims.pdfColAmount', isIndo ? 'Nominal' : 'Amount'), 
+        pdfT('common.status', 'Status'), 
+        pdfT('claims.pdfColNote', isIndo ? 'Catatan' : 'Notes')
       ];
       const tableRows = [];
       
       claims.forEach((claim, index) => {
-        const dateStr = new Date(claim.createdAt).toLocaleDateString(i18n.language || 'id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
-        const amountStr = `Rp ${claim.amount.toLocaleString(i18n.language || 'id-ID')}`;
-        const categoryStr = t(`claims.categories.${claim.category}`) || claim.category;
-        const statusStr = t(`claims.statuses.${claim.status}`) || claim.status;
+        const dateStr = new Date(claim.createdAt).toLocaleDateString(localeStr, { day: '2-digit', month: 'short', year: 'numeric' });
+        const amountStr = `Rp ${claim.amount.toLocaleString(localeStr)}`;
+        const categoryStr = pdfT(`claims.categories.${claim.category}`) || claim.category;
+        const statusStr = pdfT(`claims.statuses.${claim.status}`) || claim.status;
         const noteStr = claim.reviewNote || '-';
         
         tableRows.push([
@@ -98,7 +103,8 @@ const Claims = () => {
         }
       });
       
-      doc.save(`Riwayat_Klaim_${new Date().toISOString().slice(0,10)}.pdf`);
+      const filePrefix = isIndo ? 'Riwayat_Klaim' : 'Claim_History';
+      doc.save(`${filePrefix}_${new Date().toISOString().slice(0,10)}.pdf`);
     } catch (err) {
       console.error('Failed to generate PDF:', err);
       alert(t('claims.pdfExportError', 'Gagal mengekspor PDF. Pastikan data termuat dengan benar.'));

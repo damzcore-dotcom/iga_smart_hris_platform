@@ -3991,7 +3991,10 @@
       "overtimeDesc": "Daftar jam lembur karyawan"
     },
     "useExcelFormulas": "Gunakan rumus Excel asli (COUNTIF, SUM) untuk baris total",
-    "zipPerDept": "File per dept (ZIP)"
+    "zipPerDept": "File per dept (ZIP)",
+    "bgFailed": "Proses background export gagal",
+    "exportFailed": "Export gagal",
+    "downloadFailed": "Gagal mengunduh file"
   },
   "geo": {
     "accuracyTooLow": "Akurasi GPS masih terlalu rendah (±{{acc}}m, batas maks {{max}}m). Pindah ke area terbuka atau dekat jendela lalu tekan \"Perbarui GPS\".",

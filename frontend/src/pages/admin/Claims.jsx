@@ -23,7 +23,7 @@ const STATUS_COLORS = {
 };
 
 const AdminClaims = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const [statusFilter, setStatusFilter] = useState('PENDING');
   const [searchTerm, setSearchTerm] = useState('');
@@ -85,6 +85,11 @@ const AdminClaims = () => {
 
   const exportToPDF = () => {
     try {
+      const lang = i18n.language || 'id';
+      const isIndo = lang.startsWith('id');
+      const pdfLang = isIndo ? 'id' : 'en';
+      const pdfT = i18n.getFixedT(pdfLang);
+      const localeStr = isIndo ? 'id-ID' : 'en-US';
       const doc = new jsPDF('landscape');
       
       // Page title
@@ -94,19 +99,29 @@ const AdminClaims = () => {
       
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(12);
-      doc.text(`Rekapitulasi Klaim Reimbursement (${statusFilter === 'All' ? 'Semua Status' : statusFilter})`, 14, 28);
+      const statusLabel = statusFilter === 'All'
+        ? (isIndo ? 'Semua Status' : 'All Statuses')
+        : (pdfT(`claims.statuses.${statusFilter}`, statusFilter));
+      doc.text(
+        isIndo
+          ? `Rekapitulasi Klaim Reimbursement (${statusLabel})`
+          : `Reimbursement Claims Recapitulation (${statusLabel})`,
+        14, 28
+      );
       doc.setFontSize(10);
-      doc.text(`Dicetak pada: ${new Date().toLocaleString('id-ID')}`, 14, 34);
+      doc.text(`${isIndo ? 'Dicetak pada' : 'Printed at'}: ${new Date().toLocaleString(localeStr)}`, 14, 34);
       
-      const tableColumn = ["No", "Karyawan", "NIK", "Departemen", "Judul Klaim", "Kategori", "Nominal", "Tanggal", "Status"];
+      const tableColumn = isIndo
+        ? ["No", "Karyawan", "NIK", "Departemen", "Judul Klaim", "Kategori", "Nominal", "Tanggal", "Status"]
+        : ["No", "Employee", "Employee ID", "Department", "Claim Title", "Category", "Amount", "Date", "Status"];
       const tableRows = [];
       
       filteredClaims.forEach((claim, index) => {
-        const dateStr = new Date(claim.createdAt).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
-        const amountStr = `Rp ${claim.amount.toLocaleString('id-ID')}`;
-        const categoryStr = t(`claims.categories.${claim.category}`) || claim.category;
-        const statusStr = t(`claims.statuses.${claim.status}`) || claim.status;
-        const deptStr = claim.employee.department?.name || 'Umum';
+        const dateStr = new Date(claim.createdAt).toLocaleDateString(localeStr, { day: '2-digit', month: 'short', year: 'numeric' });
+        const amountStr = `Rp ${claim.amount.toLocaleString(localeStr)}`;
+        const categoryStr = pdfT(`claims.categories.${claim.category}`) || claim.category;
+        const statusStr = pdfT(`claims.statuses.${claim.status}`) || claim.status;
+        const deptStr = claim.employee.department?.name || (isIndo ? 'Umum' : 'General');
         
         tableRows.push([
           index + 1,
@@ -133,10 +148,11 @@ const AdminClaims = () => {
         }
       });
       
-      doc.save(`Rekap_Klaim_${statusFilter}_${new Date().toISOString().slice(0,10)}.pdf`);
+      const filePrefix = isIndo ? 'Rekap_Klaim' : 'Reimbursement_Claims_Report';
+      doc.save(`${filePrefix}_${statusFilter}_${new Date().toISOString().slice(0,10)}.pdf`);
     } catch (err) {
       console.error('Failed to generate PDF:', err);
-      alert('Gagal mengekspor PDF. Pastikan data termuat dengan benar.');
+      alert(t('claims.pdfExportError', 'Gagal mengekspor PDF. Pastikan data termuat dengan benar.'));
     }
   };
 

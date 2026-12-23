@@ -1206,23 +1206,23 @@ const Attendance = () => {
     try {
       const lang = i18n.language || 'id';
       const isIndo = lang.startsWith('id');
-      const isKo = lang.startsWith('ko');
-      const isZh = lang.startsWith('zh');
-      const minStr = isIndo ? 'menit' : isKo ? '분' : isZh ? '分钟' : 'min';
+      // jsPDF built-in Helvetica only supports Latin glyphs; use 'id' for Indonesian and clean 'en' for EN/KO/ZH
+      const pdfLang = isIndo ? 'id' : 'en';
+      const minStr = isIndo ? 'menit' : 'min';
 
       const labels = {
-        titleRekap: isIndo ? 'REKAPITULASI ABSENSI' : isKo ? '부서별 근태 요약' : isZh ? '部门考勤汇总' : 'ATTENDANCE RECAPITULATION',
-        titleDetail: isIndo ? 'LAPORAN ABSENSI' : isKo ? '근태 보고서' : isZh ? '考勤报告' : 'ATTENDANCE REPORT',
-        period: isIndo ? 'Periode' : isKo ? '기간' : isZh ? '期间' : 'Period',
-        printed: isIndo ? 'Dicetak' : isKo ? '인쇄일' : isZh ? '打印时间' : 'Printed',
+        titleRekap: isIndo ? 'REKAPITULASI ABSENSI' : 'ATTENDANCE RECAPITULATION',
+        titleDetail: isIndo ? 'LAPORAN ABSENSI' : 'ATTENDANCE REPORT',
+        period: isIndo ? 'Periode' : 'Period',
+        printed: isIndo ? 'Dicetak' : 'Printed',
         kpis: {
-          hadir: isIndo ? 'Hadir' : isKo ? '출석' : isZh ? '出勤' : 'Present',
-          sakit: isIndo ? 'Sakit' : isKo ? '병가' : isZh ? '病假' : 'Medical',
-          izin: isIndo ? 'Izin' : isKo ? '외출/조퇴' : isZh ? '事假' : 'Permit',
-          cuti: isIndo ? 'Cuti' : isKo ? '휴가' : isZh ? '请假' : 'Leave',
-          mangkir: isIndo ? 'Mangkir' : isKo ? '무단결근' : isZh ? '旷工' : 'Unexcused',
-          alpa: isIndo ? 'Alpa' : isKo ? '결근' : isZh ? '缺勤' : 'Absent',
-          totalLate: isIndo ? 'Total Jam Terlambat' : isKo ? '총 지각 시간' : isZh ? '累计迟到时长' : 'Total Lateness',
+          hadir: isIndo ? 'Hadir' : 'Present',
+          sakit: isIndo ? 'Sakit' : 'Medical',
+          izin: isIndo ? 'Izin' : 'Permit',
+          cuti: isIndo ? 'Cuti' : 'Leave',
+          mangkir: isIndo ? 'Mangkir' : 'Unexcused',
+          alpa: isIndo ? 'Alpa' : 'Absent',
+          totalLate: isIndo ? 'Total Jam Terlambat' : 'Total Lateness',
         }
       };
 
@@ -1264,7 +1264,7 @@ const Attendance = () => {
       
       doc.setFontSize(10);
       doc.setTextColor(100);
-      doc.text(`${labels.period}: ${getReportPeriodLabel(appliedFilters, lang)}`, 14, 28);
+      doc.text(`${labels.period}: ${getReportPeriodLabel(appliedFilters, pdfLang)}`, 14, 28);
       
       const localeStr = isIndo ? 'id-ID' : 'en-US';
       doc.text(`${labels.printed}: ${new Date().toLocaleString(localeStr)}`, 14, 33);
@@ -1297,7 +1297,7 @@ const Attendance = () => {
       drawKpiBlock(doc, 14 + 3 * (blockWidth + gap), 37, blockWidth, blockHeight, labels.kpis.cuti, totalCuti, themes.violet);
       drawKpiBlock(doc, 14 + 4 * (blockWidth + gap), 37, blockWidth, blockHeight, labels.kpis.mangkir, totalMangkir, themes.amber);
       drawKpiBlock(doc, 14 + 5 * (blockWidth + gap), 37, blockWidth, blockHeight, labels.kpis.alpa, totalAlpa, themes.rose);
-      drawKpiBlock(doc, 14 + 6 * (blockWidth + gap), 37, blockWidth, blockHeight, labels.kpis.totalLate, formatDuration(totalLateMinutes, lang), themes.fuchsia);
+      drawKpiBlock(doc, 14 + 6 * (blockWidth + gap), 37, blockWidth, blockHeight, labels.kpis.totalLate, formatDuration(totalLateMinutes, pdfLang), themes.fuchsia);
 
       if (activeViewTab === 'REKAPITULASI') {
         const tableData = rekapData.map((g, idx) => {
@@ -1316,7 +1316,7 @@ const Attendance = () => {
             g.absent,
             g.other,
             rate,
-            formatDuration(g.totalLateMinutes, lang)
+            formatDuration(g.totalLateMinutes, pdfLang)
           ];
         });
 
@@ -1342,7 +1342,7 @@ const Attendance = () => {
       const tableData = sortedData.map(row => {
         const isMangkir = (row.status === 'MANGKIR' || row.status === 'MISSING' || row.status === 'Mangkir');
         const penalty = (isMangkir && (row.lateMinutes || 0) === 0) ? (allDataResponse?.summary?.mangkirPenalty || displaySummary?.mangkirPenalty || 30) : 0;
-        const transStatus = translateStatus(row.status, lang);
+        const transStatus = translateStatus(row.status, pdfLang);
         
         let rawMethod = 'Manual';
         const modeUpper = (row.mode || '').toUpperCase();
@@ -1360,7 +1360,7 @@ const Attendance = () => {
           rawMethod = '-';
         }
 
-        const transMethod = translateMethod(rawMethod, lang);
+        const transMethod = translateMethod(rawMethod, pdfLang);
         
         return [
           row.name,
@@ -1398,7 +1398,7 @@ const Attendance = () => {
       doc.save(`${filePrefix}_${new Date().getTime()}.pdf`);
     } catch (err) {
       console.error('Export error:', err);
-      alert('Gagal export PDF: ' + err.message);
+      alert(`${t('common.error', 'Gagal export PDF')}: ${err.message}`);
     }
   };
 

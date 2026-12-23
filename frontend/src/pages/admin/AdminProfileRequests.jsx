@@ -15,7 +15,7 @@ const STATUS_COLORS = {
 };
 
 const AdminProfileRequests = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const [statusFilter, setStatusFilter] = useState('PENDING');
   const [searchTerm, setSearchTerm] = useState('');
@@ -83,6 +83,11 @@ const AdminProfileRequests = () => {
 
   const exportToPDF = () => {
     try {
+      const lang = i18n.language || 'id';
+      const isIndo = lang.startsWith('id');
+      const pdfLang = isIndo ? 'id' : 'en';
+      const pdfT = i18n.getFixedT(pdfLang);
+      const localeStr = isIndo ? 'id-ID' : 'en-US';
       const doc = new jsPDF('landscape');
       
       // Page title
@@ -92,20 +97,32 @@ const AdminProfileRequests = () => {
       
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(12);
-      doc.text(`Log Koreksi Profil Mandiri ESS (${statusFilter === 'All' ? 'Semua Status' : statusFilter})`, 14, 28);
+      const statusLabel = statusFilter === 'All'
+        ? (isIndo ? 'Semua Status' : 'All Statuses')
+        : (pdfT(`claims.statuses.${statusFilter}`, statusFilter));
+      doc.text(
+        isIndo
+          ? `Log Koreksi Profil Mandiri ESS (${statusLabel})`
+          : `ESS Self-Service Profile Correction Log (${statusLabel})`,
+        14, 28
+      );
       doc.setFontSize(10);
-      doc.text(`Dicetak pada: ${new Date().toLocaleString('id-ID')}`, 14, 34);
+      doc.text(`${isIndo ? 'Dicetak pada' : 'Printed at'}: ${new Date().toLocaleString(localeStr)}`, 14, 34);
       
-      const tableColumn = ["No", "Karyawan", "NIK", "Departemen", "Nama Field", "Nilai Lama", "Nilai Baru", "Tanggal", "Status"];
+      const tableColumn = isIndo
+        ? ["No", "Karyawan", "NIK", "Departemen", "Nama Field", "Nilai Lama", "Nilai Baru", "Tanggal", "Status"]
+        : ["No", "Employee", "Employee ID", "Department", "Field Name", "Old Value", "New Value", "Date", "Status"];
       const tableRows = [];
       
       filteredRequests.forEach((req, index) => {
-        const dateStr = new Date(req.createdAt).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
-        const fieldStr = getFieldLabel(req.fieldName);
-        const oldValStr = req.oldValue || 'Kosong';
+        const dateStr = new Date(req.createdAt).toLocaleDateString(localeStr, { day: '2-digit', month: 'short', year: 'numeric' });
+        const fieldKey = `profileRequests.fields.${req.fieldName}`;
+        const fieldTranslated = pdfT(fieldKey);
+        const fieldStr = fieldTranslated !== fieldKey ? fieldTranslated : req.fieldName;
+        const oldValStr = req.oldValue || (isIndo ? 'Kosong' : 'Empty');
         const newValStr = req.newValue;
-        const statusStr = t(`claims.statuses.${req.status}`) || req.status;
-        const deptStr = req.employee.department?.name || 'Umum';
+        const statusStr = pdfT(`claims.statuses.${req.status}`) || req.status;
+        const deptStr = req.employee.department?.name || (isIndo ? 'Umum' : 'General');
         
         tableRows.push([
           index + 1,
@@ -131,10 +148,11 @@ const AdminProfileRequests = () => {
         }
       });
       
-      doc.save(`ESS_Correction_Log_${statusFilter}_${new Date().toISOString().slice(0,10)}.pdf`);
+      const filePrefix = isIndo ? 'Log_Koreksi_Profil_ESS' : 'ESS_Profile_Correction_Log';
+      doc.save(`${filePrefix}_${statusFilter}_${new Date().toISOString().slice(0,10)}.pdf`);
     } catch (err) {
       console.error('Failed to generate PDF:', err);
-      alert('Gagal mengekspor PDF. Pastikan data termuat dengan benar.');
+      alert(t('claims.pdfExportError', 'Gagal mengekspor PDF. Pastikan data termuat dengan benar.'));
     }
   };
 

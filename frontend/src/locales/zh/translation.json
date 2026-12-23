@@ -3991,7 +3991,10 @@
       "overtimeDesc": "员工加班时长列表"
     },
     "useExcelFormulas": "合计行使用原生 Excel 公式（COUNTIF、SUM）",
-    "zipPerDept": "按部门分文件 (ZIP)"
+    "zipPerDept": "按部门分文件 (ZIP)",
+    "bgFailed": "后台导出失败",
+    "exportFailed": "导出失败",
+    "downloadFailed": "文件下载失败"
   },
   "geo": {
     "accuracyTooLow": "GPS 精度过低（±{{acc}}米，上限 {{max}}米）。请移至空旷处或窗边，然后点击“刷新 GPS”。",

@@ -274,28 +274,52 @@ const OvertimeSPL = () => {
   };
 
   const handleExportChecked = () => {
+    const lang = i18n.language || 'id';
+    const isIndo = lang.startsWith('id');
+    const isKo = lang.startsWith('ko');
+    const isZh = lang.startsWith('zh');
+
     const checkedEmployees = baseEmployeesForDate.filter(e => selectedIds.has(e.dbId));
     if (checkedEmployees.length === 0) {
-      alert('Tidak ada karyawan yang tercentang untuk diekspor.');
+      alert(
+        isIndo ? 'Tidak ada karyawan yang tercentang untuk diekspor.'
+          : isKo ? '내보낼 선택된 사원이 없습니다.'
+          : isZh ? '没有勾选可导出的员工。'
+          : 'No checked employees to export.'
+      );
       return;
     }
 
+    const headers = {
+      no: isIndo ? 'No' : isKo ? '번호' : isZh ? '序号' : 'No',
+      nik: isIndo ? 'NIK' : isKo ? '사원번호' : isZh ? '工号' : 'Employee ID',
+      name: isIndo ? 'Nama Karyawan' : isKo ? '사원명' : isZh ? '员工姓名' : 'Employee Name',
+      dept: isIndo ? 'Departemen' : isKo ? '부서' : isZh ? '部门' : 'Department',
+      section: isIndo ? 'Bagian' : isKo ? '파트' : isZh ? '班组' : 'Section',
+      position: isIndo ? 'Jabatan' : isKo ? '직급' : isZh ? '职位' : 'Position',
+      hours: isIndo ? 'Jam Lembur' : isKo ? '연장근로 시간' : isZh ? '加班时长' : 'Overtime Hours',
+      reason: isIndo ? 'Alasan' : isKo ? '사유' : isZh ? '原因' : 'Reason'
+    };
+    const defaultDept = isIndo ? 'UMUM' : isKo ? '일반' : isZh ? '综合' : 'General';
+
     const exportData = checkedEmployees.map((emp, idx) => ({
-      'No': idx + 1,
-      'NIK': emp.employeeCode || emp.id || '',
-      'Nama Karyawan': emp.name,
-      'Departemen': emp.department?.name || emp.dept || 'UMUM',
-      'Bagian': emp.section || '-',
-      'Jabatan': emp.position || '-',
-      'Jam Lembur': parseFloat(overtimeInputs[emp.dbId]) || 0,
-      'Alasan': reasonInputs[emp.dbId] || ''
+      [headers.no]: idx + 1,
+      [headers.nik]: emp.employeeCode || emp.id || '',
+      [headers.name]: emp.name,
+      [headers.dept]: emp.department?.name || emp.dept || defaultDept,
+      [headers.section]: emp.section || '-',
+      [headers.position]: emp.position || '-',
+      [headers.hours]: parseFloat(overtimeInputs[emp.dbId]) || 0,
+      [headers.reason]: reasonInputs[emp.dbId] || ''
     }));
 
     const ws = XLSX.utils.json_to_sheet(exportData);
-    ws['!cols'] = [{ wch: 5 }, { wch: 15 }, { wch: 25 }, { wch: 20 }, { wch: 18 }, { wch: 18 }, { wch: 12 }, { wch: 30 }];
+    ws['!cols'] = [{ wch: 5 }, { wch: 15 }, { wch: 25 }, { wch: 20 }, { wch: 18 }, { wch: 18 }, { wch: 14 }, { wch: 30 }];
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Daftar SPL Tercentang');
-    writeFileWithDemo(wb, `Daftar_SPL_${selectedDate}.xlsx`);
+    const sheetName = isIndo ? 'Daftar SPL Tercentang' : isKo ? '선택된 연장근로 목록' : isZh ? '已选加班单' : 'Selected Overtime List';
+    const filePrefix = isIndo ? 'Daftar_SPL' : isKo ? '연장근로_목록' : isZh ? '加班单列表' : 'Overtime_SPL_List';
+    XLSX.utils.book_append_sheet(wb, ws, sheetName);
+    writeFileWithDemo(wb, `${filePrefix}_${selectedDate}.xlsx`);
   };
 
   const handleExportHistory = () => {

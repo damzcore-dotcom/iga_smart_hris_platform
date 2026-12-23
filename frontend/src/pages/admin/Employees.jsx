@@ -30,7 +30,7 @@ const emptyEmployee = {
 
 
 const Employees = ({ isReadOnly = false }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const location = useLocation();
   const navigate = useNavigate();
@@ -616,10 +616,23 @@ const Employees = ({ isReadOnly = false }) => {
         limit: 100000 // Get all matching employees
       });
 
+      const lang = i18n.language || 'id';
+      const isIndo = lang.startsWith('id');
+      const isKo = lang.startsWith('ko');
+      const isZh = lang.startsWith('zh');
+
       if (!res.success || !res.data || res.data.length === 0) {
-        alert('Tidak ada data karyawan yang cocok dengan filter untuk diekspor.');
+        alert(
+          isIndo ? 'Tidak ada data karyawan yang cocok dengan filter untuk diekspor.'
+            : isKo ? '필터와 일치하는 내보낼 사원 데이터가 없습니다.'
+            : isZh ? '没有符合筛选条件的可导出员工数据。'
+            : 'No employee data matches the current filter to export.'
+        );
         return;
       }
+
+      const dayUnit = isIndo ? 'Hari' : isKo ? '일' : isZh ? '天' : 'Days';
+      const expiredLabel = isIndo ? 'Expired' : isKo ? '만료됨' : isZh ? '已过期' : 'Expired';
 
       const getRemainingDays = (contractEnd) => {
         if (!contractEnd) return '-';
@@ -629,13 +642,13 @@ const Employees = ({ isReadOnly = false }) => {
         end.setHours(0, 0, 0, 0);
         const diffTime = end - today;
         const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-        return diffDays >= 0 ? `${diffDays} Hari` : 'Expired';
+        return diffDays >= 0 ? `${diffDays} ${dayUnit}` : expiredLabel;
       };
 
-      // Map employees to excel format
-      const headers = [
-        'NIK', 'Nama', 'Departemen', 'Jabatan', 'Bagian', 'Grade', 'Status', 'Status Kerja', 
-        'Lama Kontrak', 'Tanggal Masuk', 'Sisa Tanggal Kontrak', 'Sisa Kontrak (Hari)', 
+      // Map employees to localized excel format
+      const headers = isIndo ? [
+        'NIK', 'Nama', 'Departemen', 'Jabatan', 'Bagian', 'Grade', 'Status', 'Status Kerja',
+        'Lama Kontrak', 'Tanggal Masuk', 'Sisa Tanggal Kontrak', 'Sisa Kontrak (Hari)',
         'Tanggal Keluar', 'Alasan Keluar',
         'Email', 'No HP',
         'NIK KTP', 'No Kartu Keluarga', 'Tanggal Lahir', 'Tempat Lahir', 'Alamat',
@@ -643,6 +656,36 @@ const Employees = ({ isReadOnly = false }) => {
         'Nama Ibu Kandung', 'Nama Suami/Istri', 'KONTAK DARURAT',
         'Jenis Kelamin', 'Nama Bank', 'Nomor Rekening',
         'BPJS TK', 'BPJS Kesehatan', 'NPWP', 'Status PTKP (Pajak)', 'Keterangan'
+      ] : isKo ? [
+        '사원번호', '이름', '부서', '직급', '파트', '등급', '상태', '고용 형태',
+        '계약 기간', '입사일', '계약 만료일', '잔여 계약(일)',
+        '퇴사일', '퇴사 사유',
+        '이메일', '휴대폰 번호',
+        '주민/신분증 번호', '가족카드 번호', '생년월일', '출생지', '주소',
+        '종교', '최종 학력', '전공', '자녀 수', '부친 성명',
+        '모친 성명', '배우자 성명', '비상 연락처',
+        '성별', '은행명', '계좌번호',
+        '고용보험(BPJS TK)', '건강보험(BPJS)', '세무번호(NPWP)', '세금 공제 상태(PTKP)', '비고'
+      ] : isZh ? [
+        '工号', '姓名', '部门', '职位', '班组', '职级', '状态', '用工类型',
+        '合同期限', '入职日期', '合同到期日', '剩余合同(天)',
+        '离职日期', '离职原因',
+        '邮箱', '手机号',
+        '身份证号', '户口本号', '出生日期', '出生地', '地址',
+        '宗教', '最高学历', '专业', '子女人数', '父亲姓名',
+        '母亲姓名', '配偶姓名', '紧急联系人',
+        '性别', '银行名称', '银行账号',
+        '社保(BPJS TK)', '医保(BPJS)', '税号(NPWP)', '个税状态(PTKP)', '备注'
+      ] : [
+        'Employee ID', 'Name', 'Department', 'Position', 'Section', 'Grade', 'Status', 'Employment Status',
+        'Contract Duration', 'Join Date', 'Contract End Date', 'Remaining Contract (Days)',
+        'Termination Date', 'Termination Reason',
+        'Email', 'Phone Number',
+        'National ID (KTP)', 'Family Card No.', 'Date of Birth', 'Place of Birth', 'Address',
+        'Religion', 'Education', 'Major', 'Children Count', 'Father Name',
+        'Mother Name', 'Spouse Name', 'Emergency Contact',
+        'Gender', 'Bank Name', 'Bank Account Number',
+        'BPJS Employment', 'BPJS Health', 'Tax ID (NPWP)', 'Tax Status (PTKP)', 'Notes'
       ];
 
       const rows = res.data.map(emp => [
@@ -687,10 +730,12 @@ const Employees = ({ isReadOnly = false }) => {
 
       const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Karyawan");
-      writeFileWithDemo(wb, "Data_Karyawan.xlsx");
+      const sheetName = isIndo ? 'Karyawan' : isKo ? '사원 목록' : isZh ? '员工名单' : 'Employees';
+      const fileName = isIndo ? 'Data_Karyawan.xlsx' : isKo ? '사원_데이터.xlsx' : isZh ? '员工数据.xlsx' : 'Employee_Data.xlsx';
+      XLSX.utils.book_append_sheet(wb, ws, sheetName);
+      writeFileWithDemo(wb, fileName);
     } catch (err) {
-      alert(`Gagal mengekspor data: ${err.message}`);
+      alert(`${t('common.error', 'Gagal mengekspor data')}: ${err.message}`);
     } finally {
       setIsExporting(false);
     }

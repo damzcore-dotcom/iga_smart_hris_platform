@@ -365,7 +365,8 @@ const ManagerAttendance = () => {
         const ws = XLSX.utils.json_to_sheet(exportData);
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, isIndo ? 'Rekapitulasi' : isKo ? '부서별 요약' : isZh ? '部门汇总' : 'Recapitulation');
-        writeFileWithDemo(wb, `Rekap_Absensi_Per_Dept_Manager_${getJakartaTodayString()}.xlsx`);
+        const rekapPrefix = isIndo ? 'Rekap_Absensi_Per_Dept_Manager' : isKo ? '부서별_근태_요약_매니저' : isZh ? '经理部门考勤汇总' : 'Manager_Dept_Attendance_Recap';
+        writeFileWithDemo(wb, `${rekapPrefix}_${getJakartaTodayString()}.xlsx`);
         return;
       }
 

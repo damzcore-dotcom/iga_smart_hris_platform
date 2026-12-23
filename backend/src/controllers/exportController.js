@@ -11,6 +11,7 @@ const {
   buildZipPerDepartment
 } = require('../services/export/excelBuilder');
 const { buildCsvStream } = require('../services/export/csvBuilder');
+const { getExportI18n } = require('../services/export/exportI18n');
 const {
   createJob,
   getJob,
@@ -23,10 +24,11 @@ const { recordAuditLog } = require('./auditLogController');
 /**
  * Helper to generate file name based on options, reportType, and period
  */
-const generateFileName = ({ reportType, period, grouping, format, scope, uniqueDepartments }) => {
+const generateFileName = ({ reportType, period, grouping, format, scope, uniqueDepartments, lang = 'id' }) => {
+  const { meta } = getExportI18n(lang);
   const ext = grouping === 'ZIP_PER_DEPARTMENT' ? 'zip' : (format === 'csv' ? 'csv' : 'xlsx');
 
-  let deptLabel = 'Semua-Departemen';
+  let deptLabel = meta.allDeptsFile;
   if (scope.dept && typeof scope.dept === 'string') {
     deptLabel = scope.dept.replace(/[^a-zA-Z0-9_-]/g, '_');
   } else if (scope.departmentIds && Array.isArray(scope.departmentIds) && scope.departmentIds.length === 1 && uniqueDepartments.length === 1) {
@@ -35,10 +37,10 @@ const generateFileName = ({ reportType, period, grouping, format, scope, uniqueD
     deptLabel = uniqueDepartments[0].replace(/[^a-zA-Z0-9_-]/g, '_');
   }
 
-  const cleanPeriod = `${period.startDate}_sd_${period.endDate}`;
+  const cleanPeriod = `${period.startDate}_${period.endDate}`;
   const reportLabel = reportType.replace(/_/g, '-').toLowerCase();
 
-  return `Absensi_${reportLabel}_${deptLabel}_${cleanPeriod}.${ext}`;
+  return `${meta.filePrefix}_${reportLabel}_${deptLabel}_${cleanPeriod}.${ext}`;
 };
 
 /**
@@ -77,8 +79,11 @@ const exportAttendance = async (req, res) => {
       grouping = 'SINGLE_SHEET',
       columns: rawColumns,
       format = 'xlsx',
-      options = {}
+      lang: bodyLang,
+      options: rawOptions = {}
     } = req.body;
+    const lang = bodyLang || rawOptions.lang || 'id';
+    const options = { ...rawOptions, lang };
 
     // Pilih kolom yang sesuai jenis laporan agar Summary tidak mencetak kolom kosong!
     const SUMMARY_EMP_COLS = ['nik', 'name', 'department', 'section', 'position', 'totalHadir', 'totalTelat', 'totalTidakLengkap', 'totalAlpa', 'totalSakit', 'totalIzin', 'totalCuti', 'totalDinas', 'totalMenitTelat', 'totalOvertimeHours', 'rate'];
@@ -112,7 +117,8 @@ const exportAttendance = async (req, res) => {
       grouping,
       format,
       scope,
-      uniqueDepartments: dataset.uniqueDepartments
+      uniqueDepartments: dataset.uniqueDepartments,
+      lang
     });
 
     const isLarge = transformedRows.length > 5000;
@@ -132,7 +138,7 @@ const exportAttendance = async (req, res) => {
           const filePath = getJobFilePath(job.jobId, grouping === 'ZIP_PER_DEPARTMENT' ? 'zip' : format);
 
           if (format === 'csv') {
-            const csvContent = buildCsvStream(transformedRows, columns);
+            const csvContent = buildCsvStream(transformedRows, columns, dataset.period, lang);
             fs.writeFileSync(filePath, csvContent, 'utf8');
           } else if (grouping === 'ZIP_PER_DEPARTMENT') {
             const zipStream = await buildZipPerDepartment({
@@ -231,7 +237,7 @@ const exportAttendance = async (req, res) => {
     });
 
     if (format === 'csv') {
-      const csvContent = buildCsvStream(transformedRows, columns);
+      const csvContent = buildCsvStream(transformedRows, columns, dataset.period, lang);
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
       res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
       return res.send(csvContent);

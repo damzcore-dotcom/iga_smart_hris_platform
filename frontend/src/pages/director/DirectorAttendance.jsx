@@ -374,7 +374,8 @@ const DirectorAttendance = () => {
         const ws = XLSX.utils.json_to_sheet(exportData);
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, isIndo ? 'Rekapitulasi' : isKo ? '부서별 요약' : isZh ? '部门汇总' : 'Recapitulation');
-        writeFileWithDemo(wb, `Rekap_Absensi_Per_Dept_Director_${getJakartaTodayString()}.xlsx`);
+        const rekapPrefix = isIndo ? 'Rekap_Absensi_Per_Dept_Director' : isKo ? '부서별_근태_요약_임원' : isZh ? '董事部门考勤汇总' : 'Director_Dept_Attendance_Recap';
+        writeFileWithDemo(wb, `${rekapPrefix}_${getJakartaTodayString()}.xlsx`);
         return;
       }
 
@@ -439,8 +440,9 @@ const DirectorAttendance = () => {
       });
       const ws = XLSX.utils.json_to_sheet(rows);
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Attendance Summary');
-      writeFileWithDemo(wb, `Rekap_Absensi_Director_${getJakartaTodayString()}.xlsx`);
+      XLSX.utils.book_append_sheet(wb, ws, isIndo ? 'Ringkasan Absensi' : isKo ? '근태 요약' : isZh ? '考勤汇总' : 'Attendance Summary');
+      const detailPrefix = isIndo ? 'Rekap_Absensi_Director' : isKo ? '임원_근태_보고서' : isZh ? '董事考勤报告' : 'Director_Attendance_Report';
+      writeFileWithDemo(wb, `${detailPrefix}_${getJakartaTodayString()}.xlsx`);
     } catch (err) {
       console.error('Export error:', err);
       alert(`${t('directorPayroll.exportFailed', 'Gagal mengekspor data')}: ${err.message}`);

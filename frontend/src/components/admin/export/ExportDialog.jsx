@@ -34,7 +34,7 @@ export default function ExportDialog({
   initialFilters = {},
   availableDepartments = []
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const translatedReportTypes = useMemo(() => [
     { id: 'DAILY_DETAIL', label: t('exportDialog.types.dailyDetail', 'Detail Harian'), desc: t('exportDialog.types.dailyDetailDesc', 'Rincian absensi harian per baris scan') },
     { id: 'EMPLOYEE_SUMMARY', label: t('exportDialog.types.empSummary', 'Rekap per Karyawan'), desc: t('exportDialog.types.empSummaryDesc', 'Total kehadiran, telat, & alpa per orang') },
@@ -175,6 +175,8 @@ export default function ExportDialog({
       };
     }
 
+    const activeLang = i18n.language || 'id';
+
     return {
       reportType,
       period: periodPayload,
@@ -182,15 +184,17 @@ export default function ExportDialog({
       grouping,
       columns,
       format,
+      lang: activeLang,
       options: {
         ...options,
+        lang: activeLang,
         includeTerminatedInPeriod: includeTerminated,
       }
     };
   }, [
     reportType, periodPreset, customStartDate, customEndDate,
     scopeMode, initialFilters, manualDept, manualEmpStatus,
-    includeTerminated, grouping, columns, format, options
+    includeTerminated, grouping, columns, format, options, i18n.language
   ]);
 
   // Fetch Live Preview with 400ms debounce (TC-33, wireframe U.6)
@@ -249,7 +253,7 @@ export default function ExportDialog({
               clearInterval(pollInterval);
             } else if (res.data.status === 'FAILED') {
               clearInterval(pollInterval);
-              alert(`Proses background export gagal: ${res.data.error || 'Terjadi kesalahan sistem'}`);
+              alert(`${t('exportDialog.bgFailed', 'Proses background export gagal')}: ${res.data.error || t('common.error', 'Terjadi kesalahan sistem')}`);
             }
           }
         } catch (e) {
@@ -278,7 +282,7 @@ export default function ExportDialog({
         onClose();
       }
     } catch (err) {
-      alert(`Export gagal: ${err.message}`);
+      alert(`${t('exportDialog.exportFailed', 'Export gagal')}: ${err.message}`);
     } finally {
       setIsExporting(false);
     }
@@ -290,7 +294,7 @@ export default function ExportDialog({
       await exportAPI.downloadJob(activeJob.jobId);
       onClose();
     } catch (err) {
-      alert(`Gagal mengunduh file job: ${err.message}`);
+      alert(`${t('exportDialog.downloadFailed', 'Gagal mengunduh file')}: ${err.message}`);
     }
   };
 

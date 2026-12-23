@@ -3,6 +3,7 @@ const archiver = require('archiver');
 const stream = require('stream');
 const { STATUS_CATEGORY } = require('../../utils/attendanceStatus');
 const { getJakartaTodayString } = require('../../utils/timezoneHelper');
+const { getExportI18n } = require('./exportI18n');
 
 /**
  * Status color tokens matching U.2 & Design System
@@ -97,14 +98,16 @@ const COLUMN_DEFS = {
 /**
  * Add "Ringkasan" (Summary) metadata sheet (Fase 4.3)
  */
-const addSummarySheet = (workbook, { metadata, period, employeeCount, rowCount, reportType, user }) => {
-  const ws = workbook.addWorksheet('Ringkasan', {
+const addSummarySheet = (workbook, { metadata, period, employeeCount, rowCount, reportType, user, lang = 'id' }) => {
+  const i18n = getExportI18n(lang);
+  const { meta, reportTypes } = i18n;
+  const ws = workbook.addWorksheet(meta.summarySheet, {
     views: [{ showGridLines: true }]
   });
 
   ws.columns = [
-    { header: 'Parameter', key: 'param', width: 24 },
-    { header: 'Keterangan', key: 'val', width: 44 }
+    { header: meta.paramHeader, key: 'param', width: 24 },
+    { header: meta.valueHeader, key: 'val', width: 44 }
   ];
 
   // Header style
@@ -117,16 +120,16 @@ const addSummarySheet = (workbook, { metadata, period, employeeCount, rowCount, 
   };
 
   const rows = [
-    ['Jenis Laporan', reportType || 'Detail Harian'],
-    ['Periode', period?.label || `${period?.startDate} s/d ${period?.endDate}`],
-    ['Tanggal Awal', period?.startDate || '-'],
-    ['Tanggal Akhir', period?.endDate || '-'],
-    ['Total Karyawan', employeeCount || 0],
-    ['Total Baris Data', rowCount || 0],
-    ['Waktu Cetak', new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) + ' WIB'],
-    ['Dicetak Oleh', user?.username ? `${user.username} (${user.role || 'HRD'})` : 'Sistem Smart Attendance'],
-    ['Filter Departemen', metadata?.dept || metadata?.department || 'Semua Departemen'],
-    ['Status Karyawan', metadata?.employeeStatus || 'Semua (Aktif, Cuti, Keluar)'],
+    [meta.reportType, reportTypes[reportType] || reportType || reportTypes.DAILY_DETAIL],
+    [meta.period, period?.label || `${period?.startDate} ${meta.to} ${period?.endDate}`],
+    [meta.startDate, period?.startDate || '-'],
+    [meta.endDate, period?.endDate || '-'],
+    [meta.totalEmployees, employeeCount || 0],
+    [meta.totalRows, rowCount || 0],
+    [meta.printedAt, new Date().toLocaleString(meta.locale, { timeZone: 'Asia/Jakarta' }) + ' WIB'],
+    [meta.printedBy, user?.username ? `${user.username} (${user.role || 'HRD'})` : 'Smart HRIS Platform'],
+    [meta.deptFilter, metadata?.dept || metadata?.department || meta.allDepts],
+    [meta.empStatus, metadata?.employeeStatus || meta.allEmpStatus],
   ];
 
   rows.forEach(([param, val]) => {
@@ -151,9 +154,14 @@ const addSummarySheet = (workbook, { metadata, period, employeeCount, rowCount, 
  * Configure and populate a data worksheet
  */
 const populateDataSheet = (ws, rows, columns, options = {}) => {
-  // 1. Setup columns
+  const i18n = getExportI18n(options.lang || 'id');
+  // 1. Setup columns with translated headers
   const activeColumns = columns
-    .map(c => COLUMN_DEFS[c] || { header: c, key: c, width: 14 })
+    .map(c => {
+      const def = COLUMN_DEFS[c];
+      if (!def) return { header: i18n.columns[c] || c, key: c, width: 14 };
+      return { ...def, header: i18n.columns[c] || def.header };
+    })
     .filter(Boolean);
 
   ws.columns = activeColumns;
@@ -217,9 +225,11 @@ const populateDataSheet = (ws, rows, columns, options = {}) => {
         cell.alignment = { vertical: 'middle', horizontal: 'center' };
       }
 
-      // Status styling based on statusCategory
+      // Status styling & localized display label based on statusCategory
       if (col.key === 'statusCategory' && cell.value) {
-        const color = STATUS_COLORS[cell.value];
+        const rawCat = cell.value;
+        const color = STATUS_COLORS[rawCat];
+        cell.value = i18n.statuses[rawCat] || rawCat;
         if (color) {
           cell.font = { bold: true, size: 9, color: { argb: color.fg } };
           cell.fill = {
@@ -251,7 +261,7 @@ const populateDataSheet = (ws, rows, columns, options = {}) => {
     // Fill total label
     const firstColKey = activeColumns[0]?.key;
     if (firstColKey) {
-      totalRow.getCell(firstColKey).value = 'TOTAL / REKAP:';
+      totalRow.getCell(firstColKey).value = i18n.meta.totalRecap;
     }
 
     activeColumns.forEach((col, idx) => {
@@ -286,14 +296,16 @@ const populateDataSheet = (ws, rows, columns, options = {}) => {
  */
 const populateMatrixSheet = (ws, rows, period, options = {}) => {
   const { eachDateInRange, toJakartaDateString, parseJakartaDate } = require('../../utils/timezoneHelper');
+  const i18n = getExportI18n(options.lang || 'id');
+  const { meta, columns: colLabels } = i18n;
   const dateList = eachDateInRange(period.startDate, period.endDate);
-  const dayNames = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+  const dayNames = meta.dayNames;
 
   // Base Columns: NIK, Nama, Dept
   const baseCols = [
-    { header: 'NIK', key: 'nik', width: 14, numFmt: '@' },
-    { header: 'Nama Karyawan', key: 'name', width: 24 },
-    { header: 'Departemen', key: 'department', width: 16 }
+    { header: colLabels.nik, key: 'nik', width: 14, numFmt: '@' },
+    { header: colLabels.name, key: 'name', width: 24 },
+    { header: colLabels.department, key: 'department', width: 16 }
   ];
 
   // Date Columns: 1, 2, ..., 28/29/30/31
@@ -314,12 +326,12 @@ const populateMatrixSheet = (ws, rows, period, options = {}) => {
 
   // Summary Columns
   const summaryCols = [
-    { header: 'Σ Hadir', key: 'totalHadir', width: 10, numFmt: '#,##0' },
-    { header: 'Σ Telat', key: 'totalTelat', width: 10, numFmt: '#,##0' },
-    { header: 'Σ Alpa', key: 'totalAlpa', width: 10, numFmt: '#,##0' },
-    { header: 'Σ S/I/C', key: 'totalSakitIzinCuti', width: 10, numFmt: '#,##0' },
-    { header: 'Telat (Mnt)', key: 'totalMenitTelat', width: 12, numFmt: '#,##0' },
-    { header: '% Hadir', key: 'rate', width: 12, numFmt: '0.0%' }
+    { header: meta.matrixSumHadir, key: 'totalHadir', width: 10, numFmt: '#,##0' },
+    { header: meta.matrixSumTelat, key: 'totalTelat', width: 10, numFmt: '#,##0' },
+    { header: meta.matrixSumAlpa, key: 'totalAlpa', width: 10, numFmt: '#,##0' },
+    { header: meta.matrixSumLeave, key: 'totalSakitIzinCuti', width: 10, numFmt: '#,##0' },
+    { header: meta.matrixLateMin, key: 'totalMenitTelat', width: 12, numFmt: '#,##0' },
+    { header: meta.matrixRate, key: 'rate', width: 12, numFmt: '0.0%' }
   ];
 
   const allCols = [...baseCols, ...dateCols, ...summaryCols];
@@ -440,7 +452,7 @@ const populateMatrixSheet = (ws, rows, period, options = {}) => {
     totalRow.font = { bold: true, size: 9, color: { argb: 'FF1F2937' } };
 
     totalRow.getCell('nik').value = '';
-    totalRow.getCell('name').value = 'TOTAL HADIR:';
+    totalRow.getCell('name').value = meta.totalPresent;
 
     dateCols.forEach((dCol, idx) => {
       const colLetter = ws.getColumn(baseCols.length + idx + 1).letter;
@@ -460,6 +472,7 @@ const populateMatrixSheet = (ws, rows, period, options = {}) => {
  * Build Single Sheet Excel Workbook
  */
 const buildSingleSheetWorkbook = async ({ rows, columns, period, employeeCount, reportType, user, metadata, options = {} }) => {
+  const i18n = getExportI18n(options.lang || 'id');
   const wb = new ExcelJS.Workbook();
   wb.creator = 'Smart Attendance System';
   wb.lastModifiedBy = user?.username || 'HR Admin';
@@ -473,13 +486,14 @@ const buildSingleSheetWorkbook = async ({ rows, columns, period, employeeCount, 
       employeeCount,
       rowCount: rows.length,
       reportType,
-      user
+      user,
+      lang: options.lang
     });
   }
 
   // Data sheet
   const existingNames = new Set(wb.worksheets.map(w => w.name.toLowerCase()));
-  const defaultSheetName = reportType === 'MONTHLY_MATRIX' ? 'Matriks Absensi' : 'Data Absensi';
+  const defaultSheetName = reportType === 'MONTHLY_MATRIX' ? i18n.meta.sheetMatrix : i18n.meta.sheetData;
   const sheetName = sanitizeSheetName(options.sheetName || defaultSheetName, existingNames);
   const ws = wb.addWorksheet(sheetName);
 
@@ -496,6 +510,7 @@ const buildSingleSheetWorkbook = async ({ rows, columns, period, employeeCount, 
  * Build Multi-Sheet Excel Workbook (Sheet per Department)
  */
 const buildMultiSheetWorkbook = async ({ rows, columns, period, employeeCount, reportType, user, metadata, options = {} }) => {
+  const i18n = getExportI18n(options.lang || 'id');
   const wb = new ExcelJS.Workbook();
   wb.creator = 'Smart Attendance System';
   wb.lastModifiedBy = user?.username || 'HR Admin';
@@ -509,14 +524,15 @@ const buildMultiSheetWorkbook = async ({ rows, columns, period, employeeCount, r
       employeeCount,
       rowCount: rows.length,
       reportType,
-      user
+      user,
+      lang: options.lang
     });
   }
 
   // Group rows by department
   const deptGroups = new Map();
   rows.forEach(r => {
-    const dept = r.department || 'UMUM';
+    const dept = r.department || i18n.meta.generalDept;
     if (!deptGroups.has(dept)) {
       deptGroups.set(dept, []);
     }
@@ -542,6 +558,7 @@ const buildMultiSheetWorkbook = async ({ rows, columns, period, employeeCount, r
  * Build ZIP per Department (Archive containing one Excel workbook per department) (TC-17)
  */
 const buildZipPerDepartment = async ({ rows, columns, period, reportType, user, metadata, options = {} }) => {
+  const i18n = getExportI18n(options.lang || 'id');
   const archive = archiver('zip', { zlib: { level: 9 } });
   const passThrough = new stream.PassThrough();
   archive.pipe(passThrough);
@@ -549,7 +566,7 @@ const buildZipPerDepartment = async ({ rows, columns, period, reportType, user, 
   // Group rows by department
   const deptGroups = new Map();
   rows.forEach(r => {
-    const dept = r.department || 'UMUM';
+    const dept = r.department || i18n.meta.generalDept;
     if (!deptGroups.has(dept)) {
       deptGroups.set(dept, []);
     }
@@ -559,7 +576,7 @@ const buildZipPerDepartment = async ({ rows, columns, period, reportType, user, 
   // Generate each workbook and append to zip
   for (const [deptName, deptRows] of deptGroups.entries()) {
     const cleanDeptForFile = deptName.replace(/[^a-zA-Z0-9_-]/g, '_');
-    const fileName = `Absensi_${cleanDeptForFile}_${period.startDate}_sd_${period.endDate}.xlsx`;
+    const fileName = `${i18n.meta.filePrefix}_${cleanDeptForFile}_${period.startDate}_${period.endDate}.xlsx`;
 
     const wb = new ExcelJS.Workbook();
     wb.creator = 'Smart Attendance System';
@@ -572,7 +589,8 @@ const buildZipPerDepartment = async ({ rows, columns, period, reportType, user, 
         employeeCount: new Set(deptRows.map(r => r.nik)).size,
         rowCount: deptRows.length,
         reportType,
-        user
+        user,
+        lang: options.lang
       });
     }
 

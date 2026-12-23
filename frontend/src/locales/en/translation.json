@@ -3991,7 +3991,10 @@
       "overtimeDesc": "Employee overtime hours list"
     },
     "useExcelFormulas": "Use native Excel formulas (COUNTIF, SUM) for total rows",
-    "zipPerDept": "File per dept (ZIP)"
+    "zipPerDept": "File per dept (ZIP)",
+    "bgFailed": "Background export failed",
+    "exportFailed": "Export failed",
+    "downloadFailed": "Failed to download file"
   },
   "geo": {
     "accuracyTooLow": "GPS accuracy is too low (±{{acc}}m, max limit {{max}}m). Move to an open area or near a window and tap \"Refresh GPS\".",
