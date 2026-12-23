@@ -206,7 +206,7 @@ const EmployeeOnboardingDeviceModal = ({ isOpen, employee, devices = [], onClose
                 {employee.department?.name ? ` · ${employee.department.name}` : ''}
               </p>
             </div>
-            <div className="shrink-0 text-right bg-white px-3 py-1.5 rounded-xl border border-blue-200 shadow-2xs">
+            <div className="shrink-0 text-right bg-card px-3 py-1.5 rounded-xl border border-blue-200 shadow-2xs">
               <span className="block text-[9px] font-bold text-blue-500 uppercase tracking-wider">ID Finger (No. AC)</span>
               <span className="text-sm font-black font-mono text-blue-700">{employee.fingerPrintId || 'Auto'}</span>
             </div>
@@ -355,7 +355,7 @@ const EmployeeOnboardingDeviceModal = ({ isOpen, employee, devices = [], onClose
                   ) : (
                     <div className="flex flex-wrap gap-1.5 pt-1">
                       {enrolledFingers.map(ef => (
-                        <span key={ef.id} className="px-2 py-0.5 rounded-md bg-white border border-emerald-200 text-[10px] font-bold text-emerald-700">
+                        <span key={ef.id} className="px-2 py-0.5 rounded-md bg-card border border-emerald-200 text-[10px] font-bold text-emerald-700">
                           ✓ {ef.name}
                         </span>
                       ))}

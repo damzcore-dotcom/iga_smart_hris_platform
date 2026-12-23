@@ -2955,6 +2955,14 @@
     "meridianDark": {
       "name": "Obsidian Carbon",
       "desc": "Neutral high-contrast carbon dark mode — ideal for CCTV rooms and night shifts."
+    },
+    "forestCanopy": {
+      "name": "Forest Canopy",
+      "desc": "Soothing matte botanical dark mode with deep pine charcoal and calm sage-emerald accents for zero eye strain."
+    },
+    "espressoMocha": {
+      "name": "Espresso Mocha",
+      "desc": "Warm cozy café-lounge dark mode with roasted cocoa and caramel-latte tones designed for low blue-light comfort."
     }
   },
   "portalLayout": {

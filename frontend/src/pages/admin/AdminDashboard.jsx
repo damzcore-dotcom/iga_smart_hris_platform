@@ -505,12 +505,13 @@ const AdminDashboard = () => {
                     <stop offset="95%" stopColor="#f8fafc" stopOpacity={0}/>
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="#f1f5f9" />
+                <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="var(--sys-border)" />
                 <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: '#94a3b8', fontSize: 11, fontWeight: 700}} dy={15} />
                 <YAxis axisLine={false} tickLine={false} tick={{fill: '#94a3b8', fontSize: 11, fontWeight: 700}} dx={-10} />
                 <Tooltip 
-                  contentStyle={{backgroundColor: 'rgba(255,255,255,0.9)', backdropFilter: 'blur(8px)', color: '#1e293b', borderRadius: '16px', border: '1px solid #e2e8f0', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)', padding: '12px 20px'}}
-                  itemStyle={{color: 'var(--sys-primary)', fontSize: '13px', fontWeight: '800'}}
+                  contentStyle={{backgroundColor: 'var(--sys-card)', color: 'var(--sys-text)', borderRadius: '16px', border: '1px solid var(--sys-border)', boxShadow: 'var(--sys-shadow-lg)', padding: '12px 20px'}}
+                  labelStyle={{color: 'var(--sys-text)', fontWeight: '700'}}
+                  itemStyle={{color: 'var(--sys-primary-soft-text)', fontSize: '13px', fontWeight: '800'}}
                 />
                 <Area type="monotone" dataKey="present" stroke="var(--sys-primary)" strokeWidth={4} fillOpacity={1} fill="url(#colorPresent)" activeDot={{ r: 6, strokeWidth: 0, fill: 'var(--sys-primary)', shadow: '0 0 10px var(--sys-primary)' }} animationDuration={1500} />
                 <Area type="monotone" dataKey="late" stroke="#94a3b8" strokeWidth={3} fillOpacity={1} fill="url(#colorLate)" activeDot={{ r: 5, strokeWidth: 0, fill: '#94a3b8' }} animationDuration={1500} />
@@ -651,7 +652,7 @@ const AdminDashboard = () => {
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} layout="vertical" margin={{ left: 10, right: 10, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" horizontal={false} vertical={true} stroke="#f1f5f9" />
+                  <CartesianGrid strokeDasharray="3 3" horizontal={false} vertical={true} stroke="var(--sys-border)" />
                   <XAxis type="number" axisLine={false} tickLine={false} tick={{fill: '#94a3b8', fontSize: 9, fontWeight: 700}} />
                   <YAxis 
                     dataKey="fullName" 
@@ -663,8 +664,9 @@ const AdminDashboard = () => {
                     tickFormatter={(val) => val.length > 12 ? `${val.substring(0, 10)}...` : val}
                   />
                   <Tooltip 
-                    cursor={{fill: '#f8fafc'}}
-                    contentStyle={{backgroundColor: 'rgba(255,255,255,0.9)', backdropFilter: 'blur(8px)', borderRadius: '16px', border: '1px solid #e2e8f0', color: '#1e293b', boxShadow: '0 10px 25px -5px rgba(0,0,0,0.1)'}}
+                    cursor={{fill: 'var(--sys-surface-muted)'}}
+                    contentStyle={{backgroundColor: 'var(--sys-card)', borderRadius: '16px', border: '1px solid var(--sys-border)', color: 'var(--sys-text)', boxShadow: 'var(--sys-shadow-lg)'}}
+                    labelStyle={{color: 'var(--sys-text)', fontWeight: '700'}}
                   />
                   <Bar dataKey="minutes" radius={[0, 6, 6, 0]} barSize={18} name="Mulai Terlambat (Menit)" animationDuration={1500}>
                     {chartData.map((entry, index) => (

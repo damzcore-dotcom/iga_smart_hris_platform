@@ -11,8 +11,8 @@
     <script>
       (function () {
         try {
-          var valid = ['warm','royal-gold','clean','ocean','meridian-light','gold-dark','ember-dark','midnight','meridian-dark'];
-          var darks = ['gold-dark','ember-dark','midnight','meridian-dark'];
+          var valid = ['warm','royal-gold','clean','ocean','meridian-light','gold-dark','ember-dark','midnight','meridian-dark','forest-canopy','espresso-mocha'];
+          var darks = ['gold-dark','ember-dark','midnight','meridian-dark','forest-canopy','espresso-mocha'];
           var saved = localStorage.getItem('hris_theme') || 'warm';
           var theme = valid.indexOf(saved) !== -1 ? saved : 'warm';
           var isDark = darks.indexOf(theme) !== -1;

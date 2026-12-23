@@ -85,6 +85,24 @@ export const THEMES = [
     defaultDesc: 'Mode gelap karbon netral berkontras tinggi — ideal untuk ruang CCTV dan shift malam.',
     swatches: { bg: '#0D0E11', card: '#1C1F26', rail: '#08090B', primary: '#3B82F6', accent: '#60A5FA' },
   },
+  {
+    id: 'forest-canopy',
+    mode: 'dark',
+    nameKey: 'themes.forestCanopy.name',
+    descKey: 'themes.forestCanopy.desc',
+    defaultName: 'Forest Canopy',
+    defaultDesc: 'Mode gelap botanikal matte bernuansa pinus malam dan sage-emerald kalem yang sangat ramah mata.',
+    swatches: { bg: '#131A17', card: '#1C2622', rail: '#0D1310', primary: '#2F7D63', accent: '#62B89B' },
+  },
+  {
+    id: 'espresso-mocha',
+    mode: 'dark',
+    nameKey: 'themes.espressoMocha.name',
+    descKey: 'themes.espressoMocha.desc',
+    defaultName: 'Espresso Mocha',
+    defaultDesc: 'Mode gelap hangat bernuansa kopi sangrai dan karamel latte minim cahaya biru untuk kerja malam nyaman.',
+    swatches: { bg: '#181412', card: '#231D1A', rail: '#110E0C', primary: '#94603D', accent: '#C99773' },
+  },
 ];
 
 export const VALID_THEME_IDS = new Set(THEMES.map((t) => t.id));

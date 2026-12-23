@@ -2955,6 +2955,14 @@
     "meridianDark": {
       "name": "Obsidian Carbon",
       "desc": "Mode gelap karbon netral berkontras tinggi — ideal untuk ruang CCTV dan shift malam."
+    },
+    "forestCanopy": {
+      "name": "Forest Canopy",
+      "desc": "Mode gelap botanikal matte bernuansa pinus malam dan sage-emerald kalem yang sangat ramah mata."
+    },
+    "espressoMocha": {
+      "name": "Espresso Mocha",
+      "desc": "Mode gelap hangat bernuansa kopi sangrai dan karamel latte minim cahaya biru untuk kerja malam nyaman."
     }
   },
   "portalLayout": {

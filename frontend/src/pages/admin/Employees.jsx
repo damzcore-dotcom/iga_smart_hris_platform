@@ -1419,52 +1419,72 @@ const customSelectStyles = {
   control: (base, state) => ({
     ...base,
     borderRadius: '0.75rem',
-    backgroundColor: '#fff',
-    border: state.isFocused ? '1px solid #60a5fa' : '1px solid #e2e8f0',
+    backgroundColor: 'var(--sys-card)',
+    border: state.isFocused ? '1px solid var(--sys-primary)' : '1px solid var(--sys-border)',
     padding: '4px',
-    boxShadow: state.isFocused ? '0 0 0 2px rgba(59, 130, 246, 0.2)' : 'none',
+    boxShadow: state.isFocused ? '0 0 0 2px var(--sys-primary-light)' : 'none',
     '&:hover': {
-      border: state.isFocused ? '1px solid #60a5fa' : '1px solid #cbd5e1'
+      border: state.isFocused ? '1px solid var(--sys-primary)' : '1px solid var(--sys-border)'
     }
   }),
   menu: (base) => ({
     ...base,
-    backgroundColor: '#fff',
+    backgroundColor: 'var(--sys-card)',
     borderRadius: '0.75rem',
-    border: '1px solid #e2e8f0',
-    boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
+    border: '1px solid var(--sys-border)',
+    boxShadow: 'var(--sys-shadow-lg)',
     overflow: 'hidden',
     padding: '4px',
     zIndex: 50
   }),
   option: (base, state) => ({
     ...base,
-    backgroundColor: state.isFocused ? '#eff6ff' : 'transparent',
-    color: state.isFocused ? '#2563eb' : '#334155',
+    backgroundColor: state.isSelected
+      ? 'var(--sys-primary)'
+      : state.isFocused
+        ? 'var(--sys-primary-soft)'
+        : 'transparent',
+    color: state.isSelected
+      ? 'var(--sys-primary-foreground)'
+      : state.isFocused
+        ? 'var(--sys-primary-soft-text)'
+        : 'var(--sys-text)',
     borderRadius: '0.5rem',
     cursor: 'pointer',
     fontSize: '14px',
     fontWeight: '500',
     padding: '10px 12px',
     '&:active': {
-      backgroundColor: '#dbeafe'
+      backgroundColor: 'var(--sys-primary-light)'
     }
   }),
   singleValue: (base) => ({
     ...base,
-    color: '#1e293b',
+    color: 'var(--sys-text)',
     fontSize: '14px',
     fontWeight: '500'
   }),
   input: (base) => ({
     ...base,
-    color: '#1e293b'
+    color: 'var(--sys-text)'
   }),
   placeholder: (base) => ({
     ...base,
-    color: '#94a3b8',
+    color: 'var(--sys-text-muted)',
     fontSize: '14px',
     fontWeight: '500'
+  }),
+  dropdownIndicator: (base) => ({
+    ...base,
+    color: 'var(--sys-text-muted)'
+  }),
+  clearIndicator: (base) => ({
+    ...base,
+    color: 'var(--sys-text-muted)'
+  }),
+  indicatorSeparator: (base) => ({
+    ...base,
+    backgroundColor: 'var(--sys-border)'
   }),
   menuPortal: (base) => ({ ...base, zIndex: 9999 })
 };
