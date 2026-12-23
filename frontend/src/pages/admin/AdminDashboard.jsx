@@ -37,8 +37,9 @@ import {
   Cell
 } from 'recharts';
 import { useQuery } from '@tanstack/react-query';
-import api, { dashboardAPI, employeeAPI, attendanceAPI, deviceAPI, getAiEngineUrl } from '../../services/api';
+import api, { dashboardAPI, employeeAPI, attendanceAPI, deviceAPI, settingsAPI, authAPI, getAiEngineUrl } from '../../services/api';
 import { getJakartaTodayString } from '../../utils/dateUtils';
+import { normalizeStatusCategory, STATUS_CATEGORY } from '../../utils/statusUtils';
 
 
 // Static color maps — Tailwind purges interpolated class names (`from-${color}-100`),
@@ -280,77 +281,451 @@ const AdminDashboard = () => {
 
   const dynamicInsights = generateInsights();
 
+  const [isGeneratingReport, setIsGeneratingReport] = useState(false);
+
   const handleDownloadReport = async () => {
-    // ... [keep same PDF logic] ...
+    if (isGeneratingReport) return;
+    setIsGeneratingReport(true);
     try {
-      const [employeesRes, attendanceRes] = await Promise.all([
+      const isIndo = (i18n.language || 'id').startsWith('id');
+      const todayStr = getJakartaTodayString();
+
+      const [
+        settingsRes,
+        freshStatsRes,
+        freshTrendsRes,
+        freshDeptLateRes,
+        freshContractsRes,
+        employeesRes,
+        attendanceRes,
+      ] = await Promise.all([
+        settingsAPI.get().catch(() => ({ data: {} })),
+        dashboardAPI.getStats().catch(() => ({ data: stats })),
+        dashboardAPI.getWeeklyTrends().catch(() => ({ data: weeklyTrends })),
+        dashboardAPI.getDeptLateness().catch(() => ({ data: lateByDept })),
+        employeeAPI.getContractAlerts().catch(() => ({ data: contractAlertsData?.data || [] })),
         employeeAPI.getAll({ limit: 10000, excludeBhl: true, status: 'ACTIVE' }),
-        attendanceAPI.getAll({ period: 'Today', excludeBhl: true, limit: 10000 })
+        attendanceAPI.getAll({ period: 'Today', excludeBhl: true, includeAbsent: true, limit: 10000 }),
       ]);
-      
+
+      const companySettings = settingsRes?.data || {};
+      const companyName = companySettings.companyName || 'Smart HRIS Platform';
+      const companyAddress = companySettings.companyAddress || '';
+      const freshStats = freshStatsRes?.data || stats;
+      const freshTrends = freshTrendsRes?.data || [];
+      const freshDeptLate = freshDeptLateRes?.data || [];
+      const freshContracts = freshContractsRes?.data || [];
       const employees = employeesRes?.data || [];
       const attendance = attendanceRes?.data || [];
-      
-      const doc = new jsPDF();
-      doc.setFontSize(22);
-      doc.setTextColor(37, 99, 235);
-      doc.text('Smart HR - Dashboard Report', 14, 25);
-      
+      const currentUser = authAPI.getStoredUser();
+
+      // Normalize status counts from real complete today attendance (consistent Option A formula)
+      const countByCat = {
+        HADIR: 0, TERLAMBAT: 0, DINAS: 0, TIDAK_LENGKAP: 0,
+        ALPA: 0, BELUM_ABSEN: 0, SAKIT: 0, IZIN: 0, CUTI: 0, LIBUR: 0,
+      };
+      const deptMap = new Map();
+      const deptLateMap = new Map();
+      freshDeptLate.forEach(d => deptLateMap.set((d.fullName || d.dept || '').toUpperCase(), d.minutes || 0));
+
+      const ensureDept = (name) => {
+        const key = name || (isIndo ? 'Tanpa Departemen' : 'Unassigned');
+        if (!deptMap.has(key)) {
+          deptMap.set(key, {
+            name: key, total: 0, onTime: 0, late: 0, dinas: 0,
+            incomplete: 0, absent: 0, leave: 0, holiday: 0,
+            mtdLateMin: deptLateMap.get(key.toUpperCase()) || 0,
+          });
+        }
+        return deptMap.get(key);
+      };
+
+      attendance.forEach(row => {
+        const cat = normalizeStatusCategory(row);
+        if (countByCat[cat] !== undefined) countByCat[cat]++;
+        const d = ensureDept(row.dept);
+        if (cat !== STATUS_CATEGORY.BELUM_JOIN && cat !== STATUS_CATEGORY.SUDAH_KELUAR) {
+          d.total++;
+        }
+        if (cat === STATUS_CATEGORY.HADIR) d.onTime++;
+        else if (cat === STATUS_CATEGORY.TERLAMBAT) d.late++;
+        else if (cat === STATUS_CATEGORY.DINAS) d.dinas++;
+        else if (cat === STATUS_CATEGORY.TIDAK_LENGKAP) d.incomplete++;
+        else if (cat === STATUS_CATEGORY.ALPA || cat === STATUS_CATEGORY.BELUM_ABSEN) d.absent++;
+        else if (cat === STATUS_CATEGORY.SAKIT || cat === STATUS_CATEGORY.IZIN || cat === STATUS_CATEGORY.CUTI) d.leave++;
+        else if (cat === STATUS_CATEGORY.LIBUR) d.holiday++;
+      });
+
+      // Fallback: if attendance list is empty, populate departments from active employees
+      if (deptMap.size === 0 && employees.length > 0) {
+        employees.forEach(e => {
+          const d = ensureDept(e.dept);
+          d.total++;
+          d.absent++;
+        });
+      }
+
+      const totalActive = employees.length || freshStats.totalEmployees || 0;
+      const presentPhysical = countByCat.HADIR + countByCat.TERLAMBAT + countByCat.DINAS;
+      const leaveTotal = countByCat.SAKIT + countByCat.IZIN + countByCat.CUTI;
+      const absentOrUnclocked = countByCat.ALPA + countByCat.BELUM_ABSEN;
+      const effectiveWorkforce = Math.max(0, (attendance.length > 0 ? attendance.length : totalActive) - countByCat.LIBUR);
+      const attendanceRatePct = effectiveWorkforce > 0
+        ? ((presentPhysical / effectiveWorkforce) * 100).toFixed(1)
+        : '0.0';
+
+      const lateRows = attendance.filter(a => Number(a.lateMinutes) > 0);
+      const avgLateMin = lateRows.length > 0
+        ? Math.round(lateRows.reduce((s, r) => s + Number(r.lateMinutes || 0), 0) / lateRows.length)
+        : 0;
+
+      const formatStatusLabel = (row) => {
+        const cat = normalizeStatusCategory(row);
+        const mapId = {
+          HADIR: 'Hadir', TERLAMBAT: 'Terlambat', DINAS: 'Dinas',
+          TIDAK_LENGKAP: 'Tdk Lengkap', ALPA: 'Alpa', BELUM_ABSEN: 'Belum Absen',
+          SAKIT: 'Sakit', IZIN: 'Izin', CUTI: 'Cuti', LIBUR: 'Libur',
+          BELUM_JOIN: 'Belum Masuk', SUDAH_KELUAR: 'Keluar',
+        };
+        const mapEn = {
+          HADIR: 'Present', TERLAMBAT: 'Late', DINAS: 'Official Duty',
+          TIDAK_LENGKAP: 'Incomplete', ALPA: 'Absent', BELUM_ABSEN: 'Not Clocked In',
+          SAKIT: 'Sick', IZIN: 'Permit', CUTI: 'Leave', LIBUR: 'Holiday',
+          BELUM_JOIN: 'Not Joined', SUDAH_KELUAR: 'Terminated',
+        };
+        return (isIndo ? mapId[cat] : mapEn[cat]) || row.status || '-';
+      };
+
+      const formatTimeVal = (val) => {
+        if (!val || val === '--:--' || val === '-- : --' || val === '-') return '-';
+        return String(val);
+      };
+
+      const formatMethodVal = (row) => {
+        if (formatTimeVal(row.checkIn) === '-' && formatTimeVal(row.checkOut) === '-') return '-';
+        if (row.source === 'face_cctv' || row.mode === 'Face CCTV') return 'Face CCTV';
+        if (row.source === 'face_web' || row.mode === 'Face ID' || row.mode === 'Face HP') return 'Face Mobile';
+        if (row.mode === 'Pinned' || row.mode === 'Pin') return 'PIN';
+        if (row.mode === 'Fingered' || row.mode === 'Fingerprint' || row.source === 'fingerprint') return 'Fingerprint';
+        return 'Manual';
+      };
+
+      const statusPriority = (row) => {
+        const cat = normalizeStatusCategory(row);
+        const order = {
+          TERLAMBAT: 1, TIDAK_LENGKAP: 2, HADIR: 3, DINAS: 4,
+          SAKIT: 5, IZIN: 6, CUTI: 7, ALPA: 8, BELUM_ABSEN: 9, LIBUR: 10,
+        };
+        return order[cat] || 99;
+      };
+
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const generatedAtStr = new Date().toLocaleString(isIndo ? 'id-ID' : 'en-GB', {
+        timeZone: 'Asia/Jakarta',
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hour12: false,
+      }) + ' WIB';
+
+      // Top Header Banner
+      doc.setFillColor(30, 58, 138);
+      doc.rect(0, 0, pageWidth, 30, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(15);
+      doc.setFont(undefined, 'bold');
+      doc.text(companyName.toUpperCase(), 14, 12);
       doc.setFontSize(10);
-      doc.setTextColor(100);
-      doc.text(`Generated on: ${new Date().toLocaleString()}`, 14, 32);
-      
-      doc.setFontSize(14);
-      doc.setTextColor(0, 0, 0);
-      doc.text('1. System Summary', 14, 45);
-      
-      const statsTableData = [
-        ['Total Employees', stats.totalEmployees],
-        ['Present Today', stats.presentToday],
-        ['Late Arrivals Today', stats.lateArrivals],
-        ['Average Late Time', stats.avgLateTime]
-      ];
-      
+      doc.setFont(undefined, 'normal');
+      doc.text(
+        isIndo ? 'LAPORAN REAL-TIME COMMAND CENTER & KEHADIRAN HARIAN' : 'REAL-TIME COMMAND CENTER & DAILY ATTENDANCE REPORT',
+        14, 19
+      );
+      doc.setFontSize(8);
+      doc.setTextColor(219, 234, 254);
+      const subMeta = `${isIndo ? 'Tanggal' : 'Date'}: ${todayStr}  |  ${isIndo ? 'Dicetak' : 'Generated'}: ${generatedAtStr}  |  ${isIndo ? 'Oleh' : 'By'}: ${currentUser?.username || 'Admin'}`;
+      doc.text(subMeta, 14, 25.5);
+      if (companyAddress) {
+        doc.setFontSize(7.5);
+        doc.text(companyAddress.slice(0, 65), pageWidth - 14, 12, { align: 'right' });
+      }
+
+      let curY = 38;
+
+      // 1. Real-Time System & Attendance Summary
+      doc.setTextColor(15, 23, 42);
+      doc.setFontSize(12);
+      doc.setFont(undefined, 'bold');
+      doc.text(isIndo ? '1. Ringkasan Kehadiran & Sistem (Real-Time Hari Ini)' : '1. Real-Time Attendance & System Summary (Today)', 14, curY);
+
+      const onlineCameras = cameras.filter(c => c.active).length;
+      const onlineDevices = devices.filter(d => (d.status || '').toUpperCase() === 'ONLINE').length;
+
       autoTable(doc, {
-        startY: 50,
-        head: [['Metric', 'Value']],
-        body: statsTableData,
+        startY: curY + 3,
+        head: [[isIndo ? 'Indikator' : 'Metric', isIndo ? 'Nilai Real' : 'Actual Value', isIndo ? 'Keterangan' : 'Notes']],
+        body: [
+          [isIndo ? 'Total Karyawan Aktif (Reguler)' : 'Total Active Employees (Regular)', String(totalActive), isIndo ? 'Tidak termasuk BHL & karyawan keluar' : 'Excludes daily workers (BHL) & terminated'],
+          [isIndo ? 'Tingkat Kehadiran Hari Ini' : 'Today Attendance Rate', `${attendanceRatePct}%`, isIndo ? `(${presentPhysical} hadir fisik / ${effectiveWorkforce} jadwal efektif)` : `(${presentPhysical} physically present / ${effectiveWorkforce} effective)`],
+          [isIndo ? 'Hadir Tepat Waktu' : 'Present (On Time)', String(countByCat.HADIR), isIndo ? 'Scan masuk sesuai jadwal shift' : 'Clocked in within shift schedule'],
+          [isIndo ? 'Terlambat' : 'Late Arrivals', String(countByCat.TERLAMBAT), isIndo ? `Rata-rata telat: ${avgLateMin} menit` : `Average lateness: ${avgLateMin} min`],
+          [isIndo ? 'Scan Tidak Lengkap (Lupa Pulang/Masuk)' : 'Incomplete Scans', String(countByCat.TIDAK_LENGKAP), isIndo ? 'Hanya tercatat jam masuk atau jam keluar saja' : 'Missing check-in or check-out scan'],
+          [isIndo ? 'Belum Absen / Alpa' : 'Absent / Not Clocked In', String(absentOrUnclocked), isIndo ? `Alpa: ${countByCat.ALPA} | Belum Absen: ${countByCat.BELUM_ABSEN}` : `Absent: ${countByCat.ALPA} | Not Clocked In: ${countByCat.BELUM_ABSEN}`],
+          [isIndo ? 'Sakit / Izin / Cuti / Dinas' : 'Sick / Permit / Leave / Duty', String(leaveTotal + countByCat.DINAS), isIndo ? `Sakit: ${countByCat.SAKIT} | Izin: ${countByCat.IZIN} | Cuti: ${countByCat.CUTI} | Dinas: ${countByCat.DINAS}` : `Sick: ${countByCat.SAKIT} | Permit: ${countByCat.IZIN} | Leave: ${countByCat.CUTI} | Duty: ${countByCat.DINAS}`],
+          [isIndo ? 'Libur / Off Shift' : 'Holiday / Off Schedule', String(countByCat.LIBUR), isIndo ? 'Hari libur nasional atau jadwal off' : 'Public holiday or scheduled off-day'],
+          [isIndo ? 'Status Infrastruktur' : 'Infrastructure Status', `AI: ${aiStatus?.status === 'ok' ? 'ONLINE' : 'OFFLINE'}`, `CCTV: ${onlineCameras}/${cameras.length} Online  |  Fingerprint: ${onlineDevices}/${devices.length} Online`],
+        ],
         theme: 'grid',
-        headStyles: { fillColor: [37, 99, 235] }
+        styles: { fontSize: 8.5, cellPadding: 2.2 },
+        headStyles: { fillColor: [30, 58, 138], textColor: 255, fontStyle: 'bold' },
+        columnStyles: { 1: { halign: 'center', fontStyle: 'bold' } },
       });
-      
-      doc.addPage();
-      doc.setFontSize(16);
-      doc.text('2. Employee Master List', 14, 20);
-      
-      const empRows = employees.map(e => [e.id || '-', e.name || '-', e.dept || '-', e.division || '-', e.position || '-', e.employmentStatus || '-']);
+
+      curY = doc.lastAutoTable.finalY + 9;
+
+      // 2. Department Attendance Breakdown
+      const deptRowsSorted = Array.from(deptMap.values()).sort((a, b) => b.total - a.total);
+      if (curY > 230) { doc.addPage(); curY = 20; }
+      doc.setFontSize(12);
+      doc.setFont(undefined, 'bold');
+      doc.setTextColor(15, 23, 42);
+      doc.text(isIndo ? '2. Rekap Kehadiran per Departemen (Hari Ini)' : '2. Attendance Breakdown by Department (Today)', 14, curY);
+
+      const deptBody = deptRowsSorted.map(d => {
+        const eff = Math.max(0, d.total - d.holiday);
+        const pres = d.onTime + d.late + d.dinas;
+        const pct = eff > 0 ? `${((pres / eff) * 100).toFixed(1)}%` : '0.0%';
+        return [d.name, d.total, d.onTime, d.late, d.incomplete, d.absent, d.leave, pct, `${d.mtdLateMin}m`];
+      });
+      deptBody.push([
+        'TOTAL',
+        deptRowsSorted.reduce((s, d) => s + d.total, 0),
+        deptRowsSorted.reduce((s, d) => s + d.onTime, 0),
+        deptRowsSorted.reduce((s, d) => s + d.late, 0),
+        deptRowsSorted.reduce((s, d) => s + d.incomplete, 0),
+        deptRowsSorted.reduce((s, d) => s + d.absent, 0),
+        deptRowsSorted.reduce((s, d) => s + d.leave, 0),
+        `${attendanceRatePct}%`,
+        `${deptRowsSorted.reduce((s, d) => s + d.mtdLateMin, 0)}m`,
+      ]);
+
       autoTable(doc, {
-        startY: 25,
-        head: [['Code', 'Name', 'Dept', 'Division', 'Position', 'Status']],
-        body: empRows,
+        startY: curY + 3,
+        head: [[
+          isIndo ? 'Departemen' : 'Department',
+          'Total',
+          isIndo ? 'Tepat' : 'On-Time',
+          isIndo ? 'Telat' : 'Late',
+          isIndo ? 'Tdk Lkp' : 'Incomp.',
+          isIndo ? 'Alpa/Blm' : 'Absent',
+          isIndo ? 'S/I/C' : 'Leave',
+          isIndo ? 'Hadir %' : 'Rate %',
+          isIndo ? 'Telat Bln' : 'MTD Late',
+        ]],
+        body: deptBody,
         theme: 'striped',
-        styles: { fontSize: 8 },
-        headStyles: { fillColor: [37, 99, 235] }
+        styles: { fontSize: 8, cellPadding: 2 },
+        headStyles: { fillColor: [30, 58, 138], textColor: 255 },
+        columnStyles: {
+          1: { halign: 'center' }, 2: { halign: 'center' }, 3: { halign: 'center' },
+          4: { halign: 'center' }, 5: { halign: 'center' }, 6: { halign: 'center' },
+          7: { halign: 'center', fontStyle: 'bold' }, 8: { halign: 'right' },
+        },
+        didParseCell: (data) => {
+          if (data.row.index === deptBody.length - 1 && data.section === 'body') {
+            data.cell.styles.fontStyle = 'bold';
+            data.cell.styles.fillColor = [226, 232, 240];
+          }
+        },
       });
-      
+
+      curY = doc.lastAutoTable.finalY + 9;
+
+      // 3. 7-Day Attendance Trend
+      if (freshTrends.length > 0) {
+        if (curY > 230) { doc.addPage(); curY = 20; }
+        doc.setFontSize(12);
+        doc.setFont(undefined, 'bold');
+        doc.setTextColor(15, 23, 42);
+        doc.text(isIndo ? '3. Tren Kehadiran 7 Hari Terakhir' : '3. Last 7 Days Attendance Trend', 14, curY);
+
+        autoTable(doc, {
+          startY: curY + 3,
+          head: [[
+            isIndo ? 'Hari' : 'Day',
+            isIndo ? 'Hadir Tepat' : 'Present (On-Time)',
+            isIndo ? 'Terlambat' : 'Late',
+            isIndo ? 'Sakit / Izin / Cuti' : 'Sick / Permit / Leave',
+            isIndo ? 'Total Tercatat' : 'Total Recorded',
+          ]],
+          body: freshTrends.map(tRow => [
+            tRow.name || '-',
+            tRow.present || 0,
+            tRow.late || 0,
+            tRow.leave || 0,
+            (tRow.present || 0) + (tRow.late || 0) + (tRow.leave || 0),
+          ]),
+          theme: 'grid',
+          styles: { fontSize: 8, cellPadding: 2, halign: 'center' },
+          headStyles: { fillColor: [30, 58, 138], textColor: 255 },
+          columnStyles: { 0: { halign: 'left', fontStyle: 'bold' } },
+        });
+        curY = doc.lastAutoTable.finalY + 9;
+      }
+
+      // 4. Expiring PKWT Contracts (< 30 days)
+      if (freshContracts.length > 0) {
+        doc.addPage();
+        doc.setFontSize(12);
+        doc.setFont(undefined, 'bold');
+        doc.setTextColor(180, 83, 9);
+        doc.text(
+          isIndo
+            ? `4. Peringatan Kontrak PKWT Segera Berakhir (< 30 Hari) — ${freshContracts.length} Karyawan`
+            : `4. Expiring Fixed-Term Contracts (< 30 Days) — ${freshContracts.length} Employees`,
+          14, 18
+        );
+
+        autoTable(doc, {
+          startY: 22,
+          head: [[
+            'No', 'NIK', isIndo ? 'Nama Karyawan' : 'Employee Name',
+            isIndo ? 'Departemen' : 'Department',
+            isIndo ? 'Akhir Kontrak' : 'Contract End',
+            isIndo ? 'Sisa Hari' : 'Days Left',
+          ]],
+          body: freshContracts.map((c, idx) => [
+            idx + 1,
+            c.employeeCode || '-',
+            c.name || '-',
+            c.department || '-',
+            c.contractEnd ? new Date(c.contractEnd).toISOString().slice(0, 10) : '-',
+            `H-${c.daysRemaining ?? 0}`,
+          ]),
+          theme: 'striped',
+          styles: { fontSize: 8, cellPadding: 2 },
+          headStyles: { fillColor: [180, 83, 9], textColor: 255 },
+          columnStyles: { 0: { halign: 'center', cellWidth: 10 }, 5: { halign: 'center', fontStyle: 'bold' } },
+        });
+      }
+
+      // 5. Today's Complete Attendance Log (Real-Time)
       doc.addPage();
-      doc.setFontSize(16);
-      doc.text("3. Today's Attendance Log", 14, 20);
-      
-      const attRows = attendance.map(a => [a.name || '-', a.dept || '-', a.checkIn || '-', a.checkOut || '-', a.status || '-', a.lateMinutes + 'm']);
-      autoTable(doc, {
-        startY: 25,
-        head: [['Name', 'Dept', 'In', 'Out', 'Status', 'Late']],
-        body: attRows,
-        theme: 'grid',
-        styles: { fontSize: 8 },
-        headStyles: { fillColor: [37, 99, 235] }
+      doc.setFontSize(12);
+      doc.setFont(undefined, 'bold');
+      doc.setTextColor(15, 23, 42);
+      const secLogNo = freshContracts.length > 0 ? 5 : 4;
+      doc.text(
+        isIndo
+          ? `${secLogNo}. Log Absensi Lengkap Hari Ini (${todayStr}) — ${attendance.length} Data`
+          : `${secLogNo}. Today's Complete Attendance Log (${todayStr}) — ${attendance.length} Records`,
+        14, 18
+      );
+
+      const sortedAttendance = [...attendance].sort((a, b) => {
+        const diff = statusPriority(a) - statusPriority(b);
+        if (diff !== 0) return diff;
+        return String(a.name || '').localeCompare(String(b.name || ''));
       });
-      
-      doc.save(`SMART_Intelligence_Report_${getJakartaTodayString()}.pdf`);
+
+      autoTable(doc, {
+        startY: 22,
+        head: [[
+          'No', 'NIK', isIndo ? 'Nama' : 'Name',
+          isIndo ? 'Dept' : 'Dept',
+          isIndo ? 'Bagian' : 'Section',
+          isIndo ? 'Masuk' : 'In',
+          isIndo ? 'Pulang' : 'Out',
+          isIndo ? 'Telat' : 'Late',
+          isIndo ? 'Metode' : 'Method',
+          'Status',
+        ]],
+        body: sortedAttendance.length > 0
+          ? sortedAttendance.map((a, idx) => [
+              idx + 1,
+              a.employeeCode || '-',
+              a.name || '-',
+              a.dept || '-',
+              a.section || '-',
+              formatTimeVal(a.checkIn),
+              formatTimeVal(a.checkOut),
+              Number(a.lateMinutes) > 0 ? `${a.lateMinutes}m` : '-',
+              formatMethodVal(a),
+              formatStatusLabel(a),
+            ])
+          : [['-', '-', isIndo ? 'Tidak ada data absensi hari ini' : 'No attendance records today', '-', '-', '-', '-', '-', '-', '-']],
+        theme: 'grid',
+        styles: { fontSize: 7, cellPadding: 1.6 },
+        headStyles: { fillColor: [30, 58, 138], textColor: 255 },
+        columnStyles: {
+          0: { halign: 'center', cellWidth: 8 },
+          5: { halign: 'center' }, 6: { halign: 'center' }, 7: { halign: 'center' },
+        },
+      });
+
+      // 6. Active Employee Master List (Real-Time)
+      doc.addPage();
+      doc.setFontSize(12);
+      doc.setFont(undefined, 'bold');
+      doc.setTextColor(15, 23, 42);
+      doc.text(
+        isIndo
+          ? `${secLogNo + 1}. Daftar Karyawan Aktif (${employees.length} Orang)`
+          : `${secLogNo + 1}. Active Employee Master List (${employees.length} Employees)`,
+        14, 18
+      );
+
+      autoTable(doc, {
+        startY: 22,
+        head: [[
+          'No', 'NIK', isIndo ? 'Nama' : 'Name',
+          'Dept', isIndo ? 'Bagian' : 'Section',
+          isIndo ? 'Jabatan' : 'Position',
+          'Shift',
+          isIndo ? 'Status Kerja' : 'Employment',
+          'PIN',
+        ]],
+        body: employees.map((e, idx) => [
+          idx + 1,
+          e.id || e.employeeCode || '-',
+          e.name || '-',
+          e.dept || '-',
+          e.section || '-',
+          e.position || '-',
+          e.shift?.name || '-',
+          e.employmentStatus || '-',
+          e.fingerPrintId || '-',
+        ]),
+        theme: 'striped',
+        styles: { fontSize: 7, cellPadding: 1.6 },
+        headStyles: { fillColor: [30, 58, 138], textColor: 255 },
+        columnStyles: { 0: { halign: 'center', cellWidth: 8 }, 8: { halign: 'center' } },
+      });
+
+      // Add page numbers & footer to every page
+      const totalPages = doc.internal.getNumberOfPages();
+      const pageHeight = doc.internal.pageSize.getHeight();
+      for (let p = 1; p <= totalPages; p++) {
+        doc.setPage(p);
+        doc.setDrawColor(226, 232, 240);
+        doc.line(14, pageHeight - 12, pageWidth - 14, pageHeight - 12);
+        doc.setFontSize(7.5);
+        doc.setTextColor(100, 116, 139);
+        doc.text(`${companyName} — ${generatedAtStr}`, 14, pageHeight - 7);
+        doc.text(
+          isIndo ? `Halaman ${p} dari ${totalPages}` : `Page ${p} of ${totalPages}`,
+          pageWidth - 14, pageHeight - 7, { align: 'right' }
+        );
+      }
+
+      const fileName = isIndo
+        ? `Laporan_Command_Center_${todayStr}.pdf`
+        : `Command_Center_Report_${todayStr}.pdf`;
+      doc.save(fileName);
     } catch (error) {
       console.error('Report failed:', error);
-      alert(`Report failed: ${error.message}`);
+      alert(`${t('common.failed', 'Gagal')}: ${error.message}`);
+    } finally {
+      setIsGeneratingReport(false);
     }
   };
 
@@ -404,10 +779,15 @@ const AdminDashboard = () => {
             </button>
             <button
               onClick={handleDownloadReport}
-              className="flex items-center justify-center gap-2 bg-primary hover:bg-primary-dark text-white px-5 py-3 rounded-2xl text-sm font-bold transition-all shadow-lg shadow-primary/20 active:scale-95 group cursor-pointer"
+              disabled={isGeneratingReport}
+              className="flex items-center justify-center gap-2 bg-primary hover:bg-primary-dark text-white px-5 py-3 rounded-2xl text-sm font-bold transition-all shadow-lg shadow-primary/20 active:scale-95 group cursor-pointer disabled:opacity-60 disabled:cursor-wait"
             >
-              <FileText className="w-5 h-5 text-white group-hover:scale-110 transition-transform" />
-              {t('common.generateReport')}
+              {isGeneratingReport ? (
+                <Loader2 className="w-5 h-5 text-white animate-spin" />
+              ) : (
+                <FileText className="w-5 h-5 text-white group-hover:scale-110 transition-transform" />
+              )}
+              {isGeneratingReport ? t('common.processing', 'Memproses...') : t('common.generateReport')}
             </button>
           </div>
         </div>
