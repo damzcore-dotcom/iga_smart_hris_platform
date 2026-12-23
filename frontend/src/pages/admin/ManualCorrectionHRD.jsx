@@ -10,6 +10,7 @@ import {
   Clock, CheckSquare, Image as ImageIcon, X, History, ChevronLeft, ChevronRight,
   FileSpreadsheet, Printer, Eye
 } from 'lucide-react';
+import { getJakartaTodayString } from '../../utils/dateUtils';
 
 const ManualCorrectionHRD = () => {
   const { t, i18n } = useTranslation();
@@ -17,7 +18,7 @@ const ManualCorrectionHRD = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [selectedDate, setSelectedDate] = useState(() => {
-    return location.state?.date || new Date().toISOString().split('T')[0];
+    return location.state?.date || getJakartaTodayString();
   });
   const [search, setSearch] = useState(() => {
     return location.state?.search || '';
@@ -69,12 +70,12 @@ const ManualCorrectionHRD = () => {
 
   const { data: employeesData, isLoading: empLoading } = useQuery({
     queryKey: ['employees-for-correction'],
-    queryFn: () => employeeAPI.getAll({ limit: 1000, status: 'ACTIVE', excludeBhl: true }),
+    queryFn: () => employeeAPI.getAll({ limit: 5000, status: 'ACTIVE', excludeBhl: true }),
   });
 
   const { data: attendanceData, isLoading: attLoading } = useQuery({
     queryKey: ['attendance-for-correction', selectedDate],
-    queryFn: () => attendanceAPI.getAll({ date: selectedDate, limit: 1000 }),
+    queryFn: () => attendanceAPI.getAll({ date: selectedDate, limit: 5000 }),
   });
 
   const { data: historyData, isLoading: historyLoading } = useQuery({
@@ -369,7 +370,7 @@ const ManualCorrectionHRD = () => {
       ws['!cols'] = Object.keys(maxLens).map(key => ({ wch: maxLens[key] + 3 }));
 
       const filePrefix = isIndo ? 'Laporan_Koreksi_HRD' : isKo ? 'HRD_수정_보고서' : isZh ? 'HRD_更正报告' : 'HRD_Correction_Report';
-      writeFileWithDemo(wb, `${filePrefix}_${historyMonth}_${new Date().toISOString().split('T')[0]}.xlsx`);
+      writeFileWithDemo(wb, `${filePrefix}_${historyMonth}_${getJakartaTodayString()}.xlsx`);
     } catch (err) {
       console.error('Export error:', err);
       alert(`${t('manualCorrection.alert.exportError')}${err.message}`);
@@ -440,6 +441,8 @@ const ManualCorrectionHRD = () => {
       alert(res.message);
       queryClient.invalidateQueries({ queryKey: ['attendance'] });
       queryClient.invalidateQueries({ queryKey: ['attendance-for-correction'] });
+      queryClient.invalidateQueries({ queryKey: ['attendance-monthly-matrix'] });
+      queryClient.invalidateQueries({ queryKey: ['attendance-full-rekap'] });
       // Clear inputs
       setAttendanceInputs({});
       setFingerInputs({});

@@ -9,6 +9,7 @@ import { direkturAPI } from '../../services/api';
 import * as XLSX from 'xlsx';
 import { writeFileWithDemo } from '../../utils/xlsxExport';
 import { useTranslation } from 'react-i18next';
+import { getJakartaTodayString } from '../../utils/dateUtils';
 
 const STATUS_CONFIG = {
   PENDING:  { label: 'Pending',  color: 'bg-amber-50 text-amber-700 border-amber-200',    icon: Clock },
@@ -119,7 +120,7 @@ const DirectorLeave = () => {
     XLSX.utils.book_append_sheet(wb, ws, isIndo ? 'Laporan Cuti' : isKo ? '휴가 신청 내역' : isZh ? '请假报告' : 'Leave Reports');
     
     const filePrefix = isIndo ? 'Laporan_Pengajuan_Cuti' : isKo ? '휴가_신청_리뷰' : isZh ? '请假审查报告' : 'Leave_Review_Report';
-    writeFileWithDemo(wb, `${filePrefix}_${new Date().toISOString().split('T')[0]}.xlsx`);
+    writeFileWithDemo(wb, `${filePrefix}_${getJakartaTodayString()}.xlsx`);
   };
 
   return (

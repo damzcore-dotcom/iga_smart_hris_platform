@@ -1,10 +1,10 @@
 const express = require('express');
 const router = express.Router();
 const userController = require('../controllers/userController');
-const { verifyToken, requireAdmin } = require('../middleware/auth');
+const { verifyToken, requireSystemAdmin } = require('../middleware/auth');
 
 router.use(verifyToken);
-router.use(requireAdmin);
+router.use(requireSystemAdmin);
 
 router.get('/', userController.getAll);
 router.get('/employee-options', userController.getEmployeeOptions);

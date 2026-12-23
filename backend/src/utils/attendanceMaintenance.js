@@ -1,62 +1,88 @@
 const prisma = require('../prismaClient');
+const { toJakartaDateString } = require('./timezoneHelper');
+const { getUTCYesterday } = require('./dateHelper');
+const { isRestDay } = require('./lateCalculator');
+const { nonBhlWhere, BHL_TOKENS } = require('./deviceSync');
 
-// Nilai status harian/BHL (dikecualikan dari materialisasi absen — BHL tidak wajib hadir harian).
-const BHL_VALUES = ['HARIAN', 'Harian', 'BHL', 'DAILY', 'harian', 'bhl', 'daily'];
+const BHL_VALUES = BHL_TOKENS;
 
 /**
  * Pastikan setiap karyawan aktif (non-BHL) punya baris absensi untuk satu tanggal.
- * Bila tidak ada (tidak finger & tidak ter-sync) → buat baris ABSENT, agar ketidakhadiran
- * benar-benar TERHITUNG. Aman: skipDuplicates + lewati karyawan cuti/izin/sakit (approved)
- * dan hari libur murni. Bisa dryRun untuk sekadar menghitung tanpa menulis.
+ * Menghormati joinDate, terminationDate, CompanyCalendar, workingDays, serta
+ * saturdayType/EmployeeShiftOverride per karyawan agar tidak pernah membuat ABSENT
+ * pada hari libur/Sabtu OFF atau sebelum tanggal masuk karyawan.
  *
  * @param {Date} dateUTC - Tanggal (UTC midnight) yang merepresentasikan tanggal WIB.
  */
 async function materializeAbsencesForDate(dateUTC, { dryRun = false, minExisting = 0 } = {}) {
-  const weekday = new Date(dateUTC).getUTCDay(); // 0=Minggu … 6=Sabtu (tanggal WIB)
-  const dateStr = dateUTC.toISOString().split('T')[0];
+  const dateStr = toJakartaDateString(dateUTC);
 
   const wdSetting = await prisma.settings.findUnique({ where: { key: 'workingDays' } });
   const workingDays = JSON.parse(wdSetting?.value || '[1,2,3,4,5]');
 
   const override = await prisma.companyCalendar.findFirst({ where: { date: dateUTC } });
-  let isWorkday;
-  if (override) isWorkday = override.type === 'WORKDAY';
-  else isWorkday = workingDays.includes(weekday) || weekday === 6; // Sabtu mungkin kerja (tergantung shift)
-
-  if (!isWorkday) {
+  // Jika hari libur nasional eksplisit (CompanyCalendar HOLIDAY), tidak ada materialisasi absen
+  if (override && override.type === 'HOLIDAY') {
     return { date: dateStr, isWorkday: false, candidates: 0, existing: 0, leaves: 0, willCreate: 0, created: 0 };
   }
 
   const emps = await prisma.employee.findMany({
     where: {
       status: 'ACTIVE',
-      employmentStatus: { notIn: BHL_VALUES },
-      salaryCategory: { notIn: BHL_VALUES },
+      ...nonBhlWhere(),
     },
-    select: { id: true },
+    select: {
+      id: true,
+      joinDate: true,
+      terminationDate: true,
+      shift: true,
+    },
   });
-  const ids = emps.map(e => e.id);
-  if (ids.length === 0) {
+
+  if (emps.length === 0) {
     return { date: dateStr, isWorkday: true, candidates: 0, existing: 0, leaves: 0, willCreate: 0, created: 0 };
   }
 
-  const [existing, leaves] = await Promise.all([
-    prisma.attendance.findMany({ where: { date: dateUTC, employeeId: { in: ids } }, select: { employeeId: true } }),
+  const empIds = emps.map(e => e.id);
+  const [existing, leaves, shiftOverrides] = await Promise.all([
+    prisma.attendance.findMany({ where: { date: dateUTC, employeeId: { in: empIds } }, select: { employeeId: true } }),
     prisma.leaveRequest.findMany({
       where: { status: 'APPROVED', startDate: { lte: dateUTC }, endDate: { gte: dateUTC } },
       select: { employeeId: true },
     }),
+    prisma.employeeShiftOverride.findMany({
+      where: { employeeId: { in: empIds }, startDate: { lte: dateUTC }, endDate: { gte: dateUTC } },
+      include: { shift: true },
+    }),
   ]);
+
+  const overrideByEmp = new Map();
+  for (const ov of shiftOverrides) overrideByEmp.set(ov.employeeId, ov.shift);
+
+  // Saring karyawan yang memang wajib kerja di tanggal ini (joinDate, terminationDate, shift saturdayType)
+  const eligibleIds = [];
+  for (const emp of emps) {
+    if (emp.joinDate && toJakartaDateString(emp.joinDate) > dateStr) continue;
+    if (emp.terminationDate && toJakartaDateString(emp.terminationDate) < dateStr) continue;
+    const effShift = overrideByEmp.get(emp.id) || emp.shift || null;
+    if (isRestDay(dateUTC, { workingDays, calendarOverride: override, effectiveShift: effShift })) continue;
+    eligibleIds.push(emp.id);
+  }
+
+  if (eligibleIds.length === 0) {
+    return { date: dateStr, isWorkday: false, candidates: 0, existing: existing.length, leaves: 0, willCreate: 0, created: 0 };
+  }
+
   const haveSet = new Set(existing.map(e => e.employeeId));
   const leaveSet = new Set(leaves.map(l => l.employeeId));
 
   // Pengaman: jangan tandai absen pada hari yang BELUM ter-sync sama sekali (data absen = 0
   // atau di bawah ambang). Itu berarti datanya belum ditarik, bukan semua karyawan absen.
   if (existing.length < minExisting) {
-    return { date: dateStr, isWorkday: true, skipped: true, candidates: ids.length, existing: existing.length, leaves: leaveSet.size, willCreate: 0, created: 0 };
+    return { date: dateStr, isWorkday: true, skipped: true, candidates: eligibleIds.length, existing: existing.length, leaves: leaveSet.size, willCreate: 0, created: 0 };
   }
 
-  const toCreate = ids.filter(id => !haveSet.has(id) && !leaveSet.has(id));
+  const toCreate = eligibleIds.filter(id => !haveSet.has(id) && !leaveSet.has(id));
 
   let created = 0;
   if (!dryRun && toCreate.length) {
@@ -70,7 +96,7 @@ async function materializeAbsencesForDate(dateUTC, { dryRun = false, minExisting
   return {
     date: dateStr,
     isWorkday: true,
-    candidates: ids.length,
+    candidates: eligibleIds.length,
     existing: existing.length,
     leaves: leaveSet.size,
     willCreate: toCreate.length,
@@ -78,11 +104,9 @@ async function materializeAbsencesForDate(dateUTC, { dryRun = false, minExisting
   };
 }
 
-/** Materialisasi absen untuk KEMARIN (dipakai cron harian). */
+/** Materialisasi absen untuk KEMARIN dalam Asia/Jakarta (dipakai cron harian). */
 async function materializeYesterday() {
-  const y = new Date();
-  y.setDate(y.getDate() - 1);
-  const dateUTC = new Date(Date.UTC(y.getFullYear(), y.getMonth(), y.getDate()));
+  const dateUTC = getUTCYesterday();
   return materializeAbsencesForDate(dateUTC);
 }
 

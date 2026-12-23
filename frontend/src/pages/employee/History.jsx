@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { 
   ChevronLeft, 
@@ -54,18 +54,32 @@ const History = () => {
   });
 
   const getStatusTranslation = (status) => {
+    const raw = String(status || '').trim().toUpperCase();
+    if (raw === 'EARLY_DEPARTURE' || raw === 'PULANG CEPAT') {
+      return t('employee.historyPage.earlyDeparture', 'Pulang Cepat');
+    }
     const norm = normalizeStatus(status);
     switch (norm) {
-      case 'PRESENT': return t('dashboard.charts.present', 'Hadir');
-      case 'LATE': return t('dashboard.charts.late', 'Terlambat');
-      case 'ABSENT': return t('employees.stats.absent', 'Alpa');
-      case 'MANGKIR': return t('employee.historyPage.mangkir', 'Mangkir');
+      case 'HADIR': return t('dashboard.charts.present', 'Hadir');
+      case 'TERLAMBAT': return t('dashboard.charts.late', 'Terlambat');
+      case 'ALPA': return t('employees.stats.absent', 'Alpa');
+      case 'TIDAK_LENGKAP': return t('employee.historyPage.mangkir', 'Tidak Lengkap');
       case 'SAKIT': return t('employee.leavePage.typeSick', 'Sakit');
       case 'IZIN': return t('employee.leavePage.typePermit', 'Izin');
       case 'CUTI': return t('employee.leavePage.typeLeave', 'Cuti');
-      case 'HOLIDAY': return t('employee.calendarPage.holiday', 'Libur');
-      case 'EARLY_DEPARTURE': return t('employee.historyPage.earlyDeparture', 'Pulang Cepat');
+      case 'DINAS': return t('employee.historyPage.dinas', 'Dinas');
+      case 'LIBUR': return t('employee.calendarPage.holiday', 'Libur');
       default: return getStatusLabel(status);
+    }
+  };
+
+  const getLeaveStatusTranslation = (status) => {
+    switch (String(status || '').toUpperCase()) {
+      case 'PENDING': return t('leave.statusPending', 'Menunggu');
+      case 'APPROVED': return t('leave.statusApproved', 'Disetujui');
+      case 'REJECTED': return t('leave.statusRejected', 'Ditolak');
+      case 'CANCELLED': return t('leave.statusCancelled', 'Dibatalkan');
+      default: return status;
     }
   };
 
@@ -83,6 +97,12 @@ const History = () => {
     setToast({ message, type });
   };
 
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 3000);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
   const queryClient = useQueryClient();
 
   const correctionMutation = useMutation({
@@ -97,7 +117,7 @@ const History = () => {
   });
 
   const handleDayClick = (item) => {
-    if (item.status === 'Libur') return;
+    if (item.status === 'Libur' || normalizeStatus(item.status) === 'LIBUR') return;
     
     const clickedDate = new Date(year, month - 1, item.day);
     const today = new Date();
@@ -117,6 +137,7 @@ const History = () => {
       employeeId: empId,
       date: `${year}-${String(month).padStart(2, '0')}-${String(selectedDay.day).padStart(2, '0')}`,
       type: formData.type,
+      time: formData.requestedTime,
       requestedTime: formData.requestedTime,
       reason: formData.reason
     };
@@ -125,13 +146,13 @@ const History = () => {
   
   const stats = historyList.reduce((acc, curr) => {
     const norm = normalizeStatus(curr.status);
-    if (norm === 'PRESENT') acc.present++;
-    else if (norm === 'LATE') acc.late++;
-    else if (norm === 'MANGKIR') acc.mangkir++;
-    else if (norm === 'ABSENT') acc.absent++;
+    if (norm === 'HADIR' || norm === 'DINAS') acc.present++;
+    else if (norm === 'TERLAMBAT') acc.late++;
+    else if (norm === 'TIDAK_LENGKAP') acc.mangkir++;
+    else if (norm === 'ALPA') acc.absent++;
     
     if (curr.overtimeHours && curr.overtimeHours > 0) {
-      acc.overtime += curr.overtimeHours;
+      acc.overtime += Number(curr.overtimeHours) || 0;
     }
     return acc;
   }, { present: 0, late: 0, mangkir: 0, absent: 0, overtime: 0 });
@@ -242,7 +263,7 @@ const History = () => {
                 }`}
               >
                 <div className={`w-14 h-14 rounded-xl flex flex-col items-center justify-center shrink-0 border transition-all duration-300 ${
-                  normalizeStatus(item.status) === 'HOLIDAY' ? 'bg-secondary border-border text-foreground/50' : 
+                  normalizeStatus(item.status) === 'LIBUR' ? 'bg-secondary border-border text-foreground/50' : 
                   isAbsent(item.status) ? 'bg-rose-50 border-rose-200 text-rose-500' :
                   'bg-blue-50 border-blue-100 text-blue-600 group-hover:bg-blue-600 group-hover:text-white'
                 }`}>
@@ -253,20 +274,21 @@ const History = () => {
                 <div className="flex-1">
                   <div className="flex justify-between items-center mb-3">
                     <span className={`text-xs font-semibold uppercase tracking-wider ${
-                      normalizeStatus(item.status) === 'PRESENT' ? 'text-emerald-600' :
-                      normalizeStatus(item.status) === 'LATE' ? 'text-amber-600' :
-                      normalizeStatus(item.status) === 'MANGKIR' ? 'text-orange-600' :
-                      normalizeStatus(item.status) === 'ABSENT' ? 'text-rose-600' :
+                      normalizeStatus(item.status) === 'HADIR' || normalizeStatus(item.status) === 'DINAS' ? 'text-emerald-600' :
+                      normalizeStatus(item.status) === 'TERLAMBAT' ? 'text-amber-600' :
+                      normalizeStatus(item.status) === 'TIDAK_LENGKAP' ? 'text-orange-600' :
+                      normalizeStatus(item.status) === 'ALPA' ? 'text-rose-600' :
+                      ['SAKIT', 'IZIN', 'CUTI'].includes(normalizeStatus(item.status)) ? 'text-sky-600' :
                       'text-foreground/50'
                     }`}>
                       {getStatusTranslation(item.status)}
-                      {normalizeStatus(item.status) === 'LATE' && item.lateMinutes > 0 && ` (${item.lateMinutes}m)`}
+                      {normalizeStatus(item.status) === 'TERLAMBAT' && item.lateMinutes > 0 && ` (${item.lateMinutes}m)`}
                     </span>
                     <div className="flex items-center gap-1.5">
-                      {normalizeStatus(item.status) === 'PRESENT' && <CheckCircle2 className="w-4 h-4 text-emerald-500" />}
-                      {normalizeStatus(item.status) === 'LATE' && <Clock className="w-4 h-4 text-amber-500" />}
-                      {normalizeStatus(item.status) === 'MANGKIR' && <AlertCircle className="w-4 h-4 text-orange-500" />}
-                      {normalizeStatus(item.status) === 'ABSENT' && <XCircle className="w-4 h-4 text-rose-500" />}
+                      {(normalizeStatus(item.status) === 'HADIR' || normalizeStatus(item.status) === 'DINAS') && <CheckCircle2 className="w-4 h-4 text-emerald-500" />}
+                      {normalizeStatus(item.status) === 'TERLAMBAT' && <Clock className="w-4 h-4 text-amber-500" />}
+                      {normalizeStatus(item.status) === 'TIDAK_LENGKAP' && <AlertCircle className="w-4 h-4 text-orange-500" />}
+                      {normalizeStatus(item.status) === 'ALPA' && <XCircle className="w-4 h-4 text-rose-500" />}
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-6">
@@ -323,7 +345,7 @@ const History = () => {
                     leave.status === 'APPROVED' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
                     'bg-rose-50 text-rose-700 border-rose-200'
                   }`}>
-                    {leave.status}
+                    {getLeaveStatusTranslation(leave.status)}
                   </span>
                 </div>
                 

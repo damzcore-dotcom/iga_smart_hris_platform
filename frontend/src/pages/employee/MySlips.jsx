@@ -6,6 +6,7 @@ import { Banknote, Printer, ChevronLeft, Loader2, Calendar, FileText } from 'luc
 import { useNavigate } from 'react-router-dom';
 import PrintableSlip from '../../components/payroll/PrintableSlip';
 import PrintableAttendanceReport from '../../components/payroll/PrintableAttendanceReport';
+import { toJakartaDateString } from '../../utils/dateUtils';
 
 const MySlips = () => {
   const { t } = useTranslation();
@@ -66,6 +67,7 @@ const MySlips = () => {
   }, []);
 
   const handlePrint = (slip) => {
+    setPrintReport(null);
     setPrintDetail(slip);
     setTimeout(() => {
       window.print();
@@ -74,6 +76,7 @@ const MySlips = () => {
 
   const handlePrintReport = async (slip) => {
     try {
+      setPrintDetail(null);
       const periodParts = slip.payroll?.periodName?.split(' ');
       const monthNames = ["JANUARI", "FEBRUARI", "MARET", "APRIL", "MEI", "JUNI", "JULI", "AGUSTUS", "SEPTEMBER", "OKTOBER", "NOVEMBER", "DESEMBER"];
       const monthIdx = monthNames.indexOf(periodParts?.[0]?.toUpperCase());
@@ -81,10 +84,21 @@ const MySlips = () => {
       
       let logs = [];
       if (monthIdx !== -1 && year) {
-        const startDate = new Date(year, monthIdx, 1).toISOString().split('T')[0];
-        const endDate = new Date(year, monthIdx + 1, 0).toISOString().split('T')[0];
+        const cutoff = parseInt(companySettings?.payrollCutoffDate, 10) || 25;
+        let startD, endD;
+        if (cutoff >= 28 || cutoff <= 0) {
+          startD = new Date(year, monthIdx, 1);
+          endD = new Date(year, monthIdx + 1, 0);
+        } else {
+          const prevMonthDays = new Date(year, monthIdx, 0).getDate();
+          const curMonthDays = new Date(year, monthIdx + 1, 0).getDate();
+          startD = new Date(year, monthIdx - 1, Math.min(cutoff + 1, prevMonthDays));
+          endD = new Date(year, monthIdx, Math.min(cutoff, curMonthDays));
+        }
+        const startDate = toJakartaDateString(startD);
+        const endDate = toJakartaDateString(endD);
         const res = await attendanceAPI.getHistory(slip.employeeId, { startDate, endDate });
-        logs = res.data;
+        logs = res.data || [];
       }
       
       setPrintLogs(logs);

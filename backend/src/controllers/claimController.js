@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const multer = require('multer');
 const { recordAuditLog } = require('./auditLogController');
+const { resolveManagerScope } = require('./managerController');
 const { validateSafePath, formatRupiah, handleControllerError } = require('../middleware/validate');
 const { sendWAMessage } = require('../services/whatsappService');
 
@@ -125,7 +126,7 @@ const getClaims = async (req, res) => {
     const where = {};
     
     // Authorization logic
-    const isAdminOrAccounting = ['ADMIN', 'SUPER_ADMIN', 'ACCOUNTING'].includes(req.user.role);
+    const isAdminOrAccounting = ['ADMIN', 'SUPER_ADMIN', 'ACCOUNTING', 'DIREKTUR'].includes(req.user.role);
     const isManager = req.user.role === 'MANAGER';
     
     if (!isAdminOrAccounting && !isManager) {
@@ -134,8 +135,19 @@ const getClaims = async (req, res) => {
         return res.status(403).json({ success: false, message: 'Akses ditolak.' });
       }
       where.employeeId = req.user.employeeId;
-    } else if (employeeId) {
-      where.employeeId = parseInt(employeeId);
+    } else {
+      if (isManager) {
+        const scope = await resolveManagerScope(req.user.id, req.user.role);
+        if (!scope.authorized) {
+          return res.status(403).json({ success: false, message: 'Akun Manager belum ditugaskan ke departemen mana pun.' });
+        }
+        if (!scope.isAllDepts) {
+          where.employee = { departmentId: scope.deptId };
+        }
+      }
+      if (employeeId) {
+        where.employeeId = parseInt(employeeId);
+      }
     }
     
     if (status) {
@@ -230,6 +242,13 @@ const reviewClaim = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Klaim tidak ditemukan.' });
     }
 
+    if (req.user.role === 'MANAGER') {
+      const scope = await resolveManagerScope(req.user.id, req.user.role);
+      if (!scope.authorized || (!scope.isAllDepts && claim.employee?.departmentId !== scope.deptId)) {
+        return res.status(403).json({ success: false, message: 'Anda tidak memiliki akses meninjau klaim departemen lain.' });
+      }
+    }
+
     if (claim.status !== 'PENDING') {
       return res.status(400).json({ success: false, message: 'Klaim ini sudah ditinjau sebelumnya.' });
     }
@@ -320,6 +339,13 @@ const deleteClaim = async (req, res) => {
 
     if (!claim) {
       return res.status(404).json({ success: false, message: 'Klaim tidak ditemukan.' });
+    }
+
+    if (req.user.role === 'MANAGER') {
+      const scope = await resolveManagerScope(req.user.id, req.user.role);
+      if (!scope.authorized || (!scope.isAllDepts && claim.employee?.departmentId !== scope.deptId)) {
+        return res.status(403).json({ success: false, message: 'Anda tidak memiliki akses meninjau klaim departemen lain.' });
+      }
     }
 
     // Security check: employee can only delete their own claims

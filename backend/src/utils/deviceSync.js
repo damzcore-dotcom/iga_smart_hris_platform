@@ -11,11 +11,109 @@
  *  - Label seragam: mode 'Fingerprint', source 'fingerprint'.
  */
 const prisma = require('../prismaClient');
+const ZKLib = require('node-zklib');
 const { parsePenaltySettings, getShiftEndForDate, isRestDay, evaluateAttendance } = require('./lateCalculator');
 const { parseOvertimeSettings, computeOvertimeHours } = require('./overtimeCalculator');
 
 const MACHINE_MODE = 'Fingerprint';
 const MACHINE_SOURCE = 'fingerprint';
+
+// ── Per-Device Connection Mutex Lock ──────────────────────────────────────
+// Mencegah 2 operasi socket ZKTeco (misal getDeviceStats vs Auto-Sync / Tarik Absensi)
+// berjalan bersamaan pada IP mesin yang sama yang dapat membuat firmware ZKTeco hang.
+const deviceLocks = new Map();
+
+function isDeviceBusy(deviceKey) {
+  return deviceLocks.has(String(deviceKey));
+}
+
+async function withDeviceLock(deviceKey, fn) {
+  const key = String(deviceKey);
+  while (deviceLocks.has(key)) {
+    try {
+      await deviceLocks.get(key);
+    } catch (_) { /* ignore previous error */ }
+  }
+  let release;
+  const lockPromise = new Promise((resolve) => { release = resolve; });
+  deviceLocks.set(key, lockPromise);
+  try {
+    return await fn();
+  } finally {
+    deviceLocks.delete(key);
+    release();
+  }
+}
+
+/**
+ * Helper bersama: Tarik log absensi dari mesin ZKTeco dengan retry & deteksi paket UDP terpotong.
+ * Dipakai oleh Tarik Absensi Manual, Auto-Sync Cron, dan Hapus Log Mesin.
+ */
+async function fetchAttendancesWithRetry(ipAddress, port, maxRetries = 5, onProgress = null) {
+  return withDeviceLock(ipAddress, async () => {
+    let bestResult = null;
+    let bestCount = 0;
+    const allAttemptCounts = [];
+    let deviceReportedCount = null;
+
+    let calibrate = true;
+    try {
+      const s = await prisma.settings.findUnique({ where: { key: 'deviceTimeAutoCalibrate' } });
+      if (s && s.value === 'false') calibrate = false;
+    } catch (_) { /* default aktif */ }
+
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      let zk = null;
+      try {
+        zk = new ZKLib(ipAddress, port, 180000, 90000);
+        await zk.createSocket();
+
+        if (calibrate) {
+          try {
+            await zk.setTime(new Date());
+          } catch (err) {
+            console.warn(`[Sync] Failed to calibrate device time: ${err.message}`);
+          }
+        }
+
+        try {
+          const info = await zk.getInfo();
+          if (info && typeof info.logCounts === 'number') {
+            deviceReportedCount = info.logCounts;
+          }
+        } catch (_) { /* sebagian firmware tak mendukung getInfo */ }
+
+        const logs = await zk.getAttendances((received, total) => {
+          if (onProgress && total) onProgress(received / total, attempt, maxRetries);
+        });
+        const count = logs?.data?.length || 0;
+        allAttemptCounts.push(count);
+
+        if (count > bestCount) {
+          bestCount = count;
+          bestResult = logs;
+        }
+
+        await zk.disconnect();
+
+        if (attempt >= 2 && count > 0 && count === bestCount) {
+          break;
+        }
+      } catch (err) {
+        allAttemptCounts.push(0);
+        console.warn(`[Sync] Attempt ${attempt}/${maxRetries} (${ipAddress}) FAILED: ${err.message}`);
+        try { if (zk) await zk.disconnect(); } catch (_) {}
+
+        if (attempt < maxRetries) {
+          await new Promise(resolve => setTimeout(resolve, 1000 * attempt));
+        }
+      }
+    }
+
+    const truncated = deviceReportedCount != null && bestCount < deviceReportedCount;
+    return { logs: bestResult, bestCount, allAttemptCounts, deviceReportedCount, truncated };
+  });
+}
 // Asia/Jakarta = UTC+7 tetap (tanpa DST). node-zklib mengembalikan recordTime sebagai
 // Date wall-clock di TZ proses; kita ubah ke instan UTC sejati secara EKSPLISIT agar
 // penyimpanan & perhitungan tidak bergantung pada TZ proses (selaras importer Excel).
@@ -76,12 +174,26 @@ function buildEmployeeIndex(employees) {
       (fpCandidates[k] = fpCandidates[k] || []).push(e);
       empByFingerPrint[k] = _preferEmployee(empByFingerPrint[k], e);
     }
+    if (Array.isArray(e.deviceUsers)) {
+      for (const du of e.deviceUsers) {
+        if (du && du.acNo) {
+          const k = String(du.acNo).trim();
+          if (k) {
+            empByFingerPrint[k] = _preferEmployee(empByFingerPrint[k], e);
+          }
+        }
+      }
+    }
     if (e.employeeCode) {
       const k = String(e.employeeCode).trim();
       empByCode[k] = _preferEmployee(empByCode[k], e);
     }
     if (e.idNumber) {
       const k = String(e.idNumber).trim();
+      empByCode[k] = _preferEmployee(empByCode[k], e);
+    }
+    if (e.cardNo) {
+      const k = String(e.cardNo).trim();
       empByCode[k] = _preferEmployee(empByCode[k], e);
     }
   }
@@ -115,7 +227,7 @@ function buildOverrideMap(overrides) {
  * Bangun record absensi dari log mentah mesin.
  * @returns {{ records: Array, diagnostics: object }}
  */
-function buildAttendanceRecords({ logs, index, overrideMap, settings, filterStart = null, filterEnd = null }) {
+function buildAttendanceRecords({ logs, index, overrideMap, calendarMap = null, settings, filterStart = null, filterEnd = null }) {
   const { empByFingerPrint, empByCode } = index;
   const { penaltyRules, roundingConfig, isSaturdayHalfDay, satCheckoutTime, globalGracePeriod, workingDays, otSettings, timezoneOffset } = settings;
 
@@ -125,12 +237,22 @@ function buildAttendanceRecords({ logs, index, overrideMap, settings, filterStar
   let logsMatched = 0;
   const unmatchedPins = new Map();
 
+  // Perluas batas atas intake log +12 jam agar checkout pagi shift malam (mis. 06:00 H+1)
+  // tetap terbaca dan dipetakan ke tanggal H, lalu baru filter hasil akhir berdasarkan entry.date.
+  const intakeFilterEnd = filterEnd ? new Date(filterEnd.getTime() + 12 * 60 * 60 * 1000) : null;
+  const targetStartKey = filterStart
+    ? `${filterStart.getFullYear()}-${String(filterStart.getMonth() + 1).padStart(2, '0')}-${String(filterStart.getDate()).padStart(2, '0')}`
+    : null;
+  const targetEndKey = filterEnd
+    ? `${filterEnd.getFullYear()}-${String(filterEnd.getMonth() + 1).padStart(2, '0')}-${String(filterEnd.getDate()).padStart(2, '0')}`
+    : null;
+
   for (const log of (logs?.data || [])) {
     totalLogs++;
     const recordTime = new Date(log.recordTime);
     if (isNaN(recordTime.getTime())) continue;
     if (filterStart && recordTime < filterStart) continue;
-    if (filterEnd && recordTime > filterEnd) continue;
+    if (intakeFilterEnd && recordTime > intakeFilterEnd) continue;
     logsInRange++;
 
     const pinStr = String(log.deviceUserId).trim();
@@ -152,9 +274,25 @@ function buildAttendanceRecords({ logs, index, overrideMap, settings, filterStar
     }
     logsMatched++;
 
-    const key = `${emp.id}|${dateKey}`;
+    let targetDateKey = dateKey;
+    const prevDateObj = new Date(Date.UTC(wy, wmo, wd - 1, 0, 0, 0, 0));
+    const prevDateKey = `${prevDateObj.getUTCFullYear()}-${String(prevDateObj.getUTCMonth() + 1).padStart(2, '0')}-${String(prevDateObj.getUTCDate()).padStart(2, '0')}`;
+    // Periksa override shift pada H-1 maupun hari-H sebelum fallback ke emp.shift
+    const empShift = (wh < 12 && overrideMap?.get(`${emp.id}_${prevDateKey}`))
+      || overrideMap?.get(`${emp.id}_${dateKey}`)
+      || emp.shift;
+    if (empShift && empShift.startTime && empShift.endTime) {
+      const [sH, sM] = empShift.startTime.split(':').map(Number);
+      const [eH, eM] = empShift.endTime.split(':').map(Number);
+      const isNight = (eH * 60 + eM) < (sH * 60 + sM);
+      if (isNight && wh < 12) {
+        targetDateKey = prevDateKey;
+      }
+    }
+
+    const key = `${emp.id}|${targetDateKey}`;
     if (!grouped[key]) {
-      const [gy, gm, gd] = dateKey.split('-').map(Number);
+      const [gy, gm, gd] = targetDateKey.split('-').map(Number);
       grouped[key] = { employeeId: emp.id, employee: emp, date: new Date(Date.UTC(gy, gm - 1, gd, 0, 0, 0, 0)), scans: [] };
     }
     const verifyMode = log.verifyMode !== undefined ? log.verifyMode : 1;
@@ -166,6 +304,8 @@ function buildAttendanceRecords({ logs, index, overrideMap, settings, filterStar
   for (const entry of Object.values(grouped)) {
     const emp = entry.employee;
     const dStr = `${entry.date.getUTCFullYear()}-${String(entry.date.getUTCMonth() + 1).padStart(2, '0')}-${String(entry.date.getUTCDate()).padStart(2, '0')}`;
+    if (targetStartKey && dStr < targetStartKey) continue;
+    if (targetEndKey && dStr > targetEndKey) continue;
     const overrideShift = overrideMap ? overrideMap.get(`${emp.id}_${dStr}`) : null;
     const effectiveShift = overrideShift || emp.shift || null;
 
@@ -173,8 +313,9 @@ function buildAttendanceRecords({ logs, index, overrideMap, settings, filterStar
     // Jam pulang efektif (menerapkan aturan Sabtu shift) — sumber tunggal di lateCalculator.
     const shiftEnd = getShiftEndForDate(effectiveShift, entry.date, { isSaturdayHalfDay, satCheckoutTime });
     const gracePeriod = effectiveShift ? effectiveShift.gracePeriod : globalGracePeriod;
-    // Hari libur (Sabtu OFF / di luar hari kerja) → tanpa penalti keterlambatan.
-    const restDay = isRestDay(entry.date, { workingDays, effectiveShift });
+    // Hari libur (Sabtu OFF / di luar hari kerja / kalender perusahaan) → tanpa penalti keterlambatan.
+    const calendarOverride = calendarMap ? calendarMap.get(dStr) : null;
+    const restDay = isRestDay(entry.date, { workingDays, calendarOverride, effectiveShift });
 
     entry.scans.sort((a, b) => a.time - b.time);
     const earliestScan = entry.scans[0];
@@ -187,16 +328,45 @@ function buildAttendanceRecords({ logs, index, overrideMap, settings, filterStar
     const timeDiffMinutes = (latest - earliest) / (1000 * 60);
     const isSingleScan = entry.scans.length === 1 || timeDiffMinutes < 60;
 
+    const [sH, sM] = shiftStart.split(':').map(Number);
+    const [eH, eM] = shiftEnd.split(':').map(Number);
+    const startMin = sH * 60 + sM;
+    let endMin = eH * 60 + eM;
+    if (endMin < startMin) endMin += 24 * 60; // shift malam lintas tengah malam
+    const midpoint = Math.floor((startMin + endMin) / 2);
+
+    const adjustScanMin = (wMin) => {
+      let sm = wMin;
+      if (endMin > 1440 && sm < startMin - 6 * 60) sm += 24 * 60;
+      return sm;
+    };
+    const earliestMin = adjustScanMin(earliestScan.wallMin);
+    const latestMin = adjustScanMin(latestScan.wallMin);
+
     if (isSingleScan) {
-      const [sH, sM] = shiftStart.split(':').map(Number);
-      const [eH, eM] = shiftEnd.split(':').map(Number);
-      const startMin = sH * 60 + sM;
-      let endMin = eH * 60 + eM;
-      if (endMin < startMin) endMin += 24 * 60; // shift malam lintas tengah malam
-      const midpoint = Math.floor((startMin + endMin) / 2);
-      let scanMin = earliestScan.wallMin; // menit WIB, lepas dari TZ proses
-      if (endMin > 1440 && scanMin < startMin - 6 * 60) scanMin += 24 * 60;
-      if (scanMin <= midpoint) checkIn = earliest; else checkOut = earliest;
+      if (earliestMin <= midpoint) checkIn = earliest; else checkOut = earliest;
+    } else if (restDay) {
+      // Pada hari libur/lembur dengan >=2 scan berjarak >=60 menit, selalu pasangkan masuk & pulang
+      checkIn = earliest;
+      checkOut = latest;
+    } else if (earliestMin <= midpoint && latestMin <= midpoint) {
+      // Hanya anggap dobel-tap pagi bila jarak < 120 menit; bila >= 120 menit (mis. izin pulang siang), pasangkan masuk & pulang
+      if (timeDiffMinutes < 120) {
+        checkIn = earliest;
+        checkOut = null;
+      } else {
+        checkIn = earliest;
+        checkOut = latest;
+      }
+    } else if (earliestMin > midpoint && latestMin > midpoint) {
+      // Hanya anggap dobel-tap sore bila jarak < 120 menit; bila >= 120 menit (mis. datang telat / Sabtu setengah hari), pasangkan masuk & pulang
+      if (timeDiffMinutes < 120) {
+        checkIn = null;
+        checkOut = latest;
+      } else {
+        checkIn = earliest;
+        checkOut = latest;
+      }
     } else {
       checkIn = earliest;
       checkOut = latest;
@@ -208,10 +378,10 @@ function buildAttendanceRecords({ logs, index, overrideMap, settings, filterStar
     });
     const calc = { lateMinutes, status };
 
-    // Lembur otomatis HANYA bila mode = AUTO. Mode MANUAL → lembur lewat SPL (jangan hitung/timpa).
-    // Batas per-bulan tidak diterapkan pada sync massal (biarkan default 0); jalur live tetap menegakkannya.
+    // Lembur otomatis HANYA bila mode = AUTO dan karyawan bukan kategori ALL IN.
     let overtimeHours;
-    if (otSettings && otSettings.overtimeMode !== 'MANUAL' && checkIn && checkOut) {
+    const isAllIn = String(emp.salaryCategory || '').trim().toUpperCase() === 'ALL IN';
+    if (otSettings && otSettings.overtimeMode !== 'MANUAL' && !isAllIn && checkIn && checkOut) {
       overtimeHours = computeOvertimeHours({
         checkIn, checkOut, dateObj: entry.date, shiftStart, shiftEnd, restDay,
         effectiveShift, otSettings, timezoneOffset, monthSoFar: 0,
@@ -236,6 +406,8 @@ function buildAttendanceRecords({ logs, index, overrideMap, settings, filterStar
       shiftEnd,
       gracePeriod,
       restDay,
+      effectiveShift,
+      isAllIn,
       overtimeHours, // undefined bila mode MANUAL → tidak menimpa OT yang ada
     });
   }
@@ -251,89 +423,451 @@ function buildAttendanceRecords({ logs, index, overrideMap, settings, filterStar
 }
 
 // Record yang TIDAK boleh ditimpa sync mesin: koreksi manual HRD atau status cuti/izin/sakit.
+// Catatan: 'Manual (SPL)' TIDAK lagi memblokir checkIn/checkOut mesin — ia hanya memproteksi overtimeHours!
 function isProtected(existing) {
   if (!existing) return false;
-  if (existing.mode === 'Manual' || existing.mode === 'Manual (SPL)' || existing.mode === 'Manual (BHL)') return true;
+  if (
+    existing.mode === 'Manual' ||
+    existing.mode === 'Manual (BHL)' ||
+    existing.mode === 'Koreksi HRD'
+  ) return true;
   if (existing.notes && existing.notes.includes('HRD')) return true;
   if (LEAVE_STATUSES.includes(existing.status)) return true;
   return false;
 }
 
+function isSplProtected(existing) {
+  if (!existing) return false;
+  if (existing.mode === 'Manual (SPL)') return true;
+  if (existing.notes && (existing.notes.includes('SPL') || existing.notes.includes('Lembur Manual'))) return true;
+  return false;
+}
+
 /**
  * Simpan record ke DB dengan MERGE (masuk paling awal, pulang paling akhir),
- * proteksi HRD/cuti, dan label seragam. Aman dipanggil dari semua jalur.
+ * proteksi HRD/cuti, proteksi SPL lembur, hitung ulang lembur pasca-merge, dan label seragam.
  * @returns {{ saved:number, skipped:number, failed:number, employeeCount:number }}
  */
-async function persistAttendanceRecords(records, { penaltyRules, roundingConfig }) {
+async function persistAttendanceRecords(records, { penaltyRules, roundingConfig, otSettings = null, timezoneOffset = 420 } = {}) {
+  if (!records || records.length === 0) {
+    return { saved: 0, skipped: 0, failed: 0, employeeCount: 0 };
+  }
+
   let saved = 0;
   let skipped = 0;
   let failed = 0;
   const savedEmployees = new Set();
 
+  // 1. Preload seluruh existing attendance dalam 1 query (hindari N+1 findUnique)
+  const empIds = [...new Set(records.map(r => r.employeeId))];
+  let minDate = new Date(records[0].date);
+  let maxDate = new Date(records[0].date);
+  for (const r of records) {
+    const d = new Date(r.date);
+    if (d < minDate) minDate = d;
+    if (d > maxDate) maxDate = d;
+  }
+
+  const existingList = await prisma.attendance.findMany({
+    where: {
+      employeeId: { in: empIds },
+      date: { gte: minDate, lte: maxDate },
+    },
+  });
+  const existingMap = new Map();
+  for (const ex of existingList) {
+    existingMap.set(`${ex.employeeId}|${ex.date.toISOString().slice(0, 10)}`, ex);
+  }
+
+  // Muat akumulasi lembur bulanan per karyawan bila otMaxPerMonth > 0
+  const monthlyOtMap = new Map(); // `${empId}|YYYY-MM` -> totalHours
+  if (otSettings && otSettings.overtimeMode !== 'MANUAL' && otSettings.otMaxPerMonth > 0) {
+    const monthStart = new Date(Date.UTC(minDate.getUTCFullYear(), minDate.getUTCMonth(), 1));
+    const monthEnd = new Date(Date.UTC(maxDate.getUTCFullYear(), maxDate.getUTCMonth() + 1, 0, 23, 59, 59, 999));
+    const monthRows = await prisma.attendance.findMany({
+      where: {
+        employeeId: { in: empIds },
+        date: { gte: monthStart, lte: monthEnd },
+        overtimeHours: { gt: 0 },
+      },
+      select: { employeeId: true, date: true, overtimeHours: true },
+    });
+    for (const mr of monthRows) {
+      const mk = `${mr.employeeId}|${mr.date.toISOString().slice(0, 7)}`;
+      monthlyOtMap.set(mk, (monthlyOtMap.get(mk) || 0) + Number(mr.overtimeHours || 0));
+    }
+  }
+
+  const toCreate = [];
+  const toUpdate = [];
+
   for (const record of records) {
-    try {
-      const existing = await prisma.attendance.findUnique({
-        where: { employeeId_date: { employeeId: record.employeeId, date: record.date } },
-      });
+    const dateKey = new Date(record.date).toISOString().slice(0, 10);
+    const monthKey = `${record.employeeId}|${dateKey.slice(0, 7)}`;
+    const existing = existingMap.get(`${record.employeeId}|${dateKey}`);
 
-      if (isProtected(existing)) {
-        skipped++;
-        continue;
-      }
+    if (isProtected(existing)) {
+      skipped++;
+      continue;
+    }
 
-      const recIn = record.checkIn ? new Date(record.checkIn) : null;
-      const recOut = record.checkOut ? new Date(record.checkOut) : null;
+    const recIn = record.checkIn ? new Date(record.checkIn) : null;
+    const recOut = record.checkOut ? new Date(record.checkOut) : null;
 
-      let mergedCheckIn = recIn;
-      let mergedCheckOut = recOut;
-      let finalStatus = record.status;
-      let lateMins = record.lateMinutes;
-
-      if (existing) {
-        mergedCheckIn = recIn
-          ? (existing.checkIn ? (recIn < existing.checkIn ? recIn : existing.checkIn) : recIn)
-          : existing.checkIn;
-        mergedCheckOut = recOut
-          ? (existing.checkOut ? (recOut > existing.checkOut ? recOut : existing.checkOut) : recOut)
-          : existing.checkOut;
-
-        const evalResult = evaluateAttendance({
-          checkIn: mergedCheckIn, checkOut: mergedCheckOut, dateObj: record.date,
-          shiftStart: record.shiftStart, shiftEnd: record.shiftEnd, gracePeriod: record.gracePeriod,
-          penaltyRules, roundingConfig, restDay: record.restDay === true,
+    if (!existing) {
+      let computedOt = record.overtimeHours;
+      if (otSettings && otSettings.overtimeMode !== 'MANUAL' && !record.isAllIn && recIn && recOut) {
+        const monthSoFar = monthlyOtMap.get(monthKey) || 0;
+        computedOt = computeOvertimeHours({
+          checkIn: recIn,
+          checkOut: recOut,
+          dateObj: record.date,
+          shiftStart: record.shiftStart,
+          shiftEnd: record.shiftEnd,
+          restDay: record.restDay === true,
+          effectiveShift: record.effectiveShift || null,
+          otSettings,
+          timezoneOffset,
+          monthSoFar,
         });
-        lateMins = evalResult.lateMinutes;
-        finalStatus = evalResult.status;
+        monthlyOtMap.set(monthKey, monthSoFar + computedOt);
+      }
+      const otField = computedOt !== undefined ? { overtimeHours: computedOt } : {};
+      toCreate.push({
+        employeeId: record.employeeId,
+        date: record.date,
+        checkIn: recIn,
+        checkOut: recOut,
+        status: record.status,
+        lateMinutes: record.lateMinutes,
+        mode: record.mode || MACHINE_MODE,
+        source: MACHINE_SOURCE,
+        ...otField,
+      });
+    } else {
+      const mergedCheckIn = recIn
+        ? (existing.checkIn ? (recIn < existing.checkIn ? recIn : existing.checkIn) : recIn)
+        : existing.checkIn;
+      const mergedCheckOut = recOut
+        ? (existing.checkOut ? (recOut > existing.checkOut ? recOut : existing.checkOut) : recOut)
+        : existing.checkOut;
+
+      const evalResult = evaluateAttendance({
+        checkIn: mergedCheckIn, checkOut: mergedCheckOut, dateObj: record.date,
+        shiftStart: record.shiftStart, shiftEnd: record.shiftEnd, gracePeriod: record.gracePeriod,
+        penaltyRules, roundingConfig, restDay: record.restDay === true,
+      });
+
+      // Hitung ulang overtime pasca-merge (kecuali record diproteksi SPL atau mode MANUAL atau ALL IN)
+      let otField = {};
+      const splProtected = isSplProtected(existing);
+      if (!splProtected && otSettings && otSettings.overtimeMode !== 'MANUAL' && !record.isAllIn && mergedCheckIn && mergedCheckOut) {
+        const prevMonthOt = Math.max(0, (monthlyOtMap.get(monthKey) || 0) - Number(existing.overtimeHours || 0));
+        const recomputedOt = computeOvertimeHours({
+          checkIn: mergedCheckIn,
+          checkOut: mergedCheckOut,
+          dateObj: record.date,
+          shiftStart: record.shiftStart,
+          shiftEnd: record.shiftEnd,
+          restDay: record.restDay === true,
+          effectiveShift: record.effectiveShift || null,
+          otSettings,
+          timezoneOffset,
+          monthSoFar: prevMonthOt,
+        });
+        monthlyOtMap.set(monthKey, prevMonthOt + recomputedOt);
+        otField = { overtimeHours: recomputedOt };
+      } else if (!splProtected && record.overtimeHours !== undefined) {
+        otField = { overtimeHours: record.overtimeHours };
       }
 
-      // overtimeHours hanya ditulis bila mode AUTO (record.overtimeHours terdefinisi);
-      // mode MANUAL membiarkannya (preservasi lembur SPL yang sudah ada).
-      const otField = record.overtimeHours !== undefined ? { overtimeHours: record.overtimeHours } : {};
-      await prisma.attendance.upsert({
-        where: { employeeId_date: { employeeId: record.employeeId, date: record.date } },
-        update: { checkIn: mergedCheckIn, checkOut: mergedCheckOut, status: finalStatus, lateMinutes: lateMins, mode: record.mode || MACHINE_MODE, source: MACHINE_SOURCE, ...otField },
-        create: { employeeId: record.employeeId, date: record.date, checkIn: recIn, checkOut: recOut, status: record.status, lateMinutes: record.lateMinutes, mode: record.mode || MACHINE_MODE, source: MACHINE_SOURCE, ...otField },
+      // Pertahankan source wajah bila record sebelumnya dari face_web/face_cctv
+      const preservedSource = (existing.source === 'face_web' || existing.source === 'face_cctv')
+        ? existing.source
+        : MACHINE_SOURCE;
+      const preservedMode = splProtected
+        ? existing.mode
+        : ((existing.source === 'face_web' || existing.source === 'face_cctv') ? existing.mode : (record.mode || MACHINE_MODE));
+
+      toUpdate.push({
+        id: existing.id,
+        employeeId: record.employeeId,
+        data: {
+          checkIn: mergedCheckIn,
+          checkOut: mergedCheckOut,
+          status: evalResult.status,
+          lateMinutes: evalResult.lateMinutes,
+          mode: preservedMode,
+          source: preservedSource,
+          ...otField,
+        },
       });
-      saved++;
-      savedEmployees.add(record.employeeId);
+    }
+  }
+
+  // 2. Batch insert untuk record baru
+  const BATCH_SIZE = 500;
+  for (let i = 0; i < toCreate.length; i += BATCH_SIZE) {
+    const batch = toCreate.slice(i, i + BATCH_SIZE);
+    try {
+      const res = await prisma.attendance.createMany({ data: batch, skipDuplicates: true });
+      saved += res.count;
+      batch.forEach(b => savedEmployees.add(b.employeeId));
     } catch (e) {
-      failed++;
-      console.error(`[DeviceSync] Gagal simpan record emp ${record.employeeId}:`, e.message);
+      // Fallback per-item jika batch gagal
+      for (const item of batch) {
+        try {
+          await prisma.attendance.create({ data: item });
+          saved++;
+          savedEmployees.add(item.employeeId);
+        } catch (err) {
+          failed++;
+          console.error(`[DeviceSync] Gagal insert record emp ${item.employeeId}:`, err.message);
+        }
+      }
+    }
+  }
+
+  // 3. Update untuk record yang sudah ada (dalam chunk transaksi 100 per batch)
+  const UPDATE_CHUNK = 100;
+  for (let i = 0; i < toUpdate.length; i += UPDATE_CHUNK) {
+    const chunk = toUpdate.slice(i, i + UPDATE_CHUNK);
+    try {
+      await prisma.$transaction(
+        chunk.map(u => prisma.attendance.update({ where: { id: u.id }, data: u.data }))
+      );
+      saved += chunk.length;
+      chunk.forEach(u => savedEmployees.add(u.employeeId));
+    } catch (e) {
+      for (const u of chunk) {
+        try {
+          await prisma.attendance.update({ where: { id: u.id }, data: u.data });
+          saved++;
+          savedEmployees.add(u.employeeId);
+        } catch (err) {
+          failed++;
+          console.error(`[DeviceSync] Gagal update record emp ${u.employeeId}:`, err.message);
+        }
+      }
     }
   }
 
   return { saved, skipped, failed, employeeCount: savedEmployees.size };
 }
 
+async function loadCalendarMap(filterStart = null, filterEnd = null) {
+  const where = {};
+  if (filterStart || filterEnd) {
+    where.date = {};
+    if (filterStart) where.date.gte = filterStart;
+    if (filterEnd) where.date.lte = filterEnd;
+  }
+  const rows = await prisma.companyCalendar.findMany({ where });
+  const map = new Map();
+  for (const r of rows) {
+    const dStr = `${r.date.getUTCFullYear()}-${String(r.date.getUTCMonth() + 1).padStart(2, '0')}-${String(r.date.getUTCDate()).padStart(2, '0')}`;
+    map.set(dStr, r);
+  }
+  return map;
+}
+
+/**
+ * Validasi format Finger ID (PIN / No. AC ZKTeco).
+ * Protokol 72-byte ZKTeco membatasi userId maksimal 9 karakter ASCII tanpa spasi.
+ */
+function validateFingerIdFormat(rawValue) {
+  const val = String(rawValue || '').trim();
+  if (!val) return { valid: true, value: '' };
+  if (val.length > 9) {
+    return { valid: false, value: val, message: 'ID Sidik Jari (No. AC) maksimal 9 karakter sesuai batas protokol mesin ZKTeco.' };
+  }
+  if (!/^[A-Za-z0-9_-]+$/.test(val)) {
+    return { valid: false, value: val, message: 'ID Sidik Jari hanya boleh berisi huruf/angka tanpa spasi.' };
+  }
+  return { valid: true, value: val };
+}
+
+/**
+ * Sinkronkan perubahan Finger ID (PIN / No. AC) karyawan ke mesin-mesin sebelumnya (Opsi A):
+ * - Hanya meng-update mesin tempat karyawan sebelumnya terdaftar (berdasarkan tabel DeviceUser
+ *   atau pencarian PIN lama pada mesin aktif), TIDAK mendaftarkan ke mesin baru yang belum memiliki karyawan ini.
+ * - Menggunakan setUser dengan UID lama sehingga template sidik jari di mesin tetap utuh (in-place).
+ * - Mengecek konflik PIN langsung di mesin sebelum menulis agar tidak menimpa user lain.
+ */
+async function syncEmployeeFingerIdToDevices(employee, oldFingerId, newFingerId, options = {}) {
+  const zkHelper = options.zkHelperOverride || require('./zkHelper');
+  const excludeDeviceId = options.excludeDeviceId ? parseInt(options.excludeDeviceId, 10) : null;
+  const oldPin = String(oldFingerId || '').trim();
+  const newPin = String(newFingerId || '').trim();
+
+  if (!employee || !employee.id || !newPin) {
+    return { totalChecked: 0, updated: 0, conflicts: 0, offline: 0, skipped: 0, results: [] };
+  }
+
+  const [knownDeviceUsers, allDevices] = await Promise.all([
+    prisma.deviceUser.findMany({
+      where: { employeeId: employee.id },
+      include: { device: true }
+    }),
+    prisma.device.findMany({ orderBy: { id: 'asc' } })
+  ]);
+
+  const duByDeviceId = new Map();
+  for (const du of knownDeviceUsers) {
+    if (du.device) duByDeviceId.set(du.deviceId, du);
+  }
+
+  // Kandidat mesin (Opsi A):
+  // 1) Semua mesin yang tercatat di DeviceUser untuk karyawan ini
+  // 2) Jika oldPin ada, periksa juga mesin terdaftar lainnya untuk berjaga-jaga bila sebelumnya
+  //    ter-link lewat Sync Personnel lama (belum sempat membuat baris DeviceUser).
+  const candidateDevices = allDevices.filter(d => {
+    if (excludeDeviceId && d.id === excludeDeviceId) return false;
+    return duByDeviceId.has(d.id) || !!oldPin;
+  });
+
+  const results = [];
+
+  for (const device of candidateDevices) {
+    const knownDu = duByDeviceId.get(device.id) || null;
+
+    const devResult = await withDeviceLock(device.ipAddress, async () => {
+      let zk = null;
+      try {
+        zk = await zkHelper.createConnection(device.ipAddress, device.port, 10000);
+        const usersResp = await zk.getUsers();
+        const machineUsers = usersResp?.data || [];
+
+        // Cari user lama di mesin berdasarkan DeviceUser.uid atau PIN lama
+        let targetUser = null;
+        if (knownDu) {
+          targetUser = machineUsers.find(u => u.uid === knownDu.uid) || null;
+        }
+        if (!targetUser && oldPin) {
+          targetUser = machineUsers.find(u => String(u.userId).trim() === oldPin) || null;
+        }
+        // Fallback: cek apakah mesin ini sudah memakai newPin milik karyawan yang sama
+        if (!targetUser && knownDu) {
+          const alreadyNew = machineUsers.find(u => String(u.userId).trim() === newPin);
+          if (alreadyNew && alreadyNew.uid === knownDu.uid) {
+            targetUser = alreadyNew;
+          }
+        }
+
+        if (!targetUser) {
+          // Tidak ada di mesin ini -> Opsi A: JANGAN mendaftarkan ke mesin yang belum pernah punya user ini
+          if (knownDu) {
+            return {
+              deviceId: device.id,
+              deviceName: device.name,
+              ipAddress: device.ipAddress,
+              status: 'NOT_FOUND_ON_DEVICE',
+              message: `User tidak ditemukan lagi di mesin ${device.name} (mungkin sudah dihapus di mesin).`
+            };
+          }
+          return null; // Bukan mesin lama karyawan ini, tidak perlu dilaporkan sebagai error
+        }
+
+        // Cek apakah newPin sudah dipakai oleh UID LAIN di mesin ini
+        const conflictUser = machineUsers.find(
+          u => String(u.userId).trim() === newPin && u.uid !== targetUser.uid
+        );
+        if (conflictUser) {
+          return {
+            deviceId: device.id,
+            deviceName: device.name,
+            ipAddress: device.ipAddress,
+            status: 'CONFLICT_ON_DEVICE',
+            message: `PIN ${newPin} sudah dipakai di mesin ${device.name} oleh UID ${conflictUser.uid} (${conflictUser.name || 'Tanpa Nama'}). Dilewati agar tidak menimpa.`
+          };
+        }
+
+        // Jika di mesin sudah sama persis dengan newPin
+        if (String(targetUser.userId).trim() === newPin) {
+          await prisma.deviceUser.upsert({
+            where: { deviceId_employeeId: { deviceId: device.id, employeeId: employee.id } },
+            create: { deviceId: device.id, employeeId: employee.id, uid: targetUser.uid, acNo: newPin, fpCount: knownDu?.fpCount || 0 },
+            update: { uid: targetUser.uid, acNo: newPin, syncedAt: new Date() }
+          });
+          return {
+            deviceId: device.id,
+            deviceName: device.name,
+            ipAddress: device.ipAddress,
+            status: 'ALREADY_SYNCED',
+            uid: targetUser.uid,
+            message: `Mesin ${device.name} sudah menggunakan PIN ${newPin}.`
+          };
+        }
+
+        // Update PIN secara in-place memakai UID lama agar sidik jari tetap utuh
+        await zkHelper.setUser(
+          zk,
+          targetUser.uid,
+          newPin,
+          employee.name || targetUser.name || '',
+          targetUser.password || '',
+          targetUser.role || 0,
+          targetUser.cardno || 0
+        );
+
+        await prisma.deviceUser.upsert({
+          where: { deviceId_employeeId: { deviceId: device.id, employeeId: employee.id } },
+          create: { deviceId: device.id, employeeId: employee.id, uid: targetUser.uid, acNo: newPin, fpCount: knownDu?.fpCount || 0 },
+          update: { uid: targetUser.uid, acNo: newPin, syncedAt: new Date() }
+        });
+
+        return {
+          deviceId: device.id,
+          deviceName: device.name,
+          ipAddress: device.ipAddress,
+          status: 'UPDATED',
+          uid: targetUser.uid,
+          oldPin: String(targetUser.userId).trim(),
+          newPin,
+          message: `PIN di mesin ${device.name} berhasil diubah ${String(targetUser.userId).trim()} → ${newPin} (sidik jari utuh).`
+        };
+      } catch (err) {
+        return {
+          deviceId: device.id,
+          deviceName: device.name,
+          ipAddress: device.ipAddress,
+          status: 'OFFLINE',
+          message: `Mesin ${device.name} tidak dapat dihubungi (${err.message || 'timeout'}). Silakan push ulang saat mesin online.`
+        };
+      } finally {
+        await zkHelper.safeDisconnect(zk);
+      }
+    });
+
+    if (devResult) results.push(devResult);
+  }
+
+  return {
+    totalChecked: candidateDevices.length,
+    updated: results.filter(r => r.status === 'UPDATED' || r.status === 'ALREADY_SYNCED').length,
+    conflicts: results.filter(r => r.status === 'CONFLICT_ON_DEVICE').length,
+    offline: results.filter(r => r.status === 'OFFLINE').length,
+    notFound: results.filter(r => r.status === 'NOT_FOUND_ON_DEVICE').length,
+    results
+  };
+}
+
 module.exports = {
   MACHINE_MODE,
   MACHINE_SOURCE,
   BHL_TOKENS,
+  isDeviceBusy,
+  withDeviceLock,
+  fetchAttendancesWithRetry,
+  loadCalendarMap,
   nonBhlWhere,
   loadSyncSettings,
   buildEmployeeIndex,
   buildOverrideMap,
   buildAttendanceRecords,
   isProtected,
+  isSplProtected,
   persistAttendanceRecords,
+  validateFingerIdFormat,
+  syncEmployeeFingerIdToDevices,
 };

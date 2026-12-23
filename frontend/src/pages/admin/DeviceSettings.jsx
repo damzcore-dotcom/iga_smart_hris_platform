@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Trash2, Plus, RefreshCw, Wifi, Download, Users, MonitorSmartphone, Clock, CheckCircle, AlertTriangle, Info, Pencil, Eraser, FileText } from 'lucide-react';
 import api from '../../services/api';
 import { getStatusLabel, getStatusColor } from '../../utils/statusUtils';
+import { toJakartaDateString } from '../../utils/dateUtils';
 
 const DeviceSettings = () => {
   const { t } = useTranslation();
@@ -15,6 +16,7 @@ const DeviceSettings = () => {
   const [syncing, setSyncing] = useState(null);
   const [syncProgress, setSyncProgress] = useState(null);
   const [previewData, setPreviewData] = useState(null);
+  const [previewDiagnostics, setPreviewDiagnostics] = useState(null);
   const [activeDeviceId, setActiveDeviceId] = useState(null);
   const [syncToken, setSyncToken] = useState(null);
   const [syncPersonnelResult, setSyncPersonnelResult] = useState(null);
@@ -39,8 +41,13 @@ const DeviceSettings = () => {
   };
   
   const now = new Date();
-  const today = now.toISOString().split('T')[0];
-  const firstOfMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+  const today = toJakartaDateString(now);
+  // Jika masih tanggal 1 s/d 5 di awal bulan baru, otomatis mundurkan default startDate ke awal bulan lalu
+  // agar tarikan absen di awal bulan tidak memotong data akhir bulan sebelumnya.
+  const defaultStartBase = now.getDate() <= 5
+    ? new Date(now.getFullYear(), now.getMonth() - 1, 1)
+    : new Date(now.getFullYear(), now.getMonth(), 1);
+  const firstOfMonth = `${defaultStartBase.getFullYear()}-${String(defaultStartBase.getMonth() + 1).padStart(2, '0')}-01`;
   const [syncDates, setSyncDates] = useState({
     startDate: firstOfMonth,
     endDate: today,
@@ -375,6 +382,7 @@ const DeviceSettings = () => {
       }
 
       setPreviewData(data.data);
+      setPreviewDiagnostics(data.diagnostics || null);
       setSyncToken(data.syncToken); // <-- Store sync token
       setActiveDeviceId(id);
     } catch (err) {
@@ -1055,7 +1063,27 @@ const DeviceSettings = () => {
               </button>
             </div>
             
-            <div className="flex-1 overflow-auto p-6 bg-secondary">
+            <div className="flex-1 overflow-auto p-6 bg-secondary space-y-4">
+              {previewDiagnostics && (previewDiagnostics.unmatchedPinCount > 0 || previewDiagnostics.truncated) && (
+                <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-800 space-y-1.5">
+                  {previewDiagnostics.truncated && (
+                    <p className="font-bold text-rose-700">
+                      ⚠️ Peringatan: Hanya {previewDiagnostics.totalLogsFromDevice} dari {previewDiagnostics.deviceReportedCount} log mesin yang tertarik (kemungkinan paket UDP terpotong). Disarankan tarik ulang jika belum lengkap.
+                    </p>
+                  )}
+                  {previewDiagnostics.unmatchedPinCount > 0 && (
+                    <div>
+                      <p className="font-bold">
+                        ℹ️ Terdapat {previewDiagnostics.unmatchedPinCount} PIN di mesin yang belum terhubung ke karyawan di database (dilewati):
+                      </p>
+                      <p className="text-[11px] text-amber-700 mt-1 font-mono">
+                        {(previewDiagnostics.unmatchedPins || []).slice(0, 10).map(u => `PIN ${u.pin} (${u.name})`).join(', ')}
+                        {previewDiagnostics.unmatchedPinCount > 10 ? ` ...dan ${previewDiagnostics.unmatchedPinCount - 10} lainnya.` : ''}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
               <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-sm">
                 <table className="w-full text-left border-collapse">
                   <thead>
@@ -1171,7 +1199,27 @@ const DeviceSettings = () => {
               </div>
             </div>
             
-            <div className="flex-1 overflow-auto p-6 bg-secondary">
+            <div className="flex-1 overflow-auto p-6 bg-secondary space-y-4">
+              {previewDiagnostics && (previewDiagnostics.unmatchedPinCount > 0 || previewDiagnostics.truncated) && (
+                <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-800 space-y-1.5">
+                  {previewDiagnostics.truncated && (
+                    <p className="font-bold text-rose-700">
+                      ⚠️ Peringatan: Hanya {previewDiagnostics.totalLogsFromDevice} dari {previewDiagnostics.deviceReportedCount} log mesin yang tertarik (kemungkinan paket UDP terpotong). Disarankan tarik ulang jika belum lengkap.
+                    </p>
+                  )}
+                  {previewDiagnostics.unmatchedPinCount > 0 && (
+                    <div>
+                      <p className="font-bold">
+                        ℹ️ Terdapat {previewDiagnostics.unmatchedPinCount} PIN di mesin yang belum terhubung ke karyawan di database (dilewati):
+                      </p>
+                      <p className="text-[11px] text-amber-700 mt-1 font-mono">
+                        {(previewDiagnostics.unmatchedPins || []).slice(0, 10).map(u => `PIN ${u.pin} (${u.name})`).join(', ')}
+                        {previewDiagnostics.unmatchedPinCount > 10 ? ` ...dan ${previewDiagnostics.unmatchedPinCount - 10} lainnya.` : ''}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
               <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-sm">
                 <table className="w-full text-left border-collapse">
                   <thead>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { bhlPayrollAPI } from '../../services/api';
+import { getJakartaTodayString } from '../../utils/dateUtils';
 import { Loader2, Lock, Trash2, Eye, Printer, RefreshCw, ArrowLeft, X } from 'lucide-react';
 
 const rp = (n) => 'Rp ' + (Math.round(n || 0)).toLocaleString('id-ID');
@@ -9,7 +10,7 @@ const rp = (n) => 'Rp ' + (Math.round(n || 0)).toLocaleString('id-ID');
 const BhlPayrollTab = () => {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const [month, setMonth] = useState(new Date().toISOString().slice(0, 7));
+  const [month, setMonth] = useState(getJakartaTodayString().slice(0, 7));
   const [openId, setOpenId] = useState(null);
   const [slip, setSlip] = useState(null);
 
@@ -70,33 +71,62 @@ const BhlPayrollTab = () => {
                 <thead className="bg-secondary text-[10px] font-bold text-foreground/70 uppercase tracking-wider">
                   <tr>
                     <th className="px-4 py-3 text-left">{t('bhlPayroll.detailColWorker')}</th>
-                    <th className="px-4 py-3 text-center">{t('bhlPayroll.detailColPresent')}</th>
-                    <th className="px-4 py-3 text-center">{t('bhlPayroll.detailColHalf')}</th>
-                    <th className="px-4 py-3 text-center">{t('bhlPayroll.detailColEffective')}</th>
-                    <th className="px-4 py-3 text-right">{t('bhlPayroll.detailColRate')}</th>
+                    <th className="px-4 py-3 text-center">Skema</th>
+                    <th className="px-4 py-3 text-center">Hari / Output</th>
+                    <th className="px-4 py-3 text-right">Tarif</th>
                     <th className="px-4 py-3 text-right">{t('bhlPayroll.detailColTotal')}</th>
                     <th className="px-4 py-3 text-center">{t('bhlPayroll.detailColSlip')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {detail.details.map(d => (
-                    <tr key={d.id} className="hover:bg-secondary/50">
-                      <td className="px-4 py-2.5">
-                        <div className="font-bold text-foreground text-xs">{d.employeeName}</div>
-                        <div className="text-[10px] text-foreground/50">{d.employeeCode} · {d.department}</div>
-                      </td>
-                      <td className="px-4 py-2.5 text-center">{d.workingDays}</td>
-                      <td className="px-4 py-2.5 text-center">{d.halfDays}</td>
-                      <td className="px-4 py-2.5 text-center font-semibold">{d.effectiveDays}</td>
-                      <td className="px-4 py-2.5 text-right">{rp(d.dailyRate)}</td>
-                      <td className="px-4 py-2.5 text-right font-bold text-blue-700">{rp(d.totalWage)}</td>
-                      <td className="px-4 py-2.5 text-center">
-                        <button onClick={() => showSlip(d.employeeId)} className="p-1.5 rounded-lg text-foreground/50 hover:bg-blue-50 hover:text-blue-600" title={t('bhlPayroll.viewSlipTitle')}>
-                          <Printer className="w-4 h-4" />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
+                  {detail.details.map(d => {
+                    const isTarget = d.bhlType === 'TARGET';
+                    return (
+                      <tr key={d.id} className="hover:bg-secondary/50">
+                        <td className="px-4 py-2.5">
+                          <div className="font-bold text-foreground text-xs">{d.employeeName}</div>
+                          <div className="text-[10px] text-foreground/50">{d.employeeCode} · {d.department}</div>
+                        </td>
+                        <td className="px-4 py-2.5 text-center">
+                          {isTarget ? (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                              🎯 Target ({d.jobName || 'Borongan'})
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                              ⏱️ Flat
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-4 py-2.5 text-center">
+                          {isTarget ? (
+                            <div>
+                              <div className="font-bold text-xs text-foreground">{(d.totalActualUnits || 0).toLocaleString('id-ID')} Pcs</div>
+                              <div className="text-[9px] text-foreground/50">
+                                Saldo: {d.accumulatedUnitsBalance > 0 ? `+${d.accumulatedUnitsBalance}` : d.accumulatedUnitsBalance || 0} Pcs
+                              </div>
+                            </div>
+                          ) : (
+                            <div>
+                              <div className="font-semibold text-xs text-foreground">{d.effectiveDays} Hari ({d.totalHoursWorked || 0} Jam)</div>
+                              <div className="text-[9px] text-foreground/50">
+                                Lembur: {d.overtimeHours || 0} Jam {d.overtimeWage > 0 ? `(+${rp(d.overtimeWage)})` : ''}
+                              </div>
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-4 py-2.5 text-right font-medium text-xs">
+                          {isTarget ? `Rp ${(d.ratePerUnit ?? 0).toLocaleString('id-ID')}/pcs` : rp(d.dailyRate)}
+                        </td>
+                        <td className="px-4 py-2.5 text-right font-bold text-blue-700">{rp(d.totalWage)}</td>
+                        <td className="px-4 py-2.5 text-center">
+                          <button onClick={() => showSlip(d.employeeId)} className="p-1.5 rounded-lg text-foreground/50 hover:bg-blue-50 hover:text-blue-600" title={t('bhlPayroll.viewSlipTitle')}>
+                            <Printer className="w-4 h-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -170,37 +200,67 @@ const BhlPayrollTab = () => {
   );
 };
 
-const SlipModal = ({ slip, onClose, t }) => (
-  <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-    <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm print:hidden" onClick={onClose} />
-    <div className="bg-card rounded-2xl w-full max-w-md relative z-10 shadow-2xl">
-      <div className="flex items-center justify-between p-4 border-b border-border print:hidden">
-        <h3 className="text-sm font-bold text-foreground">{t('bhlPayroll.slipTitle')}</h3>
-        <div className="flex gap-2">
-          <button onClick={() => window.print()} className="p-2 rounded-lg text-foreground/70 hover:bg-secondary"><Printer className="w-4 h-4" /></button>
-          <button onClick={onClose} className="p-2 rounded-lg text-foreground/50 hover:bg-secondary"><X className="w-4 h-4" /></button>
+const SlipModal = ({ slip, onClose, t }) => {
+  const isTarget = slip.bhlType === 'TARGET';
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+      <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm print:hidden" onClick={onClose} />
+      <div className="bg-card rounded-2xl w-full max-w-md relative z-10 shadow-2xl">
+        <div className="flex items-center justify-between p-4 border-b border-border print:hidden">
+          <h3 className="text-sm font-bold text-foreground">{t('bhlPayroll.slipTitle')}</h3>
+          <div className="flex gap-2">
+            <button onClick={() => window.print()} className="p-2 rounded-lg text-foreground/70 hover:bg-secondary"><Printer className="w-4 h-4" /></button>
+            <button onClick={onClose} className="p-2 rounded-lg text-foreground/50 hover:bg-secondary"><X className="w-4 h-4" /></button>
+          </div>
         </div>
-      </div>
-      <div id="bhl-slip" className="p-6 text-sm">
-        <div className="text-center mb-4">
-          <p className="font-bold text-foreground">{t('bhlPayroll.slipHeader')}</p>
-          <p className="text-xs text-foreground/70">{t('bhlPayroll.slipPeriod', { period: slip.bhlPayroll?.periodName })}</p>
+        <div id="bhl-slip" className="p-6 text-sm">
+          <div className="text-center mb-4">
+            <p className="font-bold text-foreground">{t('bhlPayroll.slipHeader')}</p>
+            <p className="text-xs text-foreground/70">{t('bhlPayroll.slipPeriod', { period: slip.bhlPayroll?.periodName })}</p>
+          </div>
+          <table className="w-full text-xs">
+            <tbody>
+              <tr><td className="py-1 text-foreground/70">{t('bhlPayroll.slipName')}</td><td className="py-1 text-right font-bold">{slip.employeeName}</td></tr>
+              <tr><td className="py-1 text-foreground/70">{t('bhlPayroll.slipNikDept')}</td><td className="py-1 text-right">{slip.employeeCode} · {slip.department}</td></tr>
+              <tr>
+                <td className="py-1 text-foreground/70">Kategori BHL</td>
+                <td className="py-1 text-right font-bold">
+                  {isTarget ? `Target (${slip.jobName || 'Buang Benang'})` : 'Harian Flat (Maintenance/WWTP)'}
+                </td>
+              </tr>
+              {isTarget ? (
+                <>
+                  <tr><td className="py-1 text-foreground/70">Target Standar Kuota</td><td className="py-1 text-right font-semibold">{(slip.totalTargetUnits || 0).toLocaleString('id-ID')} Pcs</td></tr>
+                  <tr><td className="py-1 text-foreground/70">Realisasi Selesai</td><td className="py-1 text-right font-bold text-emerald-700">{(slip.totalActualUnits || 0).toLocaleString('id-ID')} Pcs</td></tr>
+                  <tr>
+                    <td className="py-1 text-foreground/70">Saldo Akumulasi (+/-)</td>
+                    <td className={`py-1 text-right font-bold ${slip.accumulatedUnitsBalance >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+                      {slip.accumulatedUnitsBalance > 0 ? `+${slip.accumulatedUnitsBalance}` : slip.accumulatedUnitsBalance || 0} Pcs
+                    </td>
+                  </tr>
+                  <tr><td className="py-1 text-foreground/70">Tarif Satuan</td><td className="py-1 text-right">Rp {(slip.ratePerUnit ?? 0).toLocaleString('id-ID')} / Pcs</td></tr>
+                </>
+              ) : (
+                <>
+                  <tr><td className="py-1 text-foreground/70">{t('bhlPayroll.slipPresent')}</td><td className="py-1 text-right">{slip.workingDays} Hari ({slip.totalHoursWorked || 0} Jam)</td></tr>
+                  <tr><td className="py-1 text-foreground/70">Jam Reguler</td><td className="py-1 text-right">{slip.regularHours || 0} Jam</td></tr>
+                  <tr><td className="py-1 text-foreground/70">Kelebihan Jam (Lembur)</td><td className="py-1 text-right font-bold text-amber-700">{slip.overtimeHours || 0} Jam</td></tr>
+                  <tr><td className="py-1 text-foreground/70">Tarif Pokok / Hari</td><td className="py-1 text-right">{rp(slip.dailyRate)} / Hari</td></tr>
+                  <tr><td className="py-1 text-foreground/70">Tarif Per Jam</td><td className="py-1 text-right">{rp(slip.hourlyRate ?? Math.round((slip.dailyRate || 0) / 8))} / Jam</td></tr>
+                  <tr><td className="py-1 text-foreground/70">Upah Pokok Waktu Reguler</td><td className="py-1 text-right font-semibold">{rp(slip.baseHourlyWage ?? 0)}</td></tr>
+                  {(slip.overtimeWage > 0 || slip.overtimeHours > 0) && (
+                    <tr><td className="py-1 text-foreground/70">Upah Tambahan Lembur</td><td className="py-1 text-right font-bold text-emerald-700">+{rp(slip.overtimeWage)}</td></tr>
+                  )}
+                </>
+              )}
+              <tr className="border-t border-border mt-2"><td className="pt-2 font-bold text-foreground">{t('bhlPayroll.slipTotal')}</td><td className="pt-2 text-right font-extrabold text-blue-700 text-base">{rp(slip.totalWage)}</td></tr>
+            </tbody>
+          </table>
+          <p className="text-[10px] text-foreground/50 mt-4 text-center">{t('bhlPayroll.slipNote')}</p>
         </div>
-        <table className="w-full text-xs">
-          <tbody>
-            <tr><td className="py-1 text-foreground/70">{t('bhlPayroll.slipName')}</td><td className="py-1 text-right font-bold">{slip.employeeName}</td></tr>
-            <tr><td className="py-1 text-foreground/70">{t('bhlPayroll.slipNikDept')}</td><td className="py-1 text-right">{slip.employeeCode} · {slip.department}</td></tr>
-            <tr><td className="py-1 text-foreground/70">{t('bhlPayroll.slipPresent')}</td><td className="py-1 text-right">{slip.workingDays}</td></tr>
-            <tr><td className="py-1 text-foreground/70">{t('bhlPayroll.slipHalf')}</td><td className="py-1 text-right">{slip.halfDays}</td></tr>
-            <tr><td className="py-1 text-foreground/70">{t('bhlPayroll.slipEffective')}</td><td className="py-1 text-right font-semibold">{slip.effectiveDays}</td></tr>
-            <tr><td className="py-1 text-foreground/70">{t('bhlPayroll.slipRate')}</td><td className="py-1 text-right">{rp(slip.dailyRate)}</td></tr>
-            <tr className="border-t border-border"><td className="pt-2 font-bold text-foreground">{t('bhlPayroll.slipTotal')}</td><td className="pt-2 text-right font-extrabold text-blue-700 text-base">{rp(slip.totalWage)}</td></tr>
-          </tbody>
-        </table>
-        <p className="text-[10px] text-foreground/50 mt-4 text-center">{t('bhlPayroll.slipNote')}</p>
       </div>
     </div>
-  </div>
-);
+  );
+};
 
 export default BhlPayrollTab;

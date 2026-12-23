@@ -1,11 +1,14 @@
+import { useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { 
   Calendar, Clock, Edit2, Camera, Smartphone, Key, Fingerprint, 
   ShieldCheck, ArrowRight, ArrowUpDown, ArrowUp, ArrowDown, 
-  ChevronLeft, ChevronRight, Loader2, AlertTriangle, XCircle 
+  ChevronLeft, ChevronRight, Loader2, AlertTriangle, XCircle,
+  Copy, Check
 } from 'lucide-react';
 import { getStatusColor } from '../../../utils/statusUtils';
+import StatusBadge from '../../common/StatusBadge';
 
 const translateStatus = (status, lang) => {
   const isIndo = lang.startsWith('id');
@@ -34,6 +37,12 @@ const translateStatus = (status, lang) => {
     'ALPHA': isIndo ? 'Alpa' : isKo ? '결근' : isZh ? '缺勤' : 'Absent',
     'EARLY_DEPARTURE': isIndo ? 'Pulang Cepat' : isKo ? '조기 퇴근' : isZh ? '早退' : 'Early Departure',
     'PULANG CEPAT': isIndo ? 'Pulang Cepat' : isKo ? '조기 퇴근' : isZh ? '早退' : 'Early Departure',
+    'BELUM_ABSEN': isIndo ? 'Belum Absen' : isKo ? '미출석' : isZh ? '未打卡' : 'Not Clocked In',
+    'TIDAK_HADIR': isIndo ? 'Tidak Hadir' : isKo ? '결근' : isZh ? '未出勤' : 'Absent',
+    'TIDAK_LENGKAP': isIndo ? 'Tidak Lengkap' : isKo ? '불완전' : isZh ? '不完整' : 'Incomplete',
+    'DINAS': isIndo ? 'Dinas' : isKo ? '출장' : isZh ? '出差' : 'Business Trip',
+    'BELUM_JOIN': isIndo ? 'Belum Bergabung' : isKo ? '입사 전' : isZh ? '入职前' : 'Not Joined',
+    'SUDAH_KELUAR': isIndo ? 'Sudah Keluar' : isKo ? '퇴사' : isZh ? '离职' : 'Terminated',
   };
   
   return map[normalized] || status;
@@ -73,9 +82,14 @@ const formatDuration = (minutes, lang = 'id') => {
 };
 
 const parseTimeForInput = (timeStr) => {
-  if (!timeStr || timeStr.includes('--')) return '';
-  const [time, modifier] = timeStr.split(' ');
-  if (!time || !modifier) return timeStr;
+  if (!timeStr || timeStr.includes('--') || timeStr === '-') return '';
+  const trimmed = timeStr.trim();
+  const parts = trimmed.split(' ');
+  if (parts.length === 1) {
+    const timeParts = parts[0].split(':');
+    return `${timeParts[0].padStart(2, '0')}:${timeParts[1] || '00'}`;
+  }
+  const [time, modifier] = parts;
   let [hours, minutes] = time.split(':');
   if (hours === '12') hours = '00';
   if (modifier === 'PM') hours = String(parseInt(hours, 10) + 12);
@@ -105,13 +119,60 @@ const AttendanceTable = ({
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
 
+  const [copiedNik, setCopiedNik] = useState(null);
+  const [selectedRowIds, setSelectedRowIds] = useState(new Set());
+  const tableScrollRef = useRef(null);
+  const rekapScrollRef = useRef(null);
+
+  const handleHorizontalScroll = (dir) => {
+    const el = activeViewTab === 'DETAIL' ? tableScrollRef.current : rekapScrollRef.current;
+    if (el) {
+      el.scrollBy({ left: dir * 320, behavior: 'smooth' });
+    }
+  };
+
+  const handleCopyNik = (e, nik) => {
+    e.stopPropagation();
+    if (!nik) return;
+    navigator.clipboard.writeText(nik);
+    setCopiedNik(nik);
+    setTimeout(() => setCopiedNik(null), 2000);
+  };
+
+  const isMidnightCrossing = (shiftTime) => {
+    if (!shiftTime || !shiftTime.includes('-')) return false;
+    const parts = shiftTime.split('-').map(s => s.trim());
+    if (parts.length < 2) return false;
+    return parts[0] > parts[1];
+  };
+
+  const isAllSelected = filteredData.length > 0 && selectedRowIds.size === filteredData.length;
+
+  const toggleSelectAll = () => {
+    if (isAllSelected) {
+      setSelectedRowIds(new Set());
+    } else {
+      setSelectedRowIds(new Set(filteredData.map(r => r.id)));
+    }
+  };
+
+  const toggleSelectRow = (e, id) => {
+    e.stopPropagation();
+    setSelectedRowIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
   const SortIcon = ({ column }) => {
     if (sortConfig.key !== column) return <ArrowUpDown className="w-3 h-3 text-foreground/40" />;
     return sortConfig.order === 'asc' ? <ArrowUp className="w-3 h-3 text-blue-500" /> : <ArrowDown className="w-3 h-3 text-blue-500" />;
   };
 
   return (
-    <div className="bg-card border border-border shadow-sm rounded-2xl">
+    <div className="bg-card border border-border shadow-sm rounded-2xl overflow-hidden min-w-0">
       <div className="px-6 py-4 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-secondary/50">
         <div className="flex items-center gap-3">
           <div className="w-2 h-2 rounded-full bg-blue-600 animate-pulse shadow-[0_0_5px_rgba(37,99,235,0.5)]" />
@@ -121,42 +182,108 @@ const AttendanceTable = ({
           </p>
         </div>
         
-        {/* Anomaly filter selector tabs */}
-        {activeViewTab === 'DETAIL' && (
-          <div className="flex bg-secondary p-0.5 rounded-lg border border-border text-[9px] font-bold tracking-wider uppercase">
-             <button 
-               type="button"
-               onClick={() => setAnomalyFilter('ALL')}
-               className={`px-3 py-1.5 rounded-md transition-all ${
-                 anomalyFilter === 'ALL' 
-                   ? 'bg-card text-blue-600 shadow-sm' 
-                   : 'text-foreground/70 hover:text-foreground'
-               }`}
-             >
-               {t('attendancePage.semua')}
-             </button>
-             <button 
-               type="button"
-               onClick={() => setAnomalyFilter('ANOMALY')}
-               className={`px-3 py-1.5 rounded-md transition-all flex items-center gap-1.5 ${
-                 anomalyFilter === 'ANOMALY' 
-                   ? 'bg-amber-500 text-white shadow-sm' 
-                   : 'text-foreground/70 hover:text-foreground'
-               }`}
-             >
-               <AlertTriangle className="w-3.5 h-3.5" />
-               {t('attendancePage.hanyaAnomali')}
-             </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Quick Horizontal Scroll Controls */}
+          <div className="flex items-center bg-secondary p-0.5 rounded-lg border border-border">
+            <button
+              type="button"
+              onClick={() => handleHorizontalScroll(-1)}
+              className="px-2 py-1.5 rounded-md text-foreground/70 hover:text-blue-600 hover:bg-card transition-all flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider cursor-pointer"
+              title="Geser Tabel ke Kiri"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">Geser</span>
+            </button>
+            <div className="w-px h-3.5 bg-border mx-0.5" />
+            <button
+              type="button"
+              onClick={() => handleHorizontalScroll(1)}
+              className="px-2 py-1.5 rounded-md text-foreground/70 hover:text-blue-600 hover:bg-card transition-all flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider cursor-pointer"
+              title="Geser Tabel ke Kanan"
+            >
+              <span className="hidden md:inline">Geser</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
           </div>
-        )}
+
+          {/* Anomaly filter selector tabs */}
+          {activeViewTab === 'DETAIL' && (
+            <div className="flex bg-secondary p-0.5 rounded-lg border border-border text-[9px] font-bold tracking-wider uppercase">
+               <button 
+                 type="button"
+                 onClick={() => setAnomalyFilter('ALL')}
+                 className={`px-3 py-1.5 rounded-md transition-all ${
+                   anomalyFilter === 'ALL' 
+                     ? 'bg-card text-blue-600 shadow-sm' 
+                     : 'text-foreground/70 hover:text-foreground'
+                 }`}
+               >
+                 {t('attendancePage.semua')}
+               </button>
+               <button 
+                 type="button"
+                 onClick={() => setAnomalyFilter('ANOMALY')}
+                 className={`px-3 py-1.5 rounded-md transition-all flex items-center gap-1.5 ${
+                   anomalyFilter === 'ANOMALY' 
+                     ? 'bg-amber-500 text-white shadow-sm' 
+                     : 'text-foreground/70 hover:text-foreground'
+                 }`}
+               >
+                 <AlertTriangle className="w-3.5 h-3.5" />
+                 {t('attendancePage.hanyaAnomali')}
+               </button>
+            </div>
+          )}
+        </div>
       </div>
       
       {activeViewTab === 'DETAIL' ? (
         <>
-          <div className="relative overflow-auto min-h-[600px] hide-scrollbar custom-scrollbar">
-            <table className="w-full text-left whitespace-nowrap">
+          {selectedRowIds.size > 0 && (
+            <div className="flex items-center justify-between bg-blue-50/90 dark:bg-blue-950/60 border-b border-blue-200 dark:border-blue-900 px-6 py-2.5 animate-in fade-in duration-200">
+              <div className="flex items-center gap-2 text-xs font-bold text-blue-700 dark:text-blue-300">
+                <Check className="w-4 h-4 stroke-[3]" />
+                <span>{selectedRowIds.size} baris dipilih</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const selectedNiks = filteredData
+                      .filter(r => selectedRowIds.has(r.id))
+                      .map(r => r.employeeCode)
+                      .filter(Boolean)
+                      .join(', ');
+                    navigator.clipboard.writeText(selectedNiks);
+                    alert(`Disalin ${selectedRowIds.size} NIK ke clipboard!`);
+                  }}
+                  className="px-3 py-1 bg-card hover:bg-secondary border border-border text-foreground rounded-lg text-xs font-bold transition-all shadow-2xs"
+                >
+                  Salin NIK Terpilih
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedRowIds(new Set())}
+                  className="px-3 py-1 text-foreground/60 hover:text-foreground text-xs font-bold transition-all"
+                >
+                  Batal
+                </button>
+              </div>
+            </div>
+          )}
+          <div ref={tableScrollRef} className="relative w-full overflow-x-auto overflow-y-auto max-h-[68vh] custom-scrollbar">
+            <table className="w-full min-w-[1380px] text-left whitespace-nowrap">
               <thead className="sticky top-0 z-30 bg-secondary border-b border-border shadow-sm">
                 <tr className="text-foreground/70 text-[10px] font-bold uppercase tracking-wider">
+                  <th className="px-4 py-4 text-center w-10">
+                    <input 
+                      type="checkbox" 
+                      checked={isAllSelected}
+                      onChange={toggleSelectAll}
+                      className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-border cursor-pointer transition-all"
+                      title="Pilih Semua"
+                    />
+                  </th>
                   <th className="px-6 py-4">
                     <button type="button" onClick={() => handleSort('name')} className="flex items-center gap-2 group/btn">
                       {t('attendancePage.employeeName')}
@@ -194,7 +321,7 @@ const AttendanceTable = ({
               <tbody className="divide-y divide-border">
                 {isLoading ? (
                   <tr>
-                    <td colSpan="12" className="text-center py-24">
+                    <td colSpan="13" className="text-center py-24">
                       <div className="flex flex-col items-center gap-4">
                         <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
                         <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-widest animate-pulse">{t('attendancePage.msgLoading')}</p>
@@ -203,7 +330,7 @@ const AttendanceTable = ({
                   </tr>
                 ) : (!filteredData || filteredData.length === 0) ? (
                   <tr>
-                    <td colSpan="12" className="text-center py-24">
+                    <td colSpan="13" className="text-center py-24">
                       <div className="flex flex-col items-center gap-4 opacity-70">
                         <div className="w-16 h-16 rounded-2xl bg-secondary flex items-center justify-center border border-border">
                           <Calendar className="w-8 h-8 text-foreground/50" />
@@ -219,6 +346,14 @@ const AttendanceTable = ({
                       key={row.id}
                       className="group transition-all duration-300 hover:bg-blue-50/50"
                     >
+                      <td className="px-4 py-4 text-center w-10" onClick={(e) => e.stopPropagation()}>
+                        <input 
+                          type="checkbox" 
+                          checked={selectedRowIds.has(row.id)}
+                          onChange={(e) => toggleSelectRow(e, row.id)}
+                          className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-border cursor-pointer transition-all"
+                        />
+                      </td>
                       <td 
                         className="px-6 py-4 cursor-pointer group/name"
                         onClick={() => {
@@ -230,12 +365,27 @@ const AttendanceTable = ({
                           <span className="text-xs font-bold text-foreground tracking-tight group-hover/name:text-blue-600 transition-colors uppercase">{row.name}</span>
                           <div className="flex items-center gap-1.5 mt-1">
                             <span className="text-[9px] text-foreground/70 font-semibold uppercase tracking-wider group-hover/name:text-blue-400">{row.employeeCode || 'SYS_ID_ERR'}</span>
+                            {row.employeeCode && (
+                              <button
+                                type="button"
+                                onClick={(e) => handleCopyNik(e, row.employeeCode)}
+                                className="p-0.5 rounded hover:bg-secondary text-foreground/40 hover:text-blue-600 transition-colors cursor-pointer"
+                                title="Salin NIK"
+                              >
+                                {copiedNik === row.employeeCode ? (
+                                  <Check className="w-3 h-3 text-emerald-600 stroke-[3]" />
+                                ) : (
+                                  <Copy className="w-3 h-3" />
+                                )}
+                              </button>
+                            )}
                             <span className="text-[8px] text-foreground/40 font-black">•</span>
                             <span 
-                              className="inline-flex items-center text-[8px] font-black bg-blue-50 text-blue-600 px-1.5 py-0.5 rounded border border-blue-100 uppercase tracking-widest shadow-sm cursor-help hover:bg-blue-100 transition-all"
-                              title={`Jam Kerja: ${row.shiftTime || '08:00 - 17:00'}`}
+                              className="inline-flex items-center gap-1 text-[8px] font-black bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-300 px-1.5 py-0.5 rounded border border-blue-100 dark:border-blue-900 uppercase tracking-widest shadow-2xs cursor-help hover:bg-blue-100 transition-all"
+                              title={`Jam Kerja: ${row.shiftTime || '08:00 - 17:00'}${isMidnightCrossing(row.shiftTime) ? ' (Lintas Tengah Malam)' : ''}`}
                             >
-                              {row.shiftName || 'Default Shift'}
+                              <span>{row.shiftName || 'Default Shift'}</span>
+                              {row.shiftTime && <span className="opacity-75 font-semibold">({row.shiftTime}{isMidnightCrossing(row.shiftTime) ? ' ↦ +1' : ''})</span>}
                             </span>
                           </div>
                         </div>
@@ -247,9 +397,7 @@ const AttendanceTable = ({
                         </div>
                       </td>
                       <td className="px-4 py-4 text-center">
-                        {((!row.checkIn || row.checkIn === '--:--' || row.checkIn === '-- : --') && (!row.checkOut || row.checkOut === '--:--' || row.checkOut === '-- : --')) ? (
-                          <span className="text-foreground/50">—</span>
-                        ) : (row.source === 'face_cctv' || row.mode === 'Face CCTV') ? (
+                        {(row.source === 'face_cctv' || row.mode === 'Face CCTV') ? (
                           <span className="inline-flex items-center gap-1.5 bg-indigo-50 text-indigo-700 px-2 py-1 rounded-lg text-[10px] font-bold border border-indigo-100 shadow-sm" title={i18n.language.startsWith('id') ? 'Deteksi Wajah via CCTV' : 'Face Detection via CCTV'}>
                             <Camera className="w-3.5 h-3.5 text-indigo-500" />
                             {translateMethod('Face CCTV', i18n.language)}
@@ -269,6 +417,8 @@ const AttendanceTable = ({
                             <Fingerprint className="w-3.5 h-3.5 text-sky-500" />
                             {translateMethod('Fingered', i18n.language)}
                           </span>
+                        ) : (((!row.checkIn || row.checkIn === '--:--' || row.checkIn === '-- : --') && (!row.checkOut || row.checkOut === '--:--' || row.checkOut === '-- : --')) || row.isVirtual || row.mode === '-') ? (
+                          <span className="text-foreground/50">—</span>
                         ) : (
                           <span className="inline-flex items-center gap-1.5 bg-secondary text-foreground/80 px-2 py-1 rounded-lg text-[10px] font-bold border border-border shadow-sm" title={i18n.language.startsWith('id') ? 'Manual / Koreksi HRD' : 'Manual / HR Correction'}>
                             <Edit2 className="w-3.5 h-3.5 text-foreground/50" />
@@ -290,7 +440,12 @@ const AttendanceTable = ({
                                 date: row.date,
                                 type: 'Check-In',
                                 similarity: row.checkinSimilarity,
-                                cameraId: row.checkinCameraId
+                                cameraId: row.checkinCameraId,
+                                lat: row.checkInLat,
+                                lng: row.checkInLng,
+                                accuracy: row.checkInAccuracy,
+                                gpsFlag: row.gpsFlag,
+                                source: row.source
                               })}
                               className="p-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 hover:text-indigo-700 text-indigo-500 border border-indigo-100 transition-all hover:scale-110 active:scale-95 ml-1"
                               title={i18n.language.startsWith('id') ? 'Lihat Foto CCTV Masuk' : 'View Check-In CCTV Photo'}
@@ -314,7 +469,12 @@ const AttendanceTable = ({
                                 date: row.date,
                                 type: 'Check-Out',
                                 similarity: row.checkoutSimilarity,
-                                cameraId: row.checkoutCameraId
+                                cameraId: row.checkoutCameraId,
+                                lat: row.checkOutLat,
+                                lng: row.checkOutLng,
+                                accuracy: row.checkOutAccuracy,
+                                gpsFlag: row.gpsFlag,
+                                source: row.source
                               })}
                               className="p-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 hover:text-indigo-700 text-indigo-500 border border-indigo-100 transition-all hover:scale-110 active:scale-95 ml-1"
                               title={i18n.language.startsWith('id') ? 'Lihat Foto CCTV Pulang' : 'View Check-Out CCTV Photo'}
@@ -326,9 +486,7 @@ const AttendanceTable = ({
                       </td>
                       <td className="px-6 py-4 text-center">
                         <div className="flex flex-col items-center gap-1">
-                          <span className={`inline-flex items-center px-3 py-1.5 rounded-md text-[9px] font-bold uppercase tracking-wider border transition-all ${getStatusColor(row.status)}`}>
-                            {translateStatus(row.status, i18n.language)}
-                          </span>
+                          <StatusBadge row={row} />
                           {row.source === 'face_cctv' && (row.checkinSimilarity || row.checkoutSimilarity) && (
                             <div className="flex flex-col items-center gap-0.5 mt-0.5 text-[8px] font-black text-indigo-600 bg-indigo-50/50 border border-indigo-100/50 px-1.5 py-0.5 rounded uppercase tracking-wider">
                               {row.checkinSimilarity && (
@@ -411,9 +569,9 @@ const AttendanceTable = ({
                               recordId: row.id,
                               employeeName: row.name,
                               employeeCode: row.employeeCode,
-                              rawDate: row.date,
+                              rawDate: row.rawDate || row.date,
                               currentStatus: row.status,
-                              newStatus: 'PRESENT',
+                              newStatus: ['SAKIT', 'IZIN', 'CUTI', 'HOLIDAY'].includes((row.status || '').toUpperCase()) ? row.status.toUpperCase() : 'PRESENT',
                               notes: '',
                               overtimeHours: row.overtimeHours || 0,
                               checkInTime: parseTimeForInput(row.checkIn),
@@ -483,8 +641,8 @@ const AttendanceTable = ({
           )}
         </>
       ) : (
-        <div className="relative overflow-x-auto overflow-y-visible min-h-[400px] pb-48 hide-scrollbar custom-scrollbar animate-in fade-in duration-300">
-          <table className="w-full text-left whitespace-nowrap">
+        <div ref={rekapScrollRef} className="relative w-full overflow-x-auto overflow-y-visible pb-24 custom-scrollbar animate-in fade-in duration-300">
+          <table className="w-full min-w-[1300px] text-left whitespace-nowrap">
             <thead className="sticky top-0 z-30 bg-secondary border-b border-border shadow-sm">
               <tr className="text-foreground/70 text-[10px] font-bold uppercase tracking-wider">
                 <th className="px-6 py-4 text-center">{t('attendancePage.no', 'No')}</th>
@@ -524,7 +682,7 @@ const AttendanceTable = ({
               ) : (
                 rekapData.map((row, index) => {
                   const totalExcludeOff = row.total - row.other;
-                  const rate = totalExcludeOff > 0 ? Math.round((row.present / totalExcludeOff) * 100) : 100;
+                  const rate = row.rate !== undefined ? row.rate : (totalExcludeOff > 0 ? Math.round((row.present / totalExcludeOff) * 100) : 100);
                   
                   return (
                     <tr key={index} className="group transition-all duration-300 hover:bg-blue-50/50 bg-card">

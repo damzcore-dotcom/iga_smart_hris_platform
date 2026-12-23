@@ -33,6 +33,9 @@ const CCTVEnrollmentTab = ({ employee }) => {
 
   const startCamera = async () => {
     try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error('Akses webcam diblokir oleh browser karena koneksi belum HTTPS (IP LAN). Silakan gunakan tombol "Upload Foto Wajah" di samping, atau buka melalui localhost.');
+      }
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { width: 640, height: 480, facingMode: 'user' }
       });
@@ -184,6 +187,38 @@ const CCTVEnrollmentTab = ({ employee }) => {
     }
   };
 
+  // Fallback: Upload 1-5 face photos from disk/mobile when accessing via HTTP LAN IP without webcam
+  const handleUploadPhotos = async (e) => {
+    const files = Array.from(e.target.files || []).slice(0, 5);
+    e.target.value = '';
+    if (files.length === 0) return;
+
+    setErrorMsg('');
+    setEnrollmentStatus('processing');
+    const uploadedImgs = [];
+    const extractedEmbs = [];
+
+    try {
+      for (let i = 0; i < files.length; i++) {
+        const dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(new Error('Gagal membaca file foto'));
+          reader.readAsDataURL(files[i]);
+        });
+        const emb = await sendToAI(dataUrl);
+        uploadedImgs.push(dataUrl);
+        extractedEmbs.push(emb);
+      }
+      setCapturedImages(uploadedImgs);
+      setEmbeddings(extractedEmbs);
+      await finalizeEnrollment(extractedEmbs);
+    } catch (err) {
+      setEnrollmentStatus('error');
+      setErrorMsg(`Gagal memproses foto unggahan: ${err.message}`);
+    }
+  };
+
   // Save averaged embedding to database
   const finalizeEnrollment = async (allEmbeddings) => {
     setPhaseState('idle');
@@ -226,6 +261,7 @@ const CCTVEnrollmentTab = ({ employee }) => {
         faceSamples: allEmbeddings.length,
         faceStatus: 'ENROLLED',
       });
+      fetch(`${aiUrl}/cache/reload`, { method: 'POST' }).catch(() => {});
 
       setEnrollmentStatus('success');
       queryClient.invalidateQueries({ queryKey: ['employees'] });
@@ -334,10 +370,23 @@ const CCTVEnrollmentTab = ({ employee }) => {
         {/* Controls */}
         <div className="flex gap-3 justify-center flex-wrap">
           {!cameraActive ? (
-            <button type="button" onClick={startCamera}
-              className="px-6 py-3 bg-blue-600 text-white rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-blue-700 transition-all flex items-center gap-2 shadow-sm">
-              <Camera className="w-4 h-4" /> Aktifkan Kamera
-            </button>
+            <>
+              <button type="button" onClick={startCamera}
+                className="px-6 py-3 bg-blue-600 text-white rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-blue-700 transition-all flex items-center gap-2 shadow-sm">
+                <Camera className="w-4 h-4" /> Aktifkan Kamera
+              </button>
+              <label className="px-6 py-3 bg-emerald-600 text-white rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-emerald-700 transition-all flex items-center gap-2 shadow-sm cursor-pointer">
+                <Upload className="w-4 h-4" /> Upload Foto Wajah (1–5 Foto)
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={handleUploadPhotos}
+                  disabled={enrollmentStatus === 'processing'}
+                  className="hidden"
+                />
+              </label>
+            </>
           ) : (
             <>
               {phaseState === 'idle' && enrollmentStatus !== 'processing' && enrollmentStatus !== 'success' && (

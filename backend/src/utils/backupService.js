@@ -4,16 +4,17 @@ const prisma = require('../prismaClient');
 
 // Lokasi default penyimpanan backup (folder "backups" pada root backend).
 // Lokasi ini dapat diubah admin lewat Settings (key: backup_location).
-const DEFAULT_BACKUP_DIR = path.join(process.cwd(), 'backups');
+const DEFAULT_BACKUP_DIR = path.resolve(__dirname, '..', '..', 'backups');
 
 const models = [
   'settings', 'translation', 'department', 'shift', 'location', 'announcement', 'massLeave',
   'device', 'camera', 'chatLog', 'nlpKeywordConfig', 'companyCalendar',
   'overtimeRule', 'salaryComponent', 'payrollConfig', 'auditLog', 'payroll', 'bhlPayroll',
+  'bhlShiftSchedule', 'bhlJobRate',
   'employee', 'positionAllowance', 'unknownFaceAlert',
   'user', 'employeeShiftOverride', 'employeeDocument', 'attendance',
   'correctionRequest', 'notification', 'leaveRequest', 'fingerTemplate',
-  'deviceUser', 'employeeSalary', 'payrollDetail', 'bhlPayrollDetail', 'faceEvent',
+  'deviceUser', 'employeeSalary', 'payrollDetail', 'bhlPayrollDetail', 'bhlDailyTarget', 'faceEvent',
   'reimbursementClaim', 'profileUpdateRequest', 'employeeKPI', 'pushToken',
   'paklaring', 'contractHistory', 'warningLetter',
   'managerAccess', 'menuPermission'

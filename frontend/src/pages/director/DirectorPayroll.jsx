@@ -49,7 +49,7 @@ const DirectorPayroll = () => {
     const reason = window.prompt('Reason for rejection:');
     if (reason === null) return;
     try {
-      await payrollAPI.reject(id, { note: reason });
+      await payrollAPI.reject(id, { rejectionNote: reason });
       alert('Payroll rejected.');
       fetchPayrolls();
     } catch (err) {
@@ -72,7 +72,7 @@ const DirectorPayroll = () => {
     }
   };
 
-  const pendingPayrolls = payrolls.filter(p => p.status === 'PENDING_APPROVAL');
+  const pendingPayrolls = payrolls.filter(p => p.status === 'AWAITING_APPROVAL');
 
   return (
     <div className="space-y-6">
@@ -99,7 +99,7 @@ const DirectorPayroll = () => {
         </div>
       </div>
 
-      <div className="bg-card rounded-xl shadow-sm border border-border overflow-hidden">
+      <div className="bg-card rounded-xl shadow-sm border border-border overflow-x-auto">
         <table className="w-full text-left">
           <thead className="bg-secondary border-b border-border">
             <tr>
@@ -130,7 +130,7 @@ const DirectorPayroll = () => {
                   </span>
                 </td>
                 <td className="px-6 py-4 flex justify-end gap-2">
-                  {p.status === 'PENDING_APPROVAL' && (
+                  {p.status === 'AWAITING_APPROVAL' && (
                     <>
                       <button 
                         onClick={() => handleApprove(p.id)}
@@ -223,7 +223,7 @@ const DirectorPayroll = () => {
                 </tbody>
               </table>
             </div>
-            {selectedPayroll.status === 'PENDING_APPROVAL' && (
+            {selectedPayroll.status === 'AWAITING_APPROVAL' && (
               <div className="p-6 border-t border-border bg-secondary flex justify-end gap-3">
                 <button 
                   onClick={() => { setSelectedPayroll(null); handleReject(selectedPayroll.id); }}

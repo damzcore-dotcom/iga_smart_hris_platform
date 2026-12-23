@@ -144,11 +144,15 @@ console.log('');
     // API dilakukan lewat file runtime ini, BUKAN frontend/.env.
     const appConfigPath = path.join(__dirname, 'frontend', 'dist', 'app-config.js');
     if (fs.existsSync(path.dirname(appConfigPath))) {
+      const isLocalApi = apiUrl.includes('localhost') || apiUrl.includes('127.0.0.1');
+      const apiExpr = isLocalApi
+        ? `window.location.protocol + "//" + window.location.hostname + ":${serverPort}"`
+        : `"${apiUrl}"`;
       const appConfigContent =
         `window.APP_CONFIG = {\n` +
         `  // Dibuat otomatis oleh setup-client.js untuk ${clientName}.\n` +
-        `  // Ubah manual di sini jika IP/port backend berubah.\n` +
-        `  API_URL: "${apiUrl}"\n` +
+        `  // Mengikuti host browser secara dinamis agar bisa diakses via IP LAN / IP Publik.\n` +
+        `  API_URL: ${apiExpr}\n` +
         `};\n`;
       fs.writeFileSync(appConfigPath, appConfigContent);
     }

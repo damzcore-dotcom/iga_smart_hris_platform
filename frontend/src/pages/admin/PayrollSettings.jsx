@@ -4,6 +4,7 @@ import {
   Banknote, FileText, Clock, Users, Plus, Edit, Trash2, Save, X, AlertCircle, Settings2, LayoutGrid, Loader2, ChevronDown
 } from 'lucide-react';
 import { payrollAPI, settingsAPI, employeeAPI } from '../../services/api';
+import { toJakartaDateString } from '../../utils/dateUtils';
 
 const PayrollSettings = () => {
   const { t } = useTranslation();
@@ -599,8 +600,7 @@ const AssignSalaryTab = ({ data, components, onRefresh, config }) => {
 
   // Derived filter
   const filteredData = data.filter(emp => {
-    // 1. Only show ALL IN and HARIAN
-    if (emp.salaryCategory !== 'ALL IN' && emp.salaryCategory !== 'HARIAN') return false;
+    // Tampilkan semua karyawan reguler (UMK/UMR & ALL IN) agar seluruh karyawan bisa diatur gajinya
     
     // 2. Search Name / NIK
     if (searchTerm) {
@@ -629,6 +629,7 @@ const AssignSalaryTab = ({ data, components, onRefresh, config }) => {
           componentId: comp.id,
           name: comp.name,
           type: comp.type,
+          isFixed: comp.isFixed,
           value: existing ? existing.value : 0
         };
       });
@@ -651,7 +652,7 @@ const AssignSalaryTab = ({ data, components, onRefresh, config }) => {
       salaryType: initialSalaryType,
       baseSalary: emp.salary?.baseSalary || 0,
       dailyRate: emp.salary?.dailyRate || 0,
-      contractEnd: emp.salary?.contractEnd ? new Date(emp.salary.contractEnd).toISOString().split('T')[0] : '',
+      contractEnd: emp.salary?.contractEnd ? toJakartaDateString(new Date(emp.salary.contractEnd)) : '',
       components: mergedComps
     });
     setModalOpen(true);

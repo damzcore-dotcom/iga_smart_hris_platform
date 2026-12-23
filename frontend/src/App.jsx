@@ -2,6 +2,7 @@ import React, { Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { API_BASE } from './services/api';
 import AdminLayout from './components/layout/AdminLayout';
 import EmployeeLayout from './components/layout/EmployeeLayout';
 import ManagerLayout from './components/layout/ManagerLayout';
@@ -155,7 +156,7 @@ function App() {
 
   React.useEffect(() => {
     if (isDemoMode) {
-      fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5050'}/api/settings/public`)
+      fetch(`${API_BASE}/settings/public`)
         .then(r => r.json())
         .then(data => {
           if (data?.data?.demoExpiry) setDemoExpiry(data.data.demoExpiry);

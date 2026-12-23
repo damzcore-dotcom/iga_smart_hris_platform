@@ -102,7 +102,11 @@
     "auditLog": "审计日志",
     "profileRequests": "ESS个人信息修改审批",
     "kpiEvaluation": "员工 KPI 评估",
-    "claimApproval": "报销申请审批"
+    "claimApproval": "报销申请审批",
+    "collapseMenu": "收起菜单面板",
+    "sections": {
+      "scheduleLeave": "排班与休假"
+    }
   },
   "login": {
     "title": "系统登录",
@@ -2883,5 +2887,66 @@
     "slipRate": "日薪",
     "slipTotal": "工资总额",
     "slipNote": "BHL 不包括加班、迟到扣款、BPJS 和个人所得税。"
+  },
+  "themes": {
+    "title": "外观主题",
+    "presets": "个主题",
+    "switchTheme": "切换主题",
+    "lightMode": "浅色",
+    "darkMode": "深色",
+    "lightGroup": "浅色主题",
+    "darkGroup": "深色主题",
+    "switchToLight": "切换到浅色模式",
+    "switchToDark": "切换到深色模式",
+    "warm": {
+      "name": "IGA 暖陶红",
+      "desc": "IGA 标志性暖陶红配色与柔和象牙白画布。"
+    },
+    "royalGold": {
+      "name": "皇家活力金",
+      "desc": "尊贵金色搭配活力琥珀橙点缀，呈现动感与高端质感。"
+    },
+    "clean": {
+      "name": "简约蓝灰",
+      "desc": "现代企业风格，钴蓝色点缀与清晰的数据对比度。"
+    },
+    "ocean": {
+      "name": "翡翠清绿",
+      "desc": "清新青绿色调，缓解视觉疲劳，适合全天候人事操作。"
+    },
+    "meridianLight": {
+      "name": "子午线靛蓝",
+      "desc": "悬浮式白色画布搭配皇家靛蓝点缀，尽显高管级工作台风格。"
+    },
+    "goldDark": {
+      "name": "暗夜鎏金",
+      "desc": "深邃黑曜炭黑搭配璀璨活力金，高对比且防眩光。"
+    },
+    "emberDark": {
+      "name": "IGA 暖炭暗色",
+      "desc": "IGA 暖陶红官方深色版本，采用温暖的浓缩咖啡炭黑背景。"
+    },
+    "midnight": {
+      "name": "午夜深蓝",
+      "desc": "深海蓝暗色模式配柔亮靛蓝点缀，适合 HR 与 IT 监控。"
+    },
+    "meridianDark": {
+      "name": "黑曜碳黑",
+      "desc": "中性高对比碳黑模式，非常适合监控室与夜班值守。"
+    }
+  },
+  "portalLayout": {
+    "managerHub": "经理门户",
+    "executiveAnalytics": "高管分析",
+    "directorMode": "总监模式",
+    "notificationsTitle": "通知消息",
+    "noNotifications": "暂无新通知",
+    "scanDisabled": {
+      "completed": "今日考勤已完成",
+      "early": "签到时间尚未开放",
+      "guard": "刚完成签到，请稍候",
+      "closed": "非工作时间 — 请提交补卡修正",
+      "default": "暂无可用考勤操作"
+    }
   }
 }

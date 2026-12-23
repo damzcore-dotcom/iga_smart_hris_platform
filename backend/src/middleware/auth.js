@@ -26,12 +26,23 @@ const verifyToken = (req, res, next) => {
 };
 
 /**
- * Require ADMIN or SUPER_ADMIN role
+ * Require ADMIN or SUPER_ADMIN role (also allows ACCOUNTING for HR/Payroll modules)
  */
 const requireAdmin = (req, res, next) => {
   const allowed = ['ADMIN', 'SUPER_ADMIN', 'ACCOUNTING'];
   if (!allowed.includes(req.user.role)) {
     return res.status(403).json({ success: false, message: 'Admin access required' });
+  }
+  next();
+};
+
+/**
+ * Require strictly ADMIN or SUPER_ADMIN role (for IT/System modules: Users, Backup, Devices, Settings)
+ */
+const requireSystemAdmin = (req, res, next) => {
+  const allowed = ['ADMIN', 'SUPER_ADMIN'];
+  if (!allowed.includes(req.user.role)) {
+    return res.status(403).json({ success: false, message: 'System Admin access required' });
   }
   next();
 };
@@ -69,6 +80,48 @@ const generateRefreshToken = (user) => {
 };
 
 /**
+ * Generate short-lived face verification proof token (90 seconds)
+ * Issued ONLY after backend confirms 1:1 or 1:N biometric descriptor match
+ */
+const generateFaceVerificationToken = (employeeId, meta = {}) => {
+  return jwt.sign(
+    {
+      type: 'FACE_VERIFIED',
+      employeeId: Number(employeeId),
+      confidence: Number.isFinite(Number(meta.confidence)) ? Number(meta.confidence) : null,
+      distance: Number.isFinite(Number(meta.distance)) ? Number(meta.distance) : null,
+      livenessVerified: !!meta.livenessVerified,
+    },
+    process.env.JWT_SECRET,
+    { expiresIn: '90s' }
+  );
+};
+
+/**
+ * Verify face verification proof token belongs to expectedEmployeeId and is not expired
+ */
+const verifyFaceVerificationToken = (token, expectedEmployeeId) => {
+  if (!token || typeof token !== 'string') {
+    return { valid: false, reason: 'Bukti verifikasi wajah tidak ditemukan. Silakan pindai wajah terlebih dahulu.' };
+  }
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    if (decoded.type !== 'FACE_VERIFIED') {
+      return { valid: false, reason: 'Token verifikasi wajah tidak valid.' };
+    }
+    if (Number(decoded.employeeId) !== Number(expectedEmployeeId)) {
+      return { valid: false, reason: 'Bukti verifikasi wajah tidak sesuai dengan akun karyawan.' };
+    }
+    return { valid: true, payload: decoded };
+  } catch (err) {
+    if (err.name === 'TokenExpiredError') {
+      return { valid: false, reason: 'Sesi verifikasi wajah telah kadaluarsa. Silakan pindai wajah ulang.' };
+    }
+    return { valid: false, reason: 'Token verifikasi wajah tidak valid.' };
+  }
+};
+
+/**
  * Require MANAGER role (also allows ADMIN, SUPER_ADMIN)
  */
 const requireManager = (req, res, next) => {
@@ -101,13 +154,28 @@ const requireAdminOrManager = (req, res, next) => {
   next();
 };
 
+/**
+ * Require ADMIN, SUPER_ADMIN, ACCOUNTING, or DIREKTUR role (for Payroll review/approval/reporting)
+ */
+const requireAdminOrDirektur = (req, res, next) => {
+  const allowed = ['ADMIN', 'SUPER_ADMIN', 'ACCOUNTING', 'DIREKTUR'];
+  if (!allowed.includes(req.user.role)) {
+    return res.status(403).json({ success: false, message: 'Admin or Director access required' });
+  }
+  next();
+};
+
 module.exports = { 
   verifyToken, 
   requireAdmin, 
+  requireSystemAdmin,
   requireSuperAdmin, 
   requireManager, 
   requireDirektur, 
   requireAdminOrManager,
+  requireAdminOrDirektur,
   generateAccessToken, 
-  generateRefreshToken 
+  generateRefreshToken,
+  generateFaceVerificationToken,
+  verifyFaceVerificationToken
 };

@@ -10,10 +10,11 @@ let lastCheckTime = 0;
 
 const verifyLicense = async (req, res, next) => {
   // Allow login, change password, and public endpoints to bypass license check so admin can log in and fix it
+  const requestUrl = req.originalUrl || req.path;
   if (
-    req.path.includes('/api/auth/login') || 
-    req.path.includes('/api/auth/change-password') || 
-    req.path.includes('/api/settings/public')
+    requestUrl.includes('/api/auth/login') || 
+    requestUrl.includes('/api/auth/change-password') || 
+    requestUrl.includes('/api/settings/public')
   ) {
     return next();
   }

@@ -77,34 +77,38 @@ function isShiftStillActive(date, shiftEndTime, shiftStartTime = '08:00') {
   const todayP = getJakartaTimeParts(new Date());
   const todayStr = `${todayP.year}-${String(todayP.month).padStart(2, '0')}-${String(todayP.day).padStart(2, '0')}`;
 
-  const attP = getJakartaTimeParts(date);
-  const attDateStr = `${attP.year}-${String(attP.month).padStart(2, '0')}-${String(attP.day).padStart(2, '0')}`;
+  let attDateStr;
+  if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}/.test(date.trim())) {
+    attDateStr = date.trim().slice(0, 10);
+  } else {
+    const attP = getJakartaTimeParts(date);
+    attDateStr = `${attP.year}-${String(attP.month).padStart(2, '0')}-${String(attP.day).padStart(2, '0')}`;
+  }
 
-  if (todayStr !== attDateStr) {
-    // If it's a past date, the shift has already ended
+  const [endHour, endMinute] = shiftEndTime.split(':').map(Number);
+  const [startHour, startMinute] = shiftStartTime.split(':').map(Number);
+  const shiftEndMins = endHour * 60 + endMinute;
+  const shiftStartMins = startHour * 60 + startMinute;
+  const nowMins = todayP.hour * 60 + todayP.minute;
+  const isNightShift = shiftEndMins < shiftStartMins;
+
+  if (isNightShift) {
+    // Shift malam (mis. 22:00–06:00):
+    // - Tanggal hari ini: selesai besok pagi → masih aktif sepanjang hari ini
+    if (attDateStr === todayStr) return true;
+    // - Tanggal kemarin: masih aktif selama jam sekarang < jam pulang pagi (mis. 00:00–05:59)
+    const yDate = new Date(Date.UTC(todayP.year, todayP.month - 1, todayP.day - 1));
+    const yesterdayStr = `${yDate.getUTCFullYear()}-${String(yDate.getUTCMonth() + 1).padStart(2, '0')}-${String(yDate.getUTCDate()).padStart(2, '0')}`;
+    if (attDateStr === yesterdayStr) {
+      return nowMins < shiftEndMins;
+    }
     return false;
   }
 
-  // If it's today, check if current time is before the shift end time
-  const [endHour, endMinute] = shiftEndTime.split(':').map(Number);
-  const nowHour = todayP.hour;
-  const nowMinute = todayP.minute;
-  
-  let shiftEndMins = endHour * 60 + endMinute;
-  let nowMins = nowHour * 60 + nowMinute;
-  
-  const [startHour, startMinute] = shiftStartTime.split(':').map(Number);
-  const shiftStartMins = startHour * 60 + startMinute;
-  
-  const isNightShift = shiftEndMins < shiftStartMins;
-  
-  if (isNightShift) {
-    if (nowMins < shiftStartMins - 6 * 60) {
-      nowMins += 24 * 60;
-    }
-    shiftEndMins += 24 * 60;
+  if (todayStr !== attDateStr) {
+    return false;
   }
-  
+
   return nowMins < shiftEndMins;
 }
 
@@ -149,6 +153,9 @@ function calculateLateness(
     if (checkInMins < shiftMins - 6 * 60) {
       checkInMins += 24 * 60; // Push checkIn into the "next day" continuum
     }
+  } else if (shiftMins < 3 * 60 && checkInMins >= 20 * 60) {
+    // Graveyard shift starting at/near 00:00 with early check-in before midnight (e.g. 23:50)
+    checkInMins -= 24 * 60;
   }
 
   // Grace deadline in minutes
@@ -206,27 +213,21 @@ function resolveStatus(
   
   if (!checkIn && !checkOut) return 'ABSENT';
   
-  // Rule 1: Tidak melakukan finger masuk
+  // Rule 1: Tidak melakukan finger masuk (ada finger pulang saja)
   if (!checkIn) {
-    return rule1Enabled ? rule1Status : 'MANGKIR';
+    return rule1Enabled ? rule1Status : 'PRESENT';
   }
   
-  // Rule 2: Ada finger masuk dan terlambat
-  if (checkIn && currentStatus === 'LATE') {
-    if (isEarly) return 'EARLY_DEPARTURE';
-    return 'LATE';
-  }
-  
-  // Rule 3: Masuk tidak terlambat (PRESENT) tapi tidak ada finger pulang
-  if (checkIn && !checkOut && currentStatus === 'PRESENT') {
-    // If the shift is still active today, we don't mark as Mangkir yet (keep PRESENT)
+  // Rule 3: Ada finger masuk (baik PRESENT maupun LATE) tapi tidak ada finger pulang
+  if (checkIn && !checkOut) {
+    // Jika shift masih berjalan, jangan tandai Mangkir dulu
     if (isShiftStillActive(date, shiftEndTime, shiftStartTime)) {
-      return 'PRESENT';
+      return currentStatus;
     }
-    return rule3Enabled ? rule3Status : 'PRESENT';
+    return rule3Enabled ? rule3Status : currentStatus;
   }
 
-  // If there's checkout and they left early
+  // Ada check-in & check-out, dan pulang sebelum jam selesai shift
   if (checkIn && checkOut && isEarly) {
     return 'EARLY_DEPARTURE';
   }
@@ -305,6 +306,15 @@ function evaluateAttendance({
     const calc = calculateLateness(checkIn, shiftStart, gracePeriod, shiftEnd, roundingConfig);
     lateMinutes = calc.lateMinutes;
     baseStatus = calc.status;
+    if (
+      baseStatus === 'LATE' &&
+      penaltyRules &&
+      penaltyRules.rule2Enabled !== false &&
+      penaltyRules.rule2AddPenalty === true &&
+      Number(penaltyRules.rule2ExtraMinutes) > 0
+    ) {
+      lateMinutes += Number(penaltyRules.rule2ExtraMinutes);
+    }
   }
 
   const status = resolveStatus(checkIn, checkOut, baseStatus, dateObj, penaltyRules, shiftEnd, shiftStart);

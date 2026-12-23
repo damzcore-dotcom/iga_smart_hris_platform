@@ -102,7 +102,11 @@
     "auditLog": "Audit Log",
     "profileRequests": "ESS Profile Approval",
     "kpiEvaluation": "Employee KPI",
-    "claimApproval": "Claim Approval"
+    "claimApproval": "Claim Approval",
+    "collapseMenu": "Collapse menu panel",
+    "sections": {
+      "scheduleLeave": "SCHEDULE & LEAVE"
+    }
   },
   "login": {
     "title": "System Sign In",
@@ -2905,5 +2909,66 @@
     "slipRate": "Rate / day",
     "slipTotal": "TOTAL WAGE",
     "slipNote": "BHL excludes overtime, late penalties, BPJS, and income tax."
+  },
+  "themes": {
+    "title": "Appearance Theme",
+    "presets": "Themes",
+    "switchTheme": "Switch Theme",
+    "lightMode": "Light",
+    "darkMode": "Dark",
+    "lightGroup": "Light Themes",
+    "darkGroup": "Dark Themes",
+    "switchToLight": "Switch to Light Mode",
+    "switchToDark": "Switch to Dark Mode",
+    "warm": {
+      "name": "IGA Terracotta",
+      "desc": "Signature IGA warm terracotta accent paired with a soft ivory canvas."
+    },
+    "royalGold": {
+      "name": "Royal Gold Energetic",
+      "desc": "Radiant gold paired with energetic amber-coral accents for a bold, prestigious feel."
+    },
+    "clean": {
+      "name": "Crisp Slate",
+      "desc": "Modern corporate workspace with cobalt blue accents and sharp data contrast."
+    },
+    "ocean": {
+      "name": "Emerald Factory",
+      "desc": "Refreshing emerald-teal tones designed for calm, all-day HR operations."
+    },
+    "meridianLight": {
+      "name": "Meridian Indigo",
+      "desc": "Floating white canvas with royal indigo accents for an executive feel."
+    },
+    "goldDark": {
+      "name": "Luxury Gold Dark",
+      "desc": "Deep onyx-charcoal dark mode paired with energetic radiant gold accents."
+    },
+    "emberDark": {
+      "name": "IGA Ember Dark",
+      "desc": "Official dark counterpart of IGA Terracotta with a warm espresso-charcoal canvas."
+    },
+    "midnight": {
+      "name": "Midnight Slate",
+      "desc": "Deep navy-slate dark mode with luminous indigo accents for HR & IT monitoring."
+    },
+    "meridianDark": {
+      "name": "Obsidian Carbon",
+      "desc": "Neutral high-contrast carbon dark mode — ideal for CCTV rooms and night shifts."
+    }
+  },
+  "portalLayout": {
+    "managerHub": "Manager Hub",
+    "executiveAnalytics": "Executive Analytics",
+    "directorMode": "Director Mode",
+    "notificationsTitle": "Notifications",
+    "noNotifications": "No new notifications",
+    "scanDisabled": {
+      "completed": "Today attendance is completed",
+      "early": "Check-in window is not open yet",
+      "guard": "Just checked in, please wait a moment",
+      "closed": "Outside working hours — submit a Correction",
+      "default": "No attendance action available"
+    }
   }
 }

@@ -1,8 +1,76 @@
-const API_BASE = (window.APP_CONFIG && window.APP_CONFIG.API_URL)
-  ? (window.APP_CONFIG.API_URL.endsWith('/api') ? window.APP_CONFIG.API_URL : `${window.APP_CONFIG.API_URL}/api`)
-  : (import.meta.env.VITE_API_URL && import.meta.env.VITE_API_URL !== '/')
-    ? (import.meta.env.VITE_API_URL.endsWith('/api') ? import.meta.env.VITE_API_URL : `${import.meta.env.VITE_API_URL}/api`)
-    : `${window.location.protocol}//${window.location.hostname}:5050/api`;
+export const getApiBaseUrl = () => {
+  const currentHost = (typeof window !== 'undefined' && window.location && window.location.hostname) || 'localhost';
+  const currentProto = (typeof window !== 'undefined' && window.location && window.location.protocol) || 'http:';
+  const isLocalClient = currentHost === 'localhost' || currentHost === '127.0.0.1';
+
+  // 0. Jika port sudah terverifikasi sebelumnya di sesi ini (hasil auto-failover 5000 <-> 5050), pakai port tersebut
+  try {
+    const resolvedPort = typeof sessionStorage !== 'undefined' && sessionStorage.getItem('SAP_RESOLVED_API_PORT');
+    if (resolvedPort === '5000' || resolvedPort === '5050') {
+      return `${currentProto}//${currentHost}:${resolvedPort}/api`;
+    }
+  } catch { /* ignore storage errors */ }
+
+  // 1. Ambil URL kandidat dari window.APP_CONFIG.API_URL atau import.meta.env.VITE_API_URL
+  let candidate = (typeof window !== 'undefined' && window.APP_CONFIG && window.APP_CONFIG.API_URL)
+    ? window.APP_CONFIG.API_URL
+    : (import.meta.env.VITE_API_URL && import.meta.env.VITE_API_URL !== '/')
+      ? import.meta.env.VITE_API_URL
+      : '';
+
+  if (candidate && typeof candidate === 'string' && candidate.trim() !== '') {
+    candidate = candidate.trim();
+    try {
+      const parsed = new URL(candidate, typeof window !== 'undefined' ? window.location.origin : 'http://localhost');
+      const isCandidateLocal = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
+
+      // Jika browser dibuka dari luar (IP Publik / IP LAN / domain lain) tetapi kandidat URL mengarah ke localhost/127.0.0.1,
+      // kita ganti hostname-nya secara otomatis mengikuti IP / domain browser saat ini!
+      if (!isLocalClient && isCandidateLocal) {
+        const port = parsed.port || '5050';
+        return `${currentProto}//${currentHost}:${port}/api`;
+      }
+
+      return candidate.endsWith('/api') ? candidate : `${candidate}/api`;
+    } catch {
+      if (candidate.startsWith('/')) {
+        return candidate.endsWith('/api') ? candidate : `${candidate}/api`;
+      }
+    }
+  }
+
+  // 2. Default fallback dinamis: gunakan protokol & hostname browser saat ini dengan port 5050
+  return `${currentProto}//${currentHost}:5050/api`;
+};
+
+export let API_BASE = getApiBaseUrl();
+
+// Auto-failover antara port :5050 dan :5000 jika salah satu port menolak koneksi (ERR_CONNECTION_REFUSED)
+const fetchWithPortFailover = async (endpoint, init = {}) => {
+  const url = `${API_BASE}${endpoint}`;
+  try {
+    return await fetch(url, init);
+  } catch (err) {
+    let altBase = null;
+    let altPort = null;
+    if (API_BASE.includes(':5050')) {
+      altBase = API_BASE.replace(':5050', ':5000');
+      altPort = '5000';
+    } else if (API_BASE.includes(':5000')) {
+      altBase = API_BASE.replace(':5000', ':5050');
+      altPort = '5050';
+    }
+    if (altBase) {
+      const altRes = await fetch(`${altBase}${endpoint}`, init);
+      API_BASE = altBase;
+      try {
+        sessionStorage.setItem('SAP_RESOLVED_API_PORT', altPort);
+      } catch { /* ignore */ }
+      return altRes;
+    }
+    throw err;
+  }
+};
 
 /**
  * Smart Attendance Pro - API Service
@@ -44,7 +112,6 @@ const setStoredUser = (user) => {
 // ─── Core Fetch Wrapper ──────────────────────────
 
 const apiFetch = async (endpoint, options = {}) => {
-  const url = `${API_BASE}${endpoint}`;
   const headers = { 'Content-Type': 'application/json', ...options.headers };
 
   const token = getAccessToken();
@@ -52,14 +119,14 @@ const apiFetch = async (endpoint, options = {}) => {
     headers['Authorization'] = `Bearer ${token}`;
   }
 
-  let res = await fetch(url, { ...options, headers });
+  let res = await fetchWithPortFailover(endpoint, { ...options, headers });
 
   // Auto-refresh on 401, but NOT for login requests
   if (res.status === 401 && !endpoint.includes('/auth/login')) {
     const refreshed = await refreshAccessToken();
     if (refreshed) {
       headers['Authorization'] = `Bearer ${getAccessToken()}`;
-      res = await fetch(url, { ...options, headers });
+      res = await fetchWithPortFailover(endpoint, { ...options, headers });
     } else {
       clearTokens();
       window.location.href = '/login';
@@ -126,14 +193,21 @@ export const authAPI = {
     return data;
   },
 
-  verifyFace: async (descriptor) => {
+  verifyFace: async (descriptor, livenessVerified = false) => {
     const data = await apiFetch('/auth/verify-face', {
       method: 'POST',
-      body: JSON.stringify({ descriptor }),
+      body: JSON.stringify({ descriptor, livenessVerified }),
     });
     setTokens(data.accessToken, data.refreshToken);
     setStoredUser(data.user);
     return data;
+  },
+
+  verifySelfFace: async (descriptor, livenessVerified = false) => {
+    return apiFetch('/auth/verify-self-face', {
+      method: 'POST',
+      body: JSON.stringify({ descriptor, livenessVerified }),
+    });
   },
 
   changePassword: (currentPassword, newPassword) => apiFetch('/auth/change-password', {
@@ -190,7 +264,16 @@ export const employeeAPI = {
     });
     return await res.json();
   },
-  checkNikDuplicate: (nik) => apiFetch(`/employees/check-nik?nik=${nik}`),
+  checkNikDuplicate: (nik, excludeId) => {
+    const q = new URLSearchParams({ nik: String(nik || '').trim() });
+    if (excludeId) q.append('excludeId', excludeId);
+    return apiFetch(`/employees/check-nik?${q.toString()}`);
+  },
+  checkFingerIdDuplicate: (fingerPrintId, excludeId) => {
+    const q = new URLSearchParams({ fingerPrintId: String(fingerPrintId || '').trim() });
+    if (excludeId) q.append('excludeId', excludeId);
+    return apiFetch(`/employees/check-finger-id?${q.toString()}`);
+  },
   getNextFingerId: () => apiFetch('/employees/next-finger-id'),
   getNextNik: (isBhl) => apiFetch(`/employees/next-nik?isBhl=${isBhl ? 'true' : 'false'}`),
   getMasterOptions: (params = {}) => {
@@ -228,9 +311,40 @@ export const attendanceAPI = {
     const q = new URLSearchParams(params).toString();
     return apiFetch(`/attendance${q ? `?${q}` : ''}`);
   },
-  checkIn: (employeeId, mode, lat, lng, accuracy, timestamp, photoData) => apiFetch('/attendance/check-in', { method: 'POST', body: JSON.stringify({ employeeId, mode, lat, lng, accuracy, timestamp, photoData }) }),
-  checkOut: (employeeId, photoData, lat, lng) => apiFetch('/attendance/check-out', { method: 'POST', body: JSON.stringify({ employeeId, photoData, lat, lng }) }),
+  checkIn: (employeeId, mode, lat, lng, accuracy, timestamp, photoData, extra = {}) =>
+    apiFetch('/attendance/check-in', {
+      method: 'POST',
+      body: JSON.stringify({
+        employeeId,
+        mode,
+        lat,
+        lng,
+        accuracy,
+        timestamp,
+        photoData,
+        ...(extra || {}),
+      }),
+    }),
+  checkOut: (employeeId, photoData, lat, lng, extra = {}) =>
+    apiFetch('/attendance/check-out', {
+      method: 'POST',
+      body: JSON.stringify({
+        employeeId,
+        photoData,
+        lat,
+        lng,
+        ...(extra || {}),
+      }),
+    }),
   getSummary: () => apiFetch('/attendance/summary'),
+  getDeptSummary: (params = {}) => {
+    const q = new URLSearchParams(params).toString();
+    return apiFetch(`/attendance/dept-summary${q ? `?${q}` : ''}`);
+  },
+  getMonthlyMatrix: (params = {}) => {
+    const q = new URLSearchParams(params).toString();
+    return apiFetch(`/attendance/monthly-matrix${q ? `?${q}` : ''}`);
+  },
   getHistory: (empId, params = {}) => {
     const q = new URLSearchParams(params).toString();
     return apiFetch(`/attendance/history/${empId}${q ? `?${q}` : ''}`);
@@ -287,6 +401,23 @@ export const bhlPayrollAPI = {
   finalize: (id) => apiFetch(`/bhl-payroll/${id}/finalize`, { method: 'PUT' }),
   remove: (id) => apiFetch(`/bhl-payroll/${id}`, { method: 'DELETE' }),
   getSlip: (id, empId) => apiFetch(`/bhl-payroll/${id}/slip/${empId}`),
+};
+
+// ─── BHL Schedule API ─────────────────────────────
+export const bhlScheduleAPI = {
+  getRules: () => apiFetch('/bhl-schedule/rules'),
+  upsertRule: (data) => apiFetch('/bhl-schedule/rules', { method: 'POST', body: JSON.stringify(data) }),
+  deleteRule: (id) => apiFetch(`/bhl-schedule/rules/${id}`, { method: 'DELETE' }),
+};
+
+// ─── BHL Target & Work Output API ─────────────────
+export const bhlTargetAPI = {
+  getRates: () => apiFetch('/bhl-targets/rates'),
+  upsertRate: (data) => apiFetch('/bhl-targets/rates', { method: 'POST', body: JSON.stringify(data) }),
+  deleteRate: (id) => apiFetch(`/bhl-targets/rates/${id}`, { method: 'DELETE' }),
+  getDaily: (date) => apiFetch(`/bhl-targets/daily?date=${date}`),
+  bulkSaveDaily: (data) => apiFetch('/bhl-targets/daily/bulk', { method: 'POST', body: JSON.stringify(data) }),
+  getLedger: (month) => apiFetch(`/bhl-targets/ledger?month=${month}`),
 };
 
 // ─── Device API ────────────────────────────────────
@@ -370,13 +501,16 @@ export const scheduleAPI = {
 // ─── Fingerprint API ─────────────────────────────
 
 export const fingerprintAPI = {
-  getEmployees: () => apiFetch('/fingerprint/employees'),
+  getEmployees: (search = '') => apiFetch('/fingerprint/employees' + (search ? `?search=${encodeURIComponent(search)}` : '')),
   getEmployeeTemplates: (empId) => apiFetch(`/fingerprint/employees/${empId}/templates`),
   getDeviceDetail: (deviceId) => apiFetch(`/fingerprint/devices/${deviceId}/detail`),
+  repairLinks: (deviceId, preview = true) => apiFetch(`/fingerprint/devices/${deviceId}/repair-links`, { method: 'POST', body: JSON.stringify({ preview }) }),
   pushUsers: (deviceId, employeeIds) => apiFetch(`/fingerprint/devices/${deviceId}/push`, { method: 'POST', body: JSON.stringify({ employeeIds }) }),
   pullTemplates: (deviceId, uids) => apiFetch(`/fingerprint/devices/${deviceId}/pull`, { method: 'POST', body: JSON.stringify({ uids }) }),
   deleteDeviceUser: (deviceId, uid) => apiFetch(`/fingerprint/devices/${deviceId}/users/${uid}`, { method: 'DELETE' }),
-  linkUser: (deviceId, uid, employeeId) => apiFetch(`/fingerprint/devices/${deviceId}/users/${uid}/link`, { method: 'POST', body: JSON.stringify({ employeeId }) }),
+  linkUser: (deviceId, uid, employeeId, syncOtherDevices = true) => apiFetch(`/fingerprint/devices/${deviceId}/users/${uid}/link`, { method: 'POST', body: JSON.stringify({ employeeId, syncOtherDevices }) }),
+  unlinkUser: (deviceId, uid, data = {}) => apiFetch(`/fingerprint/devices/${deviceId}/users/${uid}/unlink`, { method: 'DELETE', body: JSON.stringify(data) }),
+  updateMachineUser: (deviceId, uid, data) => apiFetch(`/fingerprint/devices/${deviceId}/users/${uid}`, { method: 'PUT', body: JSON.stringify(data) }),
   enrollUser: (deviceId, employeeId, fingerId) => apiFetch(`/fingerprint/devices/${deviceId}/users/enroll`, { method: 'POST', body: JSON.stringify({ employeeId, fingerId }) }),
   verifyEnroll: (deviceId, employeeId, fingerId) => apiFetch(`/fingerprint/devices/${deviceId}/users/enroll/verify`, { method: 'POST', body: JSON.stringify({ employeeId, fingerId }) }),
   clearLogs: (deviceId) => apiFetch(`/devices/${deviceId}/clear-logs`, { method: 'POST' }),
@@ -420,23 +554,45 @@ export const leaveAPI = {
 };
 
 // ─── Backup API ──────────────────────────────────
+const fetchBlobWithAuth = async (endpoint, errorMessage = 'Gagal mengunduh file backup') => {
+  let res = await fetchWithPortFailover(endpoint, {
+    headers: { 'Authorization': `Bearer ${getAccessToken()}` }
+  });
+  if (res.status === 401) {
+    const refreshed = await refreshAccessToken();
+    if (refreshed) {
+      res = await fetchWithPortFailover(endpoint, {
+        headers: { 'Authorization': `Bearer ${getAccessToken()}` }
+      });
+    } else {
+      clearTokens();
+      window.location.href = '/login';
+      throw new Error('Session expired');
+    }
+  }
+  if (!res.ok) {
+    let msg = errorMessage;
+    try {
+      const errData = await res.json();
+      if (errData?.message) msg = errData.message;
+    } catch { /* ignore */ }
+    throw new Error(msg);
+  }
+  return res.blob();
+};
+
 export const backupAPI = {
   export: () => apiFetch('/backup/export'),
+  exportBlob: () => fetchBlobWithAuth('/backup/export', 'Gagal mengekspor cadangan database'),
   restore: (backup) => apiFetch('/backup/restore', { method: 'POST', body: JSON.stringify({ backup }) }),
+  restoreServerFile: (name) => apiFetch(`/backup/files/${encodeURIComponent(name)}/restore`, { method: 'POST' }),
   getSchedule: () => apiFetch('/backup/schedule'),
   updateSchedule: (cfg) => apiFetch('/backup/schedule', { method: 'PUT', body: JSON.stringify(cfg) }),
   runNow: () => apiFetch('/backup/run-now', { method: 'POST' }),
   deleteFile: (name) => apiFetch(`/backup/files/${encodeURIComponent(name)}`, { method: 'DELETE' }),
   browse: (p) => apiFetch(`/backup/browse${p ? `?path=${encodeURIComponent(p)}` : ''}`),
   createFolder: (parent, name) => apiFetch('/backup/browse-create', { method: 'POST', body: JSON.stringify({ parent, name }) }),
-  downloadFile: async (name) => {
-    const token = getAccessToken();
-    const res = await fetch(`${API_BASE}/backup/files/${encodeURIComponent(name)}`, {
-      headers: { 'Authorization': `Bearer ${token}` }
-    });
-    if (!res.ok) throw new Error('Gagal mengunduh file backup');
-    return res.blob();
-  },
+  downloadFile: (name) => fetchBlobWithAuth(`/backup/files/${encodeURIComponent(name)}`, 'Gagal mengunduh file backup'),
 };
 
 // ─── Manager API ─────────────────────────────────
@@ -630,6 +786,107 @@ export const kpiAPI = {
   review: (id, status, reviewNote) => apiFetch(`/kpi/${id}/review`, {
     method: 'PUT',
     body: JSON.stringify({ status, reviewNote })
+  })
+};
+
+// ─── Export Engine API (Fase 4) ──────────────────
+export const exportAPI = {
+  preview: (payload) => apiFetch('/export/preview', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  }),
+
+  exportAttendance: async (payload) => {
+    const url = `${API_BASE}/export/attendance`;
+    const token = getAccessToken();
+    const headers = {
+      'Content-Type': 'application/json',
+      ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+    };
+
+    const res = await fetch(url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload)
+    });
+
+    if (res.status === 202) {
+      return await res.json();
+    }
+
+    if (!res.ok) {
+      let errMsg = 'Gagal membuat file export.';
+      try {
+        const errJson = await res.json();
+        errMsg = errJson.message || errMsg;
+      } catch {
+        errMsg = (await res.text()) || errMsg;
+      }
+      throw new Error(errMsg);
+    }
+
+    const blob = await res.blob();
+    const disposition = res.headers.get('content-disposition');
+    let fileName = 'export_absensi.xlsx';
+    if (disposition && disposition.includes('filename=')) {
+      const match = disposition.match(/filename="?([^"]+)"?/);
+      if (match && match[1]) fileName = match[1];
+    }
+
+    const blobUrl = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(blobUrl);
+
+    return { success: true, fileName };
+  },
+
+  getJobStatus: (jobId) => apiFetch(`/export/jobs/${jobId}`),
+
+  downloadJob: async (jobId) => {
+    const url = `${API_BASE}/export/jobs/${jobId}/download`;
+    const token = getAccessToken();
+    const headers = {
+      ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+    };
+
+    const res = await fetch(url, { headers });
+    if (!res.ok) {
+      const errJson = await res.json().catch(() => ({}));
+      throw new Error(errJson.message || 'Gagal mengunduh file.');
+    }
+
+    const blob = await res.blob();
+    const disposition = res.headers.get('content-disposition');
+    let fileName = 'export_absensi.xlsx';
+    if (disposition && disposition.includes('filename=')) {
+      const match = disposition.match(/filename="?([^"]+)"?/);
+      if (match && match[1]) fileName = match[1];
+    }
+
+    const blobUrl = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(blobUrl);
+
+    return { success: true, fileName };
+  },
+
+  getPresets: () => apiFetch('/export/presets'),
+  savePreset: (data) => apiFetch('/export/presets', {
+    method: 'POST',
+    body: JSON.stringify(data)
+  }),
+  deletePreset: (id) => apiFetch(`/export/presets/${id}`, {
+    method: 'DELETE'
   })
 };
 

@@ -3,12 +3,14 @@ import { useTranslation } from 'react-i18next';
 import CreatableSelect from 'react-select/creatable';
 import Webcam from 'react-webcam';
 import * as faceapi from '@vladmandic/face-api';
+import { isTerminated } from '../../../utils/statusUtils';
 import { 
   UserPlus, X, RefreshCw, Camera, Loader2, ScanFace, ShieldCheck, Fingerprint, Upload, Download, AlertCircle, Save
 } from 'lucide-react';
 import { employeeAPI, getFileUrl } from '../../../services/api';
 import CCTVEnrollmentTab from '../CCTVEnrollmentTab';
 import EmployeeDocumentsTab from './EmployeeDocumentsTab';
+import { toJakartaDateString } from '../../../utils/dateUtils';
 
 const toSelectOptions = (arr) => arr.map(i => {
   if (typeof i === 'object') return { label: i.name, value: i.name };
@@ -88,6 +90,7 @@ const EmployeeFormModal = ({
 }) => {
   const { t } = useTranslation();
   const [nikError, setNikError] = useState('');
+  const [fingerIdError, setFingerIdError] = useState('');
   const [isCameraActive, setIsCameraActive] = useState(false);
   const [isCapturing, setIsCapturing] = useState(false);
   const [scanStatus, setScanStatus] = useState('ready');
@@ -101,20 +104,50 @@ const EmployeeFormModal = ({
   const blinkCount = 0; // Prevent reference errors, dummy blink count
 
   const handleNikBlur = async () => {
-    if (!newEmployee.employeeCode || newEmployee.dbId) {
-      setNikError('');
+    const code = (newEmployee.employeeCode || '').trim();
+    if (!code) {
+      if (newEmployee.dbId) setNikError('NIK tidak boleh kosong.');
+      else setNikError('');
       return;
     }
     
     try {
-      const res = await employeeAPI.checkNikDuplicate(newEmployee.employeeCode);
+      const res = await employeeAPI.checkNikDuplicate(code, newEmployee.dbId);
       if (res.isDuplicate) {
-        setNikError('NIK ini sudah terdaftar di sistem. Gunakan NIK lain.');
+        setNikError(`NIK ini sudah digunakan oleh ${res.usedBy || 'data lain'}. Gunakan NIK lain.`);
       } else {
         setNikError('');
       }
     } catch (err) {
       console.error('Check NIK failed', err);
+    }
+  };
+
+  const handleFingerIdBlur = async () => {
+    const fp = (newEmployee.fingerPrintId || '').trim();
+    if (!fp) {
+      setFingerIdError('');
+      return;
+    }
+    if (fp.length > 9) {
+      setFingerIdError('Maksimal 9 karakter sesuai batas protokol mesin ZKTeco.');
+      return;
+    }
+    if (!/^[A-Za-z0-9_-]+$/.test(fp)) {
+      setFingerIdError('Hanya boleh huruf/angka tanpa spasi.');
+      return;
+    }
+    try {
+      const res = await employeeAPI.checkFingerIdDuplicate(fp, newEmployee.dbId);
+      if (res.validFormat === false) {
+        setFingerIdError(res.message || 'Format ID Sidik Jari tidak valid.');
+      } else if (res.isDuplicate) {
+        setFingerIdError(`ID Sidik Jari ${fp} sudah digunakan oleh ${res.usedBy || 'karyawan lain'}.`);
+      } else {
+        setFingerIdError('');
+      }
+    } catch (err) {
+      console.error('Check Finger ID failed', err);
     }
   };
 
@@ -218,6 +251,7 @@ const EmployeeFormModal = ({
     stableCountRef.current = 0;
     autoCaptureTriggeredRef.current = false;
     setNikError('');
+    setFingerIdError('');
     setActiveTab('basic');
     closeModal();
   };
@@ -333,17 +367,22 @@ const EmployeeFormModal = ({
                 {/* Kolom kanan - field */}
                 <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
-                  <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider mb-1.5 block ml-1">NIK (ID Karyawan)</label>
+                  <div className="flex items-center justify-between mb-1.5 ml-1">
+                    <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider block">NIK (ID Karyawan)</label>
+                    {newEmployee.dbId && newEmployee.originalEmployeeCode && newEmployee.employeeCode !== newEmployee.originalEmployeeCode && (
+                      <span className="text-[10px] font-bold text-amber-600 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">
+                        Diubah dari {newEmployee.originalEmployeeCode}
+                      </span>
+                    )}
+                  </div>
                   <div className="flex gap-2">
                     <input
                       value={newEmployee.employeeCode}
                       onChange={e => { setNewEmployee({...newEmployee, employeeCode: e.target.value}); setNikError(''); }}
                       onBlur={handleNikBlur}
-                      readOnly={!!newEmployee.dbId}
-                      placeholder={newEmployee.dbId ? '' : 'Dibuat otomatis jika kosong'}
+                      placeholder={newEmployee.dbId ? 'Masukkan NIK baru' : 'Dibuat otomatis jika kosong'}
                       className={`flex-1 border rounded-xl px-4 py-3 text-sm transition-all focus:outline-none ${
                         nikError ? 'border-rose-300 bg-rose-50 text-rose-700 focus:ring-2 focus:ring-rose-500/20' : 
-                        newEmployee.dbId ? 'bg-secondary text-foreground/70 cursor-not-allowed border-border' : 
                         'bg-card border-border focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 text-foreground placeholder:text-foreground/50'
                       }`}
                     />
@@ -368,45 +407,76 @@ const EmployeeFormModal = ({
                       </button>
                     )}
                   </div>
-                  {nikError && (
+                  {nikError ? (
                     <p className="text-[10px] text-rose-600 mt-1.5 flex items-center gap-1 font-semibold uppercase tracking-wider">
                       <AlertCircle className="w-3.5 h-3.5" /> {nikError}
                     </p>
-                  )}
+                  ) : newEmployee.dbId ? (
+                    <p className="text-[10px] text-muted-foreground mt-1 ml-1">
+                      Mengubah NIK akan otomatis memperbarui username login akun karyawan.
+                    </p>
+                  ) : null}
                 </div>
                 <div>
-                  <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider mb-1.5 block ml-1">ID Sidik Jari (No. AC)</label>
+                  <div className="flex items-center justify-between mb-1.5 ml-1">
+                    <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider block">ID Sidik Jari (No. AC)</label>
+                    {newEmployee.dbId && (newEmployee.fingerPrintId || '').trim() !== (newEmployee.originalFingerPrintId || '').trim() && (
+                      <span className="text-[10px] font-bold text-amber-600 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">
+                        Diubah dari {newEmployee.originalFingerPrintId || 'Kosong'}
+                      </span>
+                    )}
+                  </div>
                   <div className="flex gap-2">
                     <input
                       value={newEmployee.fingerPrintId || ''}
-                      onChange={e => setNewEmployee({...newEmployee, fingerPrintId: e.target.value})}
-                      readOnly={!!newEmployee.dbId}
-                      placeholder={newEmployee.dbId ? '' : 'ID Perangkat'}
+                      onChange={e => { setNewEmployee({...newEmployee, fingerPrintId: e.target.value}); setFingerIdError(''); }}
+                      onBlur={handleFingerIdBlur}
+                      maxLength={9}
+                      placeholder="Masukkan ID Perangkat (maks 9 karakter)"
                       className={`flex-1 border rounded-xl px-4 py-3 text-sm focus:outline-none transition-all ${
-                        newEmployee.dbId
-                          ? 'bg-secondary text-foreground/70 cursor-not-allowed border-border'
+                        fingerIdError
+                          ? 'border-rose-300 bg-rose-50 text-rose-700 focus:ring-2 focus:ring-rose-500/20'
                           : 'bg-card border-border focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 text-foreground placeholder:text-foreground/50'
                       }`}
                     />
-                    {!newEmployee.dbId && (
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          try {
-                            const res = await employeeAPI.getNextFingerId();
-                            if (res.success) {
-                              setNewEmployee({...newEmployee, fingerPrintId: res.nextFingerId});
-                            }
-                          } catch (err) {
-                            alert(`Gagal membuat ID Sidik Jari: ${err.message}`);
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          const res = await employeeAPI.getNextFingerId();
+                          if (res.success) {
+                            setNewEmployee({...newEmployee, fingerPrintId: res.nextFingerId});
+                            setFingerIdError('');
                           }
-                        }}
-                        className="bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-600 px-3 py-2 rounded-xl text-xs font-bold transition-all active:scale-95 shrink-0"
-                      >
-                        Oto
-                      </button>
-                    )}
+                        } catch (err) {
+                          alert(`Gagal membuat ID Sidik Jari: ${err.message}`);
+                        }
+                      }}
+                      title="Generate ID Sidik Jari berikutnya yang belum terpakai"
+                      className="bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-600 px-3 py-2 rounded-xl text-xs font-bold transition-all active:scale-95 shrink-0 cursor-pointer"
+                    >
+                      Oto
+                    </button>
                   </div>
+                  {fingerIdError ? (
+                    <p className="text-[10px] text-rose-600 mt-1.5 flex items-center gap-1 font-semibold uppercase tracking-wider">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {fingerIdError}
+                    </p>
+                  ) : newEmployee.dbId && (newEmployee.fingerPrintId || '').trim() !== (newEmployee.originalFingerPrintId || '').trim() && (newEmployee.fingerPrintId || '').trim() !== '' ? (
+                    <label className="mt-2 ml-1 flex items-center gap-2 text-[11px] font-medium text-foreground/80 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={newEmployee.syncToDevices !== false}
+                        onChange={e => setNewEmployee({...newEmployee, syncToDevices: e.target.checked})}
+                        className="w-3.5 h-3.5 rounded text-blue-600 border-border focus:ring-blue-500 cursor-pointer"
+                      />
+                      <span>Sinkronkan perubahan Finger ID ke mesin sebelumnya (sidik jari utuh)</span>
+                    </label>
+                  ) : (
+                    <p className="text-[10px] text-muted-foreground mt-1 ml-1">
+                      Maks 9 karakter (PIN/No. AC mesin). Otomatis dicek duplikat sebelum disimpan.
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider mb-1.5 block ml-1">Nama Lengkap</label>
@@ -779,7 +849,7 @@ const EmployeeFormModal = ({
                           let end = new Date(start);
                           if (unit === 'bulan' || unit === 'month') end.setMonth(end.getMonth() + num);
                           else if (unit === 'tahun' || unit === 'year') end.setFullYear(end.getFullYear() + num);
-                          newEnd = end.toISOString().split('T')[0];
+                          newEnd = toJakartaDateString(end);
                         }
                       }
                     }
@@ -806,7 +876,7 @@ const EmployeeFormModal = ({
                               let end = new Date(start);
                               if (unit === 'bulan' || unit === 'month') end.setMonth(end.getMonth() + num);
                               else if (unit === 'tahun' || unit === 'year') end.setFullYear(end.getFullYear() + num);
-                              newEnd = end.toISOString().split('T')[0];
+                              newEnd = toJakartaDateString(end);
                             }
                           }
                         }
@@ -827,7 +897,13 @@ const EmployeeFormModal = ({
                 <div className="space-y-1.5">
                   <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 block">Status Keaktifan</label>
                   <select
-                    value={newEmployee.status || 'Active'}
+                    value={
+                      (newEmployee.status || '').toUpperCase() === 'TERMINATED'
+                        ? 'Terminated'
+                        : ((newEmployee.status || '').toUpperCase() === 'ON_LEAVE' || (newEmployee.status || '').toUpperCase() === 'ON LEAVE')
+                        ? 'On Leave'
+                        : (newEmployee.status || 'Active')
+                    }
                     onChange={e => setNewEmployee({...newEmployee, status: e.target.value})}
                     className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all appearance-none cursor-pointer"
                   >
@@ -836,7 +912,7 @@ const EmployeeFormModal = ({
                     <option value="Terminated">Diberhentikan</option>
                   </select>
                 </div>
-                {newEmployee.status === 'Terminated' && (
+                {((newEmployee.status || '').toUpperCase() === 'TERMINATED' || isTerminated(newEmployee)) && (
                   <>
                     <div className="space-y-1.5 animate-in fade-in duration-300">
                       <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1 block">Tanggal Keluar</label>

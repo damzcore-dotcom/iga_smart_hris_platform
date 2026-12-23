@@ -1,7 +1,25 @@
 const prisma = require('../prismaClient');
-const { resolveStatus } = require('../utils/lateCalculator');
-
+const { resolveStatus, parsePenaltySettings, isRestDay, getShiftEndForDate } = require('../utils/lateCalculator');
 const { handleControllerError } = require('../middleware/validate');
+const { toJakartaDateString, eachDateInRange, parseJakartaDate } = require('../utils/timezoneHelper');
+const { getUTCToday, getUTCStartOfWeek, getUTCStartOfMonth, getUTCEndOfDay, parseUTCDate } = require('../utils/dateHelper');
+const { nonBhlWhere } = require('../utils/deviceSync');
+
+/**
+ * Resolve & enforce Manager department RBAC scope strictly.
+ * Prevents missing ManagerAccess or undefined managedDeptId from leaking all company departments.
+ */
+async function resolveManagerScope(userId, role) {
+  if (role === 'SUPER_ADMIN' || role === 'ADMIN' || role === 'DIREKTUR') {
+    return { authorized: true, isAllDepts: true, deptId: null };
+  }
+  const ma = await prisma.managerAccess.findUnique({ where: { userId } });
+  if (!ma) return { authorized: false, isAllDepts: false, deptId: null };
+  if (ma.manageAllDepts) return { authorized: true, isAllDepts: true, deptId: null };
+  if (!ma.managedDeptId) return { authorized: false, isAllDepts: false, deptId: null };
+  return { authorized: true, isAllDepts: false, deptId: ma.managedDeptId };
+}
+
 /**
  * GET /api/manager/dashboard
  */
@@ -10,24 +28,18 @@ const getDashboard = async (req, res) => {
     const user = await prisma.user.findUnique({ where: { id: req.user.id } });
     if (!user) return res.status(404).json({ success: false, message: 'User not found' });
 
-    const access = await prisma.$queryRaw`SELECT * FROM "ManagerAccess" WHERE "userId" = ${user.id}`;
-    const ma = access[0];
-
-    const isAllDepts = ma?.manageAllDepts || false;
-    const deptId = ma?.managedDeptId;
-    
-    if (!isAllDepts && deptId === null && user.role === 'MANAGER') {
-      return res.status(400).json({ success: false, message: 'Account not assigned to any department.' });
+    const scope = await resolveManagerScope(user.id, user.role);
+    if (!scope.authorized) {
+      return res.status(403).json({ success: false, message: 'Akun Manager belum ditugaskan ke departemen mana pun.' });
     }
+    const { isAllDepts, deptId } = scope;
 
-    const today = new Date();
-    const startOfDay = new Date(today.setHours(0, 0, 0, 0));
-    const endOfDay = new Date(today.setHours(23, 59, 59, 999));
+    const startOfDay = getUTCToday();
+    const endOfDay = getUTCEndOfDay(startOfDay);
 
-    const empWhere = { 
+    const empWhere = {
       status: 'ACTIVE',
-      employmentStatus: { notIn: ['HARIAN', 'Harian', 'BHL', 'DAILY', 'harian', 'bhl', 'daily'] },
-      salaryCategory: { notIn: ['HARIAN', 'Harian', 'BHL', 'DAILY', 'harian', 'bhl', 'daily'] }
+      ...nonBhlWhere(),
     };
     if (!isAllDepts) empWhere.departmentId = deptId;
 
@@ -40,43 +52,29 @@ const getDashboard = async (req, res) => {
     });
 
     const totalEmployees = employeeIds.length;
-    const present = attendance.filter(a => a.status === 'PRESENT' || a.status === 'LATE');
+    const present = attendance.filter(a => ['PRESENT', 'LATE', 'EARLY_DEPARTURE', 'HALF_DAY'].includes(a.status));
     const late = attendance.filter(a => a.status === 'LATE');
     const onLeave = await prisma.leaveRequest.count({
       where: { employeeId: { in: employeeIds }, status: 'APPROVED', startDate: { lte: endOfDay }, endDate: { gte: startOfDay } }
     });
-    const absent = totalEmployees - present.length - onLeave;
-
-    const summary = {
-      totalEmployees,
-      present: present.length,
-      late: late.length,
-      leave: onLeave,
-      absent: absent
-    };
-
-    const stats = {
-      totalTeam: summary.totalEmployees,
-      present: summary.present,
-      late: summary.late,
-      leave: summary.leave,
-      absent: summary.absent,
-      attendanceRate: summary.totalEmployees > 0 
-        ? Math.round((summary.present / summary.totalEmployees) * 100) 
-        : 0
-    };
+    const absent = Math.max(0, totalEmployees - present.length - onLeave);
 
     res.json({
       success: true,
       data: {
-        stats: { 
-          totalEmployees: summary.totalEmployees, 
-          present: summary.present, 
-          late: summary.late, 
-          onLeave: summary.leave, 
-          absent: summary.absent 
+        stats: {
+          totalEmployees,
+          present: present.length,
+          late: late.length,
+          onLeave,
+          absent
         },
-        lateEmployees: late.map(a => ({ name: a.employee.name, employeeCode: a.employee.employeeCode, checkIn: a.checkIn, lateMinutes: a.lateMinutes }))
+        lateEmployees: late.map(a => ({
+          name: a.employee.name,
+          employeeCode: a.employee.employeeCode,
+          checkIn: a.checkIn,
+          lateMinutes: a.lateMinutes
+        }))
       }
     });
   } catch (err) { handleControllerError(res, err, 'managerController'); }
@@ -84,32 +82,28 @@ const getDashboard = async (req, res) => {
 
 /**
  * GET /api/manager/attendance-options
- * New: To support filters in Manager portal
  */
 const getAttendanceOptions = async (req, res) => {
   try {
-    const user = await prisma.user.findUnique({ where: { id: req.user.id } });
-    const access = await prisma.$queryRaw`SELECT * FROM "ManagerAccess" WHERE "userId" = ${user.id}`;
-    const ma = access[0];
-    const isAllDepts = ma?.manageAllDepts || false;
-    const deptId = ma?.managedDeptId;
-
-    // Filter departments based on access
-    let departments;
-    if (isAllDepts) {
-      departments = await prisma.department.findMany({ orderBy: { name: 'asc' } });
-    } else {
-      departments = await prisma.department.findMany({ where: { id: deptId } });
+    const scope = await resolveManagerScope(req.user.id, req.user.role);
+    if (!scope.authorized) {
+      return res.status(403).json({ success: false, message: 'Akun Manager belum ditugaskan ke departemen mana pun.' });
     }
+    const { isAllDepts, deptId } = scope;
+
+    const departments = isAllDepts
+      ? await prisma.department.findMany({ orderBy: { name: 'asc' } })
+      : await prisma.department.findMany({ where: { id: deptId } });
 
     const baseWhere = {
-      employmentStatus: { notIn: ['HARIAN', 'Harian', 'BHL', 'DAILY', 'harian', 'bhl', 'daily'] },
-      salaryCategory: { notIn: ['HARIAN', 'Harian', 'BHL', 'DAILY', 'harian', 'bhl', 'daily'] }
+      status: 'ACTIVE',
+      ...nonBhlWhere(),
     };
     if (!isAllDepts) baseWhere.departmentId = deptId;
 
-    const sections = [...new Set((await prisma.employee.findMany({ where: baseWhere, select: { section: true } })).map(e => e.section).filter(Boolean))];
-    const positions = [...new Set((await prisma.employee.findMany({ where: baseWhere, select: { position: true } })).map(e => e.position).filter(Boolean))];
+    const empOptions = await prisma.employee.findMany({ where: baseWhere, select: { section: true, position: true } });
+    const sections = [...new Set(empOptions.map(e => e.section).filter(Boolean))].sort();
+    const positions = [...new Set(empOptions.map(e => e.position).filter(Boolean))].sort();
 
     const statuses = ['PRESENT', 'LATE', 'MANGKIR', 'HOLIDAY', 'CUTI', 'SAKIT', 'IZIN', 'ABSENT'];
 
@@ -119,53 +113,55 @@ const getAttendanceOptions = async (req, res) => {
 
 /**
  * GET /api/manager/attendance
- * Updated: Support full filtering and pagination like Director portal
  */
 const getAttendance = async (req, res) => {
   try {
-    const user = await prisma.user.findUnique({ where: { id: req.user.id } });
-    const access = await prisma.$queryRaw`SELECT * FROM "ManagerAccess" WHERE "userId" = ${user.id}`;
-    const ma = access[0];
-    const isAllDepts = ma?.manageAllDepts || false;
-    const managedDeptId = ma?.managedDeptId;
+    const scope = await resolveManagerScope(req.user.id, req.user.role);
+    if (!scope.authorized) {
+      return res.status(403).json({ success: false, message: 'Akun Manager belum ditugaskan ke departemen mana pun.' });
+    }
+    const { isAllDepts, deptId: managedDeptId } = scope;
 
     const { period, startDate, endDate, dept, section, position, status, search, page = 1, limit = 50, sortBy, order } = req.query;
 
     const dateRange = {};
     const now = new Date();
-    if (period === 'today') {
-      const today = new Date(now.setHours(0, 0, 0, 0));
-      const end = new Date(now.setHours(23, 59, 59, 999));
-      dateRange.gte = today; dateRange.lte = end;
-    } else if (period === 'week') {
-      const day = now.getDay();
-      const diff = now.getDate() - (day === 0 ? 6 : day - 1);
-      const start = new Date(now.getFullYear(), now.getMonth(), diff);
-      start.setHours(0, 0, 0, 0);
-      dateRange.gte = start; dateRange.lte = new Date();
-    } else if (period === 'month') {
-      const start = new Date(now.getFullYear(), now.getMonth(), 1);
-      dateRange.gte = start; dateRange.lte = new Date();
-    } else if (period === 'custom' && startDate && endDate) {
-      dateRange.gte = new Date(startDate);
-      dateRange.lte = new Date(new Date(endDate).setHours(23, 59, 59, 999));
+    const normPeriod = String(period || '').toLowerCase();
+    const todayUtc = getUTCToday();
+    if (normPeriod === 'today') {
+      dateRange.gte = todayUtc; dateRange.lte = getUTCEndOfDay(todayUtc);
+    } else if (normPeriod === 'week') {
+      dateRange.gte = getUTCStartOfWeek(now); dateRange.lte = getUTCEndOfDay(todayUtc);
+    } else if (normPeriod === 'month') {
+      dateRange.gte = getUTCStartOfMonth(now); dateRange.lte = getUTCEndOfDay(todayUtc);
+    } else if (normPeriod === 'custom' && startDate && endDate) {
+      dateRange.gte = parseUTCDate(startDate);
+      dateRange.lte = getUTCEndOfDay(parseUTCDate(endDate));
     }
 
-    const where = { date: dateRange };
+    const where = Object.keys(dateRange).length ? { date: dateRange } : {};
     const empWhere = {
-      employmentStatus: { notIn: ['HARIAN', 'Harian', 'BHL', 'DAILY', 'harian', 'bhl', 'daily'] },
-      salaryCategory: { notIn: ['HARIAN', 'Harian', 'BHL', 'DAILY', 'harian', 'bhl', 'daily'] }
+      status: 'ACTIVE',
+      ...nonBhlWhere(),
     };
     if (!isAllDepts) empWhere.departmentId = managedDeptId;
-    if (dept && dept !== 'All') empWhere.department = { name: dept };
+    if (dept && dept !== 'All' && isAllDepts) empWhere.department = { name: dept };
     if (section && section !== 'All') empWhere.section = section;
     if (position && position !== 'All') empWhere.position = position;
-    if (search) empWhere.name = { contains: search, mode: 'insensitive' };
+    if (search) {
+      empWhere.AND = [
+        ...(empWhere.AND || []),
+        {
+          OR: [
+            { name: { contains: search, mode: 'insensitive' } },
+            { employeeCode: { contains: search, mode: 'insensitive' } }
+          ]
+        }
+      ];
+    }
 
-    const skip = (parseInt(page) - 1) * parseInt(limit);
-    
-    // Logic for Mangkir (Absent) - Find employees with no attendance record
-    // Logic for Absent (Alpa) - Find employees with no attendance record
+    const skip = (parseInt(page, 10) - 1) * parseInt(limit, 10);
+
     if (status === 'Absent' || status === 'ABSENT') {
       const allEmployees = await prisma.employee.findMany({
         where: empWhere,
@@ -173,35 +169,37 @@ const getAttendance = async (req, res) => {
       });
 
       const attendedIds = (await prisma.attendance.findMany({
-        where: { date: dateRange, employee: empWhere },
+        where: { ...(Object.keys(dateRange).length ? { date: dateRange } : {}), employee: empWhere },
         select: { employeeId: true }
       })).map(a => a.employeeId);
 
       const absentList = allEmployees.filter(e => !attendedIds.includes(e.id));
       const total = absentList.length;
 
-      // Sort absent list if needed (frontend sort since it's an array)
       if (sortBy === 'name') {
         absentList.sort((a, b) => order === 'asc' ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name));
       }
 
-      const paginated = absentList.slice(skip, skip + parseInt(limit));
+      const paginated = absentList.slice(skip, skip + parseInt(limit, 10));
 
       const finalData = paginated.map(e => ({
         id: `absent-${e.id}`,
-        date: dateRange.gte || new Date(),
+        date: (dateRange.gte || todayUtc).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' }),
+        rawDate: dateRange.gte || todayUtc,
+        employeeCode: e.employeeCode,
         nik: e.employeeCode,
         name: e.name,
-        dept: e.department?.name,
+        dept: e.department?.name || '-',
         section: e.section,
         position: e.position,
-        checkIn: '-',
-        checkOut: '-',
-        status: 'ABSENT',
+        checkIn: '-- : --',
+        checkOut: '-- : --',
+        status: 'Alpa',
+        rawStatus: 'ABSENT',
         lateMinutes: 0
       }));
 
-      return res.json({ success: true, data: finalData, total, totalPages: Math.ceil(total / limit) });
+      return res.json({ success: true, data: finalData, total, totalPages: Math.ceil(total / parseInt(limit, 10)) });
     }
 
     where.employee = empWhere;
@@ -231,26 +229,17 @@ const getAttendance = async (req, res) => {
       }
     }
 
-    // Sorting Logic
     let orderBy = { date: 'desc' };
     if (sortBy) {
       const sortDir = order === 'asc' ? 'asc' : 'desc';
-      if (sortBy === 'name') {
-        orderBy = { employee: { name: sortDir } };
-      } else if (sortBy === 'dept') {
-        orderBy = { employee: { department: { name: sortDir } } };
-      } else {
-        orderBy = { [sortBy]: sortDir };
-      }
+      if (sortBy === 'name') orderBy = { employee: { name: sortDir } };
+      else if (sortBy === 'dept') orderBy = { employee: { department: { name: sortDir } } };
+      else orderBy = { [sortBy]: sortDir };
     }
 
-    const { resolveStatus, parsePenaltySettings } = require('../utils/lateCalculator');
-
-    // Fetch Global Settings (Working Days & Penalties)
     const settingsList = await prisma.settings.findMany();
     const { penaltyRules } = parsePenaltySettings(settingsList);
-    const workingDaysSetting = settingsList.find(s => s.key === 'workingDays')?.value || '[1,2,3,4,5]';
-    const workingDays = JSON.parse(workingDaysSetting);
+    const workingDays = (() => { try { return JSON.parse(settingsList.find(s => s.key === 'workingDays')?.value || '[1,2,3,4,5]'); } catch { return [1, 2, 3, 4, 5]; } })();
     const isSaturdayHalfDay = settingsList.find(s => s.key === 'saturdayHalfDay')?.value === 'true';
     const satCheckoutTime = settingsList.find(s => s.key === 'saturdayCheckoutTime')?.value || '13:00';
 
@@ -260,10 +249,10 @@ const getAttendance = async (req, res) => {
         include: { employee: { include: { department: true, shift: true } } },
         orderBy,
         skip,
-        take: parseInt(limit)
+        take: parseInt(limit, 10)
       }),
       prisma.attendance.count({ where }),
-      prisma.attendance.findMany({ 
+      prisma.attendance.findMany({
         where,
         include: { employee: { include: { shift: true } } }
       }),
@@ -296,7 +285,7 @@ const getAttendance = async (req, res) => {
     const overrideMap = {};
     if (calendarOverrides) {
       calendarOverrides.forEach(c => {
-        overrideMap[c.date.toISOString().split('T')[0]] = c;
+        overrideMap[toJakartaDateString(c.date)] = c;
       });
     }
 
@@ -306,56 +295,35 @@ const getAttendance = async (req, res) => {
         let d = new Date(ov.startDate);
         const endD = new Date(ov.endDate);
         while (d <= endD) {
-          const dStr = `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`;
+          const dStr = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
           rosterMap.set(`${ov.employeeId}_${dStr}`, ov.shift);
           d.setUTCDate(d.getUTCDate() + 1);
         }
       }
     }
-    let summary = { total: allRecords.length, hadir: 0, telat: 0, mangkir: 0, absen: 0, holiday: 0, cuti: 0, sakit: 0, izin: 0, earlyDeparture: 0, totalLate: 0, uniqueEmployeeCount: 0 };
+
+    const resolveRecordStatus = (r) => {
+      const dateStr = toJakartaDateString(r.date);
+      const rosterShift = rosterMap.get(`${r.employeeId}_${dateStr}`);
+      const effectiveShift = rosterShift || r.employee?.shift || null;
+      const shiftStart = effectiveShift?.startTime || '08:00';
+      const shiftEnd = getShiftEndForDate(effectiveShift, r.date, { isSaturdayHalfDay, satCheckoutTime });
+      let resolved = resolveStatus(r.checkIn, r.checkOut, r.status, r.date, penaltyRules, shiftEnd, shiftStart);
+
+      if (resolved === 'MANGKIR' || resolved === 'ABSENT' || resolved === 'HOLIDAY') {
+        const override = overrideMap[dateStr] || null;
+        if (isRestDay(r.date, { workingDays, calendarOverride: override, effectiveShift })) {
+          resolved = 'HOLIDAY';
+        }
+      }
+      return resolved;
+    };
+
+    const summary = { total: allRecords.length, hadir: 0, telat: 0, mangkir: 0, absen: 0, holiday: 0, cuti: 0, sakit: 0, izin: 0, earlyDeparture: 0, totalLate: 0, uniqueEmployeeCount: 0 };
     const uniqueEmployees = new Set();
     allRecords.forEach(r => {
       uniqueEmployees.add(r.employeeId);
-      const empShift = r.employee?.shift;
-      const shiftStart = empShift?.startTime || '08:00';
-      let shiftEnd = empShift?.endTime || '17:00';
-      const recordDay = r.date.getUTCDay();
-
-      // Apply Saturday shift end time override
-      if (recordDay === 6) {
-        const satType = empShift?.saturdayType || (isSaturdayHalfDay ? 'HALF_DAY' : 'FULL_DAY');
-        if (satType === 'HALF_DAY') {
-          shiftEnd = empShift?.saturdayEndTime || satCheckoutTime;
-        }
-      }
-
-      let resolved = resolveStatus(r.checkIn, r.checkOut, r.status, r.date, penaltyRules, shiftEnd, shiftStart);
-
-      // Apply HOLIDAY override logic
-      if (resolved === 'MANGKIR' || resolved === 'ABSENT' || resolved === 'HOLIDAY') {
-        const dateStr = r.date.toISOString().split('T')[0];
-        const override = overrideMap[dateStr];
-        const recordDay = r.date.getUTCDay();
-        
-        const rosterShift = rosterMap.get(`${r.employeeId}_${dateStr}`);
-        const effectiveShift = rosterShift || r.employee?.shift || null;
-        
-        let isLibur = false;
-        if (override) {
-           if (override.type === 'HOLIDAY') isLibur = true;
-           if (override.type === 'WORKDAY') isLibur = false;
-        } else {
-           if (recordDay === 6 && effectiveShift) {
-             isLibur = effectiveShift.saturdayType === 'OFF';
-           } else {
-             isLibur = !workingDays.includes(recordDay);
-           }
-        }
-        
-        if (isLibur) {
-           resolved = 'HOLIDAY';
-        }
-      }
+      const resolved = resolveRecordStatus(r);
 
       if (resolved === 'PRESENT') summary.hadir++;
       else if (resolved === 'LATE') summary.telat++;
@@ -367,7 +335,7 @@ const getAttendance = async (req, res) => {
       else if (resolved === 'EARLY_DEPARTURE') summary.earlyDeparture++;
       else summary.absen++;
 
-      const penalty = (resolved === 'MANGKIR') 
+      const penalty = (resolved === 'MANGKIR')
         ? ((r.lateMinutes || 0) > 0 ? r.lateMinutes : (!r.checkIn ? penaltyRules.rule1Minutes : penaltyRules.rule3Minutes))
         : 0;
       summary.totalLate += (resolved === 'MANGKIR' ? 0 : (r.lateMinutes || 0)) + penalty;
@@ -377,52 +345,13 @@ const getAttendance = async (req, res) => {
     res.json({
       success: true,
       total,
-      page,
-      totalPages: Math.ceil(total / limit),
+      page: parseInt(page, 10),
+      totalPages: Math.ceil(total / parseInt(limit, 10)),
       summary,
       data: records.map(att => {
-        const empShift = att.employee?.shift;
-        const shiftStart = empShift?.startTime || '08:00';
-        let shiftEnd = empShift?.endTime || '17:00';
-        const recordDay = att.date.getUTCDay();
+        const resolved = resolveRecordStatus(att);
+        const lateMins = resolved === 'HOLIDAY' ? 0 : (att.lateMinutes || 0);
 
-        // Apply Saturday shift end time override
-        if (recordDay === 6) {
-          const satType = empShift?.saturdayType || (isSaturdayHalfDay ? 'HALF_DAY' : 'FULL_DAY');
-          if (satType === 'HALF_DAY') {
-            shiftEnd = empShift?.saturdayEndTime || satCheckoutTime;
-          }
-        }
-
-        let resolved = resolveStatus(att.checkIn, att.checkOut, att.status, att.date, penaltyRules, shiftEnd, shiftStart);
-
-        // Apply HOLIDAY override logic
-        if (resolved === 'MANGKIR' || resolved === 'ABSENT' || resolved === 'HOLIDAY') {
-          const dateStr = att.date.toISOString().split('T')[0];
-          const override = overrideMap[dateStr];
-          const recordDay = att.date.getUTCDay();
-          
-          const rosterShift = rosterMap.get(`${att.employee.id}_${dateStr}`);
-          const effectiveShift = rosterShift || att.employee?.shift || null;
-          
-          let isLibur = false;
-          if (override) {
-             if (override.type === 'HOLIDAY') isLibur = true;
-             if (override.type === 'WORKDAY') isLibur = false;
-          } else {
-             if (recordDay === 6 && effectiveShift) {
-               isLibur = effectiveShift.saturdayType === 'OFF';
-             } else {
-               isLibur = !workingDays.includes(recordDay);
-             }
-          }
-          
-          if (isLibur) {
-             resolved = 'HOLIDAY';
-             att.lateMinutes = 0;
-          }
-        }
-        
         let displayStatus = 'Alpa';
         if (resolved === 'PRESENT') displayStatus = 'Hadir';
         else if (resolved === 'LATE') displayStatus = 'Terlambat';
@@ -438,14 +367,16 @@ const getAttendance = async (req, res) => {
           id: att.id,
           name: att.employee.name,
           employeeCode: att.employee.employeeCode,
-          dept: att.employee.department?.name,
+          dept: att.employee.department?.name || '-',
           section: att.employee.section,
           position: att.employee.position,
-          date: att.date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }),
-          checkIn: att.checkIn ? att.checkIn.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : '-- : --',
-          checkOut: att.checkOut ? att.checkOut.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : '-- : --',
+          date: att.date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' }),
+          rawDate: att.date,
+          checkIn: att.checkIn ? att.checkIn.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Jakarta', hour12: false }) : '-- : --',
+          checkOut: att.checkOut ? att.checkOut.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Jakarta', hour12: false }) : '-- : --',
           status: displayStatus,
-          lateMinutes: att.lateMinutes,
+          rawStatus: resolved,
+          lateMinutes: lateMins,
           mode: att.mode,
           source: att.source,
         };
@@ -459,19 +390,18 @@ const getAttendance = async (req, res) => {
  */
 const getLeaveRequests = async (req, res) => {
   try {
-    const user = await prisma.user.findUnique({ where: { id: req.user.id } });
-    const access = await prisma.$queryRaw`SELECT * FROM "ManagerAccess" WHERE "userId" = ${user.id}`;
-    const ma = access[0];
-    const isAllDepts = ma?.manageAllDepts || false;
-    const deptId = ma?.managedDeptId;
-    
+    const scope = await resolveManagerScope(req.user.id, req.user.role);
+    if (!scope.authorized) {
+      return res.status(403).json({ success: false, message: 'Akun Manager belum ditugaskan ke departemen mana pun.' });
+    }
+    const { isAllDepts, deptId } = scope;
+
     const leaveWhere = {
       employee: {
-        employmentStatus: { notIn: ['HARIAN', 'Harian', 'BHL', 'DAILY', 'harian', 'bhl', 'daily'] },
-        salaryCategory: { notIn: ['HARIAN', 'Harian', 'BHL', 'DAILY', 'harian', 'bhl', 'daily'] }
+        ...nonBhlWhere(),
+        ...(isAllDepts ? {} : { departmentId: deptId })
       }
     };
-    if (!isAllDepts) leaveWhere.employee.departmentId = deptId;
 
     const requests = await prisma.leaveRequest.findMany({
       where: leaveWhere,
@@ -481,38 +411,48 @@ const getLeaveRequests = async (req, res) => {
 
     res.json({
       success: true,
-      data: requests.map(r => ({ 
-        id: r.id, 
-        nik: r.employee.employeeCode, 
-        name: r.employee.name, 
-        department: r.employee.department.name, 
+      data: requests.map(r => ({
+        id: r.id,
+        nik: r.employee.employeeCode,
+        name: r.employee.name,
+        department: r.employee.department?.name || '-',
         section: r.employee.section || '-',
-        type: r.type, 
-        startDate: r.startDate, 
-        endDate: r.endDate, 
-        reason: r.reason, 
+        type: r.type,
+        startDate: r.startDate,
+        endDate: r.endDate,
+        reason: r.reason,
         status: r.status,
-        medicalAttachment: r.medicalAttachment
+        medicalAttachment: r.medicalAttachment && r.medicalAttachment.startsWith('leave-attachments/')
+          ? `/minio/${r.medicalAttachment}`
+          : r.medicalAttachment
       }))
     });
   } catch (err) { handleControllerError(res, err, 'managerController'); }
 };
 
+/**
+ * PUT /api/manager/leave-requests/:id
+ * Full transactional leave approval matching Admin workflow:
+ * PENDING guard + quota deduction (skip rest days) + Attendance upsert + employee notification.
+ */
 const updateLeaveRequest = async (req, res) => {
   try {
-    const { id } = req.params;
+    const id = parseInt(req.params.id, 10);
     const { status, reviewNote } = req.body;
 
-    const user = await prisma.user.findUnique({ where: { id: req.user.id } });
-    const access = await prisma.$queryRaw`SELECT * FROM "ManagerAccess" WHERE "userId" = ${user.id}`;
-    const ma = access[0];
-    const isAllDepts = ma?.manageAllDepts || false;
-    const deptId = ma?.managedDeptId;
+    if (!['APPROVED', 'REJECTED'].includes(status)) {
+      return res.status(400).json({ success: false, message: 'Status tidak valid (APPROVED / REJECTED).' });
+    }
 
-    // Check if the request exists and if the manager has access to this employee
+    const scope = await resolveManagerScope(req.user.id, req.user.role);
+    if (!scope.authorized) {
+      return res.status(403).json({ success: false, message: 'Akun Manager belum ditugaskan ke departemen mana pun.' });
+    }
+    const { isAllDepts, deptId } = scope;
+
     const request = await prisma.leaveRequest.findUnique({
-      where: { id: parseInt(id) },
-      include: { employee: true }
+      where: { id },
+      include: { employee: { include: { shift: true } } }
     });
 
     if (!request) return res.status(404).json({ success: false, message: 'Leave request not found' });
@@ -521,10 +461,98 @@ const updateLeaveRequest = async (req, res) => {
       return res.status(403).json({ success: false, message: 'Authorization error: You do not have access to this department.' });
     }
 
-    const updated = await prisma.leaveRequest.update({
-      where: { id: parseInt(id) },
-      data: { status, reviewNote }
+    const updated = await prisma.$transaction(async (tx) => {
+      const fresh = await tx.leaveRequest.findUnique({ where: { id } });
+      if (!fresh || fresh.status !== 'PENDING') {
+        throw new Error('Pengajuan cuti ini sudah diproses sebelumnya.');
+      }
+
+      const result = await tx.leaveRequest.update({
+        where: { id },
+        data: { status, reviewNote }
+      });
+
+      if (status === 'APPROVED') {
+        const startStr = toJakartaDateString(request.startDate);
+        const endStr = toJakartaDateString(request.endDate);
+        if (startStr > endStr) throw new Error('Rentang tanggal tidak valid.');
+        const dateRangeList = eachDateInRange(startStr, endStr);
+        if (dateRangeList.length > 60) throw new Error('Durasi cuti melebihi batas maksimal 60 hari.');
+
+        const rangeStart = parseJakartaDate(startStr);
+        const rangeEnd = parseJakartaDate(endStr);
+        const [wdSetting, calRows, shiftOverrides, empFull] = await Promise.all([
+          tx.settings.findUnique({ where: { key: 'workingDays' } }),
+          tx.companyCalendar.findMany({ where: { date: { gte: rangeStart, lte: rangeEnd } } }),
+          tx.employeeShiftOverride.findMany({
+            where: { employeeId: request.employeeId, startDate: { lte: rangeEnd }, endDate: { gte: rangeStart } },
+            include: { shift: true }
+          }),
+          tx.employee.findUnique({ where: { id: request.employeeId }, include: { shift: true } })
+        ]);
+        const workingDays = (() => { try { return JSON.parse(wdSetting?.value || '[1,2,3,4,5]'); } catch { return [1, 2, 3, 4, 5]; } })();
+        const calMap = new Map(calRows.map(c => [toJakartaDateString(c.date), c]));
+
+        const chargeableDates = dateRangeList.filter(dStr => {
+          const dObj = parseJakartaDate(dStr);
+          const ovShift = shiftOverrides.find(o => dStr >= toJakartaDateString(o.startDate) && dStr <= toJakartaDateString(o.endDate))?.shift || null;
+          const effShift = ovShift || empFull?.shift || null;
+          return !isRestDay(dObj, { workingDays, calendarOverride: calMap.get(dStr) || null, effectiveShift: effShift });
+        });
+
+        const normType = String(request.type || '').trim().toUpperCase();
+        if (normType === 'CUTI' && chargeableDates.length > 0) {
+          if (!empFull || empFull.remainingLeave < chargeableDates.length) {
+            throw new Error(`Kuota cuti tidak mencukupi. Sisa: ${empFull?.remainingLeave ?? 0} hari, dibutuhkan: ${chargeableDates.length} hari kerja.`);
+          }
+          await tx.employee.update({
+            where: { id: request.employeeId },
+            data: { remainingLeave: { decrement: chargeableDates.length } }
+          });
+        }
+
+        const statusMap = { CUTI: 'CUTI', SAKIT: 'SAKIT', IZIN: 'IZIN' };
+        const attStatus = statusMap[normType] || 'IZIN';
+        const targetDates = chargeableDates.length > 0 ? chargeableDates : dateRangeList;
+
+        for (const dStr of targetDates) {
+          const dateKey = parseJakartaDate(dStr);
+          await tx.attendance.upsert({
+            where: { employeeId_date: { employeeId: request.employeeId, date: dateKey } },
+            update: {
+              status: attStatus,
+              checkIn: null,
+              checkOut: null,
+              lateMinutes: 0,
+              overtimeHours: 0,
+              mode: 'Leave System',
+              notes: `Approved ${request.type} (Manager): ${request.reason}`
+            },
+            create: {
+              employeeId: request.employeeId,
+              date: dateKey,
+              status: attStatus,
+              checkIn: null,
+              checkOut: null,
+              lateMinutes: 0,
+              overtimeHours: 0,
+              mode: 'Leave System',
+              notes: `Approved ${request.type} (Manager): ${request.reason}`
+            }
+          });
+        }
+      }
+
+      return result;
     });
+
+    await prisma.notification.create({
+      data: {
+        employeeId: request.employeeId,
+        title: `Pengajuan ${request.type} ${status === 'APPROVED' ? 'Disetujui' : 'Ditolak'}`,
+        message: `Pengajuan ${request.type} Anda (${toJakartaDateString(request.startDate)} s.d. ${toJakartaDateString(request.endDate)}) telah ${status === 'APPROVED' ? 'disetujui' : 'ditolak'} oleh Manager.${reviewNote ? ` Catatan: ${reviewNote}` : ''}`
+      }
+    }).catch(() => {});
 
     res.json({ success: true, message: 'Leave request updated successfully', data: updated });
   } catch (err) { handleControllerError(res, err, 'managerController'); }
@@ -532,40 +560,30 @@ const updateLeaveRequest = async (req, res) => {
 
 const getWeeklyTrends = async (req, res) => {
   try {
-    const user = await prisma.user.findUnique({ where: { id: req.user.id } });
-    if (!user) return res.status(404).json({ success: false, message: 'User not found' });
-
-    const access = await prisma.$queryRaw`SELECT * FROM "ManagerAccess" WHERE "userId" = ${user.id}`;
-    const ma = access[0];
-    const isAllDepts = ma?.manageAllDepts || false;
-    const deptId = ma?.managedDeptId;
-
-    if (!isAllDepts && deptId === null && user.role === 'MANAGER') {
-      return res.status(400).json({ success: false, message: 'Account not assigned to any department.' });
+    const scope = await resolveManagerScope(req.user.id, req.user.role);
+    if (!scope.authorized) {
+      return res.status(403).json({ success: false, message: 'Akun Manager belum ditugaskan ke departemen mana pun.' });
     }
+    const { isAllDepts, deptId } = scope;
 
-    const empWhere = { 
+    const empWhere = {
       status: 'ACTIVE',
-      employmentStatus: { notIn: ['HARIAN', 'Harian', 'BHL', 'DAILY', 'harian', 'bhl', 'daily'] },
-      salaryCategory: { notIn: ['HARIAN', 'Harian', 'BHL', 'DAILY', 'harian', 'bhl', 'daily'] }
+      ...nonBhlWhere(),
     };
     if (!isAllDepts) empWhere.departmentId = deptId;
 
     const employees = await prisma.employee.findMany({ where: empWhere });
     const employeeIds = employees.map(e => e.id);
 
-    const now = new Date();
     const dayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-    const weekStart = new Date(now);
-    weekStart.setDate(weekStart.getDate() - 6);
-    weekStart.setHours(0, 0, 0, 0);
-    const weekEnd = new Date(now);
-    weekEnd.setDate(weekEnd.getDate() + 1);
-    weekEnd.setHours(0, 0, 0, 0);
+    const todayUtc = getUTCToday();
+    const weekStart = new Date(todayUtc);
+    weekStart.setUTCDate(weekStart.getUTCDate() - 6);
+    const weekEnd = new Date(todayUtc);
+    weekEnd.setUTCDate(weekEnd.getUTCDate() + 1);
 
     const records = await prisma.attendance.findMany({
-      where: { 
+      where: {
         employeeId: { in: employeeIds },
         date: { gte: weekStart, lt: weekEnd }
       },
@@ -574,17 +592,16 @@ const getWeeklyTrends = async (req, res) => {
 
     const dayMap = {};
     for (let i = 6; i >= 0; i--) {
-      const d = new Date(now);
-      d.setDate(d.getDate() - i);
-      const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-      dayMap[key] = { name: dayLabels[d.getDay()], present: 0, late: 0, leave: 0 };
+      const d = new Date(todayUtc);
+      d.setUTCDate(d.getUTCDate() - i);
+      const key = toJakartaDateString(d);
+      dayMap[key] = { name: dayLabels[d.getUTCDay()], present: 0, late: 0, leave: 0 };
     }
 
     records.forEach(r => {
-      const localD = new Date(r.date.getUTCFullYear(), r.date.getUTCMonth(), r.date.getUTCDate());
-      const key = `${localD.getFullYear()}-${localD.getMonth()}-${localD.getDate()}`;
+      const key = toJakartaDateString(r.date);
       if (dayMap[key]) {
-        if (r.status === 'PRESENT') dayMap[key].present++;
+        if (['PRESENT', 'EARLY_DEPARTURE', 'HALF_DAY'].includes(r.status)) dayMap[key].present++;
         else if (r.status === 'LATE') dayMap[key].late++;
         else if (['IZIN', 'SAKIT', 'CUTI'].includes(r.status)) dayMap[key].leave++;
       }
@@ -598,22 +615,15 @@ const getWeeklyTrends = async (req, res) => {
 
 const getRecentLate = async (req, res) => {
   try {
-    const user = await prisma.user.findUnique({ where: { id: req.user.id } });
-    if (!user) return res.status(404).json({ success: false, message: 'User not found' });
-
-    const access = await prisma.$queryRaw`SELECT * FROM "ManagerAccess" WHERE "userId" = ${user.id}`;
-    const ma = access[0];
-    const isAllDepts = ma?.manageAllDepts || false;
-    const deptId = ma?.managedDeptId;
-
-    if (!isAllDepts && deptId === null && user.role === 'MANAGER') {
-      return res.status(400).json({ success: false, message: 'Account not assigned to any department.' });
+    const scope = await resolveManagerScope(req.user.id, req.user.role);
+    if (!scope.authorized) {
+      return res.status(403).json({ success: false, message: 'Akun Manager belum ditugaskan ke departemen mana pun.' });
     }
+    const { isAllDepts, deptId } = scope;
 
-    const empWhere = { 
+    const empWhere = {
       status: 'ACTIVE',
-      employmentStatus: { notIn: ['HARIAN', 'Harian', 'BHL', 'DAILY', 'harian', 'bhl', 'daily'] },
-      salaryCategory: { notIn: ['HARIAN', 'Harian', 'BHL', 'DAILY', 'harian', 'bhl', 'daily'] }
+      ...nonBhlWhere(),
     };
     if (!isAllDepts) empWhere.departmentId = deptId;
 
@@ -621,7 +631,7 @@ const getRecentLate = async (req, res) => {
     const employeeIds = employees.map(e => e.id);
 
     const records = await prisma.attendance.findMany({
-      where: { 
+      where: {
         employeeId: { in: employeeIds },
         status: 'LATE'
       },
@@ -634,9 +644,9 @@ const getRecentLate = async (req, res) => {
       success: true,
       data: records.map(r => ({
         name: r.employee.name,
-        dept: r.employee.department.name,
+        dept: r.employee.department?.name || '-',
         lateMinutes: r.lateMinutes,
-        checkIn: r.checkIn?.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+        checkIn: r.checkIn ? r.checkIn.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta', hour12: false }) : '--:--',
         avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${r.employee.name}`,
       })),
     });
@@ -645,4 +655,4 @@ const getRecentLate = async (req, res) => {
   }
 };
 
-module.exports = { getDashboard, getAttendanceOptions, getAttendance, getLeaveRequests, updateLeaveRequest, getWeeklyTrends, getRecentLate };
+module.exports = { getDashboard, getAttendanceOptions, getAttendance, getLeaveRequests, updateLeaveRequest, getWeeklyTrends, getRecentLate, resolveManagerScope };

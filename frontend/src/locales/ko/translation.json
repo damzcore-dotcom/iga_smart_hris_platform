@@ -102,7 +102,11 @@
     "auditLog": "감사 로그",
     "profileRequests": "ESS 프로필 승인",
     "kpiEvaluation": "직원 KPI 평가",
-    "claimApproval": "경비 청구 승인"
+    "claimApproval": "경비 청구 승인",
+    "collapseMenu": "메뉴 패널 접기",
+    "sections": {
+      "scheduleLeave": "일정 및 휴가"
+    }
   },
   "login": {
     "title": "시스템 로그인",
@@ -2894,5 +2898,66 @@
     "slipRate": "일당",
     "slipTotal": "총 임금",
     "slipNote": "BHL은 초과근무, 지각 공제, BPJS, 소득세를 포함하지 않습니다."
+  },
+  "themes": {
+    "title": "화면 테마",
+    "presets": "개 테마",
+    "switchTheme": "테마 변경",
+    "lightMode": "라이트",
+    "darkMode": "다크",
+    "lightGroup": "라이트 테마",
+    "darkGroup": "다크 테마",
+    "switchToLight": "라이트 모드로 전환",
+    "switchToDark": "다크 모드로 전환",
+    "warm": {
+      "name": "IGA 테라코타",
+      "desc": "IGA 시그니처 따뜻한 테라코타 포인트와 부드러운 아이보리 배경."
+    },
+    "royalGold": {
+      "name": "로열 골드 에너제틱",
+      "desc": "고급스러운 골드와 활기찬 앰버-코랄 포인트의 역동적인 조합."
+    },
+    "clean": {
+      "name": "크리스프 슬레이트",
+      "desc": "코발트 블루 포인트와 선명한 데이터 대비의 모던 기업형 UI."
+    },
+    "ocean": {
+      "name": "에메랄드 팩토리",
+      "desc": "장시간 HR 업무에도 눈이 편안한 산뜻한 에메랄드 틸 톤."
+    },
+    "meridianLight": {
+      "name": "메리디안 인디고",
+      "desc": "로열 인디고 포인트가 돋보이는 플로팅 캔버스 워크스페이스."
+    },
+    "goldDark": {
+      "name": "럭셔리 골드 다크",
+      "desc": "깊은 오닉스 차콜 다크 모드와 생동감 있는 골드 포인트의 조화."
+    },
+    "emberDark": {
+      "name": "IGA 엠버 다크",
+      "desc": "따뜻한 에스프레소 차콜 배경의 IGA 테라코타 공식 다크 버전."
+    },
+    "midnight": {
+      "name": "미드나잇 슬레이트",
+      "desc": "HR 및 IT 모니터링에 최적화된 딥 네이비-인디고 다크 모드."
+    },
+    "meridianDark": {
+      "name": "옵시디언 카본",
+      "desc": "CCTV 관제 및 야간 근무에 이상적인 고대비 뉴트럴 카본 다크 모드."
+    }
+  },
+  "portalLayout": {
+    "managerHub": "매니저 허브",
+    "executiveAnalytics": "경영진 분석",
+    "directorMode": "임원 모드",
+    "notificationsTitle": "알림",
+    "noNotifications": "새 알림이 없습니다",
+    "scanDisabled": {
+      "completed": "오늘 출퇴근이 완료되었습니다",
+      "early": "출근 체크 시간이 아직 시작되지 않았습니다",
+      "guard": "방금 출근했습니다. 잠시 후 시도하세요",
+      "closed": "근무 시간 외 — 정정 요청을 제출하세요",
+      "default": "사용 가능한 출퇴근 작업이 없습니다"
+    }
   }
 }

@@ -1,3 +1,4 @@
+const { toJakartaDateString } = require('../utils/timezoneHelper');
 /**
  * Advanced Date Parser for Smart Attendance Chatbot
  * 
@@ -43,7 +44,7 @@ const monthNumMap = {
 };
 
 const formatDate = (d) => {
-  return d.toISOString().split('T')[0];
+  return toJakartaDateString(d);
 };
 
 /**

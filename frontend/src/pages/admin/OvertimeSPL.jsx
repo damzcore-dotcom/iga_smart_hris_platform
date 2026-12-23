@@ -7,12 +7,13 @@ import {
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { writeFileWithDemo } from '../../utils/xlsxExport';
+import { getJakartaTodayString } from '../../utils/dateUtils';
 
 const OvertimeSPL = () => {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState('INPUT'); // INPUT or HISTORY
-  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+  const [selectedDate, setSelectedDate] = useState(getJakartaTodayString());
   const [search, setSearch] = useState('');
   const [deptFilter, setDeptFilter] = useState('');
   const [sectionFilter, setSectionFilter] = useState('');
@@ -298,7 +299,7 @@ const OvertimeSPL = () => {
   };
 
   const handleExportHistory = () => {
-    if (!historyData?.data || historyData.data.length === 0) {
+    if (!filteredHistory || filteredHistory.length === 0) {
       alert(t("overtimeSpl.alerts.noHistoryExport"));
       return;
     }
@@ -317,7 +318,7 @@ const OvertimeSPL = () => {
       cost: isIndo ? 'Estimasi Upah' : isKo ? '추정 수당' : isZh ? '预计加班费' : 'Estimated Cost'
     };
 
-    const exportData = historyData.data.map((item, idx) => ({
+    const exportData = filteredHistory.map((item, idx) => ({
       [headers.no]: idx + 1,
       [headers.nik]: item.employeeCode,
       [headers.name]: item.name,
@@ -459,7 +460,7 @@ const OvertimeSPL = () => {
             </div>
             <div>
               <p className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider">{t('overtimeSpl.stats.totalEmployees')}</p>
-              <h3 className="text-2xl font-black text-foreground">{historyData?.totals?.totalEmployees || 0}</h3>
+              <h3 className="text-2xl font-black text-foreground">{filteredHistory.length}</h3>
             </div>
           </div>
           <div className="bg-card p-6 rounded-2xl border border-border flex items-center gap-4 shadow-sm">
@@ -468,7 +469,7 @@ const OvertimeSPL = () => {
             </div>
             <div>
               <p className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider">{t('overtimeSpl.stats.totalHours')}</p>
-              <h3 className="text-2xl font-black text-foreground">{historyData?.totals?.totalHours || 0} <span className="text-sm font-medium text-foreground/50">{t('overtimeSpl.stats.hours')}</span></h3>
+              <h3 className="text-2xl font-black text-foreground">{Number(filteredHistory.reduce((s, e) => s + (e.totalOvertimeHours || 0), 0).toFixed(2))} <span className="text-sm font-medium text-foreground/50">{t('overtimeSpl.stats.hours')}</span></h3>
             </div>
           </div>
           <div className="bg-card p-6 rounded-2xl border border-border flex items-center gap-4 shadow-sm">
@@ -478,7 +479,7 @@ const OvertimeSPL = () => {
             <div>
               <p className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider">{t('overtimeSpl.stats.estimatedCost')}</p>
               <h3 className="text-2xl font-black text-foreground">
-                Rp {(historyData?.totals?.estimatedCost || 0).toLocaleString('id-ID', { maximumFractionDigits: 0 })}
+                Rp {Math.round(filteredHistory.reduce((s, e) => s + (e.totalCost || 0), 0)).toLocaleString('id-ID', { maximumFractionDigits: 0 })}
               </h3>
             </div>
           </div>

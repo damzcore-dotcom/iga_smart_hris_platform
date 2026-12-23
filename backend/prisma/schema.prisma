@@ -46,6 +46,7 @@ enum ReqStatus {
   PENDING
   APPROVED
   REJECTED
+  CANCELLED
 }
 
 enum PayrollStatus {
@@ -173,6 +174,7 @@ model Employee {
   warningLetters WarningLetter[]
   contractHistory ContractHistory[]
   bhlPayrollDetails BhlPayrollDetail[]
+  bhlDailyTargets BhlDailyTarget[]
   createdAt     DateTime   @default(now())
   updatedAt     DateTime   @updatedAt
 
@@ -181,6 +183,7 @@ model Employee {
   @@index([employmentStatus])
   @@index([status, departmentId])
   @@index([locationId])
+  @@index([fingerPrintId])
 }
 
 model EmployeeDocument {
@@ -249,6 +252,13 @@ model Attendance {
   checkoutSimilarity Float?
   checkinCameraId   String?  // Camera ID that captured check-in
   checkoutCameraId  String?
+  checkInLat        Float?   // GPS latitude at check-in
+  checkInLng        Float?   // GPS longitude at check-in
+  checkInAccuracy   Float?   // GPS accuracy (meters) at check-in
+  checkOutLat       Float?   // GPS latitude at check-out
+  checkOutLng       Float?   // GPS longitude at check-out
+  checkOutAccuracy  Float?   // GPS accuracy (meters) at check-out
+  gpsFlag           String?  // Audit flag: OFFLINE_SYNC | IMPOSSIBLE_TRAVEL | NO_GPS
   source            String   @default("manual") // face_cctv | fingerprint | face_web | manual
   notes       String?
   createdAt   DateTime  @default(now())
@@ -462,6 +472,9 @@ model EmployeeSalary {
   // Daily Worker Fields
   dailyRate            Float?    // Tarif per hari
   minWorkingDays       Int?      // Minimum hari kerja per bulan (configurable)
+  bhlType              String?   @default("FLAT") // FLAT | TARGET
+  bhlJobRateId         Int?
+  bhlJobRate           BhlJobRate? @relation(fields: [bhlJobRateId], references: [id], onDelete: SetNull)
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
 }
@@ -556,9 +569,79 @@ model BhlPayrollDetail {
   absentDays    Int        @default(0)
   effectiveDays Float      @default(0)
   totalWage     Float      @default(0)
+  bhlType       String     @default("FLAT") // FLAT | TARGET
+  jobName       String?
+  totalTargetUnits Int?    @default(0)
+  totalActualUnits Int?    @default(0)
+  accumulatedUnitsBalance Int? @default(0)
+  ratePerUnit   Float?     @default(0)
+  wageFromTarget Float?    @default(0)
+  // Hourly & Overtime for FLAT BHL
+  totalHoursWorked Float?   @default(0)
+  regularHours     Float?   @default(0)
+  overtimeHours    Float?   @default(0)
+  hourlyRate       Float?   @default(0)
+  baseHourlyWage   Float?   @default(0)
+  overtimeWage     Float?   @default(0)
   createdAt     DateTime   @default(now())
 
   @@index([bhlPayrollId])
+  @@index([employeeId])
+}
+
+// ─── 1. Pengaturan Default Jam Kerja BHL per Bagian/Dept ─────
+model BhlShiftSchedule {
+  id          Int      @id @default(autoincrement())
+  deptName    String   // e.g. "PRODUKSI", "MAINTENANCE", "WWTP"
+  sectionName String?  // e.g. "Buang Benang", "Finishing", "Utility"
+  startTime   String   @default("07:30") // Jam Masuk "HH:mm"
+  endTime     String   @default("16:30") // Jam Keluar "HH:mm"
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([deptName, sectionName])
+}
+
+// ─── 2. Katalog Pekerjaan & Tarif Target BHL ─────────────────
+model BhlJobRate {
+  id               Int              @id @default(autoincrement())
+  jobCode          String           @unique // e.g. "TRIM-01", "PCK-01"
+  jobName          String           // e.g. "Buang Benang Kaos", "Packing T-Shirt"
+  unit             String           @default("PCS") // "PCS", "LUSIN", "LEMBAR"
+  defaultTarget    Int              @default(1000)  // Target standar per hari
+  targetWage       Float            @default(50000) // Nilai upah untuk defaultTarget
+  ratePerUnit      Float            @default(50)    // targetWage / defaultTarget
+  isActive         Boolean          @default(true)
+  description      String?
+  dailyTargets     BhlDailyTarget[]
+  assignedSalaries EmployeeSalary[]
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+}
+
+// ─── 3. Log Capaian Target & Output Harian BHL ───────────────
+model BhlDailyTarget {
+  id              Int        @id @default(autoincrement())
+  date            DateTime   @db.Date
+  employeeId      Int
+  employee        Employee   @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  jobRateId       Int
+  jobRate         BhlJobRate @relation(fields: [jobRateId], references: [id], onDelete: Cascade)
+  
+  targetUnits     Int        @default(1000) // Kuota target yang dibebankan hari itu
+  actualUnits     Int        @default(0)    // Output riil yang diselesaikan
+  differenceUnits Int        @default(0)    // actualUnits - targetUnits (+ surplus / - defisit)
+  ratePerUnit     Float      @default(0)    // Tarif satuan saat hari itu berlaku
+  dailyWageEarned Float      @default(0)    // actualUnits * ratePerUnit
+  
+  notes           String?    // Catatan kendala bahan, reject, jenis kain
+  recordedBy      String?    // Username mandor / admin pencatat
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  @@unique([employeeId, date])
+  @@index([date])
   @@index([employeeId])
 }
 
@@ -623,6 +706,8 @@ model UnknownFaceAlert {
   resolvedAt  DateTime?
   notes       String?
   createdAt   DateTime  @default(now())
+
+  @@index([resolved, eventTime])
 }
 
 // ─── Chatbot Feedback Loop & NLP Configuration ──────────────────────────

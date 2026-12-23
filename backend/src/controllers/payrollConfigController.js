@@ -1,11 +1,12 @@
 const prisma = require('../prismaClient');
 const { recordAuditLog } = require('./auditLogController');
-
 const { handleControllerError } = require('../middleware/validate');
-// ─── Payroll Config (Key-Value) ──────────────────
+const { nonBhlWhere, BHL_TOKENS } = require('../utils/deviceSync');
+const { getUTCToday } = require('../utils/dateHelper');
 
-// Default konfigurasi payroll — agar UI selalu menampilkan semua opsi walau belum pernah disimpan.
+// Default konfigurasi payroll & BHL — agar UI selalu menampilkan semua opsi walau belum pernah disimpan.
 const PAYROLL_CONFIG_DEFAULTS = {
+  umkSalary: '0',
   overtimeEnabled: 'false',
   overtimeMode: 'AUTO',              // AUTO (hitung dari jam pulang) | MANUAL (input SPL)
   overtimeFlatMode: 'false',         // true = samaratakan satu multiplier; false = beda per jenis hari
@@ -19,6 +20,10 @@ const PAYROLL_CONFIG_DEFAULTS = {
   jpMaxSalary: '10022900',
   biayaJabatanRate: '0.05',
   biayaJabatanMaxMonthly: '500000',
+  // Kebijakan Upah BHL Harian Flat (dapat disesuaikan di menu Pengaturan BHL)
+  bhlStandardHours: '8',             // Jam kerja normal per hari (mis. 8 jam)
+  bhlBreakMinutes: '60',             // Durasi istirahat yang dipotong dari jam kerja bruto (mis. 60 menit)
+  bhlOvertimeEnabled: 'false',       // Jika true, kelebihan jam kerja di atas bhlStandardHours dihitung lembur per jam
 };
 
 const getConfig = async (req, res) => {
@@ -41,6 +46,14 @@ const updateConfig = async (req, res) => {
         update: { value: String(value) },
         create: { key, value: String(value) },
       });
+      // Sinkronkan overtimeMode ke tabel Settings agar checkOut/deviceSync/CCTV selalu selaras dengan Pengaturan Payroll
+      if (key === 'overtimeMode') {
+        await prisma.settings.upsert({
+          where: { key: 'overtimeMode' },
+          update: { value: String(value) },
+          create: { key: 'overtimeMode', value: String(value) },
+        });
+      }
     }
     res.json({ success: true, message: 'Payroll config updated' });
   } catch (err) {
@@ -186,17 +199,25 @@ const getEmployeeSalaries = async (req, res) => {
     const { dept, type, search, page = 1, limit = 50 } = req.query;
     const skip = (parseInt(page) - 1) * parseInt(limit);
 
-    const empWhere = { 
+    const empWhere = {
       status: 'ACTIVE',
-      employmentStatus: { notIn: ['HARIAN', 'BHL', 'Harian', 'bhl'] },
-      salaryCategory: { notIn: ['HARIAN', 'BHL', 'Harian', 'bhl'] }
+      terminationDate: null,
+      AND: [
+        nonBhlWhere(),
+        { OR: [{ salary: null }, { salary: { employmentType: { notIn: BHL_TOKENS } } }] }
+      ]
     };
     if (dept && dept !== 'All') empWhere.department = { name: dept };
+    if (type && type !== 'All') {
+      empWhere.salary = { employmentType: type };
+    }
     if (search) {
-      empWhere.OR = [
-        { name: { contains: search, mode: 'insensitive' } },
-        { employeeCode: { contains: search, mode: 'insensitive' } },
-      ];
+      empWhere.AND.push({
+        OR: [
+          { name: { contains: search, mode: 'insensitive' } },
+          { employeeCode: { contains: search, mode: 'insensitive' } },
+        ]
+      });
     }
 
     const [employees, total] = await Promise.all([
@@ -213,8 +234,7 @@ const getEmployeeSalaries = async (req, res) => {
       prisma.employee.count({ where: empWhere }),
     ]);
 
-    // Filter by employment type if specified
-    let result = employees.map(emp => ({
+    const result = employees.map(emp => ({
       id: emp.id,
       employeeCode: emp.employeeCode,
       name: emp.name,
@@ -230,6 +250,8 @@ const getEmployeeSalaries = async (req, res) => {
         salaryType: emp.salary.salaryType,
         baseSalary: emp.salary.baseSalary,
         dailyRate: emp.salary.dailyRate,
+        bhlType: emp.salary.bhlType,
+        bhlJobRateId: emp.salary.bhlJobRateId,
         components: emp.salary.components,
         contractNumber: emp.salary.contractNumber,
         contractStart: emp.salary.contractStart,
@@ -239,10 +261,6 @@ const getEmployeeSalaries = async (req, res) => {
         minWorkingDays: emp.salary.minWorkingDays,
       } : null,
     }));
-
-    if (type && type !== 'All') {
-      result = result.filter(e => e.salary?.employmentType === type);
-    }
 
     res.json({ success: true, data: result, total, page: parseInt(page), totalPages: Math.ceil(total / parseInt(limit)) });
   } catch (err) {
@@ -280,7 +298,7 @@ const setEmployeeSalary = async (req, res) => {
     const {
       employmentType, salaryType, baseSalary, components,
       contractNumber, contractStart, contractEnd, contractDuration, contractRenewalCount,
-      dailyRate, minWorkingDays
+      dailyRate, minWorkingDays, bhlType, bhlJobRateId
     } = req.body;
 
     const data = {
@@ -293,9 +311,16 @@ const setEmployeeSalary = async (req, res) => {
       contractEnd: contractEnd ? new Date(contractEnd) : null,
       contractDuration: contractDuration || null,
       contractRenewalCount: parseInt(contractRenewalCount) || 0,
-      dailyRate: dailyRate ? parseFloat(dailyRate) : null,
+      dailyRate: dailyRate !== undefined && dailyRate !== null && dailyRate !== '' ? parseFloat(dailyRate) : null,
       minWorkingDays: minWorkingDays ? parseInt(minWorkingDays) : null,
     };
+
+    if (bhlType !== undefined) {
+      data.bhlType = bhlType === 'TARGET' ? 'TARGET' : 'FLAT';
+    }
+    if (bhlJobRateId !== undefined) {
+      data.bhlJobRateId = bhlJobRateId ? parseInt(bhlJobRateId, 10) : null;
+    }
 
     const salary = await prisma.employeeSalary.upsert({
       where: { employeeId: empId },
@@ -303,15 +328,19 @@ const setEmployeeSalary = async (req, res) => {
       create: { employeeId: empId, ...data },
     });
 
-    // Also sync the Employee model's employment status for consistency
-    let mappedStatus = 'Karyawan Tetap';
-    if (data.employmentType === 'KONTRAK') mappedStatus = 'Karyawan Kontrak';
-    if (data.employmentType === 'HARIAN') mappedStatus = 'HARIAN';
-
-    await prisma.employee.update({
-      where: { id: empId },
-      data: { employmentStatus: mappedStatus }
-    });
+    // Hanya sinkronkan employmentStatus menjadi 'HARIAN' jika diset HARIAN (agar PKWT/Training tidak tertimpa jadi Tetap)
+    if (data.employmentType === 'HARIAN') {
+      await prisma.employee.update({
+        where: { id: empId },
+        data: { employmentStatus: 'HARIAN' }
+      });
+    } else {
+      const empCur = await prisma.employee.findUnique({ where: { id: empId }, select: { employmentStatus: true } });
+      if (!empCur?.employmentStatus) {
+        const mappedStatus = data.employmentType === 'KONTRAK' ? 'Karyawan Kontrak' : 'Karyawan Tetap';
+        await prisma.employee.update({ where: { id: empId }, data: { employmentStatus: mappedStatus } });
+      }
+    }
 
     res.json({ success: true, message: 'Employee salary saved', data: salary });
 
@@ -319,7 +348,7 @@ const setEmployeeSalary = async (req, res) => {
       recordAuditLog({
         userId: req.user.id, username: req.user.username, role: req.user.role,
         action: 'UPDATE', entity: 'EmployeeSalary', entityId: empId,
-        details: { baseSalary: data.baseSalary, employmentType: data.employmentType },
+        details: { baseSalary: data.baseSalary, employmentType: data.employmentType, bhlType: data.bhlType, bhlJobRateId: data.bhlJobRateId },
         ipAddress: req.ip,
       });
     }
@@ -330,7 +359,7 @@ const setEmployeeSalary = async (req, res) => {
 
 const batchSetSalary = async (req, res) => {
   try {
-    const { employeeIds, employmentType, salaryType, baseSalary, components, dailyRate, minWorkingDays } = req.body;
+    const { employeeIds, employmentType, salaryType, baseSalary, components, dailyRate, minWorkingDays, bhlType, bhlJobRateId } = req.body;
 
     if (!employeeIds || !Array.isArray(employeeIds) || employeeIds.length === 0) {
       return res.status(400).json({ success: false, message: 'Employee IDs are required' });
@@ -338,20 +367,26 @@ const batchSetSalary = async (req, res) => {
 
     let updated = 0;
     for (const empId of employeeIds) {
+      const parsedEmpId = parseInt(empId, 10);
       const data = {
         employmentType: employmentType || 'TETAP',
         salaryType: salaryType || 'MONTHLY',
         baseSalary: parseFloat(baseSalary) || 0,
         components: components || null,
-        dailyRate: dailyRate ? parseFloat(dailyRate) : null,
+        dailyRate: dailyRate !== undefined && dailyRate !== null && dailyRate !== '' ? parseFloat(dailyRate) : null,
         minWorkingDays: minWorkingDays ? parseInt(minWorkingDays) : null,
       };
+      if (bhlType !== undefined) data.bhlType = bhlType === 'TARGET' ? 'TARGET' : 'FLAT';
+      if (bhlJobRateId !== undefined) data.bhlJobRateId = bhlJobRateId ? parseInt(bhlJobRateId, 10) : null;
 
       await prisma.employeeSalary.upsert({
-        where: { employeeId: parseInt(empId) },
+        where: { employeeId: parsedEmpId },
         update: data,
-        create: { employeeId: parseInt(empId), ...data },
+        create: { employeeId: parsedEmpId, ...data },
       });
+      if (data.employmentType === 'HARIAN') {
+        await prisma.employee.update({ where: { id: parsedEmpId }, data: { employmentStatus: 'HARIAN' } });
+      }
       updated++;
     }
 
@@ -367,12 +402,18 @@ const getPkwtAlerts = async (req, res) => {
   try {
     const employees = await prisma.employee.findMany({
       where: {
-        OR: [
-          { employmentStatus: { contains: 'KONTRAK', mode: 'insensitive' } },
-          { employmentStatus: { contains: 'PKWT', mode: 'insensitive' } },
-        ],
-        contractEnd: { not: null },
         status: 'ACTIVE',
+        terminationDate: null,
+        contractEnd: { not: null },
+        AND: [
+          nonBhlWhere(),
+          {
+            OR: [
+              { employmentStatus: { contains: 'KONTRAK', mode: 'insensitive' } },
+              { employmentStatus: { contains: 'PKWT', mode: 'insensitive' } },
+            ],
+          },
+        ],
       },
       include: {
         department: true,
@@ -380,9 +421,10 @@ const getPkwtAlerts = async (req, res) => {
       orderBy: { contractEnd: 'asc' },
     });
 
-    const now = new Date();
+    const today = getUTCToday();
     const alerts = employees.map(emp => {
-      const daysLeft = Math.ceil((new Date(emp.contractEnd) - now) / (1000 * 60 * 60 * 24));
+      const endUtc = new Date(Date.UTC(emp.contractEnd.getUTCFullYear(), emp.contractEnd.getUTCMonth(), emp.contractEnd.getUTCDate()));
+      const daysLeft = Math.ceil((endUtc - today) / (1000 * 60 * 60 * 24));
       let alertLevel = 'normal';
       if (daysLeft <= 0) alertLevel = 'expired';
       else if (daysLeft <= 7) alertLevel = 'critical';

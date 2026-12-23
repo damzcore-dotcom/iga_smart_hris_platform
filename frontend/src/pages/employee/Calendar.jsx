@@ -11,6 +11,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { authAPI, calendarAPI, scheduleAPI } from '../../services/api';
+import { toJakartaDateString } from '../../utils/dateUtils';
 
 const Calendar = () => {
   const { t, i18n } = useTranslation();
@@ -84,9 +85,10 @@ const Calendar = () => {
     const list = holidays?.data || holidays || [];
     if (Array.isArray(list)) {
       list.forEach((h) => {
-        const d = new Date(h.date);
-        const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-        map[key] = h;
+        const key = toJakartaDateString(h.date);
+        if (key) {
+          map[key] = { ...h, label: h.description || h.name || (h.type === 'WORKDAY' ? 'Hari Kerja Khusus' : 'Hari Libur') };
+        }
       });
     }
     return map;
@@ -97,7 +99,6 @@ const Calendar = () => {
     const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
     const days = [];
 
-    // Empty cells for days before the 1st
     for (let i = 0; i < firstDay; i++) {
       days.push(null);
     }
@@ -106,12 +107,14 @@ const Calendar = () => {
       const date = new Date(currentYear, currentMonth, d);
       const dayOfWeek = date.getDay();
       const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
-      const key = `${currentYear}-${currentMonth}-${d}`;
-      const holiday = holidayMap[key] || null;
+      const key = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const calEntry = holidayMap[key] || null;
+      const isSpecialWorkday = calEntry && String(calEntry.type || '').toUpperCase() === 'WORKDAY';
+      const holiday = calEntry && !isSpecialWorkday ? calEntry : null;
       const isToday = d === today.getDate() && currentMonth === today.getMonth() && currentYear === today.getFullYear();
       const activeShift = getShiftForDate(date);
 
-      days.push({ day: d, isWeekend, holiday, isToday, activeShift, date });
+      days.push({ day: d, isWeekend: isSpecialWorkday ? false : isWeekend, holiday, calEntry, isSpecialWorkday, isToday, activeShift, date });
     }
 
     return days;
@@ -187,11 +190,11 @@ const Calendar = () => {
           <>
             {/* Day Headers */}
             <div className="grid grid-cols-7 gap-1 mb-2">
-              {DAYS.map((day) => (
+              {DAYS.map((day, idx) => (
                 <div 
-                  key={day} 
+                  key={`${day}-${idx}`} 
                   className={`text-center text-[10px] font-bold uppercase tracking-wider py-2 ${
-                    day === 'Sun' || day === 'Sat' ? 'text-rose-400' : 'text-foreground/50'
+                    idx === 0 || idx === 6 ? 'text-rose-400' : 'text-foreground/50'
                   }`}
                 >
                   {day}
@@ -206,21 +209,21 @@ const Calendar = () => {
                   return <div key={`empty-${idx}`} className="aspect-square" />;
                 }
 
-                const { day, isWeekend, holiday, isToday, activeShift } = cell;
+                const { day, isWeekend, holiday, calEntry, isSpecialWorkday, isToday, activeShift } = cell;
                 const isHoliday = !!holiday;
 
                 let bgClass = 'bg-card hover:bg-secondary border border-border';
                 let textClass = 'text-foreground';
-                let dotClass = '';
 
                 if (isHoliday) {
                   bgClass = 'bg-rose-50 hover:bg-rose-100 border border-rose-200';
                   textClass = 'text-rose-600 font-bold';
-                  dotClass = 'bg-rose-500';
+                } else if (isSpecialWorkday) {
+                  bgClass = 'bg-emerald-50/70 hover:bg-emerald-100/70 border border-emerald-200';
+                  textClass = 'text-emerald-700 font-bold';
                 } else if (isWeekend) {
                   bgClass = 'bg-secondary border border-border';
                   textClass = 'text-foreground/50';
-                  dotClass = 'bg-slate-300';
                 }
 
                 if (isToday) {
@@ -229,12 +232,13 @@ const Calendar = () => {
                 }
 
                 const abbrev = getShiftAbbrev(activeShift);
+                const shiftTimeInfo = activeShift?.startTime && activeShift?.endTime ? ` (${activeShift.startTime} - ${activeShift.endTime})` : '';
 
                 return (
                   <div
                     key={day}
                     className={`aspect-square rounded-2xl flex flex-col items-center justify-between p-2 relative transition-all ${bgClass} group cursor-default shadow-sm`}
-                    title={`${holiday?.name || ''}${activeShift ? `\nShift: ${activeShift.name} (${activeShift.startTime} - ${activeShift.endTime})` : ''}`}
+                    title={`${calEntry?.label || ''}${activeShift ? `\nShift: ${activeShift.name}${shiftTimeInfo}` : ''}`}
                   >
                     <span className={`text-[10px] font-bold ${textClass}`}>{day}</span>
                     
@@ -256,10 +260,10 @@ const Calendar = () => {
                       <div className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-rose-500" />
                     )}
 
-                    {/* Tooltip for holiday name */}
-                    {isHoliday && (
+                    {/* Tooltip for holiday / workday label */}
+                    {calEntry && (
                       <div className="absolute bottom-full mb-1 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-[9px] px-2 py-1 rounded-lg whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10 shadow-lg">
-                        {holiday.name}
+                        {calEntry.label}
                       </div>
                     )}
                   </div>
@@ -272,10 +276,11 @@ const Calendar = () => {
 
       {/* Holiday List for Current Month */}
       {(() => {
-        const monthHolidays = Object.values(holidayMap).filter((h) => {
-          const d = new Date(h.date);
-          return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
-        }).sort((a, b) => new Date(a.date) - new Date(b.date));
+        const monthPrefix = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-`;
+        const monthHolidays = Object.entries(holidayMap)
+          .filter(([k]) => k.startsWith(monthPrefix))
+          .map(([, h]) => h)
+          .sort((a, b) => String(a.date).localeCompare(String(b.date)));
 
         if (monthHolidays.length === 0) return null;
 
@@ -284,19 +289,23 @@ const Calendar = () => {
             <h3 className="text-xs font-semibold text-foreground/50 uppercase tracking-wider px-1">
               {t('employee.calendarPage.holidaysThisMonth')}
             </h3>
-            {monthHolidays.map((h) => (
-              <div key={h.id || h.date} className="bg-card border border-border rounded-2xl p-4 flex items-center gap-4 shadow-sm">
-                <div className="w-11 h-11 bg-rose-50 rounded-xl flex items-center justify-center text-rose-500 border border-rose-100 shrink-0">
-                  <CalendarDays className="w-5 h-5" />
+            {monthHolidays.map((h) => {
+              const isWorkday = String(h.type || '').toUpperCase() === 'WORKDAY';
+              return (
+                <div key={h.id || h.date} className="bg-card border border-border rounded-2xl p-4 flex items-center gap-4 shadow-sm">
+                  <div className={`w-11 h-11 rounded-xl flex items-center justify-center border shrink-0 ${isWorkday ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-rose-50 text-rose-500 border-rose-100'}`}>
+                    <CalendarDays className="w-5 h-5" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-bold text-foreground truncate">{h.label}</p>
+                    <p className="text-[10px] text-foreground/50 font-medium mt-0.5">
+                      {new Date(h.date).toLocaleDateString(i18n.language || 'id-ID', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Jakarta' })}
+                      {isWorkday ? ' • Hari Kerja Khusus' : ''}
+                    </p>
+                  </div>
                 </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-bold text-foreground truncate">{h.name}</p>
-                  <p className="text-[10px] text-foreground/50 font-medium mt-0.5">
-                    {new Date(h.date).toLocaleDateString(i18n.language || 'id-ID', { weekday: 'long', day: 'numeric', month: 'long' })}
-                  </p>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         );
       })()}

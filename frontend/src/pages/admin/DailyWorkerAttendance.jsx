@@ -1,16 +1,19 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { employeeAPI, attendanceAPI } from '../../services/api';
+import { employeeAPI, attendanceAPI, bhlScheduleAPI, bhlPayrollAPI } from '../../services/api';
 import MasterDataBhl from './MasterDataBhl';
 import BhlSettings from './BhlSettings';
 import BhlPayrollTab from './BhlPayrollTab';
+import BhlTargetWorkTab from './BhlTargetWorkTab';
 import {
   Users, Save, Calendar, Search, Filter, Loader2, AlertCircle, HardHat, History, FileDown,
-  CheckCircle2, XCircle, Clock, Stethoscope, Briefcase, Database, Settings as SettingsIcon, Lock
+  CheckCircle2, XCircle, Clock, Stethoscope, Briefcase, Database, Settings as SettingsIcon, Lock,
+  Zap, Target, Sparkles
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { writeFileWithDemo } from '../../utils/xlsxExport';
+import { getJakartaTodayString } from '../../utils/dateUtils';
 
 const STATUS_OPTIONS = [
   { val: 'PRESENT', label: 'Hadir', color: 'bg-emerald-50 text-emerald-700 border-emerald-200', active: 'bg-emerald-500 text-white border-emerald-600', icon: CheckCircle2 },
@@ -23,8 +26,8 @@ const STATUS_OPTIONS = [
 const DailyWorkerAttendance = () => {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState('INPUT'); // INPUT or HISTORY
-  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+  const [activeTab, setActiveTab] = useState('INPUT'); // INPUT, MASTER, MONTHLY_GRID, TARGET_WORK, HISTORY, PAYROLL, SETTINGS
+  const [selectedDate, setSelectedDate] = useState(getJakartaTodayString());
   const [search, setSearch] = useState('');
   const [deptFilter, setDeptFilter] = useState('');
   const [sectionFilter, setSectionFilter] = useState('');
@@ -32,9 +35,16 @@ const DailyWorkerAttendance = () => {
   const [statusFilter, setStatusFilter] = useState('');
   
   const [statusInputs, setStatusInputs] = useState({});
+  const [timeInputs, setTimeInputs] = useState({}); // { [empId]: { checkIn: '07:30', checkOut: '16:30' } }
   const [searchGrid, setSearchGrid] = useState('');
   const [deptGrid, setDeptGrid] = useState('');
   const [secGrid, setSecGrid] = useState('');
+
+  const { data: scheduleRulesData } = useQuery({
+    queryKey: ['bhl-schedule-rules'],
+    queryFn: bhlScheduleAPI.getRules,
+  });
+  const scheduleRules = scheduleRulesData?.data || [];
 
   const { data: employeesData, isLoading: empLoading } = useQuery({
     queryKey: ['employees-for-bhl'],
@@ -50,14 +60,13 @@ const DailyWorkerAttendance = () => {
   
   const { data: historyData, isLoading: historyLoading } = useQuery({
     queryKey: ['bhl-history', selectedMonth],
-    queryFn: () => attendanceAPI.getBhlSummary(selectedMonth),
+    queryFn: () => bhlPayrollAPI.preview(selectedMonth),
   });
 
   // Filter ONLY daily workers
   const bhlEmployees = (employeesData?.data || []).filter(e => {
-    const isEmpStatusBHL = ['HARIAN', 'Harian', 'BHL', 'DAILY', 'harian', 'bhl', 'daily'].includes(e.employmentStatus);
-    const isSalaryTypeBHL = ['HARIAN', 'Harian', 'BHL', 'DAILY', 'harian', 'bhl', 'daily'].includes(e.salary?.employmentType);
-    return isEmpStatusBHL || isSalaryTypeBHL;
+    const bhlTokens = ['HARIAN', 'Harian', 'BHL', 'DAILY', 'harian', 'bhl', 'daily'];
+    return bhlTokens.includes(e.employmentStatus) || bhlTokens.includes(e.salaryCategory) || bhlTokens.includes(e.salary?.employmentType);
   });
 
   const filteredEmployees = bhlEmployees.filter(e => {
@@ -83,30 +92,98 @@ const DailyWorkerAttendance = () => {
     return true;
   });
 
+  // Helper to get default schedule for an employee
+  const getEmployeeDefaultTime = (emp) => {
+    const empDept = emp.department?.name || emp.dept || '';
+    const empSec = emp.section || '';
+
+    // 1. Exact match dept & section
+    const exact = scheduleRules.find(r => 
+      r.deptName?.toUpperCase() === empDept.toUpperCase() && 
+      r.sectionName && r.sectionName.toUpperCase() === empSec.toUpperCase()
+    );
+    if (exact) return { checkIn: exact.startTime, checkOut: exact.endTime };
+
+    // 2. Dept match without section
+    const deptMatch = scheduleRules.find(r => 
+      r.deptName?.toUpperCase() === empDept.toUpperCase() && !r.sectionName
+    );
+    if (deptMatch) return { checkIn: deptMatch.startTime, checkOut: deptMatch.endTime };
+
+    // 3. Fallback default
+    return { checkIn: '07:30', checkOut: '16:30' };
+  };
+
   // Pre-fill inputs when attendance data loads
   useEffect(() => {
     if (attendanceData?.data && bhlEmployees.length > 0) {
       const initialInputs = {};
+      const initialTimes = {};
       
       bhlEmployees.forEach(emp => {
-         initialInputs[emp.dbId] = null; // No status yet
+        initialInputs[emp.dbId] = null; // No status yet
+        initialTimes[emp.dbId] = { checkIn: '', checkOut: '' };
       });
 
       attendanceData.data.forEach(r => {
         if (r.status) {
-          // Bug Fix: Match using dbId
           const emp = bhlEmployees.find(e => e.dbId === r.employeeId || e.id === r.employeeCode);
           if (emp) {
             initialInputs[emp.dbId] = r.status;
+            
+            let ci = '';
+            let co = '';
+            if (r.checkIn) {
+              const d = new Date(r.checkIn);
+              ci = String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0');
+            }
+            if (r.checkOut) {
+              const d = new Date(r.checkOut);
+              co = String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0');
+            }
+            initialTimes[emp.dbId] = { checkIn: ci, checkOut: co };
           }
         }
       });
       setStatusInputs(initialInputs);
+      setTimeInputs(initialTimes);
     }
   }, [attendanceData, employeesData]);
 
   const handleStatusChange = (empId, val) => {
     setStatusInputs(prev => ({ ...prev, [empId]: prev[empId] === val ? null : val }));
+    
+    // Auto fill time if marked PRESENT or LATE and times are empty
+    if (val === 'PRESENT' || val === 'LATE') {
+      const emp = bhlEmployees.find(e => e.dbId === empId);
+      if (emp && !timeInputs[empId]?.checkIn) {
+        const def = getEmployeeDefaultTime(emp);
+        setTimeInputs(prev => ({
+          ...prev,
+          [empId]: { checkIn: def.checkIn, checkOut: def.checkOut }
+        }));
+      }
+    }
+  };
+
+  const handleApplyDefaultSchedule = () => {
+    let appliedCount = 0;
+    setTimeInputs(prev => {
+      const next = { ...prev };
+      filteredEmployees.forEach(emp => {
+        const currentStatus = statusInputs[emp.dbId];
+        if (['PRESENT', 'LATE', 'HALF_DAY'].includes(currentStatus)) {
+          const def = getEmployeeDefaultTime(emp);
+          next[emp.dbId] = {
+            checkIn: def.checkIn,
+            checkOut: currentStatus === 'HALF_DAY' ? '12:00' : def.checkOut,
+          };
+          appliedCount++;
+        }
+      });
+      return next;
+    });
+    alert(`Berhasil menerapkan jam kerja standar bagian ke ${appliedCount} pekerja BHL yang hadir.`);
   };
 
   const saveMutation = useMutation({
@@ -127,11 +204,14 @@ const DailyWorkerAttendance = () => {
     Object.keys(statusInputs).forEach(empId => {
       const val = statusInputs[empId];
       const originalRecord = attendanceData?.data?.find(r => r.employeeId === parseInt(empId));
+      const times = timeInputs[empId] || {};
       
       if (val) {
         records.push({
           employeeId: parseInt(empId),
-          status: val
+          status: val,
+          checkIn: times.checkIn || null,
+          checkOut: times.checkOut || null,
         });
       } else if (originalRecord) {
         records.push({
@@ -268,6 +348,15 @@ const DailyWorkerAttendance = () => {
               {t('dailyWorker.tabs.detail')}
             </button>
             <button 
+              onClick={() => setActiveTab('TARGET_WORK')}
+              className={`px-6 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 ${
+                activeTab === 'TARGET_WORK' ? 'bg-primary-light text-primary shadow-sm' : 'text-foreground/70 hover:text-foreground'
+              }`}
+            >
+              <Target className="w-3.5 h-3.5 text-amber-500" />
+              Target & Hasil Kerja
+            </button>
+            <button 
               onClick={() => setActiveTab('HISTORY')}
               className={`px-6 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 ${
                 activeTab === 'HISTORY' ? 'bg-primary-light text-primary shadow-sm' : 'text-foreground/70 hover:text-foreground'
@@ -300,6 +389,10 @@ const DailyWorkerAttendance = () => {
 
       {activeTab === 'SETTINGS' && (
         <BhlSettings />
+      )}
+
+      {activeTab === 'TARGET_WORK' && (
+        <BhlTargetWorkTab />
       )}
 
       {activeTab === 'PAYROLL' && (
@@ -652,7 +745,7 @@ const DailyWorkerAttendance = () => {
             </div>
             <div>
               <p className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider">{t('dailyWorker.stats.totalWorkingDays')}</p>
-              <h3 className="text-2xl font-black text-foreground">{historyData?.totals?.totalWorkingDays || 0} <span className="text-sm font-medium text-foreground/50">${t('dailyWorker.stats.days')}</span></h3>
+              <h3 className="text-2xl font-black text-foreground">{historyData?.totals?.totalDays ?? historyData?.totals?.totalWorkingDays ?? 0} <span className="text-sm font-medium text-foreground/50">{t('dailyWorker.stats.days')}</span></h3>
             </div>
           </div>
           <div className="bg-card p-6 rounded-2xl border border-border flex items-center gap-4 shadow-sm">
@@ -730,6 +823,16 @@ const DailyWorkerAttendance = () => {
                     className="bg-transparent px-4 py-2 text-sm font-bold text-foreground outline-none uppercase tracking-wider"
                   />
                 </div>
+
+                {activeTab === 'INPUT' && (
+                  <button
+                    onClick={handleApplyDefaultSchedule}
+                    className="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all shadow-sm"
+                    title="Isi otomatis jam masuk dan jam keluar semua BHL yang hadir sesuai bagian"
+                  >
+                    <Zap className="w-4 h-4 text-amber-600 fill-amber-500" /> Terapkan Jam Standar Bagian
+                  </button>
+                )}
               </div>
 
               {activeTab === 'HISTORY' && (
@@ -824,11 +927,17 @@ const DailyWorkerAttendance = () => {
                     <th className="px-4 py-4">{t('dailyWorker.table.department')}</th>
                     
                     {activeTab === 'INPUT' ? (
-                      <th className="px-6 py-4 text-center bg-emerald-50/50 text-emerald-700">{t('dailyWorker.table.attendanceStatus')}</th>
+                      <>
+                        <th className="px-6 py-4 text-center bg-emerald-50/50 text-emerald-700">{t('dailyWorker.table.attendanceStatus')}</th>
+                        <th className="px-4 py-4 text-center bg-blue-50/50 text-blue-700 w-28">Jam Masuk</th>
+                        <th className="px-4 py-4 text-center bg-blue-50/50 text-blue-700 w-28">Jam Keluar</th>
+                        <th className="px-4 py-4 text-center bg-blue-50/50 text-blue-700 w-36">Durasi & Lembur</th>
+                      </>
                     ) : (
                       <>
-                        <th className="px-6 py-4 text-center">{t('dailyWorker.table.effectiveDays')}</th>
-                        <th className="px-6 py-4 text-right">{t('dailyWorker.table.dailyRate')}</th>
+                        <th className="px-4 py-4 text-center">Skema BHL</th>
+                        <th className="px-6 py-4 text-center">Hari / Hasil Kerja</th>
+                        <th className="px-6 py-4 text-right">Tarif Dasar</th>
                         <th className="px-6 py-4 text-right bg-emerald-50/50 text-emerald-700">{t('dailyWorker.table.totalWage')}</th>
                       </>
                     )}
@@ -837,7 +946,7 @@ const DailyWorkerAttendance = () => {
                 <tbody className="divide-y divide-border">
                   {(activeTab === 'INPUT' ? isLoading : historyLoading) ? (
                     <tr>
-                      <td colSpan={activeTab === 'INPUT' ? 4 : 6} className="text-center py-20">
+                      <td colSpan={activeTab === 'INPUT' ? 7 : 7} className="text-center py-20">
                         <div className="flex flex-col items-center gap-3">
                           <Loader2 className="w-8 h-8 animate-spin text-primary" />
                           <p className="text-xs font-bold text-foreground/50">{t('dailyWorker.table.loading')}</p>
@@ -847,7 +956,7 @@ const DailyWorkerAttendance = () => {
                   ) : activeTab === 'INPUT' ? (
                     filteredEmployees.length === 0 ? (
                       <tr>
-                        <td colSpan={4} className="text-center py-20">
+                        <td colSpan={7} className="text-center py-20">
                           <HardHat className="w-12 h-12 text-slate-200 mx-auto mb-3" />
                           <p className="text-sm font-bold text-foreground/50">{t('dailyWorker.table.noEmployees')}</p>
                           <p className="text-xs text-foreground/50 mt-1">{t('dailyWorker.table.noEmployeesSub')}</p>
@@ -892,6 +1001,65 @@ const DailyWorkerAttendance = () => {
                                 })}
                               </div>
                             </td>
+
+                            {/* Jam Masuk */}
+                            <td className="px-3 py-2 text-center">
+                              <input
+                                type="time"
+                                value={timeInputs[emp.dbId]?.checkIn || ''}
+                                onChange={(e) => setTimeInputs(prev => ({
+                                  ...prev,
+                                  [emp.dbId]: { ...prev[emp.dbId], checkIn: e.target.value }
+                                }))}
+                                className="bg-card border border-border rounded-lg px-2.5 py-1 text-xs font-bold text-foreground focus:ring-1 focus:ring-primary outline-none"
+                              />
+                            </td>
+
+                            {/* Jam Keluar */}
+                            <td className="px-3 py-2 text-center">
+                              <input
+                                type="time"
+                                value={timeInputs[emp.dbId]?.checkOut || ''}
+                                onChange={(e) => setTimeInputs(prev => ({
+                                  ...prev,
+                                  [emp.dbId]: { ...prev[emp.dbId], checkOut: e.target.value }
+                                }))}
+                                className="bg-card border border-border rounded-lg px-2.5 py-1 text-xs font-bold text-foreground focus:ring-1 focus:ring-primary outline-none"
+                              />
+                            </td>
+
+                            {/* Durasi & Lembur */}
+                            <td className="px-3 py-2 text-center">
+                              {(() => {
+                                const inTime = timeInputs[emp.dbId]?.checkIn;
+                                const outTime = timeInputs[emp.dbId]?.checkOut;
+                                if (inTime && outTime) {
+                                  const [inH, inM] = inTime.split(':').map(Number);
+                                  const [outH, outM] = outTime.split(':').map(Number);
+                                  let dur = (outH * 60 + outM - (inH * 60 + inM)) / 60;
+                                  if (dur < 0) dur += 24;
+                                  dur = Math.round(dur * 10) / 10;
+                                  const ot = Math.max(0, Math.round((dur - 8) * 10) / 10);
+                                  return (
+                                    <div className="flex flex-col items-center">
+                                      <span className={`inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                                        ot > 0 
+                                          ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30' 
+                                          : 'bg-primary/10 text-primary border border-primary/20'
+                                      }`}>
+                                        ⏱️ {dur} Jam
+                                      </span>
+                                      {ot > 0 && (
+                                        <span className="text-[9px] font-bold text-amber-600 dark:text-amber-400 mt-0.5">
+                                          +{ot} Jam Lembur
+                                        </span>
+                                      )}
+                                    </div>
+                                  );
+                                }
+                                return <span className="text-[10px] text-muted-foreground">-</span>;
+                              })()}
+                            </td>
                           </tr>
                         );
                       })
@@ -899,37 +1067,64 @@ const DailyWorkerAttendance = () => {
                   ) : (
                     (historyData?.data || []).length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="text-center py-20 text-foreground/50">
+                        <td colSpan={7} className="text-center py-20 text-foreground/50">
                           {t('dailyWorker.table.noDataMonth')}
                         </td>
                       </tr>
                     ) : (
-                      (historyData?.data || []).map((emp, index) => (
-                        <tr key={emp.employeeId} className="hover:bg-secondary transition-colors">
-                          <td className="px-6 py-4 text-center text-xs text-foreground/50 font-medium">{index + 1}</td>
-                          <td className="px-6 py-4">
-                            <div className="flex flex-col">
-                              <span className="text-xs font-bold text-foreground uppercase">{emp.name}</span>
-                              <span className="text-[10px] text-foreground/70">{emp.employeeCode}</span>
-                            </div>
-                          </td>
-                          <td className="px-4 py-4 text-xs font-medium text-foreground/80">
-                            {emp.department}
-                          </td>
-                          <td className="px-6 py-4 text-center">
-                            <div className="flex flex-col items-center">
-                              <span className="text-sm font-bold text-foreground">{emp.effectiveDays}</span>
-                              <span className="text-[9px] text-foreground/50">(Hadir {emp.workingDays}, Setengah {emp.halfDays})</span>
-                            </div>
-                          </td>
-                          <td className="px-6 py-4 text-right text-sm font-medium text-foreground/80">
-                            Rp {(emp.dailyRate || 0).toLocaleString('id-ID')}
-                          </td>
-                          <td className="px-6 py-4 text-right text-sm font-black text-emerald-600 bg-emerald-50/30">
-                            Rp {emp.totalWage.toLocaleString('id-ID')}
-                          </td>
-                        </tr>
-                      ))
+                      (historyData?.data || []).map((emp, index) => {
+                        const isTarget = emp.bhlType === 'TARGET';
+                        return (
+                          <tr key={emp.employeeId} className="hover:bg-secondary transition-colors">
+                            <td className="px-6 py-4 text-center text-xs text-foreground/50 font-medium">{index + 1}</td>
+                            <td className="px-6 py-4">
+                              <div className="flex flex-col">
+                                <span className="text-xs font-bold text-foreground uppercase">{emp.employeeName}</span>
+                                <span className="text-[10px] text-foreground/70">{emp.employeeCode}</span>
+                              </div>
+                            </td>
+                            <td className="px-4 py-4 text-xs font-medium text-foreground/80">
+                              {emp.department}
+                            </td>
+                            <td className="px-4 py-4 text-center">
+                              {isTarget ? (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                                  🎯 Target: {emp.jobName || 'Borongan'}
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                                  ⏱️ Harian Flat
+                                </span>
+                              )}
+                            </td>
+                            <td className="px-6 py-4 text-center">
+                              {isTarget ? (
+                                <div className="flex flex-col items-center">
+                                  <span className="text-sm font-bold text-foreground">
+                                    {(emp.totalActualUnits || 0).toLocaleString('id-ID')} Pcs
+                                  </span>
+                                  <span className="text-[9px] font-semibold text-foreground/60">
+                                    Saldo: {emp.accumulatedUnitsBalance > 0 ? `+${emp.accumulatedUnitsBalance}` : emp.accumulatedUnitsBalance || 0} Pcs (Target {emp.totalTargetUnits})
+                                  </span>
+                                </div>
+                              ) : (
+                                <div className="flex flex-col items-center">
+                                  <span className="text-sm font-bold text-foreground">{emp.effectiveDays} Hari ({emp.totalHoursWorked || 0} Jam)</span>
+                                  <span className="text-[9px] text-foreground/50">
+                                    Lembur: {emp.overtimeHours || 0} Jam | Pokok: Rp {(emp.baseHourlyWage || 0).toLocaleString('id-ID')}
+                                  </span>
+                                </div>
+                              )}
+                            </td>
+                            <td className="px-6 py-4 text-right text-sm font-medium text-foreground/80">
+                              {isTarget ? `Rp ${(emp.ratePerUnit ?? 0).toLocaleString('id-ID')}/pcs` : `Rp ${(emp.dailyRate || 0).toLocaleString('id-ID')}/hari`}
+                            </td>
+                            <td className="px-6 py-4 text-right text-sm font-black text-emerald-600 bg-emerald-50/30">
+                              Rp {emp.totalWage.toLocaleString('id-ID')}
+                            </td>
+                          </tr>
+                        );
+                      })
                     )
                   )}
                 </tbody>

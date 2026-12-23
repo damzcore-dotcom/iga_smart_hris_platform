@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="id">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -8,6 +8,24 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script>
+      (function () {
+        try {
+          var valid = ['warm','royal-gold','clean','ocean','meridian-light','gold-dark','ember-dark','midnight','meridian-dark'];
+          var darks = ['gold-dark','ember-dark','midnight','meridian-dark'];
+          var saved = localStorage.getItem('hris_theme') || 'warm';
+          var theme = valid.indexOf(saved) !== -1 ? saved : 'warm';
+          var isDark = darks.indexOf(theme) !== -1;
+          var root = document.documentElement;
+          root.setAttribute('data-theme', theme);
+          root.setAttribute('data-mode', isDark ? 'dark' : 'light');
+          if (isDark) root.classList.add('dark');
+          else root.classList.remove('dark');
+          var lang = localStorage.getItem('app_language') || 'id';
+          root.setAttribute('lang', lang);
+        } catch (e) {}
+      })();
+    </script>
     <script src="/app-config.js"></script>
   </head>
   <body>

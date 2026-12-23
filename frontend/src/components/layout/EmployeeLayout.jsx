@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { LanguageSelector } from '../common/LanguageSelector';
+import { ThemeSwitcher } from '../common/ThemeSwitcher';
 import { 
   Home, 
   History, 
@@ -45,11 +46,12 @@ const EmployeeLayout = () => {
     return () => clearInterval(timer);
   }, []);
 
-  // Status absen hari ini — share cache dengan EmployeeHome (queryKey sama)
+  // Status absen hari ini — share cache dengan EmployeeHome (queryKey & NIK unik sama)
+  const empSearchKey = employee?.employeeCode || employee?.name;
   const { data: attendanceData } = useQuery({
     queryKey: ['today-attendance', empId],
-    queryFn: () => attendanceAPI.getAll({ period: 'Today', search: employee?.name }),
-    enabled: !!employee?.name && !!empId,
+    queryFn: () => attendanceAPI.getAll({ period: 'Today', search: empSearchKey }),
+    enabled: !!empSearchKey && !!empId,
   });
   const todayRecord = attendanceData?.data?.find(r => r.employeeId === empId);
   const hasCheckedIn = todayRecord?.checkIn && todayRecord.checkIn !== '-- : --';
@@ -165,22 +167,23 @@ const EmployeeLayout = () => {
 
       {/* Top Bar */}
       {!isScanPage && (
-        <header className="h-16 bg-card border-b border-border flex items-center justify-between px-6 shrink-0 z-50 shadow-sm print:hidden">
-          <div className="flex items-center gap-3">
-            <div className="w-28 sm:w-36 h-10 flex items-center justify-start">
+        <header className="h-16 bg-card border-b border-border flex items-center justify-between px-4 sm:px-6 shrink-0 z-50 shadow-sm print:hidden">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-24 sm:w-32 h-10 flex items-center justify-start shrink-0">
               <AppLogo className="w-full h-auto max-h-full object-contain object-left" />
             </div>
-            <div className="flex flex-col">
+            <div className="flex flex-col min-w-0">
               <span className="text-[10px] text-foreground/50 font-semibold uppercase tracking-wider">{t('common.welcome')}</span>
-              <span className="font-semibold text-foreground tracking-tight text-sm">{employee.name || 'Karyawan'}</span>
+              <span className="font-semibold text-foreground tracking-tight text-sm truncate">{employee.name || t('common.employees')}</span>
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 shrink-0">
+            <ThemeSwitcher compact />
             <LanguageSelector />
-            <Link to="/employee/notifications" className="w-10 h-10 flex items-center justify-center rounded-xl hover:bg-secondary text-foreground/50 relative transition-all">
+            <Link to="/employee/notifications" className="w-10 h-10 flex items-center justify-center rounded-xl hover:bg-secondary text-foreground/60 relative transition-all">
               <Bell className="w-5 h-5" />
               {unreadCount > 0 && (
-                <span className="absolute top-2 right-2 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white shadow-sm animate-pulse"></span>
+                <span className="absolute top-2 right-2 w-2.5 h-2.5 bg-rose-500 rounded-full border-2 border-card shadow-sm animate-pulse"></span>
               )}
             </Link>
           </div>
@@ -192,16 +195,17 @@ const EmployeeLayout = () => {
       <main className={`flex-1 overflow-y-auto ${isScanPage ? 'pb-0 pt-0' : 'pb-28 pt-2'} print:p-0 print:overflow-visible`}>
         <div className={`mx-auto min-h-full ${isScanPage ? 'w-full' : 'max-w-md px-4'} print:p-0 print:max-w-none`}>
           <Outlet />
+          {!isScanPage && (
+            <div className="print:hidden mt-4">
+              <LicenseFooter />
+            </div>
+          )}
         </div>
       </main>
 
-      <div className="print:hidden">
-        <LicenseFooter />
-      </div>
-
       {/* Bottom Nav */}
       {!isScanPage && (
-        <nav className="fixed bottom-6 left-4 right-4 h-20 bg-card border border-border flex items-center justify-around px-2 z-50 rounded-3xl shadow-xl shadow-blue-900/5 print:hidden">
+        <nav className="fixed bottom-6 left-4 right-4 h-20 bg-card border border-border flex items-center justify-around px-2 z-50 rounded-3xl shadow-xl print:hidden">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = location.pathname === item.path;
@@ -213,13 +217,13 @@ const EmployeeLayout = () => {
                   <div
                     key={item.name}
                     title={
-                      scanAction.state === 'completed' ? 'Presensi hari ini selesai'
-                        : scanAction.state === 'early' ? 'Check-in belum dibuka'
-                        : scanAction.state === 'guard' ? 'Baru saja check-in, tunggu sebentar'
-                        : scanAction.state === 'closed' ? 'Di luar jam kerja — ajukan Koreksi'
-                        : 'Belum ada aksi presensi'
+                      scanAction.state === 'completed' ? t('portalLayout.scanDisabled.completed')
+                        : scanAction.state === 'early' ? t('portalLayout.scanDisabled.early')
+                        : scanAction.state === 'guard' ? t('portalLayout.scanDisabled.guard')
+                        : scanAction.state === 'closed' ? t('portalLayout.scanDisabled.closed')
+                        : t('portalLayout.scanDisabled.default')
                     }
-                    className="relative -top-10 w-16 h-16 bg-slate-300 rounded-2xl flex items-center justify-center shadow-xl text-white/80 cursor-not-allowed ring-4 ring-secondary"
+                    className="relative -top-10 w-16 h-16 bg-foreground/20 rounded-2xl flex items-center justify-center shadow-xl text-foreground/50 cursor-not-allowed ring-4 ring-secondary"
                   >
                     <Icon className="w-8 h-8" />
                   </div>
@@ -232,7 +236,7 @@ const EmployeeLayout = () => {
                   className={`relative -top-10 w-16 h-16 rounded-2xl flex items-center justify-center shadow-xl text-white transition-all active:scale-95 group ring-4 ring-secondary ${
                     scanAction.mode === 'check-out'
                       ? 'bg-orange-600 hover:bg-orange-700 shadow-orange-600/40'
-                      : 'bg-blue-600 hover:bg-blue-700 shadow-blue-600/40'
+                      : 'bg-primary hover:bg-primary/90 shadow-primary/40'
                   }`}
                 >
                   <Icon className="w-8 h-8" />
@@ -245,17 +249,17 @@ const EmployeeLayout = () => {
                 key={item.name} 
                 to={item.path}
                 className={`flex flex-col items-center justify-center gap-1.5 w-16 h-full transition-all duration-300 relative ${
-                  isActive ? 'text-blue-600' : 'text-foreground/50 hover:text-foreground/80'
+                  isActive ? 'text-primary' : 'text-foreground/55 hover:text-foreground/85'
                 }`}
               >
-                <div className={`p-2 rounded-xl transition-all duration-300 ${isActive ? 'bg-blue-50' : ''}`}>
+                <div className={`p-2 rounded-xl transition-all duration-300 ${isActive ? 'bg-primary-soft' : ''}`}>
                   <Icon className={`w-5 h-5`} />
                 </div>
                 <span className={`text-[10px] font-bold uppercase tracking-widest transition-all duration-300 ${isActive ? 'opacity-100' : 'opacity-60'}`}>
                   {item.name}
                 </span>
                 {isActive && (
-                  <div className="absolute bottom-2 w-1.5 h-1.5 bg-blue-600 rounded-full animate-in zoom-in duration-300"></div>
+                  <div className="absolute bottom-2 w-1.5 h-1.5 bg-primary rounded-full animate-in zoom-in duration-300"></div>
                 )}
               </Link>
             );

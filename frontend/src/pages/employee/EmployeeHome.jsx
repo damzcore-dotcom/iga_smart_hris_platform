@@ -15,17 +15,16 @@ import {
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { authAPI, attendanceAPI, announcementAPI } from '../../services/api';
-import { verifyRealLocation } from '../../utils/geoUtils';
 import { resolveAttendanceAction, getEffectiveShiftEnd, parseClockToday } from '../../utils/attendanceMode';
+import { encryptData, decryptData } from '../../utils/cryptoUtils';
 
 const EmployeeHome = () => {
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
-  const user = authAPI.getStoredUser();
-  const empId = user?.employee?.id;
+  const storedUser = authAPI.getStoredUser();
 
   const [toast, setToast] = useState(null);
   const [timeState, setTimeState] = useState(new Date());
@@ -55,6 +54,10 @@ const EmployeeHome = () => {
     queryFn: () => authAPI.getMe(),
   });
 
+  const activeEmployee = userData?.user?.employee || storedUser?.employee || {};
+  const empId = activeEmployee?.id;
+  const empSearchKey = activeEmployee?.employeeCode || activeEmployee?.name;
+
   const { data: statsData } = useQuery({
     queryKey: ['me-stats'],
     queryFn: () => authAPI.getMeStats(),
@@ -63,8 +66,8 @@ const EmployeeHome = () => {
 
   const { data: attendanceData, isLoading: attLoading } = useQuery({
     queryKey: ['today-attendance', empId],
-    queryFn: () => attendanceAPI.getAll({ period: 'Today', search: user?.employee?.name }),
-    enabled: !!user?.employee?.name && !!empId,
+    queryFn: () => attendanceAPI.getAll({ period: 'Today', search: empSearchKey }),
+    enabled: !!empSearchKey && !!empId,
   });
   
   const { data: annData } = useQuery({
@@ -74,7 +77,7 @@ const EmployeeHome = () => {
   
   const announcements = annData?.data || [];
 
-  // Offline Sync Effect
+  // Offline Sync Effect (mendukung payload terenkripsi dari Scan.jsx)
   useEffect(() => {
     const syncOffline = async () => {
       if (!navigator.onLine) return;
@@ -82,14 +85,28 @@ const EmployeeHome = () => {
       if (!pendingText) return;
       
       try {
-        const pending = JSON.parse(pendingText);
-        if (pending.length === 0) return;
+        const secret = sessionStorage.getItem('accessToken') || 'fallback-secret';
+        let pending = [];
+        try {
+          const decryptedStr = await decryptData(pendingText, secret);
+          pending = JSON.parse(decryptedStr);
+        } catch {
+          pending = JSON.parse(pendingText);
+        }
+        if (!Array.isArray(pending) || pending.length === 0) return;
         
         let successCount = 0;
+        const remaining = [];
         for (const record of pending) {
           try {
             if (record.type === 'OUT') {
-              await attendanceAPI.checkOut(record.employeeId, record.photoData);
+              await attendanceAPI.checkOut(record.employeeId, record.photoData, record.lat, record.lng, {
+                accuracy: record.accuracy,
+                timestamp: record.timestamp,
+                mode: 'Face ID',
+                isOfflineSync: true,
+                faceVerificationToken: record.faceVerificationToken
+              });
             } else {
               await attendanceAPI.checkIn(
                 record.employeeId, 
@@ -98,74 +115,40 @@ const EmployeeHome = () => {
                 record.lng, 
                 record.accuracy, 
                 record.timestamp, 
-                record.photoData
+                record.photoData,
+                {
+                  isOfflineSync: true,
+                  faceVerificationToken: record.faceVerificationToken
+                }
               );
             }
             successCount++;
           } catch (e) {
             console.error('Sync error for record:', e);
+            remaining.push(record);
           }
         }
         
+        if (remaining.length > 0) {
+          const encrypted = await encryptData(JSON.stringify(remaining), secret);
+          localStorage.setItem('pending_sync', encrypted);
+        } else {
+          localStorage.removeItem('pending_sync');
+        }
+
         if (successCount > 0) {
           showToast(t('employee.homeState.syncSuccess', { count: successCount }), 'success');
-          localStorage.removeItem('pending_sync');
           queryClient.invalidateQueries({ queryKey: ['today-attendance'] });
         }
       } catch (err) {
-        console.error('Failed to parse pending auth', err);
+        console.error('Failed to parse pending sync queue:', err);
       }
     };
     
-    // Attempt sync
     syncOffline();
     window.addEventListener('online', syncOffline);
     return () => window.removeEventListener('online', syncOffline);
-  }, [queryClient]);
-
-  const checkInMutation = useMutation({
-    mutationFn: (mode) => {
-      return new Promise((resolve, reject) => {
-        verifyRealLocation(
-          (pos) => {
-            const { latitude, longitude, accuracy } = pos.coords;
-            attendanceAPI.checkIn(empId, mode, latitude, longitude, accuracy, pos.timestamp)
-              .then(resolve)
-              .catch(reject);
-          },
-          (err) => reject(err)
-        );
-      });
-    },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ['today-attendance'] });
-      showToast(data.message, 'success');
-    },
-    onError: (err) => showToast(err.message || t('employee.scanPage.failedCheckIn', 'Failed to check in'), 'error'),
-  });
-
-  const checkOutMutation = useMutation({
-    mutationFn: () => {
-      return new Promise((resolve, reject) => {
-        verifyRealLocation(
-          (pos) => {
-            // Kita bisa juga nge-pass coordinates checkout ke backend kalau backend mendukung,
-            // tapi saat ini API attendanceAPI.checkOut(empId) tidak mengirim lat/lng.
-            // Namun, proses ini memastikan pengguna harus berada di lokasi yang valid (tidak fake) saat checkout.
-            attendanceAPI.checkOut(empId)
-              .then(resolve)
-              .catch(reject);
-          },
-          (err) => reject(err)
-        );
-      });
-    },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ['today-attendance'] });
-      showToast(data.message, 'success');
-    },
-    onError: (err) => showToast(err.message || t('employee.scanPage.failedCheckOut', 'Failed to check out'), 'error'),
-  });
+  }, [queryClient, t]);
 
   const todayRecord = attendanceData?.data?.find(r => r.employeeId === empId);
   const currentTime = timeState.toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -196,7 +179,11 @@ const EmployeeHome = () => {
   });
   const fmtWindow = (d) => (d ? d.toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' }) : '');
 
-  const hasFaceData = userData?.user?.faceDescriptor || userData?.user?.biometricKey || userData?.user?.employee?.faceDescriptor;
+  const hasFaceData =
+    activeEmployee?.faceStatus === 'ENROLLED' ||
+    !!userData?.user?.faceDescriptor ||
+    !!userData?.user?.biometricKey ||
+    !!activeEmployee?.faceDescriptor;
 
   if (userLoading || attLoading) {
     return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin text-blue-600 w-8 h-8" /></div>;

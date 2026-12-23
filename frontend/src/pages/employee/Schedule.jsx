@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { authAPI, scheduleAPI } from '../../services/api';
+import { toJakartaDateString, getJakartaTodayString } from '../../utils/dateUtils';
 
 const Schedule = () => {
   const { t, i18n } = useTranslation();
@@ -36,8 +37,9 @@ const Schedule = () => {
   const myOverrides = useMemo(() => {
     const list = overridesData?.data || overridesData || [];
     if (!Array.isArray(list) || !empId) return [];
-    return list.filter(o => o.employeeId === empId && new Date(o.endDate) >= new Date())
-      .sort((a, b) => new Date(a.startDate) - new Date(b.startDate));
+    const todayStr = getJakartaTodayString();
+    return list.filter(o => o.employeeId === empId && toJakartaDateString(o.endDate) >= todayStr)
+      .sort((a, b) => String(a.startDate).localeCompare(String(b.startDate)));
   }, [overridesData, empId]);
 
   const shift = userData?.user?.employee?.shift || { name: t('employee.schedulePage.noShiftAssigned', 'No Shift Assigned'), startTime: '--:--', endTime: '--:--', breakStart: '12:00', breakEnd: '13:00', gracePeriod: 15 };

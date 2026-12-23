@@ -1,84 +1,111 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { 
-  Calendar, ArrowRight, Search, Filter, Loader2, RefreshCw 
+  Calendar, ArrowRight, Search, Loader2, RefreshCw, X
 } from 'lucide-react';
 import { attendanceAPI, settingsAPI } from '../../../services/api';
+import MultiSelectFilter from '../../common/MultiSelectFilter';
+import FilterChips from '../../common/FilterChips';
 
-const translateStatus = (status, lang) => {
-  const isIndo = lang.startsWith('id');
-  const isKo = lang.startsWith('ko');
-  const isZh = lang.startsWith('zh');
-  
-  const normalized = (status || '').toUpperCase();
-  
-  const map = {
-    'PRESENT': isIndo ? 'Hadir' : isKo ? '출석' : isZh ? '出勤' : 'Present',
-    'HADIR': isIndo ? 'Hadir' : isKo ? '출석' : isZh ? '出勤' : 'Present',
-    'LATE': isIndo ? 'Terlambat' : isKo ? '지각' : isZh ? '迟到' : 'Late',
-    'TERLAMBAT': isIndo ? 'Terlambat' : isKo ? '지각' : isZh ? '迟到' : 'Late',
-    'MANGKIR': isIndo ? 'Mangkir' : isKo ? '무단결근' : isZh ? '旷工' : 'Unexcused',
-    'MISSING': isIndo ? 'Mangkir' : isKo ? '무단결근' : isZh ? '旷工' : 'Unexcused',
-    'HOLIDAY': isIndo ? 'Libur' : isKo ? '공휴일' : isZh ? '节假日' : 'Holiday',
-    'LIBUR': isIndo ? 'Libur' : isKo ? '공휴일' : isZh ? '节假日' : 'Holiday',
-    'CUTI': isIndo ? 'Cuti' : isKo ? '휴가' : isZh ? '请假' : 'Leave',
-    'LEAVE': isIndo ? 'Cuti' : isKo ? '휴가' : isZh ? '请假' : 'Leave',
-    'SAKIT': isIndo ? 'Sakit' : isKo ? '병가' : isZh ? '病假' : 'Medical',
-    'MEDICAL': isIndo ? 'Sakit' : isKo ? '병가' : isZh ? '病假' : 'Medical',
-    'IZIN': isIndo ? 'Izin' : isKo ? '외출/조퇴' : isZh ? '事假' : 'Permit',
-    'PERMIT': isIndo ? 'Izin' : isKo ? '외출/조퇴' : isZh ? '事假' : 'Permit',
-    'ABSENT': isIndo ? 'Alpa' : isKo ? '결근' : isZh ? '缺勤' : 'Absent',
-    'ALPA': isIndo ? 'Alpa' : isKo ? '결근' : isZh ? '缺勤' : 'Absent',
-    'ALPHA': isIndo ? 'Alpa' : isKo ? '결근' : isZh ? '缺勤' : 'Absent',
-    'EARLY_DEPARTURE': isIndo ? 'Pulang Cepat' : isKo ? '조기 퇴근' : isZh ? '早退' : 'Early Departure',
-    'PULANG CEPAT': isIndo ? 'Pulang Cepat' : isKo ? '조기 퇴근' : isZh ? '早退' : 'Early Departure',
-  };
-  
-  return map[normalized] || status;
+const toArray = (val) => {
+  if (!val || val === 'All') return [];
+  if (Array.isArray(val)) return val.map(s => String(s).trim()).filter(Boolean);
+  return String(val).split(',').map(s => s.trim()).filter(Boolean);
 };
 
+const toCommaString = (arr) => {
+  if (!arr || arr.length === 0) return '';
+  return arr.join(',');
+};
+
+const ATTENDANCE_STATUS_OPTIONS = [
+  { value: 'HADIR', label: 'Hadir' },
+  { value: 'TERLAMBAT', label: 'Terlambat' },
+  { value: 'ALPA', label: 'Alpa / Tidak Hadir' },
+  { value: 'TIDAK_LENGKAP', label: 'Tidak Lengkap (Lupa Pulang)' },
+  { value: 'SAKIT', label: 'Sakit' },
+  { value: 'IZIN', label: 'Izin' },
+  { value: 'CUTI', label: 'Cuti' },
+  { value: 'LIBUR', label: 'Libur' },
+  { value: 'BELUM_ABSEN', label: 'Belum Absen' }
+];
+
+const EMPLOYEE_STATUS_OPTIONS = [
+  { value: 'ACTIVE', label: 'Karyawan Aktif' },
+  { value: 'ON_LEAVE', label: 'Sedang Cuti' },
+  { value: 'TERMINATED', label: 'Sudah Keluar' }
+];
+
 const AttendanceFilters = ({ onApply, isLoading, currentSearch, initialFilters }) => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  
   const [filterDate, setFilterDate] = useState(initialFilters?.period || 'Today');
   const [customStart, setCustomStart] = useState(initialFilters?.startDate || '');
   const [customEnd, setCustomEnd] = useState(initialFilters?.endDate || '');
-  const [filterDept, setFilterDept] = useState(initialFilters?.dept || '');
-  const [filterSection, setFilterSection] = useState(initialFilters?.section || '');
-  const [filterPosition, setFilterPosition] = useState(initialFilters?.position || '');
-  const [filterStatus, setFilterStatus] = useState(initialFilters?.status || '');
-  const [filterLocation, setFilterLocation] = useState(initialFilters?.locationId || '');
-  const [searchQuery, setSearchQuery] = useState(currentSearch || '');
-  const [debouncedSearch, setDebouncedSearch] = useState(currentSearch || '');
+  
+  const [selectedDepts, setSelectedDepts] = useState(toArray(initialFilters?.dept));
+  const [selectedSections, setSelectedSections] = useState(toArray(initialFilters?.section));
+  const [selectedPositions, setSelectedPositions] = useState(toArray(initialFilters?.position));
+  const [selectedStatuses, setSelectedStatuses] = useState(toArray(initialFilters?.status));
+  const [selectedEmpStatuses, setSelectedEmpStatuses] = useState(toArray(initialFilters?.employeeStatus));
+  const [selectedLocations, setSelectedLocations] = useState(toArray(initialFilters?.locationId));
+  
+  const [includeAbsent, setIncludeAbsent] = useState(initialFilters?.includeAbsent !== false);
+  const [searchQuery, setSearchQuery] = useState(currentSearch || initialFilters?.search || '');
+
+  const isFirstSearchMount = useRef(true);
+  useEffect(() => {
+    if (isFirstSearchMount.current) {
+      isFirstSearchMount.current = false;
+      return;
+    }
+    const timer = setTimeout(() => {
+      if (searchQuery !== (initialFilters?.search || '')) {
+        triggerApply({ search: searchQuery });
+      }
+    }, 450);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  // Master options reactive params
+  const [appliedOptionsParams, setAppliedOptionsParams] = useState({
+    period: initialFilters?.period || 'Today',
+    startDate: initialFilters?.startDate || '',
+    endDate: initialFilters?.endDate || '',
+    dept: toCommaString(selectedDepts),
+    search: searchQuery,
+  });
 
   useEffect(() => {
     if (initialFilters) {
       setFilterDate(initialFilters.period || 'Today');
       setCustomStart(initialFilters.startDate || '');
       setCustomEnd(initialFilters.endDate || '');
-      setFilterDept(initialFilters.dept || '');
-      setFilterSection(initialFilters.section || '');
-      setFilterPosition(initialFilters.position || '');
-      setFilterStatus(initialFilters.status || '');
-      setFilterLocation(initialFilters.locationId || '');
-      setSearchQuery(initialFilters.search || '');
+      setSelectedDepts(toArray(initialFilters.dept));
+      setSelectedSections(toArray(initialFilters.section));
+      setSelectedPositions(toArray(initialFilters.position));
+      setSelectedStatuses(toArray(initialFilters.status));
+      setSelectedEmpStatuses(toArray(initialFilters.employeeStatus));
+      setSelectedLocations(toArray(initialFilters.locationId));
+      setIncludeAbsent(initialFilters.includeAbsent !== false);
+      if (initialFilters.search !== undefined) {
+        setSearchQuery(initialFilters.search || '');
+      }
+      setAppliedOptionsParams({
+        period: initialFilters.period || 'Today',
+        startDate: initialFilters.startDate || '',
+        endDate: initialFilters.endDate || '',
+        dept: toCommaString(toArray(initialFilters.dept)),
+        search: initialFilters.search || '',
+      });
     }
   }, [initialFilters]);
 
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(searchQuery), 500);
-    return () => clearTimeout(timer);
-  }, [searchQuery]);
-
-  useEffect(() => {
-    if (currentSearch !== undefined) {
-      setSearchQuery(currentSearch);
-    }
-  }, [currentSearch]);
-
+  // Master options queries
   const { data: optionsData } = useQuery({
-    queryKey: ['attendance-options-reactive', { period: filterDate, startDate: customStart, endDate: customEnd, dept: filterDept, search: debouncedSearch }],
-    queryFn: () => attendanceAPI.getMasterOptions({ period: filterDate, startDate: customStart, endDate: customEnd, dept: filterDept, search: debouncedSearch }),
+    queryKey: ['attendance-options-reactive', appliedOptionsParams],
+    queryFn: () => attendanceAPI.getMasterOptions(appliedOptionsParams),
     staleTime: 30000,
   });
 
@@ -91,137 +118,454 @@ const AttendanceFilters = ({ onApply, isLoading, currentSearch, initialFilters }
   const masterOptions = optionsData?.data || { departments: [], sections: [], positions: [], statuses: [] };
   const locations = locationsData?.data || [];
 
-  const handleApply = () => {
-    onApply({
+  // Options mapping
+  const departmentOptions = useMemo(() => {
+    return (masterOptions.departments || []).map(d => ({
+      value: d.name,
+      label: d.name
+    }));
+  }, [masterOptions.departments]);
+
+  const sectionOptions = useMemo(() => {
+    return (masterOptions.sections || []).map(s => ({
+      value: s,
+      label: s
+    }));
+  }, [masterOptions.sections]);
+
+  const positionOptions = useMemo(() => {
+    return (masterOptions.positions || []).map(p => ({
+      value: p,
+      label: p
+    }));
+  }, [masterOptions.positions]);
+
+  const locationOptions = useMemo(() => {
+    return (locations || []).map(l => ({
+      value: String(l.id),
+      label: l.name
+    }));
+  }, [locations]);
+
+  // Handle trigger apply
+  const triggerApply = (overrideObj = {}) => {
+    const nextFilters = {
       page: 1,
-      period: filterDate,
-      startDate: customStart,
-      endDate: customEnd,
-      dept: filterDept,
-      section: filterSection,
-      position: filterPosition,
-      status: filterStatus,
-      locationId: filterLocation,
-      search: searchQuery
+      period: overrideObj.period !== undefined ? overrideObj.period : filterDate,
+      startDate: overrideObj.startDate !== undefined ? overrideObj.startDate : customStart,
+      endDate: overrideObj.endDate !== undefined ? overrideObj.endDate : customEnd,
+      dept: toCommaString(overrideObj.depts !== undefined ? overrideObj.depts : selectedDepts),
+      section: toCommaString(overrideObj.sections !== undefined ? overrideObj.sections : selectedSections),
+      position: toCommaString(overrideObj.positions !== undefined ? overrideObj.positions : selectedPositions),
+      status: toCommaString(overrideObj.statuses !== undefined ? overrideObj.statuses : selectedStatuses),
+      employeeStatus: toCommaString(overrideObj.empStatuses !== undefined ? overrideObj.empStatuses : selectedEmpStatuses),
+      locationId: toCommaString(overrideObj.locations !== undefined ? overrideObj.locations : selectedLocations),
+      includeAbsent: overrideObj.includeAbsent !== undefined ? overrideObj.includeAbsent : includeAbsent,
+      search: overrideObj.search !== undefined ? overrideObj.search : searchQuery
+    };
+
+    setAppliedOptionsParams({
+      period: nextFilters.period,
+      startDate: nextFilters.startDate,
+      endDate: nextFilters.endDate,
+      dept: nextFilters.dept,
+      search: nextFilters.search
+    });
+
+    onApply(nextFilters);
+  };
+
+  // Periode Cepat & Auto-Trigger (Fase 3.1, TC-11)
+  const handlePeriodChange = (period) => {
+    setFilterDate(period);
+    if (period !== 'Custom') {
+      triggerApply({
+        period,
+        startDate: '',
+        endDate: ''
+      });
+    }
+  };
+
+  // Handle Dept changes
+  const handleDeptChange = (depts) => {
+    setSelectedDepts(depts);
+    triggerApply({ depts });
+  };
+
+  // Handle Section changes
+  const handleSectionChange = (sections) => {
+    setSelectedSections(sections);
+    triggerApply({ sections });
+  };
+
+  // Handle Position changes
+  const handlePositionChange = (positions) => {
+    setSelectedPositions(positions);
+    triggerApply({ positions });
+  };
+
+  // Handle Attendance Status changes
+  const handleStatusChange = (statuses) => {
+    setSelectedStatuses(statuses);
+    triggerApply({ statuses });
+  };
+
+  // Handle Employee Status changes
+  const handleEmpStatusChange = (empStatuses) => {
+    setSelectedEmpStatuses(empStatuses);
+    triggerApply({ empStatuses });
+  };
+
+  // Handle Location changes
+  const handleLocationChange = (locations) => {
+    setSelectedLocations(locations);
+    triggerApply({ locations });
+  };
+
+  // Handle toggle include absent
+  const handleToggleIncludeAbsent = (e) => {
+    const newVal = e.target.checked;
+    setIncludeAbsent(newVal);
+    triggerApply({ includeAbsent: newVal });
+  };
+
+  // Handle Reset All
+  const handleResetAll = () => {
+    setFilterDate('Today');
+    setCustomStart('');
+    setCustomEnd('');
+    setSelectedDepts([]);
+    setSelectedSections([]);
+    setSelectedPositions([]);
+    setSelectedStatuses([]);
+    setSelectedEmpStatuses([]);
+    setSelectedLocations([]);
+    setSearchQuery('');
+    setIncludeAbsent(true);
+    triggerApply({
+      period: 'Today',
+      startDate: '',
+      endDate: '',
+      depts: [],
+      sections: [],
+      positions: [],
+      statuses: [],
+      empStatuses: [],
+      locations: [],
+      search: '',
+      includeAbsent: true
     });
   };
 
+  // Build active chips list for FilterChips
+  const activeChips = useMemo(() => {
+    const chips = [];
+
+    // Departemen chips
+    selectedDepts.forEach(d => {
+      chips.push({
+        id: `dept-${d}`,
+        label: `Dept: ${d}`,
+        onRemove: () => {
+          const next = selectedDepts.filter(item => item !== d);
+          setSelectedDepts(next);
+          triggerApply({ depts: next });
+        }
+      });
+    });
+
+    // Section chips
+    selectedSections.forEach(s => {
+      chips.push({
+        id: `sec-${s}`,
+        label: `Bagian: ${s}`,
+        onRemove: () => {
+          const next = selectedSections.filter(item => item !== s);
+          setSelectedSections(next);
+          triggerApply({ sections: next });
+        }
+      });
+    });
+
+    // Position chips
+    selectedPositions.forEach(p => {
+      chips.push({
+        id: `pos-${p}`,
+        label: `Jabatan: ${p}`,
+        onRemove: () => {
+          const next = selectedPositions.filter(item => item !== p);
+          setSelectedPositions(next);
+          triggerApply({ positions: next });
+        }
+      });
+    });
+
+    // Status chips
+    selectedStatuses.forEach(st => {
+      const match = ATTENDANCE_STATUS_OPTIONS.find(o => o.value === st);
+      chips.push({
+        id: `st-${st}`,
+        label: `Status: ${match ? match.label : st}`,
+        onRemove: () => {
+          const next = selectedStatuses.filter(item => item !== st);
+          setSelectedStatuses(next);
+          triggerApply({ statuses: next });
+        }
+      });
+    });
+
+    // Employee Status chips
+    selectedEmpStatuses.forEach(es => {
+      const match = EMPLOYEE_STATUS_OPTIONS.find(o => o.value === es);
+      chips.push({
+        id: `es-${es}`,
+        label: `Karyawan: ${match ? match.label : es}`,
+        onRemove: () => {
+          const next = selectedEmpStatuses.filter(item => item !== es);
+          setSelectedEmpStatuses(next);
+          triggerApply({ empStatuses: next });
+        }
+      });
+    });
+
+    // Location chips
+    selectedLocations.forEach(locId => {
+      const match = locationOptions.find(o => o.value === locId);
+      chips.push({
+        id: `loc-${locId}`,
+        label: `Cabang: ${match ? match.label : locId}`,
+        onRemove: () => {
+          const next = selectedLocations.filter(item => item !== locId);
+          setSelectedLocations(next);
+          triggerApply({ locations: next });
+        }
+      });
+    });
+
+    // Search query chip
+    if (searchQuery.trim()) {
+      chips.push({
+        id: `search-${searchQuery}`,
+        label: `Cari: "${searchQuery}"`,
+        onRemove: () => {
+          setSearchQuery('');
+          triggerApply({ search: '' });
+        }
+      });
+    }
+
+    return chips;
+  }, [
+    selectedDepts, selectedSections, selectedPositions,
+    selectedStatuses, selectedEmpStatuses, selectedLocations,
+    locationOptions, searchQuery
+  ]);
+
   return (
-    <div className="bg-card p-6 border border-border shadow-sm rounded-2xl">
-      <div className="space-y-6">
-        <div className="flex flex-col lg:flex-row lg:items-center gap-6">
-          <div className="flex items-center gap-3 min-w-max">
-            <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center">
-              <Calendar className="w-4 h-4 text-blue-600" />
+    <div className="bg-card p-4 border border-border shadow-xs rounded-2xl space-y-3">
+      {/* 1. Quick Period Row & Include Absent */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex items-center gap-2 min-w-max">
+            <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/60 flex items-center justify-center text-blue-600">
+              <Calendar className="w-3.5 h-3.5" />
             </div>
-            <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">{t('attendancePage.filterTimeRange')}:</label>
+            <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">
+              {t('attendancePage.filterTimeRange')}:
+            </label>
           </div>
-          <div className="flex bg-secondary p-1 rounded-xl border border-border">
-            {['Today', 'This Week', 'This Month', 'Custom'].map((period) => (
+
+          {/* Quick period buttons: Today, This Week, This Month, Last Month, Custom */}
+          <div className="flex flex-wrap bg-secondary p-1 rounded-xl border border-border">
+            {[
+              { id: 'Today', label: t('attendancePage.filterToday') || 'Hari Ini' },
+              { id: '7 days', label: '7 Hari Terakhir' },
+              { id: 'This Week', label: t('attendancePage.filterThisWeek') || 'Minggu Ini' },
+              { id: 'This Month', label: t('attendancePage.filterThisMonth') || 'Bulan Ini' },
+              { id: 'Last Month', label: 'Bulan Lalu' },
+              { id: 'Custom', label: t('attendancePage.filterSelectDate') || 'Kustom' },
+            ].map((period) => (
               <button
-                key={period}
+                key={period.id}
                 type="button"
-                onClick={() => setFilterDate(period)}
-                className={`px-5 py-2 rounded-lg text-xs font-bold transition-all uppercase tracking-wider ${
-                  filterDate === period 
-                    ? 'bg-card text-blue-600 shadow-sm border border-border relative z-10' 
-                    : 'text-foreground/70 hover:text-foreground'
+                onClick={() => handlePeriodChange(period.id)}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all uppercase tracking-wider whitespace-nowrap ${
+                  filterDate === period.id 
+                    ? 'bg-card text-blue-600 shadow-xs border border-border relative z-10' 
+                    : 'text-foreground/70 hover:text-foreground hover:bg-card/50'
                 }`}
               >
-                {period === 'Today' ? t('attendancePage.filterToday') : period === 'This Week' ? t('attendancePage.filterThisWeek') : period === 'This Month' ? t('attendancePage.filterThisMonth') : t('attendancePage.filterSelectDate')}
+                {period.label}
               </button>
             ))}
           </div>
 
+          {/* Custom Date Range Picker */}
           {filterDate === 'Custom' && (
-            <div className="flex items-center gap-3 animate-in slide-in-from-left-4 duration-500">
+            <div className="flex items-center gap-2 animate-in slide-in-from-left-4 duration-300">
               <input 
                 type="date" 
                 value={customStart}
                 onChange={(e) => setCustomStart(e.target.value)}
-                className="bg-card border border-border rounded-xl px-4 py-2.5 text-xs font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none shadow-sm"
+                className="bg-card border border-border rounded-xl px-3 py-1.5 text-xs font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 shadow-xs"
               />
-              <ArrowRight className="w-4 h-4 text-foreground/50" />
+              <ArrowRight className="w-3.5 h-3.5 text-foreground/40" />
               <input 
                 type="date" 
                 value={customEnd}
                 onChange={(e) => setCustomEnd(e.target.value)}
-                className="bg-card border border-border rounded-xl px-4 py-2.5 text-xs font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none shadow-sm"
+                className="bg-card border border-border rounded-xl px-3 py-1.5 text-xs font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 shadow-xs"
               />
+              <button
+                type="button"
+                onClick={() => triggerApply()}
+                className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition-all shadow-xs"
+              >
+                Terapkan
+              </button>
             </div>
           )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7 gap-4 items-end bg-secondary p-5 rounded-2xl border border-border">
-          <div className="space-y-2 lg:col-span-1 xl:col-span-1">
-            <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('attendancePage.filterSearch')}</label>
-            <div className="relative group">
-              <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-foreground/50 group-focus-within:text-blue-500 transition-colors" />
-              <input 
-                type="text" 
-                placeholder={t('attendancePage.placeholderSearch')} 
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleApply()}
-                className="w-full bg-card border border-border rounded-xl pl-11 pr-4 py-3 text-xs font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all placeholder:text-foreground/50 shadow-sm"
-              />
-            </div>
-          </div>
-
-          {[
-            { label: t('attendancePage.department'), val: filterDept, setter: setFilterDept, opts: masterOptions.departments.map(d => ({ v: d.name, l: d.name })), onChg: () => { setFilterSection(''); setFilterPosition(''); } },
-            { label: t('attendancePage.section'), val: filterSection, setter: setFilterSection, opts: masterOptions.sections.map(s => ({ v: s, l: s })) },
-            { label: t('attendancePage.position'), val: filterPosition, setter: setFilterPosition, opts: masterOptions.positions.map(p => ({ v: p, l: p })) },
-            { label: t('attendancePage.filterStatus'), val: filterStatus, setter: setFilterStatus, opts: masterOptions.statuses.map(s => ({ v: s, l: translateStatus(s, i18n.language) || s })) }
-          ].map((field, idx) => (
-            <div key={idx} className="space-y-2">
-              <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{field.label}</label>
-              <div className="relative">
-                <select 
-                  value={field.val}
-                  onChange={(e) => { field.setter(e.target.value); field.onChg?.(); }}
-                  className="w-full bg-card border border-border rounded-xl pl-4 pr-10 py-3 text-[10px] font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 cursor-pointer appearance-none uppercase tracking-wider transition-all shadow-sm truncate"
-                >
-                  <option value="">{t('attendancePage.semua')}</option>
-                  {field.opts.map((o, i) => <option key={i} value={o.v}>{o.l}</option>)}
-                </select>
-                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
-                  <Filter className="w-3.5 h-3.5 text-foreground/50" />
-                </div>
-              </div>
-            </div>
-          ))}
-
-          <div className="space-y-2">
-            <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">Cabang / Lokasi</label>
-            <div className="relative">
-              <select 
-                value={filterLocation}
-                onChange={(e) => setFilterLocation(e.target.value)}
-                className="w-full bg-card border border-border rounded-xl pl-4 pr-10 py-3 text-[10px] font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 cursor-pointer appearance-none uppercase tracking-wider transition-all shadow-sm truncate"
-              >
-                <option value="">Semua Cabang</option>
-                {locations.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-              </select>
-              <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
-                <Filter className="w-3.5 h-3.5 text-foreground/50" />
-              </div>
-            </div>
-          </div>
-
-          <div className="lg:col-span-1 xl:col-span-1 sm:col-span-2 lg:col-start-auto">
-            <button 
-              type="button"
-              onClick={handleApply}
-              disabled={isLoading}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-wider transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 active:scale-95"
-            >
-              {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
-              <span className="text-[10px] font-bold tracking-wider uppercase">{t('attendancePage.btnApplyFilter')}</span>
-            </button>
-          </div>
+        {/* Toggle Tampilkan Karyawan Belum/Tidak Absen */}
+        <div className="flex items-center">
+          <label className="flex items-center gap-2 bg-secondary/80 hover:bg-secondary py-2 px-3.5 rounded-xl border border-border cursor-pointer select-none transition-all shadow-xs group">
+            <input 
+              type="checkbox" 
+              checked={includeAbsent}
+              onChange={handleToggleIncludeAbsent}
+              className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-border cursor-pointer transition-all"
+            />
+            <span className="text-[10px] font-bold uppercase tracking-wider text-foreground/80 group-hover:text-foreground">
+              Tampilkan Karyawan Belum/Tidak Absen
+            </span>
+          </label>
         </div>
       </div>
+
+      {/* 2. Search & Multi-Select Dropdowns Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-3 items-end bg-secondary/50 p-4 rounded-2xl border border-border">
+        {/* Search */}
+        <div className="space-y-1.5 xl:col-span-1">
+          <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">
+            {t('attendancePage.filterSearch') || 'Cari NIK / Nama'}
+          </label>
+          <div className="relative group">
+            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-foreground/40 group-focus-within:text-blue-500 transition-colors" />
+            <input 
+              type="text" 
+              placeholder={t('attendancePage.placeholderSearch') || 'NIK / Nama...'} 
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && triggerApply({ search: searchQuery })}
+              className="w-full bg-card border border-border rounded-xl pl-9 pr-7 py-2.5 text-xs font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 transition-all placeholder:text-foreground/40 shadow-xs"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  triggerApply({ search: '' });
+                }}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-foreground/40 hover:text-foreground p-0.5"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Departemen */}
+        <div className="space-y-1.5">
+          <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">
+            {t('attendancePage.department') || 'Departemen'}
+          </label>
+          <MultiSelectFilter
+            label="Departemen"
+            placeholder="Cari departemen..."
+            options={departmentOptions}
+            selectedValues={selectedDepts}
+            onChange={handleDeptChange}
+          />
+        </div>
+
+        {/* Bagian */}
+        <div className="space-y-1.5">
+          <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">
+            {t('attendancePage.section') || 'Bagian'}
+          </label>
+          <MultiSelectFilter
+            label="Bagian"
+            placeholder="Cari bagian..."
+            options={sectionOptions}
+            selectedValues={selectedSections}
+            onChange={handleSectionChange}
+          />
+        </div>
+
+        {/* Jabatan */}
+        <div className="space-y-1.5">
+          <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">
+            {t('attendancePage.position') || 'Jabatan'}
+          </label>
+          <MultiSelectFilter
+            label="Jabatan"
+            placeholder="Cari jabatan..."
+            options={positionOptions}
+            selectedValues={selectedPositions}
+            onChange={handlePositionChange}
+          />
+        </div>
+
+        {/* Status Kehadiran */}
+        <div className="space-y-1.5">
+          <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">
+            {t('attendancePage.filterStatus') || 'Status Kehadiran'}
+          </label>
+          <MultiSelectFilter
+            label="Kehadiran"
+            placeholder="Cari status..."
+            options={ATTENDANCE_STATUS_OPTIONS}
+            selectedValues={selectedStatuses}
+            onChange={handleStatusChange}
+          />
+        </div>
+
+        {/* Status Karyawan */}
+        <div className="space-y-1.5">
+          <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">
+            Status Karyawan
+          </label>
+          <MultiSelectFilter
+            label="Status Karyawan"
+            placeholder="Pilih status..."
+            options={EMPLOYEE_STATUS_OPTIONS}
+            selectedValues={selectedEmpStatuses}
+            onChange={handleEmpStatusChange}
+          />
+        </div>
+
+        {/* Cabang / Lokasi */}
+        <div className="space-y-1.5">
+          <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">
+            Cabang / Lokasi
+          </label>
+          <MultiSelectFilter
+            label="Cabang"
+            placeholder="Cari cabang..."
+            options={locationOptions}
+            selectedValues={selectedLocations}
+            onChange={handleLocationChange}
+          />
+        </div>
+      </div>
+
+      {/* 3. Filter Chips Bar (U.3) */}
+      <FilterChips
+        chips={activeChips}
+        onResetAll={activeChips.length > 0 ? handleResetAll : null}
+      />
     </div>
   );
 };

@@ -93,18 +93,6 @@ const postCheckin = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Camera not found' });
     }
 
-    const employee = await prisma.employee.findUnique({
-      where: { id: employeeId },
-      include: {
-        shift: true,
-        shiftOverrides: {
-          where: { startDate: { lte: attendanceDate }, endDate: { gte: attendanceDate } },
-          include: { shift: true },
-          take: 1
-        }
-      }
-    });
-
     const parseTime = (tString, defaultVal) => {
       if (!tString) return defaultVal;
       const [h, min] = tString.split(':').map(Number);
@@ -112,41 +100,51 @@ const postCheckin = async (req, res) => {
     };
 
     const eventTime = new Date(timestamp);
-    const m = eventTime.getHours() * 60 + eventTime.getMinutes();
+    const { getJakartaTimeParts } = require('../utils/lateCalculator');
+    const evWib = getJakartaTimeParts(eventTime);
+    const m = evWib.hour * 60 + evWib.minute;
+
+    let targetAttendanceDate = attendanceDate;
+    const prevDate = new Date(attendanceDate.getTime() - 86400000);
+    const employee = await prisma.employee.findUnique({
+      where: { id: employeeId },
+      include: {
+        shift: true,
+        shiftOverrides: {
+          where: { startDate: { lte: attendanceDate }, endDate: { gte: prevDate } },
+          include: { shift: true }
+        }
+      }
+    });
+
+    if (!employee || employee.status === 'TERMINATED' || employee.terminationDate) {
+      return res.json({ success: true, ignored: true, message: 'Employee is not active' });
+    }
+
+    const findShiftForDate = (dObj) => {
+      const ov = (employee.shiftOverrides || []).find(o => dObj >= new Date(o.startDate) && dObj <= new Date(o.endDate));
+      return ov?.shift || employee.shift || null;
+    };
+
+    // Deteksi shift malam lintas tengah malam: jika scan pagi WIB (< 12:00) dan shift H-1 adalah shift malam (end < start),
+    // arahkan tanggal absensi ke H-1 agar checkout menempel pada check-in malam sebelumnya.
+    let activeShift = findShiftForDate(attendanceDate);
+    if (evWib.hour < 12) {
+      const prevShift = findShiftForDate(prevDate);
+      if (prevShift && prevShift.startTime && prevShift.endTime) {
+        const pStart = parseTime(prevShift.startTime, 8 * 60);
+        const pEnd = parseTime(prevShift.endTime, 17 * 60);
+        if (pEnd < pStart) {
+          targetAttendanceDate = prevDate;
+          activeShift = prevShift;
+        }
+      }
+    }
 
     let isCheckInPeriod = false;
     let isCheckOutPeriod = false;
-    let shiftStartMin = null;
 
-    const activeShift = employee?.shiftOverrides?.length > 0 ? employee.shiftOverrides[0].shift : employee?.shift;
-    
-    if (activeShift) {
-      shiftStartMin = parseTime(activeShift.startTime, 8 * 60);
-      const shiftEndMin = parseTime(activeShift.endTime, 17 * 60);
-      
-      const inWindowStart = shiftStartMin - (2 * 60);
-      const inWindowEnd = shiftStartMin + (4 * 60);
-      
-      const outWindowStart = shiftEndMin - (1 * 60);
-      const outWindowEnd = shiftEndMin + (6 * 60);
-
-      isCheckInPeriod = m >= inWindowStart && m <= inWindowEnd;
-      isCheckOutPeriod = m >= outWindowStart && m <= outWindowEnd;
-    } else {
-      const inStart = parseTime(camera.captureInStart, 6 * 60);
-      const inEnd = parseTime(camera.captureInEnd, 10 * 60);
-      const outStart = parseTime(camera.captureOutStart, 15 * 60);
-      const outEnd = parseTime(camera.captureOutEnd, 21 * 60);
-      
-      isCheckInPeriod = m >= inStart && m <= inEnd;
-      isCheckOutPeriod = m >= outStart && m <= outEnd;
-    }
-
-    if (!isCheckInPeriod && !isCheckOutPeriod) {
-      return res.json({ success: true, ignored: true, message: 'Outside scheduled capture times (Shift / Global)' });
-    }
-
-    // Konteks aturan shift — dipakai bersama untuk check-in maupun checkout (engine seragam).
+    // Konteks aturan shift — dipakai bersama untuk penentuan windowing, status, dan checkout.
     let ctx = null;
     if (activeShift) {
       const settingsList = await prisma.settings.findMany();
@@ -157,33 +155,72 @@ const postCheckin = async (req, res) => {
       let workingDays;
       try { workingDays = JSON.parse(settingsList.find(s => s.key === 'workingDays')?.value || '[1,2,3,4,5]'); }
       catch { workingDays = [1, 2, 3, 4, 5]; }
-      const calendarOverride = await prisma.companyCalendar.findFirst({ where: { date: attendanceDate } });
+      const calendarOverride = await prisma.companyCalendar.findFirst({ where: { date: targetAttendanceDate } });
+      const effectiveShiftEnd = getShiftEndForDate(activeShift, targetAttendanceDate, { isSaturdayHalfDay, satCheckoutTime });
+
       ctx = {
         penaltyRules, roundingConfig, otSettings,
         timezoneOffset: parseInt(settingsList.find(s => s.key === 'timezoneOffset')?.value || '420', 10),
         shiftStart: activeShift.startTime || '08:00',
-        // Jam pulang efektif (aturan Sabtu shift) + deteksi hari libur — seragam dgn jalur lain.
-        shiftEnd: getShiftEndForDate(activeShift, attendanceDate, { isSaturdayHalfDay, satCheckoutTime }),
+        shiftEnd: effectiveShiftEnd,
         gracePeriod: activeShift.gracePeriod ?? 15,
-        restDay: isRestDay(attendanceDate, { workingDays, calendarOverride, effectiveShift: activeShift }),
+        restDay: isRestDay(targetAttendanceDate, { workingDays, calendarOverride, effectiveShift: activeShift }),
       };
+
+      const shiftStartMin = parseTime(ctx.shiftStart, 8 * 60);
+      const shiftEndMin = parseTime(ctx.shiftEnd, 17 * 60);
+      const isNightShift = shiftEndMin < shiftStartMin;
+
+      if (isNightShift) {
+        // Shift malam: masuk di sore/malam (shiftStartMin - 180 s/d 23:59), pulang di pagi besoknya (00:00 s/d shiftEndMin + 360)
+        isCheckInPeriod = m >= (shiftStartMin - 180) || m <= 120;
+        isCheckOutPeriod = m <= (shiftEndMin + 360) || m >= (shiftStartMin + 120);
+      } else {
+        const inWindowStart = shiftStartMin - (3 * 60);
+        const inWindowEnd = shiftStartMin + (4 * 60);
+        const outWindowStart = Math.max(shiftStartMin + 60, shiftEndMin - (3 * 60));
+        const outWindowEnd = shiftEndMin + (7 * 60);
+
+        isCheckInPeriod = m >= inWindowStart && m <= inWindowEnd;
+        isCheckOutPeriod = m >= outWindowStart && m <= outWindowEnd;
+      }
+    } else {
+      const inStart = parseTime(camera.captureInStart, 6 * 60);
+      const inEnd = parseTime(camera.captureInEnd, 10 * 60);
+      const outStart = parseTime(camera.captureOutStart, 15 * 60);
+      const outEnd = parseTime(camera.captureOutEnd, 21 * 60);
+      
+      isCheckInPeriod = m >= inStart && m <= inEnd;
+      isCheckOutPeriod = m >= outStart && m <= outEnd;
+    }
+
+    const existing = await prisma.attendance.findUnique({
+      where: { employeeId_date: { employeeId, date: targetAttendanceDate } }
+    });
+
+    // Jika karyawan sudah check-in hari ini dan kembali terdeteksi setelah >= 60 menit pada kamera OUT/BOTH, izinkan sebagai checkout
+    if (existing && existing.checkIn && (camera.direction === 'OUT' || camera.direction === 'BOTH')) {
+      const elapsedMin = (eventTime.getTime() - new Date(existing.checkIn).getTime()) / 60000;
+      if (elapsedMin >= 60) {
+        isCheckOutPeriod = true;
+      }
+    }
+
+    if (!isCheckInPeriod && !isCheckOutPeriod) {
+      return res.json({ success: true, ignored: true, message: 'Outside scheduled capture times (Shift / Global)' });
     }
 
     let lateMinutes = 0;
     let lateStatus = status === 'LATE' ? 'LATE' : 'PRESENT';
     if (isCheckInPeriod && ctx) {
       const evalRes = evaluateAttendance({
-        checkIn: eventTime, checkOut: null, dateObj: attendanceDate,
+        checkIn: eventTime, checkOut: null, dateObj: targetAttendanceDate,
         shiftStart: ctx.shiftStart, shiftEnd: ctx.shiftEnd, gracePeriod: ctx.gracePeriod,
         penaltyRules: ctx.penaltyRules, roundingConfig: ctx.roundingConfig, restDay: ctx.restDay,
       });
       lateMinutes = evalRes.lateMinutes;
       lateStatus = evalRes.status;
     }
-
-    const existing = await prisma.attendance.findUnique({
-      where: { employeeId_date: { employeeId, date: attendanceDate } }
-    });
 
     const isCameraIn = camera.direction === 'IN' || camera.direction === 'BOTH';
     const isCameraOut = camera.direction === 'OUT' || camera.direction === 'BOTH';
@@ -193,7 +230,7 @@ const postCheckin = async (req, res) => {
         const attendance = await prisma.attendance.create({
           data: {
             employeeId,
-            date: attendanceDate,
+            date: targetAttendanceDate,
             checkIn: eventTime,
             status: lateStatus,
             lateMinutes,
@@ -235,20 +272,21 @@ const postCheckin = async (req, res) => {
         type = 'CHECKOUT';
 
         if (ctx) {
-          // Re-evaluasi status final + lembur secara SERAGAM dgn jalur lain.
+          // Re-evaluasi status final + lembur secara SERAGAM dgn jalur lain (pakai targetAttendanceDate untuk shift malam).
           const evalOut = evaluateAttendance({
-            checkIn: existing.checkIn, checkOut: eventTime, dateObj: attendanceDate,
+            checkIn: existing.checkIn, checkOut: eventTime, dateObj: targetAttendanceDate,
             shiftStart: ctx.shiftStart, shiftEnd: ctx.shiftEnd, gracePeriod: ctx.gracePeriod,
             penaltyRules: ctx.penaltyRules, roundingConfig: ctx.roundingConfig, restDay: ctx.restDay,
           });
           updateData.status = evalOut.status;
           updateData.lateMinutes = evalOut.lateMinutes;
 
-          // Lembur otomatis HANYA bila mode = AUTO (mode MANUAL → lewat SPL, jangan timpa).
-          if (ctx.otSettings.overtimeMode !== 'MANUAL') {
+          // Lembur otomatis HANYA bila mode = AUTO dan bukan ALL IN (mode MANUAL → lewat SPL, jangan timpa).
+          const isAllIn = String(employee.salaryCategory || '').trim().toUpperCase() === 'ALL IN';
+          if (ctx.otSettings.overtimeMode !== 'MANUAL' && !isAllIn) {
             let monthSoFar = 0;
             if (ctx.otSettings.otMaxPerMonth > 0) {
-              const monthStart = new Date(Date.UTC(attendanceDate.getUTCFullYear(), attendanceDate.getUTCMonth(), 1));
+              const monthStart = new Date(Date.UTC(targetAttendanceDate.getUTCFullYear(), targetAttendanceDate.getUTCMonth(), 1));
               const monthEnd = new Date(monthStart); monthEnd.setUTCMonth(monthEnd.getUTCMonth() + 1);
               const agg = await prisma.attendance.aggregate({
                 where: { employeeId, date: { gte: monthStart, lt: monthEnd }, id: { not: existing.id } },
@@ -257,7 +295,7 @@ const postCheckin = async (req, res) => {
               monthSoFar = agg._sum.overtimeHours || 0;
             }
             updateData.overtimeHours = computeOvertimeHours({
-              checkIn: existing.checkIn, checkOut: eventTime, dateObj: attendanceDate,
+              checkIn: existing.checkIn, checkOut: eventTime, dateObj: targetAttendanceDate,
               shiftStart: ctx.shiftStart, shiftEnd: ctx.shiftEnd, restDay: ctx.restDay,
               effectiveShift: activeShift, otSettings: ctx.otSettings, timezoneOffset: ctx.timezoneOffset, monthSoFar,
             });
@@ -415,7 +453,8 @@ const getEmbeddings = async (req, res) => {
     const employees = await prisma.employee.findMany({
       where: {
         faceEmbeddingV2: { not: null },
-        status: 'ACTIVE'
+        status: 'ACTIVE',
+        terminationDate: null
       },
       select: {
         id: true,
@@ -540,6 +579,14 @@ const postCamerasRois = async (req, res) => {
   }
 };
 
+// Helper trigger reload kamera ke AI Engine
+const triggerAiCamerasReload = () => {
+  const aiHost = process.env.AI_ENGINE_URL || 'http://127.0.0.1:8002';
+  fetch(`${aiHost}/cameras/reload`, { method: 'POST' }).catch((err) => {
+    console.warn('[bridgeController] Could not trigger AI cameras reload:', err.message);
+  });
+};
+
 // POST /api/v1/bridge/cameras
 const postCameras = async (req, res) => {
   try {
@@ -554,6 +601,7 @@ const postCameras = async (req, res) => {
         captureOutEnd: captureOutEnd || '21:00'
       }
     });
+    triggerAiCamerasReload();
     res.json({ success: true, data: camera });
   } catch (err) {
     if (err.code === 'P2002') {
@@ -575,6 +623,7 @@ const putCamera = async (req, res) => {
         captureInStart, captureInEnd, captureOutStart, captureOutEnd
       }
     });
+    triggerAiCamerasReload();
     res.json({ success: true, data: camera });
   } catch (err) {
     handleControllerError(res, err, 'bridgeController.putCamera');
@@ -585,9 +634,26 @@ const putCamera = async (req, res) => {
 const deleteCamera = async (req, res) => {
   try {
     await prisma.camera.delete({ where: { id: req.params.id } });
+    triggerAiCamerasReload();
     res.json({ success: true });
   } catch (err) {
     handleControllerError(res, err, 'bridgeController.deleteCamera');
+  }
+};
+
+// POST /api/v1/bridge/cameras/reload
+const postCamerasReload = async (req, res) => {
+  try {
+    const aiHost = process.env.AI_ENGINE_URL || 'http://127.0.0.1:8002';
+    const response = await fetch(`${aiHost}/cameras/reload`, { method: 'POST' });
+    if (!response.ok) {
+      const errText = await response.text();
+      return res.status(response.status).json({ success: false, message: errText || 'Failed to reload cameras in AI Engine' });
+    }
+    const data = await response.json();
+    res.json(data);
+  } catch (err) {
+    handleControllerError(res, err, 'bridgeController.postCamerasReload');
   }
 };
 
@@ -786,6 +852,7 @@ module.exports = {
   postCameras,
   putCamera,
   deleteCamera,
+  postCamerasReload,
   getUnknownAlerts,
   putUnknownAlertResolve,
   deleteUnknownAlert,

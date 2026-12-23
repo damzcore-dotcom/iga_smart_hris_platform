@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { employeeAPI, settingsAPI, payrollAPI, deviceAPI, fingerprintAPI, getFileUrl } from '../../services/api';
-import * as faceapi from '@vladmandic/face-api';
+import { loadFaceModels, faceapi } from '../../utils/faceModelLoader';
 import * as XLSX from 'xlsx';
 import { writeFileWithDemo } from '../../utils/xlsxExport';
 import { 
@@ -13,6 +13,8 @@ import {
 import PrintableIDCard from '../../components/admin/PrintableIDCard';
 import EmployeeTable from '../../components/admin/employee/EmployeeTable';
 import EmployeeFormModal from '../../components/admin/employee/EmployeeFormModal';
+import EmployeeOnboardingDeviceModal from '../../components/admin/employee/EmployeeOnboardingDeviceModal';
+import { toJakartaDateString } from '../../utils/dateUtils';
 
 const emptyEmployee = { 
   employeeCode: '',
@@ -37,6 +39,7 @@ const Employees = ({ isReadOnly = false }) => {
   const [sectionFilter, setSectionFilter] = useState('');
   const [positionFilter, setPositionFilter] = useState('');
   const [empStatusFilter, setEmpStatusFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ACTIVE');
   const [locationFilter, setLocationFilter] = useState('');
   const [selectedStatsFilter, setSelectedStatsFilter] = useState('');
   const [isImportModalOpen, setImportModalOpen] = useState(false);
@@ -46,6 +49,7 @@ const Employees = ({ isReadOnly = false }) => {
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [isAddModalOpen, setAddModalOpen] = useState(false);
+  const [onboardingEmployee, setOnboardingEmployee] = useState(null);
   const [newEmployee, setNewEmployee] = useState(emptyEmployee);
   const [activeTab, setActiveTab] = useState('basic');
   const [isQuickShiftModalOpen, setQuickShiftModalOpen] = useState(false);
@@ -75,15 +79,19 @@ const Employees = ({ isReadOnly = false }) => {
     setPage(1);
   };
 
+  const isFirstFilterMount = useRef(true);
+  useEffect(() => {
+    if (isFirstFilterMount.current) {
+      isFirstFilterMount.current = false;
+      return;
+    }
+    setPage(1);
+  }, [searchTerm, deptFilter, sectionFilter, positionFilter, empStatusFilter, locationFilter, statusFilter, selectedStatsFilter]);
+
   useEffect(() => {
     const loadModels = async () => {
-      const MODEL_URL = 'https://vladmandic.github.io/face-api/model/';
       try {
-        await Promise.all([
-          faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
-          faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
-          faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
-        ]);
+        await loadFaceModels();
         setModelsLoaded(true);
       } catch (err) {
         console.error('Failed to load face models', err);
@@ -126,13 +134,14 @@ const Employees = ({ isReadOnly = false }) => {
   }, [location.state]);
 
   const { data, isLoading } = useQuery({
-    queryKey: ['employees', { search: searchTerm, dept: deptFilter, section: sectionFilter, position: positionFilter, empStatus: empStatusFilter, locationId: locationFilter, page, sortBy: sortConfig.key, order: sortConfig.direction, selectedStatsFilter }],
+    queryKey: ['employees', { search: searchTerm, dept: deptFilter, section: sectionFilter, position: positionFilter, empStatus: empStatusFilter, status: statusFilter, locationId: locationFilter, page, sortBy: sortConfig.key, order: sortConfig.direction, selectedStatsFilter }],
     queryFn: () => employeeAPI.getAll({ 
       search: searchTerm, 
       dept: deptFilter, 
       section: sectionFilter, 
       position: positionFilter, 
-      empStatus: empStatusFilter, 
+      empStatus: empStatusFilter,
+      status: statusFilter !== 'All' ? statusFilter : undefined,
       locationId: locationFilter,
       page, 
       limit: PAGE_SIZE, 
@@ -174,10 +183,18 @@ const Employees = ({ isReadOnly = false }) => {
     return { label: i, value: i };
   });
 
+  const invalidateEmployeeStats = () => {
+    queryClient.invalidateQueries({ queryKey: ['employees'] });
+    queryClient.invalidateQueries({ queryKey: ['all-employees-biometrics'] });
+    queryClient.invalidateQueries({ queryKey: ['all-employees-terminated'] });
+    queryClient.invalidateQueries({ queryKey: ['pkwt-alerts'] });
+    queryClient.invalidateQueries({ queryKey: ['master-options'] });
+  };
+
   const batchShiftMutation = useMutation({
     mutationFn: employeeAPI.batchUpdateShift,
     onSuccess: (res) => {
-      queryClient.invalidateQueries({ queryKey: ['employees'] });
+      invalidateEmployeeStats();
       setQuickShiftModalOpen(false);
       alert(res.message || 'Shift berhasil diperbarui!');
     },
@@ -186,25 +203,35 @@ const Employees = ({ isReadOnly = false }) => {
 
   const createMutation = useMutation({
     mutationFn: employeeAPI.create,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['employees'] });
-      queryClient.invalidateQueries({ queryKey: ['master-options'] });
+    onSuccess: (res) => {
+      invalidateEmployeeStats();
       setAddModalOpen(false);
       setNewEmployee(emptyEmployee);
-      alert('Karyawan berhasil ditambahkan!');
+      setActiveTab('basic');
+      const createdEmp = res?.data;
+      // Buka dialog sinkronisasi & registrasi sidik jari ke mesin jika ada mesin terdaftar
+      if (createdEmp && createdEmp.id && devices.length > 0) {
+        setOnboardingEmployee(createdEmp);
+      } else {
+        alert(`Karyawan ${createdEmp?.name || ''} berhasil ditambahkan!${createdEmp?.fingerPrintId ? `\nID Sidik Jari (No. AC): ${createdEmp.fingerPrintId}` : ''}`);
+      }
     },
     onError: (err) => alert(`Error: ${err.message}`)
   });
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }) => employeeAPI.update(id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['employees'] });
-      queryClient.invalidateQueries({ queryKey: ['master-options'] });
+    onSuccess: (res) => {
+      invalidateEmployeeStats();
       setAddModalOpen(false);
       setNewEmployee(emptyEmployee);
       setActiveTab('basic');
-      alert('Data karyawan berhasil diperbarui!');
+      let msg = 'Data karyawan berhasil diperbarui!';
+      if (res?.deviceSyncSummary?.results?.length > 0) {
+        const lines = res.deviceSyncSummary.results.map(r => `• ${r.deviceName}: ${r.message}`);
+        msg += `\n\nHasil Sinkronisasi Mesin Fingerprint:\n${lines.join('\n')}`;
+      }
+      alert(msg);
       if (cameFromPage) {
         const dest = cameFromPage;
         setCameFromPage(null);
@@ -226,7 +253,7 @@ const Employees = ({ isReadOnly = false }) => {
     mutationFn: ({ deviceId, uids }) => fingerprintAPI.pullTemplates(deviceId, uids),
     onSuccess: (res) => {
       alert(res.message || 'Templat sidik jari berhasil ditarik dan disinkronkan');
-      queryClient.invalidateQueries({ queryKey: ['employees'] });
+      invalidateEmployeeStats();
     },
     onError: (err) => alert(`Gagal menarik dari mesin: ${err.message}`)
   });
@@ -234,8 +261,7 @@ const Employees = ({ isReadOnly = false }) => {
   const deleteMutation = useMutation({
     mutationFn: (id) => employeeAPI.remove(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['employees'] });
-      queryClient.invalidateQueries({ queryKey: ['master-options'] });
+      invalidateEmployeeStats();
       alert('Karyawan berhasil dihapus dari sistem.');
     },
     onError: (err) => alert(`Gagal menghapus: ${err.message}`)
@@ -276,8 +302,7 @@ const Employees = ({ isReadOnly = false }) => {
       setUploadProgress(100);
       clearInterval(progressInterval);
       setImportResult(res);
-      queryClient.invalidateQueries({ queryKey: ['employees'] });
-      queryClient.invalidateQueries({ queryKey: ['master-options'] });
+      invalidateEmployeeStats();
     } catch (err) {
       clearInterval(progressInterval);
       alert(`Import Failed: ${err.message}`);
@@ -290,7 +315,7 @@ const Employees = ({ isReadOnly = false }) => {
     }
   };
 
-  const handleAddEmployee = (e) => {
+  const handleAddEmployee = async (e) => {
     e.preventDefault();
 
     // Validasi prioritas: status karyawan WAJIB dipilih, dan tanggal sesuai status agar
@@ -314,22 +339,118 @@ const Employees = ({ isReadOnly = false }) => {
     }
 
     if (newEmployee.dbId) {
-      updateMutation.mutate({ id: newEmployee.dbId, data: newEmployee });
+      const { originalEmployeeCode, originalFingerPrintId, ...payload } = newEmployee;
+      const newCode = (payload.employeeCode || '').toString().trim();
+      const oldCode = (originalEmployeeCode || '').toString().trim();
+      const newFinger = (payload.fingerPrintId || '').toString().trim();
+      const oldFinger = (originalFingerPrintId || '').toString().trim();
+
+      if (!newCode) {
+        alert('NIK tidak boleh kosong.');
+        setActiveTab('basic');
+        return;
+      }
+
+      if (oldCode && newCode !== oldCode) {
+        try {
+          const chk = await employeeAPI.checkNikDuplicate(newCode, newEmployee.dbId);
+          if (chk.isDuplicate) {
+            alert(`NIK ${newCode} sudah dipakai oleh ${chk.usedBy || 'data lain'}. Gunakan NIK lain.`);
+            setActiveTab('basic');
+            return;
+          }
+        } catch (err) {
+          alert(`Gagal memeriksa ketersediaan NIK: ${err.message}`);
+          return;
+        }
+        const ok = window.confirm(
+          `NIK akan diubah dari ${oldCode} → ${newCode}.\n\n` +
+          `• Username login karyawan ikut berubah menjadi ${newCode}.\n` +
+          `• Riwayat absensi, cuti & gaji tetap aman.\n\nLanjutkan?`
+        );
+        if (!ok) return;
+      }
+
+      if (newFinger !== oldFinger) {
+        if (newFinger) {
+          try {
+            const fpChk = await employeeAPI.checkFingerIdDuplicate(newFinger, newEmployee.dbId);
+            if (fpChk.validFormat === false) {
+              alert(fpChk.message || 'Format ID Sidik Jari tidak valid (maksimal 9 karakter tanpa spasi).');
+              setActiveTab('basic');
+              return;
+            }
+            if (fpChk.isDuplicate) {
+              alert(`ID Sidik Jari ${newFinger} sudah dipakai oleh ${fpChk.usedBy || 'karyawan lain'}. Gunakan ID lain.`);
+              setActiveTab('basic');
+              return;
+            }
+          } catch (err) {
+            alert(`Gagal memeriksa ketersediaan ID Sidik Jari: ${err.message}`);
+            return;
+          }
+        }
+        const willSync = payload.syncToDevices !== false && !!newFinger;
+        const okFp = window.confirm(
+          `ID Sidik Jari (No. AC) akan diubah dari ${oldFinger || '(Kosong)'} → ${newFinger || '(Kosong)'}.\n\n` +
+          (willSync
+            ? `• Sistem akan mengecek konflik & menyinkronkan PIN baru ke mesin fingerprint sebelumnya (sidik jari tetap utuh).\n`
+            : `• Perubahan hanya disimpan di database tanpa menyinkronkan ke mesin.\n`) +
+          `• Riwayat absensi lama di database tetap aman.\n\nLanjutkan?`
+        );
+        if (!okFp) return;
+      }
+
+      updateMutation.mutate({
+        id: newEmployee.dbId,
+        data: {
+          ...payload,
+          employeeCode: newCode,
+          fingerPrintId: newFinger,
+          syncToDevices: payload.syncToDevices !== false
+        }
+      });
     } else {
+      const newFinger = (newEmployee.fingerPrintId || '').toString().trim();
+      if (newFinger) {
+        try {
+          const fpChk = await employeeAPI.checkFingerIdDuplicate(newFinger);
+          if (fpChk.validFormat === false) {
+            alert(fpChk.message || 'Format ID Sidik Jari tidak valid.');
+            setActiveTab('basic');
+            return;
+          }
+          if (fpChk.isDuplicate) {
+            alert(`ID Sidik Jari ${newFinger} sudah dipakai oleh ${fpChk.usedBy || 'karyawan lain'}.`);
+            setActiveTab('basic');
+            return;
+          }
+        } catch (err) {
+          alert(`Gagal memeriksa ketersediaan ID Sidik Jari: ${err.message}`);
+          return;
+        }
+      }
       createMutation.mutate(newEmployee);
     }
   };
 
   const handleEditEmployee = (emp) => {
+    const rawStatus = (emp.status || '').toUpperCase();
+    const normalizedStatus = rawStatus === 'TERMINATED' ? 'Terminated' : (rawStatus === 'ON_LEAVE' || rawStatus === 'ON LEAVE' ? 'On Leave' : 'Active');
     setNewEmployee({
       ...emp,
       dbId: emp.dbId,
       employeeCode: emp.id, 
+      originalEmployeeCode: emp.id,
+      fingerPrintId: emp.fingerPrintId || '',
+      originalFingerPrintId: emp.fingerPrintId || '',
+      syncToDevices: true,
       shiftId: emp.shiftId || '',
-      joinDate: emp.joinDate ? new Date(emp.joinDate).toISOString().split('T')[0] : '',
-      contractEnd: emp.contractEnd ? new Date(emp.contractEnd).toISOString().split('T')[0] : '',
-      birthDate: emp.birthDate ? new Date(emp.birthDate).toISOString().split('T')[0] : '',
-      terminationDate: emp.terminationDate ? new Date(emp.terminationDate).toISOString().split('T')[0] : '',
+      status: normalizedStatus,
+      joinDate: emp.joinDate ? toJakartaDateString(new Date(emp.joinDate)) : '',
+      contractEnd: emp.contractEnd ? toJakartaDateString(new Date(emp.contractEnd)) : '',
+      birthDate: emp.birthDate ? toJakartaDateString(new Date(emp.birthDate)) : '',
+      terminationDate: emp.terminationDate ? toJakartaDateString(new Date(emp.terminationDate)) : '',
       terminationReason: emp.terminationReason || '',
       leaveQuota: emp.leaveQuota ?? 12,
       remainingLeave: emp.remainingLeave ?? 12,
@@ -344,30 +465,135 @@ const Employees = ({ isReadOnly = false }) => {
   };
 
   const handleDownloadTemplate = () => {
+    // Urutan kolom disamakan 100% dengan sheet MASTER pada form.xlsx (Kolom A - AM, 39 kolom)
     const headers = [
-      'NIK', 'Nama', 'Departemen', 'Jabatan', 'Bagian', 'Grade', 'Status Kerja', 
-      'Lama Kontrak', 'Tanggal Masuk', 'Sisa Tanggal Kontrak', 'Email', 'No HP',
-      'NIK KTP', 'No Kartu Keluarga', 'Tanggal Lahir', 'Tempat Lahir', 'Alamat',
-      'Agama', 'Pendidikan Terakhir', 'Jurusan', 'Jumlah Anak', 'Nama Ayah Kandung',
-      'Nama Ibu Kandung', 'Nama Suami/Istri', 'KONTAK DARURAT',
-      'Jenis Kelamin', 'Nama Bank', 'Nomor Rekening',
-      'BPJS TK', 'BPJS Kesehatan', 'NPWP', 'Status PTKP (Pajak)', 'Keterangan'
+      '序 NO',
+      '工號 NIK',
+      '姓名 NAMA',
+      'JABATAN',
+      'BAGIAN',
+      'DEPARTEMENT',
+      'GRADE',
+      'STATUS KERJA',
+      'KONTRAK AWAL',
+      'KONTRAK AKHIR',
+      'TANGGAL MASUK',
+      'CHECK MASA KERJA',
+      'MASA KERJA',
+      'ID Finger Print',
+      'BPJS TK (KPJ)',
+      'BPJS Kesehatan',
+      'NPWP',
+      'NOREK CIMB NIAGA',
+      'No Kartu Keluarga',
+      'NO KTP',
+      'Tanggal Lahir',
+      'Cek Umur',
+      'Usia',
+      'Tempat Lahir',
+      'Alamat',
+      'Status Pernikahan(K/TK)',
+      'TK/K',
+      'Jenis Kelamin ( P/L )',
+      'Agama',
+      'Pendidikan Terakhir',
+      'No HP',
+      'Jumlah Anak',
+      'Nama Ayah Kandung',
+      'Nama Ibu Kandung',
+      'Nama Suami/Istri',
+      'KONTAK DARURAT',
+      'Email',
+      'Keterangan',
+      'Tanggal Keluar'
     ];
 
     const sampleRow = [
-      '001', 'Contoh Karyawan', 'Produksi', 'Operator', 'Line A', 'Grade 1', 'PKWT',
-      '1 Tahun', '2024-01-01', '2025-01-01', 'contoh@email.com', '08123456789',
-      '3275001234560001', 'KK123456789', '1990-05-15', 'Jakarta', 'Jl. Contoh No. 1',
-      'Islam', 'SMA', '-', '2', 'Bapak Contoh',
-      'Ibu Contoh', 'Pasangan Contoh', '08129999999',
-      'L', 'BCA', '1234567890',
-      'TK-12345678', 'BPJS-12345678', 'NPWP-123456789', 'TK/0', 'Catatan karyawan'
+      1,
+      { t: 's', v: '2601010001' },
+      'Contoh Karyawan',
+      'OP',
+      'OP',
+      'Sewing 1',
+      'A',
+      'PKWT',
+      '01/11/2026',
+      '01/02/2027',
+      '04 November 2024',
+      '31 Desember 2026',
+      '2Tahun1Bulan27Hari',
+      { t: 's', v: '101' },
+      { t: 's', v: '26004044553' },
+      { t: 's', v: '0003277763572' },
+      { t: 's', v: '83.805.633.1-437.000' },
+      { t: 's', v: '764047148500' },
+      { t: 's', v: '3213062511220005' },
+      { t: 's', v: '3213062702920007' },
+      '27 Februari 1992',
+      '31 Desember 2026',
+      34,
+      'Subang',
+      'Jl. Contoh No. 1, RT 001/RW 002, Kab. Subang',
+      'Kawin',
+      'K/1',
+      'LAKI - LAKI',
+      'Islam',
+      'SMA',
+      { t: 's', v: '081234567890' },
+      1,
+      'Bapak Contoh',
+      'Ibu Contoh',
+      'Pasangan Contoh',
+      { t: 's', v: '081299999999' },
+      'contoh@email.com',
+      'PKWT',
+      ''
     ];
-    
+
     const ws = XLSX.utils.aoa_to_sheet([headers, sampleRow]);
-    // Style the header row
+    ws['!cols'] = [
+      { wch: 7 },  // NO
+      { wch: 15 }, // NIK
+      { wch: 26 }, // NAMA
+      { wch: 14 }, // JABATAN
+      { wch: 14 }, // BAGIAN
+      { wch: 22 }, // DEPARTEMENT
+      { wch: 10 }, // GRADE
+      { wch: 15 }, // STATUS KERJA
+      { wch: 14 }, // KONTRAK AWAL
+      { wch: 14 }, // KONTRAK AKHIR
+      { wch: 18 }, // TANGGAL MASUK
+      { wch: 18 }, // CHECK MASA KERJA
+      { wch: 20 }, // MASA KERJA
+      { wch: 15 }, // ID Finger Print
+      { wch: 16 }, // BPJS TK (KPJ)
+      { wch: 16 }, // BPJS Kesehatan
+      { wch: 22 }, // NPWP
+      { wch: 18 }, // NOREK CIMB NIAGA
+      { wch: 20 }, // No Kartu Keluarga
+      { wch: 20 }, // NO KTP
+      { wch: 18 }, // Tanggal Lahir
+      { wch: 18 }, // Cek Umur
+      { wch: 8 },  // Usia
+      { wch: 16 }, // Tempat Lahir
+      { wch: 42 }, // Alamat
+      { wch: 22 }, // Status Pernikahan(K/TK)
+      { wch: 8 },  // TK/K
+      { wch: 20 }, // Jenis Kelamin ( P/L )
+      { wch: 12 }, // Agama
+      { wch: 18 }, // Pendidikan Terakhir
+      { wch: 16 }, // No HP
+      { wch: 12 }, // Jumlah Anak
+      { wch: 22 }, // Nama Ayah Kandung
+      { wch: 22 }, // Nama Ibu Kandung
+      { wch: 22 }, // Nama Suami/Istri
+      { wch: 18 }, // KONTAK DARURAT
+      { wch: 28 }, // Email
+      { wch: 18 }, // Keterangan
+      { wch: 15 }  // Tanggal Keluar
+    ];
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Master_Template");
+    XLSX.utils.book_append_sheet(wb, ws, "MASTER");
     writeFileWithDemo(wb, "Template_Master_Karyawan.xlsx");
   };
 
@@ -380,6 +606,7 @@ const Employees = ({ isReadOnly = false }) => {
         section: sectionFilter, 
         position: positionFilter, 
         empStatus: empStatusFilter, 
+        status: statusFilter !== 'All' ? statusFilter : undefined,
         locationId: locationFilter,
         sortBy: sortConfig.key, 
         order: sortConfig.direction, 
@@ -407,8 +634,10 @@ const Employees = ({ isReadOnly = false }) => {
 
       // Map employees to excel format
       const headers = [
-        'NIK', 'Nama', 'Departemen', 'Jabatan', 'Bagian', 'Grade', 'Status Kerja', 
-        'Lama Kontrak', 'Tanggal Masuk', 'Sisa Tanggal Kontrak', 'Sisa Kontrak (Hari)', 'Email', 'No HP',
+        'NIK', 'Nama', 'Departemen', 'Jabatan', 'Bagian', 'Grade', 'Status', 'Status Kerja', 
+        'Lama Kontrak', 'Tanggal Masuk', 'Sisa Tanggal Kontrak', 'Sisa Kontrak (Hari)', 
+        'Tanggal Keluar', 'Alasan Keluar',
+        'Email', 'No HP',
         'NIK KTP', 'No Kartu Keluarga', 'Tanggal Lahir', 'Tempat Lahir', 'Alamat',
         'Agama', 'Pendidikan Terakhir', 'Jurusan', 'Jumlah Anak', 'Nama Ayah Kandung',
         'Nama Ibu Kandung', 'Nama Suami/Istri', 'KONTAK DARURAT',
@@ -417,22 +646,25 @@ const Employees = ({ isReadOnly = false }) => {
       ];
 
       const rows = res.data.map(emp => [
-        emp.employeeCode || emp.id || '',
+        { t: 's', v: String(emp.employeeCode || emp.id || '') },
         emp.name || '',
         emp.dept || '',
         emp.position || '',
         emp.section || '',
         emp.grade || '',
+        emp.status || '',
         emp.employmentStatus || '',
         emp.contractDuration || '',
-        emp.joinDate ? new Date(emp.joinDate).toISOString().split('T')[0] : '',
-        emp.contractEnd ? new Date(emp.contractEnd).toISOString().split('T')[0] : '',
+        emp.joinDate ? toJakartaDateString(new Date(emp.joinDate)) : '',
+        emp.contractEnd ? toJakartaDateString(new Date(emp.contractEnd)) : '',
         getRemainingDays(emp.contractEnd),
+        emp.terminationDate ? toJakartaDateString(new Date(emp.terminationDate)) : '',
+        emp.terminationReason || '',
         emp.email || '',
         emp.phone || '',
-        emp.idNumber || '',
-        emp.kkNumber || '',
-        emp.birthDate ? new Date(emp.birthDate).toISOString().split('T')[0] : '',
+        emp.idNumber ? { t: 's', v: String(emp.idNumber) } : '',
+        emp.kkNumber ? { t: 's', v: String(emp.kkNumber) } : '',
+        emp.birthDate ? toJakartaDateString(new Date(emp.birthDate)) : '',
         emp.birthPlace || '',
         emp.address || '',
         emp.religion || '',
@@ -445,7 +677,7 @@ const Employees = ({ isReadOnly = false }) => {
         emp.emergencyContact || '',
         emp.gender || '',
         emp.bankName || '',
-        emp.bankAccountNumber || '',
+        emp.bankAccountNumber ? { t: 's', v: String(emp.bankAccountNumber) } : '',
         emp.bpjsTk || '',
         emp.bpjsKesehatan || '',
         emp.npwp || '',
@@ -478,32 +710,46 @@ const Employees = ({ isReadOnly = false }) => {
     queryFn: () => employeeAPI.getAll({ limit: 10000, excludeBhl: true })
   });
   const allEmployees = allEmployeesData?.data || [];
-  const pendingBiometricsCount = allEmployees.filter(e => e.faceIdDisplay !== 'Enrolled').length;
-  const totalActiveEmployees = allEmployees.filter(e => e.status === 'Active' || e.status === 'On Leave').length;
-  const withoutFingerCount = allEmployees.filter(e => !e.fingerPrintId).length;
+  const activeEmployees = allEmployees.filter(e => {
+    const s = (e.status || '').toUpperCase();
+    const empSt = (e.employmentStatus || '').toUpperCase();
+    const isOut = s === 'TERMINATED' || !!e.terminationDate || empSt.includes('KELUAR') || empSt.includes('OUT');
+    return !isOut && s === 'ACTIVE';
+  });
+  const activeAndOnLeaveEmployees = allEmployees.filter(e => {
+    const s = (e.status || '').toUpperCase();
+    const empSt = (e.employmentStatus || '').toUpperCase();
+    const isOut = s === 'TERMINATED' || !!e.terminationDate || empSt.includes('KELUAR') || empSt.includes('OUT');
+    return !isOut && (s === 'ACTIVE' || s === 'ON LEAVE' || s === 'ON_LEAVE');
+  });
+  const totalActiveEmployees = activeEmployees.length;
+  const pendingBiometricsCount = activeEmployees.filter(e => e.faceStatus !== 'ENROLLED' && e.faceIdDisplay !== 'Enrolled').length;
+  const withoutFingerCount = activeEmployees.filter(e => !e.fingerPrintId).length;
 
   return (
-    <div className="space-y-8 pb-12 animate-in fade-in duration-500">
-      <div className="print:hidden space-y-8">
+    <div className="space-y-4 pb-8 animate-in fade-in duration-500">
+      <div className="print:hidden space-y-4">
       {/* 1. Page Header */}
-      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-6 px-1">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 px-1">
         <div className="space-y-1">
-          <div className="flex items-center gap-3 text-foreground/70">
-            <div className="w-6 h-6 rounded-md bg-card border border-border flex items-center justify-center">
+          <div className="flex items-center gap-2.5 text-foreground/70">
+            <div className="w-5 h-5 rounded-md bg-card border border-border flex items-center justify-center">
               <ShieldCheck className="w-3 h-3 text-foreground/50" />
             </div>
             <span className="text-[10px] font-bold uppercase tracking-wider">{t('employees.adminOversight')}</span>
             <div className="w-1 h-1 rounded-full bg-slate-300" />
             <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">{t('employees.subtitle')}</span>
           </div>
-          <h1 className="text-3xl font-bold text-foreground tracking-tight flex items-center gap-4">
+          <h1 className="text-2xl font-bold text-foreground tracking-tight flex items-center gap-3">
             {t('employees.title')}
-            <div className="px-3 py-1 rounded-lg bg-blue-50 border border-blue-100 text-blue-600 text-[10px] font-bold uppercase tracking-wider shadow-sm flex items-center gap-2">
+            <div className="px-2.5 py-0.5 rounded-lg bg-blue-50 border border-blue-100 text-blue-600 text-[10px] font-bold uppercase tracking-wider shadow-sm flex items-center gap-1.5">
               <div className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse" />
               {t('employees.activeDb')}
             </div>
           </h1>
-              <div className="flex flex-wrap items-center gap-3">
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
           {!isReadOnly && (
             <button 
               onClick={() => {
@@ -511,18 +757,18 @@ const Employees = ({ isReadOnly = false }) => {
                 setActiveTab('basic');
                 setAddModalOpen(true);
               }} 
-              className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.98]"
+              className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-[0.98]"
             >
-              <UserPlus className="w-4 h-4" /> {t('employees.addEmp')}
+              <UserPlus className="w-3.5 h-3.5" /> {t('employees.addEmp')}
             </button>
           )}
           
           {!isReadOnly && (
             <button 
               onClick={() => setImportModalOpen(true)} 
-              className="flex items-center gap-2 bg-card hover:bg-secondary px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-foreground/80 hover:text-foreground transition-all border border-border shadow-sm active:scale-95 group"
+              className="flex items-center gap-1.5 bg-card hover:bg-secondary px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider text-foreground/80 hover:text-foreground transition-all border border-border shadow-sm active:scale-95 group"
             >
-              <FileSpreadsheet className="w-4 h-4 text-emerald-600 group-hover:scale-110 transition-transform" />
+              <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600 group-hover:scale-110 transition-transform" />
               {t('employees.importExcel')}
             </button>
           )}
@@ -530,9 +776,9 @@ const Employees = ({ isReadOnly = false }) => {
           {!isReadOnly && (
             <button 
               onClick={handleDownloadTemplate} 
-              className="flex items-center gap-2 bg-card hover:bg-secondary px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-foreground/80 hover:text-foreground transition-all border border-border shadow-sm active:scale-95 group"
+              className="flex items-center gap-1.5 bg-card hover:bg-secondary px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider text-foreground/80 hover:text-foreground transition-all border border-border shadow-sm active:scale-95 group"
             >
-              <Download className="w-4 h-4 text-foreground/70 group-hover:scale-110 transition-transform" />
+              <Download className="w-3.5 h-3.5 text-foreground/70 group-hover:scale-110 transition-transform" />
               {t('employees.excelTemplate')}
             </button>
           )}
@@ -540,47 +786,48 @@ const Employees = ({ isReadOnly = false }) => {
           <button 
             onClick={handleExportToExcel}
             disabled={isExporting}
-            className="flex items-center gap-2 bg-card hover:bg-secondary px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-foreground/80 hover:text-foreground transition-all border border-border shadow-sm active:scale-95 disabled:opacity-50 group"
+            className="flex items-center gap-1.5 bg-card hover:bg-secondary px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider text-foreground/80 hover:text-foreground transition-all border border-border shadow-sm active:scale-95 disabled:opacity-50 group"
           >
             {isExporting ? (
-              <Loader2 className="w-4 h-4 text-blue-600 animate-spin" />
+              <Loader2 className="w-3.5 h-3.5 text-blue-600 animate-spin" />
             ) : (
-              <FileSpreadsheet className="w-4 h-4 text-blue-600 group-hover:scale-110 transition-transform" />
+              <FileSpreadsheet className="w-3.5 h-3.5 text-blue-600 group-hover:scale-110 transition-transform" />
             )}
             {t('employees.exportExcel')}
           </button>
         </div>
-      </div>    </div>
+      </div>
 
       {/* 2. Dashboard Information Cards */}
-      <div className={`grid grid-cols-1 sm:grid-cols-2 ${isReadOnly ? 'lg:grid-cols-2' : 'lg:grid-cols-4'} gap-5 px-1`}>
+      <div className={`grid grid-cols-1 sm:grid-cols-2 ${isReadOnly ? 'lg:grid-cols-2' : 'lg:grid-cols-4'} gap-3 px-1`}>
         {/* Card 1: Total Karyawan */}
         <div 
           onClick={() => {
             setSelectedStatsFilter('');
+            setStatusFilter('ACTIVE');
             setPage(1);
           }}
-          className={`p-5 border rounded-2xl shadow-sm flex items-center justify-between transition-all group cursor-pointer active:scale-[0.98] ${
+          className={`p-3.5 border rounded-2xl shadow-sm flex items-center justify-between transition-all group cursor-pointer active:scale-[0.98] ${
             selectedStatsFilter === '' 
               ? 'border-blue-500 bg-blue-50/20 ring-2 ring-blue-500/20' 
               : 'bg-card border-border hover:border-blue-300'
           }`}
         >
-          <div className="space-y-1.5">
-            <span className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider">{t('employees.stats.totalEmp')}</span>
-            <div className="text-2xl font-bold text-foreground tracking-tight">
-              {allEmployees.length} <span className="text-xs text-foreground/70 font-medium">{t('employees.stats.people')}</span>
+          <div className="space-y-0.5 min-w-0">
+            <span className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider block truncate">{t('employees.stats.totalEmp')}</span>
+            <div className="text-xl font-bold text-foreground tracking-tight">
+              {totalActiveEmployees} <span className="text-xs text-foreground/70 font-medium">{t('employees.stats.people')}</span>
             </div>
-            <p className="text-[10px] text-foreground/70 font-semibold uppercase tracking-wider">
-              {totalActiveEmployees} {t('employees.stats.activeOnLeave')}
+            <p className="text-[10px] text-foreground/70 font-semibold uppercase tracking-wider truncate">
+              {activeAndOnLeaveEmployees.length} {t('employees.stats.activeOnLeave')}
             </p>
           </div>
-          <div className={`w-12 h-12 rounded-xl flex items-center justify-center border transition-all shadow-sm ${
+          <div className={`w-10 h-10 shrink-0 rounded-xl flex items-center justify-center border transition-all shadow-sm ${
             selectedStatsFilter === ''
               ? 'bg-blue-600 text-white border-blue-600'
               : 'bg-blue-50 text-blue-600 border-blue-100 group-hover:bg-blue-600 group-hover:text-white'
           }`}>
-            <Users className="w-5 h-5" />
+            <Users className="w-4 h-4" />
           </div>
         </div>
 
@@ -588,27 +835,27 @@ const Employees = ({ isReadOnly = false }) => {
         {!isReadOnly && (
           <div 
             onClick={() => handleStatsFilterChange('noFingerprint')}
-            className={`p-5 border rounded-2xl shadow-sm flex items-center justify-between transition-all group cursor-pointer active:scale-[0.98] ${
+            className={`p-3.5 border rounded-2xl shadow-sm flex items-center justify-between transition-all group cursor-pointer active:scale-[0.98] ${
               selectedStatsFilter === 'noFingerprint' 
                 ? 'border-rose-500 bg-rose-50/20 ring-2 ring-rose-500/20' 
                 : 'bg-card border-border hover:border-rose-300'
             }`}
           >
-            <div className="space-y-1.5">
-              <span className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider">{t('employees.stats.noFingerprint')}</span>
-              <div className="text-2xl font-bold text-rose-600 tracking-tight">
+            <div className="space-y-0.5 min-w-0">
+              <span className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider block truncate">{t('employees.stats.noFingerprint')}</span>
+              <div className="text-xl font-bold text-rose-600 tracking-tight">
                 {withoutFingerCount} <span className="text-xs text-foreground/70 font-medium">{t('employees.stats.people')}</span>
               </div>
-              <p className="text-[10px] text-rose-500 font-semibold uppercase tracking-wider">
+              <p className="text-[10px] text-rose-500 font-semibold uppercase tracking-wider truncate">
                 {t('employees.stats.fingerprintReg')}
               </p>
             </div>
-            <div className={`w-12 h-12 rounded-xl flex items-center justify-center border transition-all shadow-sm ${
+            <div className={`w-10 h-10 shrink-0 rounded-xl flex items-center justify-center border transition-all shadow-sm ${
               selectedStatsFilter === 'noFingerprint'
                 ? 'bg-rose-600 text-white border-rose-600'
                 : 'bg-rose-50 text-rose-600 border-rose-100 group-hover:bg-rose-600 group-hover:text-white'
             }`}>
-              <Fingerprint className="w-5 h-5" />
+              <Fingerprint className="w-4 h-4" />
             </div>
           </div>
         )}
@@ -617,27 +864,27 @@ const Employees = ({ isReadOnly = false }) => {
         {!isReadOnly && (
           <div 
             onClick={() => handleStatsFilterChange('noFace')}
-            className={`p-5 border rounded-2xl shadow-sm flex items-center justify-between transition-all group cursor-pointer active:scale-[0.98] ${
+            className={`p-3.5 border rounded-2xl shadow-sm flex items-center justify-between transition-all group cursor-pointer active:scale-[0.98] ${
               selectedStatsFilter === 'noFace' 
                 ? 'border-amber-500 bg-amber-50/20 ring-2 ring-amber-500/20' 
                 : 'bg-card border-border hover:border-amber-300'
             }`}
           >
-            <div className="space-y-1.5">
-              <span className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider">{t('employees.stats.noFace')}</span>
-              <div className="text-2xl font-bold text-amber-600 tracking-tight">
+            <div className="space-y-0.5 min-w-0">
+              <span className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider block truncate">{t('employees.stats.noFace')}</span>
+              <div className="text-xl font-bold text-amber-600 tracking-tight">
                 {pendingBiometricsCount} <span className="text-xs text-foreground/70 font-medium">{t('employees.stats.people')}</span>
               </div>
-              <p className="text-[10px] text-amber-500 font-semibold uppercase tracking-wider">
+              <p className="text-[10px] text-amber-500 font-semibold uppercase tracking-wider truncate">
                 {t('employees.stats.cctvReg')}
               </p>
             </div>
-            <div className={`w-12 h-12 rounded-xl flex items-center justify-center border transition-all shadow-sm ${
+            <div className={`w-10 h-10 shrink-0 rounded-xl flex items-center justify-center border transition-all shadow-sm ${
               selectedStatsFilter === 'noFace'
                 ? 'bg-amber-600 text-white border-amber-600'
                 : 'bg-amber-50 text-amber-600 border-amber-100 group-hover:bg-amber-600 group-hover:text-white'
             }`}>
-              <ScanFace className="w-5 h-5" />
+              <ScanFace className="w-4 h-4" />
             </div>
           </div>
         )}
@@ -648,28 +895,28 @@ const Employees = ({ isReadOnly = false }) => {
             const prefix = window.location.pathname.startsWith('/director') ? '/director' : (window.location.pathname.startsWith('/manager') ? '/manager' : '/admin');
             navigate(`${prefix}/contracts`, { state: { filter: 'critical' } });
           }}
-          className="bg-card p-5 border border-border rounded-2xl shadow-sm flex items-center justify-between hover:border-orange-300 transition-all group cursor-pointer active:scale-[0.98]"
+          className="bg-card p-3.5 border border-border rounded-2xl shadow-sm flex items-center justify-between hover:border-orange-300 transition-all group cursor-pointer active:scale-[0.98]"
         >
-          <div className="space-y-1.5">
-            <span className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider">{t('employees.stats.expiringContract')}</span>
-            <div className="text-2xl font-bold text-orange-600 tracking-tight">
+          <div className="space-y-0.5 min-w-0">
+            <span className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider block truncate">{t('employees.stats.expiringContract')}</span>
+            <div className="text-xl font-bold text-orange-600 tracking-tight">
               {criticalAlertsCount} <span className="text-xs text-foreground/70 font-medium">{t('employees.stats.people')}</span>
             </div>
-            <p className="text-[10px] text-orange-500 font-semibold uppercase tracking-wider">
+            <p className="text-[10px] text-orange-500 font-semibold uppercase tracking-wider truncate">
               {t('employees.stats.expires30Days')}
             </p>
           </div>
-          <div className="w-12 h-12 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center border border-orange-100 group-hover:bg-orange-600 group-hover:text-white transition-all shadow-sm">
-            <FileText className="w-5 h-5" />
+          <div className="w-10 h-10 shrink-0 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center border border-orange-100 group-hover:bg-orange-600 group-hover:text-white transition-all shadow-sm">
+            <FileText className="w-4 h-4" />
           </div>
         </div>
       </div>
 
       {/* 3. Aksi Massal & Integrasi Toolbar */}
       {!isReadOnly && (
-        <div className="bg-secondary border border-border p-4 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4 px-5">
-          <div className="flex items-center gap-3">
-            <div className="w-2.5 h-2.5 rounded-full bg-blue-600 animate-pulse" />
+        <div className="bg-secondary border border-border py-2.5 px-4 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="w-2 h-2 rounded-full bg-blue-600 animate-pulse" />
             <span className="text-xs font-bold text-foreground uppercase tracking-wider">
               {t('employees.bulk.title')}
             </span>
@@ -678,7 +925,7 @@ const Employees = ({ isReadOnly = false }) => {
           <div className="flex flex-wrap gap-2">
             <button 
               onClick={() => setQuickShiftModalOpen(true)} 
-              className="bg-card border border-border text-foreground hover:border-blue-300 hover:text-blue-600 font-bold py-2.5 px-4 rounded-xl flex items-center gap-2 text-xs uppercase tracking-wider shadow-sm transition-all active:scale-95 cursor-pointer group"
+              className="bg-card border border-border text-foreground hover:border-blue-300 hover:text-blue-600 font-bold py-1.5 px-3 rounded-xl flex items-center gap-1.5 text-xs uppercase tracking-wider shadow-sm transition-all active:scale-95 cursor-pointer group"
             >
               <RefreshCw className="w-3.5 h-3.5 text-blue-600 group-hover:scale-110 transition-transform" />
               {t('employees.bulk.changeShift')}
@@ -696,7 +943,7 @@ const Employees = ({ isReadOnly = false }) => {
                   setTimeout(() => { setPrintBulkIDCards(null); }, 1000);
                 }, 1000);
               }} 
-              className="bg-card border border-border text-foreground hover:border-indigo-300 hover:text-indigo-600 font-bold py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 text-xs uppercase tracking-wider shadow-sm transition-all active:scale-95 cursor-pointer group"
+              className="bg-card border border-border text-foreground hover:border-indigo-300 hover:text-indigo-600 font-bold py-1.5 px-3 rounded-xl flex items-center justify-center gap-1.5 text-xs uppercase tracking-wider shadow-sm transition-all active:scale-95 cursor-pointer group"
             >
               <Printer className="w-3.5 h-3.5 text-indigo-500 group-hover:scale-110 transition-transform" /> 
               {t('employees.bulk.printId')}
@@ -704,7 +951,7 @@ const Employees = ({ isReadOnly = false }) => {
   
             <button 
               onClick={() => navigate('/admin/contracts')} 
-              className="bg-card border border-border text-foreground hover:border-orange-300 hover:text-orange-600 font-bold py-2.5 px-4 rounded-xl flex items-center gap-2 text-xs uppercase tracking-wider shadow-sm transition-all active:scale-95 cursor-pointer relative group"
+              className="bg-card border border-border text-foreground hover:border-orange-300 hover:text-orange-600 font-bold py-1.5 px-3 rounded-xl flex items-center gap-1.5 text-xs uppercase tracking-wider shadow-sm transition-all active:scale-95 cursor-pointer relative group"
             >
               <FileText className="w-3.5 h-3.5 text-orange-500 group-hover:scale-110 transition-transform" />
               {t('employees.bulk.contracts')}
@@ -717,7 +964,7 @@ const Employees = ({ isReadOnly = false }) => {
   
             <button 
               onClick={() => navigate('/admin/terminated')} 
-              className="bg-card border border-border text-foreground hover:border-rose-300 hover:text-rose-600 font-bold py-2.5 px-4 rounded-xl flex items-center gap-2 text-xs uppercase tracking-wider shadow-sm transition-all active:scale-95 cursor-pointer group"
+              className="bg-card border border-border text-foreground hover:border-rose-300 hover:text-rose-600 font-bold py-1.5 px-3 rounded-xl flex items-center gap-1.5 text-xs uppercase tracking-wider shadow-sm transition-all active:scale-95 cursor-pointer group"
             >
               <UserMinus className="w-3.5 h-3.5 text-rose-500 group-hover:scale-110 transition-transform" />
               {t('navigation.terminated')}
@@ -727,8 +974,8 @@ const Employees = ({ isReadOnly = false }) => {
       )}
 
       {/* 2. Global Filter Matrix */}
-      <div className="bg-card p-6 border border-border rounded-2xl shadow-sm mb-6">
-        <div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-6 gap-5">
+      <div className="bg-card p-4 border border-border rounded-2xl shadow-sm">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-7 gap-3">
           <div className="space-y-2">
             <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1">{t('employees.filters.search')}</label>
             <div className="relative group">
@@ -812,6 +1059,25 @@ const Employees = ({ isReadOnly = false }) => {
           </div>
 
           <div className="space-y-2">
+            <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1">Status Karyawan</label>
+            <div className="relative">
+              <select 
+                value={statusFilter} 
+                onChange={e => setStatusFilter(e.target.value)} 
+                className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 cursor-pointer appearance-none transition-all"
+              >
+                <option value="ACTIVE">Hanya Aktif</option>
+                <option value="All">Semua Status</option>
+                <option value="ON_LEAVE">Sedang Cuti</option>
+                <option value="TERMINATED">Sudah Keluar</option>
+              </select>
+              <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
+                <Filter className="w-4 h-4 text-foreground/50" />
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2">
             <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1">Cabang / Lokasi</label>
             <div className="relative">
               <select 
@@ -829,6 +1095,21 @@ const Employees = ({ isReadOnly = false }) => {
           </div>
         </div>
       </div>
+
+      {statusFilter === 'TERMINATED' && (
+        <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-rose-800 animate-in fade-in">
+          <div className="flex items-center gap-2.5">
+            <UserMinus className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>Menampilkan data <strong>Karyawan Keluar (Terminated)</strong>. Anda dapat melihat analisis masa kerja, kategori alasan, atau mengunduh laporan khusus di halaman monitoring.</span>
+          </div>
+          <button
+            onClick={() => navigate('/admin/terminated')}
+            className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-bold text-[10px] uppercase tracking-wider shrink-0 transition-all flex items-center gap-1.5 shadow-sm active:scale-95 cursor-pointer"
+          >
+            Buka Karyawan Keluar <ChevronRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       <EmployeeTable
         isReadOnly={isReadOnly}
@@ -893,7 +1174,7 @@ const Employees = ({ isReadOnly = false }) => {
                         <ShieldCheck className="w-4 h-4 text-blue-600" />
                         <span className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">Protocol</span>
                       </div>
-                      <p className="text-xs text-foreground/80 leading-relaxed font-medium">Auto collision detection active. Duplicate NIKs will be skipped.</p>
+                      <p className="text-xs text-foreground/80 leading-relaxed font-medium">Mendukung format MASTER (form.xlsx) & template sistem. NIK yang sudah ada otomatis diperbarui, NIK baru ditambahkan.</p>
                     </div>
                     <div className="bg-secondary p-4 rounded-2xl border border-border group hover:border-blue-200 transition-all">
                       <div className="flex items-center gap-2 mb-2">
@@ -1068,6 +1349,13 @@ const Employees = ({ isReadOnly = false }) => {
         </div>
       )}
 
+      <EmployeeOnboardingDeviceModal
+        isOpen={!!onboardingEmployee}
+        employee={onboardingEmployee}
+        devices={devices}
+        onClose={() => setOnboardingEmployee(null)}
+        onSynced={() => invalidateEmployeeStats()}
+      />
 
       </div>
 

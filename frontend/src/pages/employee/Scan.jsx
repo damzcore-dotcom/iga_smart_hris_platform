@@ -3,33 +3,44 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { attendanceAPI, authAPI, settingsAPI } from '../../services/api';
-
-const getDistance = (lat1, lon1, lat2, lon2) => {
-  const R = 6371e3; // metres
-  const phi1 = (lat1 * Math.PI) / 180;
-  const phi2 = (lat2 * Math.PI) / 180;
-  const deltaPhi = ((lat2 - lat1) * Math.PI) / 180;
-  const deltaLambda = ((lon2 - lon1) * Math.PI) / 180;
-
-  const a =
-    Math.sin(deltaPhi / 2) * Math.sin(deltaPhi / 2) +
-    Math.cos(phi1) * Math.cos(phi2) * Math.sin(deltaLambda / 2) * Math.sin(deltaLambda / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-
-  return R * c; // in metres
-};
-import { 
-  ChevronLeft, 
+import {
+  ChevronLeft,
   ShieldCheck,
   Loader2,
   CheckCircle2,
   ScanFace,
-  XCircle
+  XCircle,
+  RefreshCw,
+  MapPin,
+  Eye
 } from 'lucide-react';
-import { verifyRealLocation } from '../../utils/geoUtils';
+import {
+  acquireAccurateLocation,
+  getDistanceMeters,
+  computeEffectiveRadius,
+  DEFAULT_MAX_GPS_ACCURACY,
+  DEFAULT_GPS_ACCURACY_TOLERANCE
+} from '../../utils/geoUtils';
 import Webcam from 'react-webcam';
 import { loadFaceModels, faceapi, areModelsLoaded } from '../../utils/faceModelLoader';
 import { encryptData, decryptData } from '../../utils/cryptoUtils';
+
+const pointDist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+const calcEyeAspectRatio = (eyePts) => {
+  if (!eyePts || eyePts.length < 6) return 0.3;
+  const v1 = pointDist(eyePts[1], eyePts[5]);
+  const v2 = pointDist(eyePts[2], eyePts[4]);
+  const h = pointDist(eyePts[0], eyePts[3]);
+  return h > 0 ? (v1 + v2) / (2 * h) : 0.3;
+};
+
+const getGpsQualityBadge = (accuracy) => {
+  if (!Number.isFinite(accuracy)) return { label: 'GPS --', cls: 'bg-slate-700/70 border-white/15 text-white/70', dot: 'bg-slate-400' };
+  if (accuracy <= 25) return { label: `GPS ±${Math.round(accuracy)}m`, cls: 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300', dot: 'bg-emerald-400' };
+  if (accuracy <= 80) return { label: `GPS ±${Math.round(accuracy)}m`, cls: 'bg-amber-500/20 border-amber-400/40 text-amber-300', dot: 'bg-amber-400' };
+  return { label: `GPS ±${Math.round(accuracy)}m`, cls: 'bg-rose-500/20 border-rose-400/40 text-rose-300', dot: 'bg-rose-400' };
+};
 
 const Scan = () => {
   const { t } = useTranslation();
@@ -40,15 +51,37 @@ const Scan = () => {
   const queryClient = useQueryClient();
   const [scanStatus, setScanStatus] = useState('loading'); // loading, ready, detecting, verifying, success, error
   const [error, setError] = useState(null);
-  const [statusText, setStatusText] = useState('Memuat model wajah...');
-  
-  const coordsRef = useRef(null);
-  const [modelsReady, setModelsReady] = useState(false);
-  const [gpsReady, setGpsReady] = useState(false);
-  const [geofenceStatus, setGeofenceStatus] = useState({ checked: false, isInside: false, distance: null, name: '', radius: 100 });
+  const [statusText, setStatusText] = useState('Memuat model wajah & konfigurasi...');
 
-  // Face guide
-  const [faceGuideStatus, setFaceGuideStatus] = useState('none');
+  const coordsRef = useRef(null);
+  const gpsCancelRef = useRef(null);
+  const [modelsReady, setModelsReady] = useState(false);
+  const [configReady, setConfigReady] = useState(false);
+  const [gpsReady, setGpsReady] = useState(false);
+  const [isRefreshingGps, setIsRefreshingGps] = useState(false);
+  const [gpsSampleInfo, setGpsSampleInfo] = useState(null);
+  const [gpsAccuracy, setGpsAccuracy] = useState(null);
+  const [gpsError, setGpsError] = useState(null);
+
+  const [attendanceConfig, setAttendanceConfig] = useState({
+    maxGpsAccuracy: DEFAULT_MAX_GPS_ACCURACY,
+    gpsAccuracyTolerance: DEFAULT_GPS_ACCURACY_TOLERANCE,
+    strictGeofencing: false,
+    geofenceOnCheckOut: true,
+    livenessDetection: true,
+  });
+  const [allowedLocations, setAllowedLocations] = useState([]);
+  const [geofenceStatus, setGeofenceStatus] = useState({
+    checked: false,
+    isInside: true,
+    distance: null,
+    name: '',
+    radius: 100,
+    effectiveRadius: 100,
+  });
+
+  // Face guide & Quality Gate
+  const [faceGuideStatus, setFaceGuideStatus] = useState('none'); // none, not-detected, too-far, off-center, detected
   const webcamRef = useRef(null);
   const faceGuideRef = useRef(null);
   const stableCountRef = useRef(0);
@@ -56,56 +89,79 @@ const Scan = () => {
   const boxHistoryRef = useRef([]);
   const lastImageSrcRef = useRef(null);
 
-  // Blink Detection Refs and State
-  const [blinkStatus, setBlinkStatus] = useState('waiting'); // waiting, detected
+  // Active Blink Liveness Refs and State
+  const [blinkStatus, setBlinkStatus] = useState('waiting'); // waiting, eyes-closed, detected
   const blinkDetectedRef = useRef(false);
   const wasEyesOpenRef = useRef(false);
-  const consecutiveClosedRef = useRef(0);
-  const loopCountRef = useRef(0);
-  const earBaselineRef = useRef(0); // baseline EAR mata terbuka (adaptif per individu/pencahayaan)
-  const scanStartTimeRef = useRef(0); // timestamp mulai liveness (timeout berbasis waktu)
+  const eyesClosedSeenRef = useRef(false);
+  const earBaselineSamplesRef = useRef([]);
+  const earBaselineRef = useRef(0.29);
+  const scanStartTimeRef = useRef(0);
 
   const user = authAPI.getStoredUser();
-  const empId = user?.employee?.id;
-  const isGeofenceBlocked = !isCheckOut && geofenceStatus.checked && !geofenceStatus.isInside;
+  const [resolvedEmpId, setResolvedEmpId] = useState(user?.employee?.id || null);
+  const [faceNotEnrolled, setFaceNotEnrolled] = useState(false);
+  const [cameraError, setCameraError] = useState(null);
+  const empId = resolvedEmpId;
+
+  const isGeofenceRequired = attendanceConfig.strictGeofencing && (!isCheckOut || attendanceConfig.geofenceOnCheckOut);
+  const isGeofenceBlocked = isGeofenceRequired && geofenceStatus.checked && !geofenceStatus.isInside;
+  const isGpsBlocked = isGeofenceRequired && !!gpsError;
+  const livenessRequired = attendanceConfig.livenessDetection !== false;
 
   const getGuideMessage = () => {
+    if (faceGuideStatus === 'too-far') return 'Dekatkan wajah Anda ke kamera';
+    if (faceGuideStatus === 'off-center') return 'Posisikan wajah tepat di tengah lingkaran';
     if (faceGuideStatus !== 'detected') return t('employee.scanPage.guideAlign', 'Arahkan wajah ke lingkaran');
+    if (livenessRequired) {
+      if (blinkStatus === 'detected') return 'Kedipan terverifikasi! Memproses...';
+      if (blinkStatus === 'eyes-closed') return 'Mata tertutup... silakan buka kembali';
+      return 'Wajah pas! Silakan KEDIPKAN MATA 1x';
+    }
     return t('employee.scanPage.guideVerified', 'Wajah terdeteksi! Tahan posisi...');
   };
 
-  const translateStatusText = (text) => {
-    if (!text) return '';
-    if (text === 'Memuat model wajah...') return t('employee.scanPage.loadingModels', 'Memuat model wajah...');
-    if (text === 'Memverifikasi lokasi GPS...') return t('employee.scanPage.verifyingGps', 'Memverifikasi lokasi GPS...');
-    if (text === 'Arahkan wajah Anda ke kamera') return t('employee.scanPage.alignFace', 'Arahkan wajah Anda ke kamera');
-    if (text === 'Memverifikasi wajah...') return t('employee.scanPage.verifyingFace', 'Memverifikasi wajah...');
-    if (text === 'Wajah terverifikasi! Mencatat kehadiran...') return t('employee.scanPage.faceVerifiedRecording', 'Wajah terverifikasi! Mencatat kehadiran...');
-    if (text === 'Menganalisis wajah...') return t('employee.scanPage.analyzingFace', 'Menganalisis wajah...');
-    if (text === 'Berhasil!') return t('common.success', 'Berhasil!');
-    if (text.includes('Offline!')) {
-      return t('employee.scanPage.offlineSaved', 'Offline! Absen disimpan di HP. Segera dapatkan sinyal agar data terkirim otomatis.');
+  const evaluateGeofence = useCallback((coords, locs, cfg) => {
+    if (!coords) {
+      setGeofenceStatus({ checked: false, isInside: !isGeofenceRequired, distance: null, name: '', radius: 100, effectiveRadius: 100 });
+      return;
     }
-    return text;
-  };
+    if (!locs || locs.length === 0) {
+      setGeofenceStatus({ checked: true, isInside: true, distance: 0, name: 'Tanpa batas', radius: 0, effectiveRadius: 0 });
+      return;
+    }
 
-  const translateError = (err) => {
-    if (!err) return '';
-    if (err.includes('Gagal memuat model wajah')) return t('employee.scanPage.errorLoadModels', 'Gagal memuat model wajah. Coba muat ulang halaman.');
-    if (err.includes('Wajah tidak cocok dengan akun Anda')) {
-      const match = err.match(/\(Terdeteksi:\s*(.*?)\)/);
-      const name = match ? match[1] : 'Unknown';
-      return t('employee.scanPage.faceMismatch', 'Wajah tidak cocok dengan akun Anda! (Terdeteksi: {{name}})', { name });
+    let isInside = false;
+    let nearestDist = Infinity;
+    let matchedLoc = null;
+    let matchedEffRadius = 100;
+
+    for (const loc of locs) {
+      const dist = getDistanceMeters(coords.lat, coords.lng, parseFloat(loc.lat), parseFloat(loc.lng));
+      const { effectiveRadius } = computeEffectiveRadius(loc.radius, coords.accuracy || 0, cfg.gpsAccuracyTolerance);
+      if (dist <= effectiveRadius) {
+        if (!isInside || dist < nearestDist) {
+          isInside = true;
+          matchedLoc = loc;
+          nearestDist = dist;
+          matchedEffRadius = Math.round(effectiveRadius);
+        }
+      } else if (!isInside && dist < nearestDist) {
+        nearestDist = dist;
+        matchedLoc = loc;
+        matchedEffRadius = Math.round(effectiveRadius);
+      }
     }
-    if (err.includes('Wajah tidak dikenali dalam sistem')) return t('employee.scanPage.faceNotRecognized', 'Wajah tidak dikenali dalam sistem.');
-    if (err.includes('Gagal memverifikasi wajah')) return t('employee.scanPage.failedVerifyFace', 'Gagal memverifikasi wajah.');
-    if (err.includes('Wajah tidak terdeteksi')) return t('employee.scanPage.faceNotDetected', 'Wajah tidak terdeteksi. Pastikan posisi wajah di tengah frame.');
-    if (err.includes('Gagal memindai wajah')) return t('employee.scanPage.failedScanFace', 'Gagal memindai wajah.');
-    if (err.includes('Verifikasi Liveness Gagal')) return t('employee.scanPage.livenessFailed', 'Waktu verifikasi habis. Pastikan wajah berada di dalam lingkaran.');
-    if (err.includes('Gagal memproses absensi')) return t('employee.scanPage.failedProcessAttendance', 'Gagal memproses absensi.');
-    if (err === 'Cabang ditugaskan tidak ditemukan') return t('employee.scanPage.noAssignedBranch', 'Cabang ditugaskan tidak ditemukan');
-    return err;
-  };
+
+    setGeofenceStatus({
+      checked: true,
+      isInside,
+      distance: Math.round(nearestDist),
+      name: matchedLoc?.name || 'Kantor',
+      radius: matchedLoc?.radius || 100,
+      effectiveRadius: matchedEffRadius,
+    });
+  }, [isGeofenceRequired]);
 
   const syncOfflineData = async () => {
     const rawPending = localStorage.getItem('pending_sync');
@@ -117,8 +173,7 @@ const Scan = () => {
       try {
         const decryptedStr = await decryptData(rawPending, secret);
         pending = JSON.parse(decryptedStr);
-      } catch (err) {
-        console.error('Failed to decrypt pending sync data:', err);
+      } catch {
         try {
           pending = JSON.parse(rawPending);
         } catch {
@@ -129,9 +184,7 @@ const Scan = () => {
 
       if (pending.length === 0) return;
 
-      console.log(`Syncing ${pending.length} offline attendance records...`);
       const remaining = [];
-
       for (const record of pending) {
         try {
           if (record.type === 'IN') {
@@ -142,18 +195,26 @@ const Scan = () => {
               record.lng,
               record.accuracy,
               record.timestamp,
-              record.photoData
+              record.photoData,
+              { isOfflineSync: true, faceVerificationToken: record.faceVerificationToken }
             );
           } else {
             await attendanceAPI.checkOut(
               record.employeeId,
               record.photoData,
               record.lat,
-              record.lng
+              record.lng,
+              {
+                accuracy: record.accuracy,
+                timestamp: record.timestamp,
+                mode: 'Face ID',
+                isOfflineSync: true,
+                faceVerificationToken: record.faceVerificationToken
+              }
             );
           }
         } catch (err) {
-          console.error('Failed to sync record:', err);
+          console.error('Failed to sync offline record:', err);
           remaining.push(record);
         }
       }
@@ -163,171 +224,169 @@ const Scan = () => {
         localStorage.setItem('pending_sync', encrypted);
       } else {
         localStorage.removeItem('pending_sync');
-        console.log('All offline attendance records synced successfully!');
       }
     } catch (err) {
       console.error('Sync offline data error:', err);
     }
   };
 
-  // Auto-sync when online
   useEffect(() => {
-    if (navigator.onLine) {
-      syncOfflineData();
-    }
-
-    const handleOnline = () => {
-      syncOfflineData();
-    };
-
+    if (navigator.onLine) syncOfflineData();
+    const handleOnline = () => syncOfflineData();
     window.addEventListener('online', handleOnline);
     return () => window.removeEventListener('online', handleOnline);
   }, []);
 
-  // 1. Load face models on mount
+  // 1. Load face models + config & allowed locations in parallel
   useEffect(() => {
+    let cancelled = false;
+
     loadFaceModels()
       .then(() => {
-        setModelsReady(true);
-        setStatusText('Memverifikasi lokasi GPS...');
+        if (!cancelled) setModelsReady(true);
       })
-      .catch(err => {
+      .catch((err) => {
         console.error('Model load failed:', err);
-        setScanStatus('error');
-        setError('Gagal memuat model wajah. Coba muat ulang halaman.');
+        if (!cancelled) {
+          setScanStatus('error');
+          setError('Gagal memuat model wajah. Coba muat ulang halaman.');
+        }
       });
+
+    Promise.all([
+      authAPI.getMe().catch(() => null),
+      settingsAPI.getLocations().catch(() => ({ data: [] }))
+    ]).then(([meRes, locRes]) => {
+      if (cancelled) return;
+      const currentUser = meRes?.user || user;
+      if (currentUser?.employee?.id) {
+        setResolvedEmpId(currentUser.employee.id);
+      }
+      if (currentUser?.employee && currentUser.employee.faceStatus && currentUser.employee.faceStatus !== 'ENROLLED') {
+        setFaceNotEnrolled(true);
+      }
+      if (typeof window !== 'undefined' && !window.isSecureContext && window.location.hostname !== 'localhost') {
+        setCameraError('Akses kamera & GPS membutuhkan koneksi HTTPS. Buka sistem melalui domain HTTPS resmi.');
+      }
+      const cfg = currentUser?.attendanceConfig || {};
+      const resolvedCfg = {
+        maxGpsAccuracy: Number(cfg.maxGpsAccuracy) || DEFAULT_MAX_GPS_ACCURACY,
+        gpsAccuracyTolerance: cfg.gpsAccuracyTolerance !== undefined ? Number(cfg.gpsAccuracyTolerance) : DEFAULT_GPS_ACCURACY_TOLERANCE,
+        strictGeofencing: !!cfg.strictGeofencing,
+        geofenceOnCheckOut: cfg.geofenceOnCheckOut !== false,
+        livenessDetection: cfg.livenessDetection !== false,
+      };
+      setAttendanceConfig(resolvedCfg);
+
+      let locs = locRes?.data || [];
+      const assignedIds = currentUser?.employee?.locationId
+        ? currentUser.employee.locationId.split(',').map(x => x.trim()).filter(Boolean)
+        : [];
+      if (assignedIds.length > 0) {
+        const filtered = locs.filter(loc => assignedIds.includes(String(loc.id)));
+        if (filtered.length > 0) locs = filtered;
+      }
+      setAllowedLocations(locs);
+      setConfigReady(true);
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  // 2. Get GPS location on mount
-  useEffect(() => {
-    verifyRealLocation(
+  // 2. Acquire high-accuracy GPS via multi-sample watchPosition (and allow manual refresh!)
+  const startGpsAcquisition = useCallback((cfgOverride, locsOverride) => {
+    if (gpsCancelRef.current) {
+      gpsCancelRef.current();
+      gpsCancelRef.current = null;
+    }
+
+    const cfg = cfgOverride || attendanceConfig;
+    const locs = locsOverride || allowedLocations;
+    const geofenceNeeded = cfg.strictGeofencing && (!isCheckOut || cfg.geofenceOnCheckOut);
+
+    setIsRefreshingGps(true);
+    setGpsError(null);
+    setGpsSampleInfo(null);
+    setStatusText('Mengunci sinyal GPS terbaik...');
+
+    gpsCancelRef.current = acquireAccurateLocation(
       (position) => {
         const { accuracy, latitude, longitude } = position.coords;
-        coordsRef.current = { lat: latitude, lng: longitude, accuracy, timestamp: position.timestamp };
+        const nextCoords = { lat: latitude, lng: longitude, accuracy, timestamp: position.timestamp || Date.now() };
+        coordsRef.current = nextCoords;
+        setGpsAccuracy(Math.round(accuracy));
         setGpsReady(true);
+        setIsRefreshingGps(false);
+        setGpsError(null);
+        evaluateGeofence(nextCoords, locs, cfg);
       },
       (err) => {
         console.warn('GPS error:', err.message);
-        // For check-out, GPS is optional — proceed anyway
-        if (isCheckOut) {
+        setIsRefreshingGps(false);
+        if (err.bestPosition?.coords) {
+          setGpsAccuracy(Math.round(err.bestPosition.coords.accuracy));
+        }
+        if (!geofenceNeeded) {
+          // Strict geofencing nonaktif atau tidak wajib saat check-out → tetap izinkan scan
           setGpsReady(true);
+          setGpsError(null);
         } else {
-          setScanStatus('error');
-          setError(err.message);
+          setGpsReady(true);
+          setGpsError(err.message);
+        }
+      },
+      {
+        maxAccuracy: cfg.maxGpsAccuracy || DEFAULT_MAX_GPS_ACCURACY,
+        targetAccuracy: 25,
+        maxWaitMs: 6000,
+        onSample: (info) => {
+          setGpsSampleInfo(info);
+          setGpsAccuracy(info.bestAccuracy);
         }
       }
     );
-  }, [isCheckOut]);
+  }, [attendanceConfig, allowedLocations, evaluateGeofence, isCheckOut]);
 
-  // 3. When both models + GPS are ready → activate camera
   useEffect(() => {
-    if (modelsReady && gpsReady) {
+    if (!configReady) return;
+    startGpsAcquisition(attendanceConfig, allowedLocations);
+    return () => {
+      if (gpsCancelRef.current) {
+        gpsCancelRef.current();
+        gpsCancelRef.current = null;
+      }
+    };
+  }, [configReady]);
+
+  // 3. When models + config + GPS are ready → activate camera
+  useEffect(() => {
+    if (modelsReady && configReady && gpsReady && scanStatus === 'loading') {
       setScanStatus('ready');
       setStatusText('Arahkan wajah Anda ke kamera');
     }
-  }, [modelsReady, gpsReady]);
-
-  // Geofence check
-  useEffect(() => {
-    if (gpsReady && coordsRef.current) {
-      Promise.all([
-        settingsAPI.getLocations(),
-        authAPI.getMe().catch(() => null)
-      ])
-        .then(([locRes, meRes]) => {
-          let locations = locRes.data || [];
-          const currentUser = meRes?.user || user;
-          
-          if (locations.length === 0) {
-            setGeofenceStatus({ checked: true, isInside: true, distance: 0, name: 'Tanpa batas', radius: 0 });
-            return;
-          }
-          
-          // Filter locations based on employee's assigned branches (locationId)
-          const assignedLocationIds = currentUser?.employee?.locationId
-            ? currentUser.employee.locationId.split(',').map(x => x.trim()).filter(Boolean)
-            : [];
-            
-          if (assignedLocationIds.length > 0) {
-            locations = locations.filter(loc => assignedLocationIds.includes(String(loc.id)));
-          }
-          
-          if (locations.length === 0) {
-            setGeofenceStatus({ 
-              checked: true, 
-              isInside: false, 
-              distance: Infinity, 
-              name: 'Cabang ditugaskan tidak ditemukan', 
-              radius: 0 
-            });
-            return;
-          }
-
-          let isInside = false;
-          let nearestDist = Infinity;
-          let matchedLoc = null;
-
-          const myLat = coordsRef.current.lat;
-          const myLng = coordsRef.current.lng;
-
-          // Toleransi akurasi GPS: tambahkan sebagian ketidakpastian akurasi ke radius agar
-          // pengguna yang benar-benar di dalam area tidak tertolak saat akurasi browser menurun.
-          const toleranceCap = currentUser?.attendanceConfig?.gpsAccuracyTolerance ?? 75;
-          const gpsTolerance = Math.min(coordsRef.current.accuracy || 0, toleranceCap);
-
-          for (const loc of locations) {
-            const dist = getDistance(myLat, myLng, parseFloat(loc.lat), parseFloat(loc.lng));
-            if (dist <= loc.radius + gpsTolerance) {
-              isInside = true;
-              matchedLoc = loc;
-              nearestDist = dist;
-              break;
-            }
-            if (dist < nearestDist) {
-              nearestDist = dist;
-              matchedLoc = loc;
-            }
-          }
-
-          setGeofenceStatus({
-            checked: true,
-            isInside,
-            distance: Math.round(nearestDist),
-            name: matchedLoc?.name || 'Kantor',
-            radius: matchedLoc?.radius || 100
-          });
-        })
-        .catch(err => {
-          console.error('Failed to load locations for geofencing check:', err);
-        });
-    }
-  }, [gpsReady]);
+  }, [modelsReady, configReady, gpsReady, scanStatus]);
 
   // Attendance mutation
   const mutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (faceVerificationToken) => {
       const snap = lastImageSrcRef.current;
-      
+      const c = coordsRef.current;
+
       // Offline Mode Fallback
       if (!navigator.onLine) {
         const rawPending = localStorage.getItem('pending_sync');
         let pending = [];
         const secret = sessionStorage.getItem('accessToken') || 'fallback-secret';
-
         if (rawPending) {
           try {
             const decryptedStr = await decryptData(rawPending, secret);
             pending = JSON.parse(decryptedStr);
-          } catch (err) {
-            try {
-              pending = JSON.parse(rawPending);
-            } catch {
-              pending = [];
-            }
+          } catch {
+            try { pending = JSON.parse(rawPending); } catch { pending = []; }
           }
         }
-
-        const c = coordsRef.current;
         pending.push({
           type: isCheckOut ? 'OUT' : 'IN',
           employeeId: empId,
@@ -336,21 +395,25 @@ const Scan = () => {
           lng: c?.lng,
           accuracy: c?.accuracy,
           timestamp: c?.timestamp || Date.now(),
-          photoData: snap
+          photoData: snap,
+          faceVerificationToken
         });
-
         const encrypted = await encryptData(JSON.stringify(pending), secret);
         localStorage.setItem('pending_sync', encrypted);
         return { message: 'Offline! Absen disimpan di HP. Segera dapatkan sinyal agar data terkirim otomatis.', offline: true };
       }
 
       if (isCheckOut) {
-        const c = coordsRef.current;
-        return attendanceAPI.checkOut(empId, snap, c?.lat, c?.lng);
-      } else {
-        const c = coordsRef.current;
-        return attendanceAPI.checkIn(empId, 'Face ID', c?.lat, c?.lng, c?.accuracy, c?.timestamp, snap);
+        return attendanceAPI.checkOut(empId, snap, c?.lat, c?.lng, {
+          accuracy: c?.accuracy,
+          timestamp: c?.timestamp,
+          mode: 'Face ID',
+          faceVerificationToken,
+        });
       }
+      return attendanceAPI.checkIn(empId, 'Face ID', c?.lat, c?.lng, c?.accuracy, c?.timestamp, snap, {
+        faceVerificationToken,
+      });
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['today-attendance'] });
@@ -364,33 +427,28 @@ const Scan = () => {
     },
   });
 
-  // Face verification
-  const doVerify = async (descriptorArray) => {
+  // 1:1 Face verification (does NOT touch refreshToken and does NOT leak other employees)
+  const doVerify = async (descriptorArray, livenessPassed) => {
     setScanStatus('verifying');
     setStatusText('Memverifikasi wajah...');
     try {
-      const result = await authAPI.verifyFace(descriptorArray);
-      if (result.success) {
-        if (result.user?.employee?.id === empId) {
-          setStatusText('Wajah terverifikasi! Mencatat kehadiran...');
-          mutation.mutate();
-        } else {
-          setScanStatus('error');
-          setError('Wajah tidak cocok dengan akun Anda! (Terdeteksi: ' + (result.user?.employee?.name || 'Unknown') + ')');
-        }
+      const result = await authAPI.verifySelfFace(descriptorArray, livenessPassed);
+      if (result.success && result.faceVerificationToken) {
+        setStatusText('Wajah terverifikasi! Mencatat kehadiran...');
+        mutation.mutate(result.faceVerificationToken);
       } else {
         setScanStatus('error');
-        setError(result.message || 'Wajah tidak dikenali dalam sistem.');
+        setError(result.message || 'Wajah tidak cocok dengan akun Anda.');
       }
     } catch (err) {
-      console.error('Verify error:', err);
+      console.error('Verify self face error:', err);
       setScanStatus('error');
       setError(err.message || 'Gagal memverifikasi wajah.');
     }
   };
 
-  // Capture & detect face
-  const capture = useCallback(async () => {
+  // Capture & extract 128-dim descriptor
+  const capture = useCallback(async (livenessPassed = false) => {
     if (!webcamRef.current || !areModelsLoaded()) return;
 
     const imageSrc = webcamRef.current.getScreenshot();
@@ -406,19 +464,19 @@ const Scan = () => {
         const image = new Image();
         image.src = imageSrc;
         image.onload = () => resolve(image);
-        image.onerror = () => reject(new Error('Failed to load image'));
+        image.onerror = () => reject(new Error('Gagal memuat gambar kamera'));
       });
 
       const detection = await faceapi
         .detectSingleFace(img, new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.35 }))
         .withFaceLandmarks()
         .withFaceDescriptor();
-      
+
       if (detection) {
-        doVerify(Array.from(detection.descriptor));
+        doVerify(Array.from(detection.descriptor), livenessPassed);
       } else {
         setScanStatus('error');
-        setError('Wajah tidak terdeteksi. Pastikan posisi wajah di tengah frame.');
+        setError('Wajah tidak terdeteksi dengan jelas. Pastikan pencahayaan cukup dan wajah di tengah lingkaran.');
       }
     } catch (err) {
       console.error('Capture error:', err);
@@ -427,117 +485,149 @@ const Scan = () => {
     }
   }, [empId]);
 
-  // Real-time face guide: active blink liveness check + auto-capture
+  // Real-time face guide + Quality Gate + Active Blink Liveness (EAR) langsung pada elemen <video>
+  // (3-5x lebih cepat & akurat menangkap kedipan alami dibanding getScreenshot + new Image per tick)
   useEffect(() => {
-    if (scanStatus !== 'ready' || !modelsReady || isGeofenceBlocked) {
-      if (faceGuideRef.current) clearInterval(faceGuideRef.current);
+    if (scanStatus !== 'ready' || !modelsReady || isGeofenceBlocked || isGpsBlocked || isRefreshingGps || faceNotEnrolled || !!cameraError) {
+      if (faceGuideRef.current) clearTimeout(faceGuideRef.current);
       faceGuideRef.current = null;
       return;
     }
 
     autoCaptureTriggeredRef.current = false;
     stableCountRef.current = 0;
+    boxHistoryRef.current = [];
     blinkDetectedRef.current = false;
     wasEyesOpenRef.current = false;
-    consecutiveClosedRef.current = 0;
-    loopCountRef.current = 0;
-    earBaselineRef.current = 0;
+    eyesClosedSeenRef.current = false;
+    earBaselineSamplesRef.current = [];
+    earBaselineRef.current = 0.29;
     scanStartTimeRef.current = Date.now();
     setBlinkStatus('waiting');
-    let isProcessing = false;
+    let stopped = false;
 
-    faceGuideRef.current = setInterval(async () => {
-      if (isProcessing || !webcamRef.current || autoCaptureTriggeredRef.current) return;
-      isProcessing = true;
+    const runLoop = async () => {
+      if (stopped || autoCaptureTriggeredRef.current) return;
       try {
-        const screenshot = webcamRef.current.getScreenshot();
-        if (!screenshot) { isProcessing = false; return; }
+        const video = webcamRef.current?.video;
+        if (!video || video.readyState < 2 || video.videoWidth === 0 || video.videoHeight === 0) {
+          faceGuideRef.current = setTimeout(runLoop, 150);
+          return;
+        }
 
-        const img = new Image();
-        img.src = screenshot;
-        await new Promise((resolve, reject) => {
-          img.onload = resolve;
-          img.onerror = () => reject(new Error('Failed to load image'));
-        });
-
-        // Fetch face
-        // inputSize: 224 balances speed and face tracking
         const detection = await faceapi
-          .detectSingleFace(img, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.2 }));
-        
-        if (detection) {
-          setFaceGuideStatus('detected');
-          loopCountRef.current++;
+          .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.3 }))
+          .withFaceLandmarks();
 
-          // Timeout berbasis waktu (25 detik)
-          if (Date.now() - scanStartTimeRef.current > 25000) {
-            console.warn('[Liveness] Verification timeout');
-            setScanStatus('error');
-            setError('Verifikasi Liveness Gagal: Waktu habis. Pastikan wajah berada di dalam lingkaran.');
-            clearInterval(faceGuideRef.current);
-            faceGuideRef.current = null;
-            return;
-          }
-          
-          const box = detection.box || (detection.detection && detection.detection.box) || detection.relativeBox;
-          if (box) {
-            boxHistoryRef.current.push({ x: box.x, y: box.y, w: box.width, h: box.height });
-            if (boxHistoryRef.current.length > 5) boxHistoryRef.current.shift();
-          }
+        if (stopped || autoCaptureTriggeredRef.current) return;
 
-          stableCountRef.current++;
-
-          // 1. Check if face is stable (micro-jitters check for passive anti-spoofing)
-          let isCompletelyStatic = true;
-          if (boxHistoryRef.current.length >= 5) {
-            const hist = boxHistoryRef.current;
-            for (let i = 1; i < hist.length; i++) {
-              const diffX = Math.abs(hist[i].x - hist[i-1].x);
-              const diffY = Math.abs(hist[i].y - hist[i-1].y);
-              const diffW = Math.abs(hist[i].w - hist[i-1].w);
-              if (diffX >= 2 || diffY >= 2 || diffW >= 2) {
-                isCompletelyStatic = false;
-                break;
-              }
-            }
-          } else {
-            isCompletelyStatic = false;
-          }
-
-          if (isCompletelyStatic && stableCountRef.current >= 12) {
-            console.warn('[Liveness] Static face detected. Box history:', boxHistoryRef.current);
-            setScanStatus('error');
-            setError('Anti-Spoofing: Wajah terdeteksi statis. Coba gerakkan kepala sedikit, pastikan wajah Anda asli.');
-            clearInterval(faceGuideRef.current);
-            faceGuideRef.current = null;
-            return;
-          }
-
-          // 2. Trigger capture when stable
-          if (stableCountRef.current >= 4 && !autoCaptureTriggeredRef.current) {
-            autoCaptureTriggeredRef.current = true;
-            clearInterval(faceGuideRef.current);
-            faceGuideRef.current = null;
-            capture();
-          }
-        } else {
+        if (!detection) {
           setFaceGuideStatus('not-detected');
           stableCountRef.current = 0;
           boxHistoryRef.current = [];
-          consecutiveClosedRef.current = 0;
-          wasEyesOpenRef.current = false;
+          faceGuideRef.current = setTimeout(runLoop, 90);
+          return;
+        }
+
+        const box = detection.detection.box;
+        const score = detection.detection.score;
+        const vw = video.videoWidth;
+        const vh = video.videoHeight;
+        const relW = vw > 0 ? box.width / vw : 0;
+        const cx = vw > 0 ? (box.x + box.width / 2) / vw : 0.5;
+        const cy = vh > 0 ? (box.y + box.height / 2) / vh : 0.5;
+
+        // Quality Gate F6: skor cukup, ukuran wajah tidak terlalu jauh, dan posisi di dalam oval
+        if (score < 0.45 || relW < 0.18) {
+          setFaceGuideStatus('too-far');
+          stableCountRef.current = 0;
+          faceGuideRef.current = setTimeout(runLoop, 90);
+          return;
+        }
+        if (cx < 0.18 || cx > 0.82 || cy < 0.10 || cy > 0.90) {
+          setFaceGuideStatus('off-center');
+          stableCountRef.current = 0;
+          faceGuideRef.current = setTimeout(runLoop, 90);
+          return;
+        }
+
+        setFaceGuideStatus('detected');
+
+        // Timeout berbasis waktu (30 detik) untuk mencegah foto statis menunggu tanpa batas
+        if (Date.now() - scanStartTimeRef.current > 30000) {
+          setScanStatus('error');
+          setError(
+            livenessRequired
+              ? 'Verifikasi kedipan mata habis waktu (30 detik). Pastikan pencahayaan cukup lalu kedipkan mata 1x dengan jelas.'
+              : 'Waktu pemindaian wajah habis. Silakan coba lagi.'
+          );
+          return;
+        }
+
+        if (livenessRequired) {
+          // Active Blink Liveness via Eye Aspect Ratio (EAR)
+          const leftEye = detection.landmarks.getLeftEye();
+          const rightEye = detection.landmarks.getRightEye();
+          const ear = (calcEyeAspectRatio(leftEye) + calcEyeAspectRatio(rightEye)) / 2;
+
+          // Bangun baseline mata terbuka dari 3 frame awal yang wajar
+          if (earBaselineSamplesRef.current.length < 3 && ear >= 0.21) {
+            earBaselineSamplesRef.current.push(ear);
+            const avg = earBaselineSamplesRef.current.reduce((a, b) => a + b, 0) / earBaselineSamplesRef.current.length;
+            earBaselineRef.current = Math.max(0.24, Math.min(0.38, avg));
+          }
+
+          const baseline = earBaselineRef.current;
+          const closeThreshold = Math.min(baseline * 0.82, 0.245);
+          const openThreshold = Math.min(baseline * 0.89, 0.26);
+
+          if (!wasEyesOpenRef.current) {
+            if (ear >= openThreshold) {
+              wasEyesOpenRef.current = true;
+            }
+          } else if (!eyesClosedSeenRef.current) {
+            if (ear < closeThreshold) {
+              eyesClosedSeenRef.current = true;
+              setBlinkStatus('eyes-closed');
+            }
+          } else if (!blinkDetectedRef.current) {
+            if (ear >= openThreshold) {
+              blinkDetectedRef.current = true;
+              setBlinkStatus('detected');
+              autoCaptureTriggeredRef.current = true;
+              capture(true);
+              return;
+            }
+          }
+        } else {
+          // Passive mode (bila liveness dimatikan admin di Settings)
+          boxHistoryRef.current.push({ x: box.x, y: box.y, w: box.width, h: box.height });
+          if (boxHistoryRef.current.length > 5) boxHistoryRef.current.shift();
+          stableCountRef.current++;
+
+          if (stableCountRef.current >= 4 && !autoCaptureTriggeredRef.current) {
+            autoCaptureTriggeredRef.current = true;
+            capture(false);
+            return;
+          }
         }
       } catch (err) {
         console.error('Guide check error:', err);
-      } finally {
-        isProcessing = false;
       }
-    }, 120);
+
+      if (!stopped && !autoCaptureTriggeredRef.current) {
+        faceGuideRef.current = setTimeout(runLoop, 70);
+      }
+    };
+
+    faceGuideRef.current = setTimeout(runLoop, 150);
 
     return () => {
-      if (faceGuideRef.current) clearInterval(faceGuideRef.current);
+      stopped = true;
+      if (faceGuideRef.current) clearTimeout(faceGuideRef.current);
+      faceGuideRef.current = null;
     };
-  }, [scanStatus, modelsReady, capture, isGeofenceBlocked]);
+  }, [scanStatus, modelsReady, capture, isGeofenceBlocked, isGpsBlocked, isRefreshingGps, livenessRequired, faceNotEnrolled, cameraError]);
 
   const resetScan = () => {
     setScanStatus('ready');
@@ -548,129 +638,280 @@ const Scan = () => {
     autoCaptureTriggeredRef.current = false;
     blinkDetectedRef.current = false;
     wasEyesOpenRef.current = false;
-    consecutiveClosedRef.current = 0;
-    loopCountRef.current = 0;
-    earBaselineRef.current = 0;
+    eyesClosedSeenRef.current = false;
+    earBaselineSamplesRef.current = [];
+    earBaselineRef.current = 0.29;
     scanStartTimeRef.current = Date.now();
     setBlinkStatus('waiting');
   };
 
-  // Determine border color for the face frame
   const getBorderColor = () => {
     if (scanStatus === 'success') return 'border-emerald-400 shadow-[0_0_30px_rgba(16,185,129,0.4)]';
     if (scanStatus === 'error') return 'border-red-400 shadow-[0_0_30px_rgba(239,68,68,0.4)]';
-    if (scanStatus === 'detecting' || scanStatus === 'verifying') return 'border-amber-400 shadow-[0_0_20px_rgba(245,158,11,0.3)]';
-    if (faceGuideStatus === 'detected') return 'border-blue-400 shadow-[0_0_20px_rgba(96,165,250,0.3)]';
-    return 'border-white/20';
+    if (scanStatus === 'detecting' || scanStatus === 'verifying' || blinkStatus === 'detected') {
+      return 'border-emerald-400 shadow-[0_0_25px_rgba(16,185,129,0.4)]';
+    }
+    if (faceGuideStatus === 'detected') return 'border-blue-400 shadow-[0_0_20px_rgba(96,165,250,0.35)]';
+    return 'border-white/25';
   };
 
-  const cameraActive = scanStatus === 'ready' || scanStatus === 'detecting' || scanStatus === 'verifying';
+  const cameraActive = (scanStatus === 'ready' || scanStatus === 'detecting' || scanStatus === 'verifying') && !isGeofenceBlocked && !isGpsBlocked && !faceNotEnrolled && !cameraError;
+  const gpsBadge = getGpsQualityBadge(gpsAccuracy);
 
   return (
     <div className="fixed inset-0 flex flex-col font-sans bg-slate-900">
       {/* Header */}
-      <div className="relative z-20 px-4 pt-4 pb-2 flex items-center justify-between bg-gradient-to-b from-black/50 to-transparent">
-        <button 
+      <div className="relative z-20 px-4 pt-4 pb-2 flex items-center justify-between bg-gradient-to-b from-black/60 to-transparent">
+        <button
           onClick={() => navigate('/employee')}
           className="w-9 h-9 flex items-center justify-center bg-card/10 backdrop-blur-sm border border-white/20 hover:bg-card/20 rounded-xl transition-all"
         >
           <ChevronLeft className="w-5 h-5 text-white" />
         </button>
+
         <div className="flex flex-col items-center">
-          <span className="text-[9px] font-semibold uppercase tracking-wider text-blue-400 mb-0.5">{t('employee.scanPage.biometricScan')}</span>
+          <span className="text-[9px] font-semibold uppercase tracking-wider text-blue-400 mb-0.5">
+            {t('employee.scanPage.biometricScan', 'PEMINDAIAN BIOMETRIK')}
+          </span>
           <span className="font-bold text-sm text-white tracking-tight">
-            {isCheckOut ? t('employee.scanPage.titleCheckOut') : t('employee.scanPage.titleCheckIn')}
+            {isCheckOut ? t('employee.scanPage.titleCheckOut', 'Absen Pulang') : t('employee.scanPage.titleCheckIn', 'Absen Masuk')}
           </span>
         </div>
-        <div className="w-9 h-9 flex items-center justify-center bg-emerald-500/20 backdrop-blur-sm border border-emerald-400/30 rounded-xl">
-          <ShieldCheck className="w-4 h-4 text-emerald-400" />
-        </div>
+
+        <button
+          type="button"
+          onClick={() => startGpsAcquisition()}
+          disabled={isRefreshingGps}
+          title="Perbarui Lokasi GPS"
+          className="h-9 px-2.5 flex items-center justify-center gap-1.5 bg-card/10 backdrop-blur-sm border border-white/20 hover:bg-card/20 rounded-xl text-white text-[10px] font-bold transition-all disabled:opacity-60"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingGps ? 'animate-spin text-blue-400' : 'text-emerald-400'}`} />
+          <span className="hidden sm:inline">GPS</span>
+        </button>
       </div>
 
-      {/* Camera Area - fills remaining space */}
+      {/* Camera Area */}
       <div className="flex-1 relative">
-        {/* Webcam - always try to render when camera should be active */}
-        {cameraActive && !isGeofenceBlocked && (
+        {cameraActive && (
           <Webcam
             audio={false}
             ref={webcamRef}
+            mirrored={true}
             screenshotFormat="image/jpeg"
-            screenshotQuality={0.92}
-            videoConstraints={{ facingMode: "user", width: 640, height: 480, frameRate: 30 }}
+            screenshotQuality={0.75}
+            videoConstraints={{ facingMode: 'user', width: 640, height: 480, frameRate: 30 }}
+            onUserMediaError={(err) => {
+              console.error('Camera access error:', err);
+              const msg = err?.name === 'NotAllowedError'
+                ? 'Izin kamera ditolak. Aktifkan izin Kamera untuk browser di pengaturan HP Anda, lalu muat ulang.'
+                : err?.name === 'NotFoundError'
+                ? 'Kamera tidak ditemukan pada perangkat ini.'
+                : 'Gagal membuka kamera. Pastikan kamera tidak sedang dipakai aplikasi lain dan buka lewat HTTPS.';
+              setCameraError(msg);
+            }}
             className="absolute inset-0 w-full h-full object-cover"
           />
         )}
 
-        {isGeofenceBlocked && (
+        {/* Face Not Enrolled Blocker */}
+        {faceNotEnrolled && (
+          <div className="absolute inset-0 bg-slate-950 flex flex-col items-center justify-center p-6 text-center space-y-4 z-40">
+            <div className="w-16 h-16 bg-rose-500/15 rounded-full flex items-center justify-center border border-rose-500/30 text-rose-400">
+              <ScanFace className="w-8 h-8" />
+            </div>
+            <h3 className="text-white font-bold text-lg">Wajah Belum Terdaftar</h3>
+            <p className="text-white/70 text-sm max-w-xs leading-relaxed">
+              Data wajah Anda belum terdaftar di sistem. Silakan daftarkan wajah terlebih dahulu melalui menu Profil atau hubungi HRD.
+            </p>
+            <div className="flex flex-col gap-2.5 w-full max-w-xs pt-2">
+              <button
+                type="button"
+                onClick={() => navigate('/employee/profile')}
+                className="w-full bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl text-sm font-bold transition-colors"
+              >
+                Buka Profil Saya
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/employee')}
+                className="w-full bg-card/10 hover:bg-card/20 text-white px-6 py-3 rounded-xl text-sm font-semibold border border-white/10 transition-colors"
+              >
+                Kembali ke Beranda
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Camera Permission / HTTPS Error Screen */}
+        {!faceNotEnrolled && cameraError && (
+          <div className="absolute inset-0 bg-slate-950 flex flex-col items-center justify-center p-6 text-center space-y-4 z-40">
+            <div className="w-16 h-16 bg-amber-500/15 rounded-full flex items-center justify-center border border-amber-500/30 text-amber-400">
+              <XCircle className="w-8 h-8" />
+            </div>
+            <h3 className="text-white font-bold text-lg">Kamera Tidak Dapat Diakses</h3>
+            <p className="text-white/70 text-sm max-w-xs leading-relaxed">{cameraError}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setCameraError(null);
+                resetScan();
+              }}
+              className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl text-sm font-bold transition-colors"
+            >
+              Coba Buka Kamera Lagi
+            </button>
+          </div>
+        )}
+
+        {/* GPS Error / Akurasi Rendah Screen (dengan tombol Perbarui GPS) */}
+        {isGpsBlocked && (
+          <div className="absolute inset-0 bg-slate-950 flex flex-col items-center justify-center p-6 text-center space-y-4 z-30">
+            <div className="w-16 h-16 bg-amber-500/15 rounded-full flex items-center justify-center border border-amber-500/30 text-amber-400">
+              <MapPin className="w-8 h-8" />
+            </div>
+            <h3 className="text-white font-bold text-lg">Sinyal GPS Belum Akurat</h3>
+            <p className="text-white/70 text-sm max-w-xs leading-relaxed">{gpsError}</p>
+            {gpsAccuracy !== null && (
+              <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-bold ${gpsBadge.cls}`}>
+                <span className={`w-2 h-2 rounded-full ${gpsBadge.dot}`} />
+                <span>Akurasi saat ini: ±{gpsAccuracy}m (Batas maks: {attendanceConfig.maxGpsAccuracy}m)</span>
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => startGpsAcquisition()}
+              disabled={isRefreshingGps}
+              className="mt-2 inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl text-sm font-bold shadow-lg transition-all active:scale-95 disabled:opacity-60"
+            >
+              <RefreshCw className={`w-4 h-4 ${isRefreshingGps ? 'animate-spin' : ''}`} />
+              {isRefreshingGps ? 'Mencari Sinyal GPS...' : 'Perbarui Lokasi GPS'}
+            </button>
+          </div>
+        )}
+
+        {/* Out of Radius Screen (dengan info akurasi & tombol Perbarui GPS) */}
+        {!isGpsBlocked && isGeofenceBlocked && (
           <div className="absolute inset-0 bg-slate-950 flex flex-col items-center justify-center p-6 text-center space-y-4 z-30">
             <div className="w-16 h-16 bg-rose-500/10 rounded-full flex items-center justify-center border border-rose-500/20 text-rose-500">
               <XCircle className="w-8 h-8" />
             </div>
-            <h3 className="text-white font-bold text-lg">{t('employee.scanPage.outOfRadius')}</h3>
-            <p className="text-foreground/50 text-sm max-w-xs leading-relaxed">
-              {t('employee.scanPage.outOfRadiusDesc', { distance: geofenceStatus.distance, name: geofenceStatus.name, radius: geofenceStatus.radius })}
+            <h3 className="text-white font-bold text-lg">{t('employee.scanPage.outOfRadius', 'Di Luar Area Kantor')}</h3>
+            <p className="text-white/70 text-sm max-w-xs leading-relaxed">
+              Jarak Anda saat ini <strong className="text-white">{geofenceStatus.distance}m</strong> dari{' '}
+              <strong className="text-white">{geofenceStatus.name}</strong> (batas radius efektif{' '}
+              <strong className="text-white">{geofenceStatus.effectiveRadius}m</strong>).
             </p>
-            <p className="text-foreground/70 text-xs italic">
-              {t('employee.scanPage.outOfRadiusHint')}
+            {gpsAccuracy !== null && (
+              <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold ${gpsBadge.cls}`}>
+                <MapPin className="w-3.5 h-3.5" />
+                <span>Akurasi GPS: ±{gpsAccuracy}m</span>
+              </div>
+            )}
+            <p className="text-white/50 text-xs max-w-xs">
+              Jika Anda sudah berada di dalam area pabrik, tekan tombol di bawah untuk mengunci ulang satelit GPS.
             </p>
+            <button
+              type="button"
+              onClick={() => startGpsAcquisition()}
+              disabled={isRefreshingGps}
+              className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl text-sm font-bold shadow-lg transition-all active:scale-95 disabled:opacity-60"
+            >
+              <RefreshCw className={`w-4 h-4 ${isRefreshingGps ? 'animate-spin' : ''}`} />
+              {isRefreshingGps ? 'Mengunci Ulang GPS...' : 'Perbarui Lokasi GPS'}
+            </button>
           </div>
         )}
 
         {/* Loading state */}
-        {scanStatus === 'loading' && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-900">
+        {(scanStatus === 'loading' || (isRefreshingGps && !cameraActive && !isGpsBlocked && !isGeofenceBlocked)) && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-900 z-20 px-6 text-center">
             <div className="w-20 h-20 bg-slate-800 rounded-full flex items-center justify-center mb-5 border border-slate-700">
               <ScanFace className="w-10 h-10 text-blue-400" />
             </div>
             <Loader2 className="w-8 h-8 text-blue-400 animate-spin mb-3" />
-            <p className="text-white/70 text-sm font-medium">{translateStatusText(statusText)}</p>
+            <p className="text-white/80 text-sm font-medium">{statusText}</p>
+            {gpsSampleInfo && (
+              <p className="text-blue-300/80 text-xs mt-2 font-mono">
+                Sampel #{gpsSampleInfo.sampleCount} · Akurasi terbaik ±{gpsSampleInfo.bestAccuracy}m
+              </p>
+            )}
           </div>
         )}
 
-        {/* Dark overlay with face-shaped (elliptical) cutout */}
-        {cameraActive && !isGeofenceBlocked && (
-          <div className="absolute inset-0 pointer-events-none" style={{
-            background: 'radial-gradient(ellipse 42% 32% at 50% 42%, transparent 68%, rgba(0,0,0,0.7) 100%)'
-          }}></div>
+        {/* Elliptical Face Cutout */}
+        {cameraActive && (
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              background: 'radial-gradient(ellipse 42% 32% at 50% 42%, transparent 68%, rgba(0,0,0,0.72) 100%)'
+            }}
+          />
         )}
 
-        {/* Face Target Oval — proporsi wajah (lebih tinggi dari lebar) */}
-        {cameraActive && !isGeofenceBlocked && (
-          <div className={`absolute top-[42%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[72vw] h-[50vh] max-w-[380px] max-h-[520px] border-[3px] rounded-[50%] transition-all duration-500 pointer-events-none ${getBorderColor()}`}></div>
+        {/* Face Target Oval */}
+        {cameraActive && (
+          <div
+            className={`absolute top-[42%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[72vw] h-[50vh] max-w-[380px] max-h-[520px] border-[3px] rounded-[50%] transition-all duration-300 pointer-events-none ${getBorderColor()}`}
+          />
+        )}
+
+        {/* Liveness Prompt Pill on Camera */}
+        {cameraActive && scanStatus === 'ready' && livenessRequired && faceGuideStatus === 'detected' && (
+          <div className="absolute top-6 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
+            <div className={`flex items-center gap-2 px-4 py-2 rounded-full backdrop-blur-md border text-xs font-bold shadow-lg ${
+              blinkStatus === 'detected'
+                ? 'bg-emerald-500/30 border-emerald-400/60 text-emerald-200'
+                : 'bg-blue-600/40 border-blue-400/60 text-white animate-pulse'
+            }`}>
+              <Eye className="w-4 h-4" />
+              <span>{blinkStatus === 'detected' ? 'Kedipan Terdeteksi!' : 'Kedipkan Mata 1x'}</span>
+            </div>
+          </div>
         )}
 
         {/* Success Overlay */}
         {scanStatus === 'success' && (
-          <div className="absolute inset-0 bg-slate-900/85 backdrop-blur-sm flex flex-col items-center justify-center z-20">
+          <div className="absolute inset-0 bg-slate-900/85 backdrop-blur-sm flex flex-col items-center justify-center z-20 px-6 text-center">
             <CheckCircle2 className="w-20 h-20 text-emerald-400 mb-4" />
-            <p className="text-emerald-400 font-bold text-xl mb-1">{t('employee.scanPage.verified')}</p>
-            <p className="text-white/60 text-sm">{translateStatusText(statusText)}</p>
+            <p className="text-emerald-400 font-bold text-xl mb-1">{t('employee.scanPage.verified', 'Terverifikasi')}</p>
+            <p className="text-white/70 text-sm">{statusText}</p>
           </div>
         )}
 
         {/* Error Overlay */}
         {scanStatus === 'error' && (
-          <div className="absolute inset-0 bg-slate-900/90 backdrop-blur-sm flex flex-col items-center justify-center z-20 px-8">
+          <div className="absolute inset-0 bg-slate-900/92 backdrop-blur-sm flex flex-col items-center justify-center z-20 px-8">
             <div className="w-16 h-16 bg-red-500/20 rounded-full flex items-center justify-center mb-4 border border-red-400/30">
               <XCircle className="w-8 h-8 text-red-400" />
             </div>
-            <p className="text-white font-bold text-lg mb-2 text-center">{t('employee.scanPage.failed')}</p>
-            <p className="text-white/60 text-sm text-center mb-6 leading-relaxed">{translateError(error)}</p>
-            <div className="flex flex-col items-center gap-3">
-              {/* Lupa finger masuk → arahkan ke form Koreksi */}
+            <p className="text-white font-bold text-lg mb-2 text-center">{t('employee.scanPage.failed', 'Gagal')}</p>
+            <p className="text-white/70 text-sm text-center mb-6 leading-relaxed">{error}</p>
+            <div className="flex flex-col items-center gap-3 w-full max-w-xs">
               {error && /koreksi|check-?in/i.test(error) && (
                 <button
                   onClick={() => navigate('/employee/correction')}
-                  className="bg-amber-500 hover:bg-amber-600 text-white px-8 py-3 rounded-xl text-sm font-bold transition-colors"
+                  className="w-full bg-amber-500 hover:bg-amber-600 text-white px-6 py-3 rounded-xl text-sm font-bold transition-colors"
                 >
-                  {t('employee.scanPage.applyCorrection')}
+                  {t('employee.scanPage.applyCorrection', 'Ajukan Koreksi')}
+                </button>
+              )}
+              {error && /gps|radius|lokasi|akurasi/i.test(error) && (
+                <button
+                  onClick={() => {
+                    resetScan();
+                    startGpsAcquisition();
+                  }}
+                  className="w-full bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-colors"
+                >
+                  <RefreshCw className="w-4 h-4" />
+                  Perbarui GPS &amp; Coba Lagi
                 </button>
               )}
               <button
                 onClick={resetScan}
-                className="bg-card/10 hover:bg-card/20 text-white px-8 py-3 rounded-xl text-sm font-semibold transition-colors border border-white/10"
+                className="w-full bg-card/10 hover:bg-card/20 text-white px-6 py-3 rounded-xl text-sm font-semibold transition-colors border border-white/10"
               >
-                {t('employee.scanPage.tryAgain')}
+                {t('employee.scanPage.tryAgain', 'Coba Lagi')}
               </button>
             </div>
           </div>
@@ -678,58 +919,53 @@ const Scan = () => {
       </div>
 
       {/* Bottom Status Bar */}
-      <div className="relative z-20 px-6 py-5 bg-gradient-to-t from-black/80 to-transparent">
-        {/* Geofencing Visual Feedback */}
-        {geofenceStatus.checked && (
-          <div className={`flex items-center justify-center gap-2 mb-3 py-1.5 px-4 rounded-full w-fit mx-auto border backdrop-blur-md text-[10px] font-bold uppercase tracking-wider ${
-            geofenceStatus.isInside 
-              ? 'bg-emerald-500/20 border-emerald-500/30 text-emerald-400' 
-              : 'bg-rose-500/20 border-rose-500/30 text-rose-400 animate-pulse'
-          }`}>
-            <span className={`w-1.5 h-1.5 rounded-full ${geofenceStatus.isInside ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]' : 'bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.8)] animate-ping'}`}></span>
-            <span>
-              {geofenceStatus.isInside 
-                ? t('employee.scanPage.insideArea', { name: geofenceStatus.name }) 
-                : t('employee.scanPage.outsideArea', { distance: geofenceStatus.distance, name: geofenceStatus.name, radius: geofenceStatus.radius })
-              }
-            </span>
-          </div>
-        )}
+      <div className="relative z-20 px-5 py-4 bg-gradient-to-t from-black/85 to-transparent space-y-3">
+        {/* Geofence & GPS Accuracy Status Badges */}
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          {geofenceStatus.checked && (
+            <div className={`flex items-center gap-1.5 py-1 px-3 rounded-full border backdrop-blur-md text-[10px] font-bold uppercase tracking-wider ${
+              geofenceStatus.isInside
+                ? 'bg-emerald-500/20 border-emerald-500/35 text-emerald-300'
+                : 'bg-rose-500/20 border-rose-500/35 text-rose-300'
+            }`}>
+              <span className={`w-1.5 h-1.5 rounded-full ${geofenceStatus.isInside ? 'bg-emerald-400' : 'bg-rose-400 animate-ping'}`} />
+              <span>
+                {geofenceStatus.isInside
+                  ? `${geofenceStatus.name} (${geofenceStatus.distance}m)`
+                  : `Luar Area: ${geofenceStatus.distance}m / ${geofenceStatus.effectiveRadius}m`}
+              </span>
+            </div>
+          )}
 
-        {/* Face guide indicator */}
-        {scanStatus === 'ready' && (
-          <div className="flex items-center justify-center gap-2 mb-3">
-            <span className={`w-2 h-2 rounded-full ${
-              faceGuideStatus === 'detected' 
-                ? 'bg-emerald-400' 
-                : 'bg-amber-400'
-            }`}></span>
-            <span className="text-white/80 text-xs font-medium">
-              {getGuideMessage()}
-            </span>
+          {gpsAccuracy !== null && (
+            <div className={`flex items-center gap-1.5 py-1 px-3 rounded-full border backdrop-blur-md text-[10px] font-bold tracking-wider ${gpsBadge.cls}`}>
+              <MapPin className="w-3 h-3" />
+              <span>{gpsBadge.label}</span>
+            </div>
+          )}
+        </div>
+
+        {/* Face Guide / Processing Status */}
+        {scanStatus === 'ready' && !isGeofenceBlocked && !isGpsBlocked && (
+          <div className="flex items-center justify-center gap-2">
+            <span className={`w-2 h-2 rounded-full ${faceGuideStatus === 'detected' ? 'bg-emerald-400' : 'bg-amber-400'}`} />
+            <span className="text-white/90 text-xs font-semibold">{getGuideMessage()}</span>
           </div>
         )}
 
         {(scanStatus === 'detecting' || scanStatus === 'verifying') && (
-          <div className="flex items-center justify-center gap-2 mb-3">
+          <div className="flex items-center justify-center gap-2">
             <Loader2 className="w-4 h-4 text-amber-400 animate-spin" />
-            <span className="text-white/80 text-xs font-medium">{translateStatusText(statusText)}</span>
+            <span className="text-white/85 text-xs font-medium">{statusText}</span>
           </div>
         )}
 
-        {scanStatus === 'loading' && (
-          <div className="flex items-center justify-center gap-2 mb-3">
-            <Loader2 className="w-4 h-4 text-blue-400 animate-spin" />
-            <span className="text-white/60 text-xs font-medium">{translateStatusText(statusText)}</span>
-          </div>
-        )}
-
-        <button 
+        <button
           onClick={() => navigate('/employee')}
           className="w-full bg-card/10 hover:bg-card/15 backdrop-blur-sm text-white/80 py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 border border-white/10 active:scale-[0.98] transition-all"
         >
           <ChevronLeft className="w-4 h-4" />
-          {t('employee.scanPage.back')}
+          {t('employee.scanPage.back', 'Kembali')}
         </button>
       </div>
     </div>

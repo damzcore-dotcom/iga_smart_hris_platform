@@ -1,13 +1,15 @@
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { LanguageSelector } from '../common/LanguageSelector';
-import { 
-  LayoutDashboard, 
-  Users, 
-  CalendarCheck, 
-  Settings, 
-  LogOut, 
-  Bell, 
+import { ThemeSwitcher } from '../common/ThemeSwitcher';
+import { useTheme } from '../../contexts/ThemeContext';
+import {
+  LayoutDashboard,
+  Users,
+  CalendarCheck,
+  Settings,
+  LogOut,
+  Bell,
   Search,
   Menu,
   X,
@@ -28,26 +30,43 @@ import {
   Camera,
   ChevronDown,
   ChevronUp,
+  ChevronsLeft,
+  PanelLeftOpen,
   FileText,
   GraduationCap,
-  UserMinus
+  UserMinus,
+  Sun,
+  Moon
 } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { authAPI, dashboardAPI, employeeAPI } from '../../services/api';
-import { AppLogo } from '../AppLogo';
 import LicenseFooter from '../LicenseFooter';
 import AiAssistantChat from '../chat/AiAssistantChat';
 
 const AdminLayout = () => {
   const { t } = useTranslation();
-  const [isSidebarOpen, setSidebarOpen] = useState(true);
+  const { isDark, toggleDarkMode } = useTheme();
+  const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' ? window.innerWidth < 1024 : false);
+  const [isSidebarOpen, setSidebarOpen] = useState(typeof window !== 'undefined' ? window.innerWidth >= 1024 : true);
   const [isNotificationsOpen, setNotificationsOpen] = useState(false);
+  const [isProfileOpen, setProfileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const location = useLocation();
   const navigate = useNavigate();
+
+  // Handle responsive mobile drawer breakpoint (<1024px)
+  useEffect(() => {
+    const handleResize = () => {
+      const mobile = window.innerWidth < 1024;
+      setIsMobile(mobile);
+      setSidebarOpen(!mobile);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   // Debounce the search box so we don't query the API on every keystroke
   useEffect(() => {
@@ -55,17 +74,18 @@ const AdminLayout = () => {
     return () => clearTimeout(id);
   }, [searchQuery]);
 
-  // Scroll the content area back to the top on every route change so a new page
-  // never opens mid-scroll. Also close the search dropdown after navigating.
+  // Scroll content to top on route change & auto-close mobile drawer / search dropdown
   const mainRef = useRef(null);
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0, left: 0, behavior: 'auto' });
     setSearchOpen(false);
-  }, [location.pathname]);
+    setProfileOpen(false);
+    if (isMobile) setSidebarOpen(false);
+  }, [location.pathname, isMobile]);
 
   // Collapsible menus state
   const [expandedMenus, setExpandedMenus] = useState({
-    settings: true // default expanded
+    settings: true
   });
 
   const toggleMenu = (menuKey) => {
@@ -75,13 +95,14 @@ const AdminLayout = () => {
     }));
   };
 
-  // Collapsible top-level groups (grup aktif terbuka secara default, lainnya tertutup)
-  const [openGroups, setOpenGroups] = useState({});
+  // Active module index for Dual-Rail Icon Dock (syncs automatically with current route)
+  const [selectedGroupIdx, setSelectedGroupIdx] = useState(null);
   const isGroupActive = (group) => group.items.some(it =>
     location.pathname === it.path || (it.subItems && it.subItems.some(s => location.pathname === s.path))
   );
-  const isGroupOpen = (group, idx) => (openGroups[idx] !== undefined ? openGroups[idx] : isGroupActive(group));
-  const toggleGroup = (group, idx) => setOpenGroups(prev => ({ ...prev, [idx]: !isGroupOpen(group, idx) }));
+  useEffect(() => {
+    setSelectedGroupIdx(null);
+  }, [location.pathname]);
 
   const menuGroups = [
     {
@@ -100,7 +121,13 @@ const AdminLayout = () => {
         { name: t('navigation.contracts'), path: '/admin/contracts', icon: FileText, key: 'contracts' },
         { name: t('navigation.training'), path: '/admin/training', icon: GraduationCap, key: 'training' },
         { name: t('navigation.terminated'), path: '/admin/terminated', icon: UserMinus, key: 'employees' },
-        { name: t('navigation.shiftRoster'), path: '/admin/shift-roster', icon: CalendarCheck, key: 'shift-roster' },
+        {
+          name: t('navigation.shiftRoster'),
+          path: '/admin/shift-roster',
+          icon: CalendarCheck,
+          key: 'shift-roster',
+          sectionLabel: t('navigation.sections.scheduleLeave', 'JADWAL & CUTI'),
+        },
         { name: t('navigation.leaveRequests'), path: '/admin/leave-requests', icon: CalendarCheck, key: 'leave-requests' },
         { name: t('navigation.profileRequests'), path: '/admin/profile-requests', icon: Users, key: 'profile-requests' },
         { name: t('navigation.kpiEvaluation'), path: '/admin/kpi', icon: Shield, key: 'kpi' }
@@ -127,7 +154,7 @@ const AdminLayout = () => {
       ]
     },
     {
-      title: t('navigation.groups.devicesBiometric', 'Perangkat & biometrik'),
+      title: t('navigation.groups.devicesBiometric', 'Perangkat & Biometrik'),
       icon: Fingerprint,
       items: [
         { name: t('navigation.devices'), path: '/admin/devices', icon: Fingerprint, key: 'devices' },
@@ -159,7 +186,6 @@ const AdminLayout = () => {
       ]
     }
   ];
-
 
   const { data: userData } = useQuery({
     queryKey: ['me'],
@@ -194,7 +220,6 @@ const AdminLayout = () => {
         if (user.role === 'SUPER_ADMIN' || user.permissions === 'ALL') return true;
         if (!user.permissions || !Array.isArray(user.permissions)) return false;
 
-        // Settings menu visibility check
         if (item.key === 'settings') {
           const hasMaster = user.permissions.some(p => p.menuKey === 'settings' && p.canRead);
           const hasSub = user.permissions.some(p => p.menuKey.startsWith('settings-') && p.canRead);
@@ -207,7 +232,6 @@ const AdminLayout = () => {
     };
   }).filter(group => group.items.length > 0);
 
-  // Menu/page shortcuts matching the query (respects the same permission filtering as the sidebar)
   const pageResults = debouncedSearch.length >= 1
     ? visibleGroups.flatMap(g => g.items.flatMap(it => {
         const q = debouncedSearch.toLowerCase();
@@ -246,51 +270,122 @@ const AdminLayout = () => {
     navigate('/login');
   };
 
+  const routeGroupIdx = Math.max(0, visibleGroups.findIndex(g => isGroupActive(g)));
+  const activeGroupIdx = (selectedGroupIdx !== null && visibleGroups[selectedGroupIdx]) ? selectedGroupIdx : routeGroupIdx;
+  const activeGroup = visibleGroups[activeGroupIdx] || visibleGroups[0];
+
+  const userInitials = (user.name || 'A').split(' ').map(s => s[0]).join('').slice(0, 2).toUpperCase();
+
   return (
     <div className={`flex h-screen print:h-auto relative overflow-hidden print:overflow-visible font-sans bg-secondary print:bg-card ${isSidebarOpen ? 'sidebar-open' : 'sidebar-collapsed'}`}>
 
-      {/* Sidebar */}
+      {/* Mobile Drawer Backdrop */}
+      {isMobile && isSidebarOpen && (
+        <div
+          className="fixed inset-0 bg-black/45 backdrop-blur-xs z-40 lg:hidden animate-in fade-in duration-200"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
+      {/* Dual-Rail Sidebar (100% Theme-Tokenized + Mobile Responsive Drawer) */}
       <aside
-        className={`${
-          isSidebarOpen ? 'w-64' : 'w-20'
-        } bg-card border-r border-border transition-all duration-500 flex flex-col z-30 shrink-0 print:hidden`}
+        className={`flex shrink-0 print:hidden shadow-sm transition-transform duration-300 ${
+          isMobile
+            ? `fixed inset-y-0 left-0 z-50 ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}`
+            : 'relative z-30'
+        }`}
       >
-        <div className="p-6 flex items-center justify-center border-b border-border min-h-[88px]">
-          {isSidebarOpen ? (
-            <div className="flex flex-col items-center animate-in fade-in slide-in-from-left-2 duration-700 w-full px-4 pt-1 group relative">
-              <div className="w-full max-w-[180px] flex justify-center transition-transform duration-500 group-hover:scale-105">
-                <AppLogo className="w-full h-auto object-contain text-foreground" />
-              </div>
-              <span className="text-[11px] font-medium text-primary-dark tracking-wide text-center mt-1">Smart HRIS Platform</span>
+        {/* Rail 1: Slim Icon Dock (56px) */}
+        <div className="w-14 rail-dock flex flex-col items-center py-3 shrink-0 select-none border-r border-white/5">
+          {/* Brand Mark */}
+          <Link
+            to="/admin"
+            title="IGA — Smart HRIS"
+            className="w-9 h-9 rounded-xl rail-dock-active font-black text-xs tracking-wider flex items-center justify-center shadow-md transition-transform active:scale-95 mb-4"
+          >
+            IGA
+          </Link>
+
+          {/* 6 Module Icons */}
+          <div className="flex-1 flex flex-col items-center gap-2 w-full px-2 overflow-y-auto no-scrollbar">
+            {visibleGroups.map((group, idx) => {
+              const GroupIcon = group.icon || LayoutDashboard;
+              const isCurrent = idx === activeGroupIdx;
+              const hasActiveRoute = isGroupActive(group);
+              return (
+                <button
+                  key={group.title || idx}
+                  type="button"
+                  title={group.title}
+                  onClick={() => {
+                    if (isCurrent && isSidebarOpen && !isMobile) {
+                      setSidebarOpen(false);
+                    } else {
+                      setSelectedGroupIdx(idx);
+                      setSidebarOpen(true);
+                    }
+                  }}
+                  className={`relative w-11 h-11 rounded-xl flex items-center justify-center transition-all duration-200 cursor-pointer group ${
+                    isCurrent
+                      ? 'rail-dock-active shadow-md'
+                      : hasActiveRoute
+                        ? 'bg-white/12 text-white'
+                        : 'text-white/55 hover:text-white hover:bg-white/10'
+                  }`}
+                >
+                  <GroupIcon className="w-5 h-5" />
+                  {hasActiveRoute && !isCurrent && (
+                    <span className="absolute -left-2 top-2.5 bottom-2.5 w-1 rounded-r-full bg-primary" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Bottom User Initials & Logout */}
+          <div className="mt-auto pt-3 border-t border-white/10 flex flex-col items-center gap-2.5 w-full px-2">
+            <div
+              title={`${user.name} (${user.role})`}
+              className="w-9 h-9 rounded-xl border border-white/20 bg-white/10 text-white font-bold text-xs flex items-center justify-center"
+            >
+              {userInitials}
             </div>
-          ) : (
-            <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shrink-0">
-              <span className="text-white font-medium text-lg">I</span>
-            </div>
-          )}
+            <button
+              type="button"
+              onClick={handleLogout}
+              title={t('common.logout')}
+              className="w-10 h-10 rounded-xl flex items-center justify-center text-white/55 hover:text-rose-400 hover:bg-rose-500/15 transition-colors cursor-pointer"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
-        <nav className="flex-1 px-3 space-y-1 mt-4 overflow-y-auto custom-scrollbar">
-          {visibleGroups.map((group, idx) => {
-            const GroupIcon = group.icon || LayoutDashboard;
-            const open = isSidebarOpen ? isGroupOpen(group, idx) : true;
-            return (
-              <div key={idx} className="space-y-0.5">
-                {isSidebarOpen ? (
-                  <button
-                    onClick={() => toggleGroup(group, idx)}
-                    aria-expanded={open}
-                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left hover:bg-primary-light/30 transition-colors cursor-pointer"
-                  >
-                    <GroupIcon className="w-[18px] h-[18px] shrink-0 text-primary" />
-                    <span className="flex-1 text-[13px] font-medium text-foreground truncate">{group.title}</span>
-                    <ChevronDown className={`w-4 h-4 text-foreground/50 transition-transform duration-200 ${open ? '' : '-rotate-90'}`} />
-                  </button>
-                ) : (
-                  <div className="w-full h-px bg-border my-2" />
-                )}
+        {/* Rail 2: Secondary Sub-Menu Panel (Collapsible 12rem — ikut skala root font-size) */}
+        <div
+          className={`${
+            isSidebarOpen ? 'w-48 opacity-100 border-r border-border' : 'w-0 opacity-0 overflow-hidden border-r-0'
+          } subrail-panel transition-all duration-300 flex flex-col`}
+        >
+          {activeGroup && (
+            <>
+              <div className="h-14 px-4 flex items-center justify-between border-b border-border shrink-0">
+                <div className="min-w-0">
+                  <h2 className="text-sm font-bold text-foreground truncate">{activeGroup.title}</h2>
+                  <p className="text-[10px] font-medium text-foreground/50 truncate">IGA</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSidebarOpen(false)}
+                  title={t('navigation.collapseMenu', 'Lipat panel menu')}
+                  className="w-7 h-7 rounded-lg flex items-center justify-center text-foreground/50 hover:text-foreground hover:bg-secondary transition-colors shrink-0 cursor-pointer"
+                >
+                  {isMobile ? <X className="w-4 h-4" /> : <ChevronsLeft className="w-4 h-4" />}
+                </button>
+              </div>
 
-                {open && group.items.map((item) => {
+              <nav className="flex-1 px-2.5 py-3 space-y-1 overflow-y-auto custom-scrollbar">
+                {activeGroup.items.map((item) => {
                   const Icon = item.icon;
                   const hasSubItems = item.subItems && item.subItems.length > 0;
                   const visibleSubItems = hasSubItems
@@ -298,97 +393,108 @@ const AdminLayout = () => {
                     : [];
                   const isExpanded = expandedMenus[item.key];
 
-                  if (isSidebarOpen && visibleSubItems.length > 0) {
-                    const isAnySubActive = visibleSubItems.some(sub =>
-                      location.pathname === sub.path &&
-                      (location.state?.tab === sub.tab || (!location.state?.tab && sub.tab === 'General'))
-                    );
-                    return (
-                      <div key={item.name} className="space-y-0.5">
-                        <button
-                          onClick={() => toggleMenu(item.key)}
-                          className={`w-full flex items-center gap-2.5 pl-9 pr-2.5 py-2 rounded-lg text-left transition-colors cursor-pointer ${
-                            isAnySubActive ? 'sidebar-item-active font-medium' : 'text-foreground/70 hover:text-foreground hover:bg-primary-light/30'
+                  return (
+                    <div key={item.path + item.name} className="space-y-0.5">
+                      {item.sectionLabel && (
+                        <div className="pt-3 pb-1 px-2.5">
+                          <span className="text-[10px] font-bold text-foreground/40 uppercase tracking-widest">
+                            {item.sectionLabel}
+                          </span>
+                        </div>
+                      )}
+
+                      {visibleSubItems.length > 0 ? (
+                        <div>
+                          <button
+                            type="button"
+                            onClick={() => toggleMenu(item.key)}
+                            className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left transition-colors cursor-pointer ${
+                              visibleSubItems.some(sub =>
+                                location.pathname === sub.path &&
+                                (location.state?.tab === sub.tab || (!location.state?.tab && sub.tab === 'General'))
+                              )
+                                ? 'bg-primary-soft text-primary-soft-text font-semibold'
+                                : 'text-foreground/75 hover:text-foreground hover:bg-secondary'
+                            }`}
+                          >
+                            <Icon className="w-4 h-4 shrink-0 opacity-80" />
+                            <span className="flex-1 text-[13px] truncate">{item.name}</span>
+                            {isExpanded ? <ChevronUp className="w-3.5 h-3.5 opacity-50" /> : <ChevronDown className="w-3.5 h-3.5 opacity-50" />}
+                          </button>
+                          {isExpanded && (
+                            <div className="space-y-0.5 pl-7 pt-0.5">
+                              {visibleSubItems.map(sub => {
+                                const isActive = location.pathname === sub.path &&
+                                  (location.state?.tab === sub.tab || (!location.state?.tab && sub.tab === 'General'));
+                                return (
+                                  <Link
+                                    key={sub.name}
+                                    to={sub.path}
+                                    state={{ tab: sub.tab }}
+                                    className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[12px] transition-colors ${
+                                      isActive
+                                        ? 'bg-primary-soft text-primary-soft-text font-semibold'
+                                        : 'text-foreground/70 hover:text-foreground hover:bg-secondary'
+                                    }`}
+                                  >
+                                    <span className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-primary' : 'bg-foreground/25'}`} />
+                                    <span className="truncate">{sub.name}</span>
+                                  </Link>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <Link
+                          to={item.path}
+                          className={`flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] transition-all ${
+                            location.pathname === item.path
+                              ? 'bg-primary-soft text-primary-soft-text font-semibold border border-primary-soft-border shadow-2xs'
+                              : 'text-foreground/75 hover:text-foreground hover:bg-secondary border border-transparent'
                           }`}
                         >
-                          <span className="flex-1 text-[13px] truncate">{item.name}</span>
-                          {isExpanded ? <ChevronUp className="w-3.5 h-3.5 text-foreground/50" /> : <ChevronDown className="w-3.5 h-3.5 text-foreground/50" />}
-                        </button>
-                        {isExpanded && (
-                          <div className="space-y-0.5 pl-12 animate-in slide-in-from-top-1 duration-200">
-                            {visibleSubItems.map(sub => {
-                              const isActive = location.pathname === sub.path &&
-                                (location.state?.tab === sub.tab || (!location.state?.tab && sub.tab === 'General'));
-                              return (
-                                <Link
-                                  key={sub.name}
-                                  to={sub.path}
-                                  state={{ tab: sub.tab }}
-                                  className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-[12px] transition-colors ${
-                                    isActive ? 'sidebar-item-active font-medium' : 'text-foreground/70 hover:text-foreground hover:bg-primary-light/30'
-                                  }`}
-                                >
-                                  <span className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-[var(--sys-sidebar-active-text)]' : 'bg-slate-300'}`} />
-                                  {sub.name}
-                                </Link>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  }
-
-                  const isActive = location.pathname === item.path;
-                  return (
-                    <Link
-                      key={item.name}
-                      to={item.path}
-                      title={!isSidebarOpen ? item.name : undefined}
-                      className={`flex items-center ${isSidebarOpen ? 'gap-2.5 pl-9 pr-2.5' : 'justify-center'} py-2 rounded-lg transition-colors ${
-                        isActive ? 'sidebar-item-active font-medium' : 'text-foreground/70 hover:text-foreground hover:bg-primary-light/30'
-                      }`}
-                    >
-                      {!isSidebarOpen && <Icon className={`w-[18px] h-[18px] shrink-0 ${isActive ? 'text-[var(--sys-sidebar-active-text)]' : 'text-foreground/50'}`} />}
-                      {isSidebarOpen && <span className="text-[13px] truncate">{item.name}</span>}
-                    </Link>
+                          <Icon className={`w-4 h-4 shrink-0 ${location.pathname === item.path ? 'text-primary' : 'text-foreground/50'}`} />
+                          <span className="truncate">{item.name}</span>
+                        </Link>
+                      )}
+                    </div>
                   );
                 })}
-              </div>
-            );
-          })}
-        </nav>
+              </nav>
 
-        <div className="p-4 mt-auto border-t border-border">
-          <button
-            onClick={handleLogout}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-foreground/70 hover:text-red-600 hover:bg-red-50 transition-all duration-200 group cursor-pointer"
-          >
-            <LogOut className="w-5 h-5 shrink-0 group-hover:-translate-x-0.5 transition-transform" />
-            {isSidebarOpen && <span className="text-sm font-medium">{t('common.logout')}</span>}
-          </button>
+              <div className="px-3 py-2.5 border-t border-border bg-secondary/40 text-[10px] text-foreground/50 flex items-center justify-between">
+                <span className="font-semibold truncate">Smart HRIS Pro</span>
+                <span className="px-1.5 py-0.5 rounded bg-card border border-border font-bold text-foreground/70">v2.0</span>
+              </div>
+            </>
+          )}
         </div>
       </aside>
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col overflow-hidden min-w-0 print:overflow-visible">
         {/* Top Navbar */}
-        <header className="h-16 bg-card border-b border-border flex items-center justify-between px-6 z-20 shrink-0 shadow-sm print:hidden">
-          <div className="flex items-center gap-4">
-            <button 
-              onClick={() => setSidebarOpen(!isSidebarOpen)}
-              className="w-10 h-10 flex items-center justify-center hover:bg-secondary rounded-xl text-foreground/50 transition-all active:scale-90"
-            >
-              {isSidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
-            
-            <div className="relative hidden lg:block">
+        <header className="h-14 bg-card border-b border-border flex items-center justify-between px-4 lg:px-5 z-20 shrink-0 print:hidden">
+          <div className="flex items-center gap-2.5">
+            {(isMobile || !isSidebarOpen) && (
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(true)}
+                title={t('navigation.expandMenu', 'Buka panel menu')}
+                className="w-9 h-9 flex items-center justify-center hover:bg-secondary rounded-xl text-foreground/70 hover:text-foreground transition-all cursor-pointer"
+              >
+                {isMobile ? <Menu className="w-5 h-5" /> : <PanelLeftOpen className="w-4 h-4" />}
+              </button>
+            )}
+
+            <div className="relative hidden md:block">
               <div className="relative group">
                 <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-foreground/50 group-focus-within:text-primary transition-colors z-10" />
                 <input
                   type="text"
                   placeholder={t('common.search')}
-                  className="bg-primary-light/10 border border-border rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary-light w-64 focus:w-96 transition-all text-foreground placeholder:text-foreground/50"
+                  className="bg-secondary/70 border border-border rounded-xl pl-10 pr-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary w-60 lg:w-64 focus:w-80 lg:focus:w-96 transition-all text-foreground placeholder:text-foreground/45"
                   value={searchQuery}
                   onChange={(e) => { setSearchQuery(e.target.value); setSearchOpen(true); }}
                   onFocus={() => setSearchOpen(true)}
@@ -410,9 +516,9 @@ const AdminLayout = () => {
                               key={`pg-${i}`}
                               type="button"
                               onMouseDown={(e) => { e.preventDefault(); goToPage(pg); }}
-                              className="w-full flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-primary-light/30 text-left transition-colors cursor-pointer"
+                              className="w-full flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-primary-soft text-left transition-colors cursor-pointer"
                             >
-                              <span className="w-8 h-8 rounded-lg bg-primary-light text-primary flex items-center justify-center shrink-0"><Ic className="w-4 h-4" /></span>
+                              <span className="w-8 h-8 rounded-lg bg-primary-soft text-primary flex items-center justify-center shrink-0"><Ic className="w-4 h-4" /></span>
                               <span className="flex-1 min-w-0">
                                 <span className="block text-sm font-medium text-foreground truncate">{pg.name}</span>
                                 <span className="block text-[10px] text-foreground/50 truncate">{pg.group}</span>
@@ -438,9 +544,9 @@ const AdminLayout = () => {
                             key={emp.dbId}
                             type="button"
                             onMouseDown={(e) => { e.preventDefault(); goToEmployee(emp); }}
-                            className="w-full flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-primary-light/30 text-left transition-colors cursor-pointer"
+                            className="w-full flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-primary-soft text-left transition-colors cursor-pointer"
                           >
-                            <span className="w-8 h-8 rounded-full bg-secondary text-foreground/70 flex items-center justify-center shrink-0 text-xs font-bold uppercase">{emp.name?.charAt(0) || '?'}</span>
+                            <span className="w-8 h-8 rounded-full bg-secondary text-foreground/75 flex items-center justify-center shrink-0 text-xs font-bold uppercase">{emp.name?.charAt(0) || '?'}</span>
                             <span className="flex-1 min-w-0">
                               <span className="block text-sm font-medium text-foreground truncate">{emp.name}</span>
                               <span className="block text-[10px] text-foreground/50 truncate">{emp.employeeCode} · {emp.dept}</span>
@@ -459,27 +565,28 @@ const AdminLayout = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-3">
             {/* Notifications */}
             <div className="relative">
-              <button 
-                onClick={() => setNotificationsOpen(!isNotificationsOpen)}
-                className={`w-10 h-10 flex items-center justify-center rounded-xl transition-all relative cursor-pointer ${isNotificationsOpen ? 'bg-primary-light text-primary-dark' : 'hover:bg-secondary text-foreground/50'}`}
+              <button
+                type="button"
+                onClick={() => { setNotificationsOpen(!isNotificationsOpen); setProfileOpen(false); }}
+                className={`w-9 h-9 flex items-center justify-center rounded-xl transition-all relative cursor-pointer ${isNotificationsOpen ? 'bg-primary-soft text-primary' : 'hover:bg-secondary text-foreground/60'}`}
               >
-                <Bell className="w-5 h-5" />
+                <Bell className="w-4.5 h-4.5" />
                 {unreadCount > 0 && (
-                  <span className="absolute top-2 right-2 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white shadow-sm animate-pulse"></span>
+                  <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-rose-500 rounded-full border-2 border-card shadow-sm animate-pulse" />
                 )}
               </button>
 
               {isNotificationsOpen && (
                 <>
-                  <div className="fixed inset-0 z-40" onClick={() => setNotificationsOpen(false)}></div>
-                  <div className="absolute right-0 mt-2 w-96 bg-card border border-border z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-200 origin-top-right rounded-2xl shadow-xl">
-                    <div className="p-5 border-b border-border flex justify-between items-center bg-secondary">
+                  <div className="fixed inset-0 z-40" onClick={() => setNotificationsOpen(false)} />
+                  <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-card border border-border z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-200 origin-top-right rounded-2xl shadow-xl">
+                    <div className="p-4 border-b border-border flex justify-between items-center bg-secondary">
                       <div className="flex flex-col">
                         <span className="font-bold text-foreground text-sm">{t('common.notifications')}</span>
-                        <span className="text-xs text-foreground/70 mt-0.5">{t('common.realtimeAlerts')}</span>
+                        <span className="text-xs text-foreground/60 mt-0.5">{t('common.realtimeAlerts')}</span>
                       </div>
                       {unreadCount > 0 && (
                         <span className="text-xs bg-primary text-white px-2.5 py-1 rounded-lg font-semibold">{unreadCount} {t('common.new')}</span>
@@ -488,16 +595,16 @@ const AdminLayout = () => {
                     <div className="max-h-96 overflow-y-auto p-2 space-y-1">
                       {notifications.length > 0 ? (
                         notifications.map((n) => (
-                          <div key={n.id} className="p-4 hover:bg-secondary rounded-xl transition-all cursor-pointer group">
-                            {n.type === 'warning' && <div className="absolute left-0 top-4 bottom-4 w-1 bg-amber-500 rounded-r-full"></div>}
-                            <p className="text-sm font-semibold text-foreground mb-1 group-hover:text-blue-600 transition-colors">{n.title}</p>
-                            <p className="text-xs text-foreground/70 leading-relaxed mb-2">{n.desc}</p>
+                          <div key={n.id} className="relative p-3.5 hover:bg-secondary rounded-xl transition-all cursor-pointer group">
+                            {n.type === 'warning' && <div className="absolute left-0 top-3.5 bottom-3.5 w-1 bg-amber-500 rounded-r-full" />}
+                            <p className="text-sm font-semibold text-foreground mb-1 group-hover:text-primary transition-colors">{n.title}</p>
+                            <p className="text-xs text-foreground/70 leading-relaxed mb-1.5">{n.desc}</p>
                             <p className="text-[10px] text-foreground/50 font-medium">{n.time}</p>
                           </div>
                         ))
                       ) : (
-                        <div className="py-12 text-center flex flex-col items-center gap-3">
-                          <Bell className="w-8 h-8 text-foreground/40" />
+                        <div className="py-10 text-center flex flex-col items-center gap-2.5">
+                          <Bell className="w-7 h-7 text-foreground/35" />
                           <span className="text-xs text-foreground/50 font-medium">{t('common.noNotifications')}</span>
                         </div>
                       )}
@@ -506,29 +613,76 @@ const AdminLayout = () => {
                 </>
               )}
             </div>
-            
+
+            {/* Quick Theme Switcher (9 Themes + 1-click Light/Dark) */}
+            <ThemeSwitcher />
+
             {/* Language Selector */}
             <LanguageSelector />
 
-            <div className="h-8 w-px bg-border"></div>
+            <div className="h-7 w-px bg-border hidden sm:block" />
 
-            
-            {/* User Profile */}
-            <div className="flex items-center gap-3 group cursor-pointer px-3 py-2 hover:bg-secondary rounded-xl transition-all">
-              <div className="text-right hidden sm:block">
-                <p className="text-sm font-semibold text-foreground">{user.name}</p>
-                <p className="text-[10px] text-primary-dark font-semibold uppercase tracking-wide">{user.role}</p>
-              </div>
-              <div className="w-10 h-10 rounded-xl border border-border shadow-sm overflow-hidden group-hover:border-primary-light transition-all">
-                <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${user.name}`} alt="avatar" className="w-full h-full object-cover" />
-              </div>
+            {/* User Profile Dropdown */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => { setProfileOpen(!isProfileOpen); setNotificationsOpen(false); }}
+                className="flex items-center gap-2.5 group cursor-pointer px-2 py-1.5 hover:bg-secondary rounded-xl transition-all"
+              >
+                <div className="text-right hidden sm:block">
+                  <p className="text-xs font-bold text-foreground leading-tight">{user.name}</p>
+                  <p className="text-[10px] text-primary font-bold uppercase tracking-wide">{user.role}</p>
+                </div>
+                <div className="w-9 h-9 rounded-xl border border-border bg-primary-soft text-primary-soft-text font-extrabold text-xs flex items-center justify-center shadow-2xs group-hover:border-primary/40 transition-all">
+                  {userInitials}
+                </div>
+              </button>
+
+              {isProfileOpen && (
+                <>
+                  <div className="fixed inset-0 z-40" onClick={() => setProfileOpen(false)} />
+                  <div className="absolute right-0 mt-2 w-56 bg-card border border-border rounded-2xl shadow-xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150 origin-top-right">
+                    <div className="px-4 py-3 border-b border-border bg-secondary/60">
+                      <p className="text-xs font-bold text-foreground truncate">{user.name}</p>
+                      <p className="text-[10px] font-bold text-primary uppercase tracking-wider">{user.role}</p>
+                    </div>
+                    <div className="p-1.5 space-y-0.5">
+                      <button
+                        type="button"
+                        onClick={() => { setProfileOpen(false); navigate('/admin/settings', { state: { tab: 'Appearance' } }); }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-foreground/80 hover:text-foreground hover:bg-secondary transition-colors cursor-pointer"
+                      >
+                        <Settings className="w-4 h-4 text-primary" />
+                        {t('navigation.settings')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { toggleDarkMode(); setProfileOpen(false); }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-foreground/80 hover:text-foreground hover:bg-secondary transition-colors cursor-pointer"
+                      >
+                        {isDark ? <Sun className="w-4 h-4 text-amber-500" /> : <Moon className="w-4 h-4 text-primary" />}
+                        {isDark ? t('themes.switchToLight', 'Beralih ke Mode Terang') : t('themes.switchToDark', 'Beralih ke Mode Gelap')}
+                      </button>
+                      <div className="my-1 border-t border-border" />
+                      <button
+                        type="button"
+                        onClick={handleLogout}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                      >
+                        <LogOut className="w-4 h-4" />
+                        {t('common.logout')}
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </header>
 
         {/* Page Container */}
-        <main ref={mainRef} className="main-panel flex-1 overflow-y-auto p-6 print:p-0 print:overflow-visible">
-          <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 print:animate-none">
+        <main ref={mainRef} className="main-panel flex-1 overflow-y-auto px-4 lg:px-5 py-4 print:p-0 print:overflow-visible">
+          <div className="animate-in fade-in slide-in-from-bottom-4 duration-300 print:animate-none">
             <Outlet />
           </div>
         </main>

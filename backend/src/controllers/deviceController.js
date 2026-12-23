@@ -56,6 +56,14 @@ const getDeviceStats = async (req, res) => {
     const device = await prisma.device.findUnique({ where: { id: parseInt(id) } });
     if (!device) return res.status(404).json({ success: false });
 
+    // Jika mesin sedang digunakan proses sync/enroll, lewati agar tidak memutus socket aktif
+    if (deviceSync.isDeviceBusy(device.ipAddress)) {
+      return res.json({
+        success: true,
+        data: { userCounts: 'Sync...', logCounts: 'Sync...' }
+      });
+    }
+
     // Gunakan timeout yang sangat singkat (5 detik) agar tidak memblokir UI
     zk = new ZKLib(device.ipAddress, device.port, 5000, 5000);
     await zk.createSocket();
@@ -389,10 +397,9 @@ const syncUsers = async (req, res) => {
         return res.json({ success: true, message: 'Tidak ada karyawan yang dipilih untuk disinkronkan.' });
       }
 
-      let defaultDept = await prisma.department.findFirst({ where: { name: 'General' } });
-      if (!defaultDept) {
-        defaultDept = await prisma.department.create({ data: { name: 'General' } });
-      }
+      let defaultDept = await prisma.department.findFirst({
+        where: { name: { in: ['HRD', 'GA', 'Sewing', 'Office & HRD'] } }
+      }) || await prisma.department.findFirst();
 
       const bcrypt = require('bcryptjs');
       let committedLinked = 0;
@@ -409,10 +416,15 @@ const syncUsers = async (req, res) => {
           if (alreadyExists) continue;
 
           if (item.status === 'linked' && item.dbMatchId) {
-            // Auto-link: update existing employee's fingerPrintId
+            // Auto-link: update existing employee's fingerPrintId + catat DeviceUser agar mesin terdahulu terlacak
             await prisma.employee.update({
               where: { id: item.dbMatchId },
               data: { fingerPrintId }
+            });
+            await prisma.deviceUser.upsert({
+              where: { deviceId_employeeId: { deviceId: device.id, employeeId: item.dbMatchId } },
+              create: { deviceId: device.id, employeeId: item.dbMatchId, uid: parseInt(item.uid, 10) || 0, acNo: fingerPrintId, fpCount: 0 },
+              update: { ...(item.uid ? { uid: parseInt(item.uid, 10) } : {}), acNo: fingerPrintId, syncedAt: new Date() }
             });
             committedLinked++;
             console.log(`[Commit] ✅ Linked AC No.${fingerPrintId} → Employee ID ${item.dbMatchId}`);
@@ -429,6 +441,11 @@ const syncUsers = async (req, res) => {
                 employmentStatus: 'TETAP',
                 status: 'ACTIVE'
               }
+            });
+            await prisma.deviceUser.upsert({
+              where: { deviceId_employeeId: { deviceId: device.id, employeeId: newEmp.id } },
+              create: { deviceId: device.id, employeeId: newEmp.id, uid: parseInt(item.uid, 10) || 0, acNo: fingerPrintId, fpCount: 0 },
+              update: { ...(item.uid ? { uid: parseInt(item.uid, 10) } : {}), acNo: fingerPrintId, syncedAt: new Date() }
             });
             // Buat akun login (konsisten dgn create utama untuk karyawan non-BHL)
             try {
@@ -476,24 +493,27 @@ const syncUsers = async (req, res) => {
     // ──────────────────────────────────────────────
     // PREVIEW MODE: Scan machine, classify, return data
     // ──────────────────────────────────────────────
-    zkInstance = new ZKLib(device.ipAddress, device.port, 180000, 90000);
-    await zkInstance.createSocket();
-    const users = await zkInstance.getUsers();
-    
-    // Fetch attendance logs to filter out old, inactive users who haven't fingerprinted in > 60 days
+    let users = { data: [] };
     let logs = null;
-    try {
-      logs = await zkInstance.getAttendances();
-    } catch (err) {
-      console.warn('[Sync Users] Failed to fetch attendances to filter inactive users:', err.message);
-    }
-    
-    try {
-      await zkInstance.disconnect();
-    } catch (e) {
-      console.warn('[Sync Users] Failed to disconnect socket:', e.message);
-    }
-    zkInstance = null; // Reset so finally block won't call it again
+    await deviceSync.withDeviceLock(device.ipAddress, async () => {
+      zkInstance = new ZKLib(device.ipAddress, device.port, 180000, 90000);
+      await zkInstance.createSocket();
+      users = await zkInstance.getUsers();
+      
+      // Fetch attendance logs to filter out old, inactive users who haven't fingerprinted in > 60 days
+      try {
+        logs = await zkInstance.getAttendances();
+      } catch (err) {
+        console.warn('[Sync Users] Failed to fetch attendances to filter inactive users:', err.message);
+      }
+      
+      try {
+        await zkInstance.disconnect();
+      } catch (e) {
+        console.warn('[Sync Users] Failed to disconnect socket:', e.message);
+      }
+      zkInstance = null; // Reset so finally block won't call it again
+    });
 
     // Map of deviceUserId -> latest scan date
     const latestScanMap = {};
@@ -568,6 +588,7 @@ const syncUsers = async (req, res) => {
       if (existing) {
         alreadyLinkedCount++;
         syncDetails.push({
+          uid: u.uid,
           acNo: fingerPrintId,
           machineName,
           dbName: existing.name,
@@ -603,6 +624,7 @@ const syncUsers = async (req, res) => {
           if (idx !== -1) unlinkedEmployees.splice(idx, 1);
           linkedCount++;
           syncDetails.push({
+            uid: u.uid,
             acNo: fingerPrintId,
             machineName,
             dbName: bestMatch.name,
@@ -617,6 +639,7 @@ const syncUsers = async (req, res) => {
       // 3. Tidak ditemukan — preview sebagai karyawan baru
       newCount++;
       syncDetails.push({
+        uid: u.uid,
         acNo: fingerPrintId,
         machineName: machineName || 'User Mesin ' + fingerPrintId,
         dbName: '-',
@@ -672,88 +695,7 @@ const syncUsers = async (req, res) => {
  * This function retries multiple times and picks the best (largest) result.
  */
 async function fetchAttendancesWithRetry(ipAddress, port, maxRetries = 5, onProgress = null) {
-  let bestResult = null;
-  let bestCount = 0;
-  const allAttemptCounts = [];
-  let deviceReportedCount = null;
-
-  // Pengaman kalibrasi jam: default AKTIF, tapi bisa dimatikan via setting agar jam mesin
-  // tak ditimpa secara senyap (mencegah korupsi jam bila waktu server keliru).
-  let calibrate = true;
-  try {
-    const s = await prisma.settings.findUnique({ where: { key: 'deviceTimeAutoCalibrate' } });
-    if (s && s.value === 'false') calibrate = false;
-  } catch (e) { /* default aktif */ }
-
-  for (let attempt = 1; attempt <= maxRetries; attempt++) {
-    let zk = null;
-    try {
-      // Timeout besar untuk log banyak: 180s koneksi, 90s antar-paket
-      zk = new ZKLib(ipAddress, port, 180000, 90000);
-      await zk.createSocket();
-
-      // Auto-Calibrate Device Time to Server Time (hanya bila diizinkan)
-      if (calibrate) {
-        try {
-          await zk.setTime(new Date());
-          console.log(`[Sync] Device time calibrated successfully.`);
-        } catch (err) {
-          console.warn(`[Sync] Failed to calibrate device time: ${err.message}`);
-        }
-      } else {
-        console.log(`[Sync] Auto-kalibrasi jam mesin dinonaktifkan (deviceTimeAutoCalibrate=false).`);
-      }
-
-      // Jumlah record yang DILAPORKAN mesin → untuk mendeteksi tarikan terpotong.
-      try {
-        const info = await zk.getInfo();
-        if (info && typeof info.logCounts === 'number') {
-          deviceReportedCount = info.logCounts;
-        }
-      } catch (e) { /* sebagian firmware tak mendukung getInfo */ }
-
-      console.log(`[Sync] Attempt ${attempt}/${maxRetries}: Fetching attendance logs...`);
-      // Callback progres unduh (received/total dalam byte) → laporkan ke UI
-      const logs = await zk.getAttendances((received, total) => {
-        if (onProgress && total) onProgress(received / total, attempt, maxRetries);
-      });
-      const count = logs?.data?.length || 0;
-      allAttemptCounts.push(count);
-      console.log(`[Sync] Attempt ${attempt}/${maxRetries}: Got ${count} logs.`);
-
-      if (count > bestCount) {
-        bestCount = count;
-        bestResult = logs;
-      }
-
-      await zk.disconnect();
-
-      // If we got a good amount of data, we can stop early on 2nd+ attempt
-      // only if the count is stable (same as previous best)
-      if (attempt >= 2 && count > 0 && count === bestCount) {
-        console.log(`[Sync] Consistent result after ${attempt} attempts (${count} logs). Using this data.`);
-        break;
-      }
-    } catch (err) {
-      allAttemptCounts.push(0);
-      console.warn(`[Sync] Attempt ${attempt}/${maxRetries} FAILED: ${err.message}`);
-      try { if (zk) await zk.disconnect(); } catch (e) {}
-      
-      // Wait a bit before retrying (exponential backoff)
-      if (attempt < maxRetries) {
-        const waitMs = 1000 * attempt; // 1s, 2s, 3s
-        console.log(`[Sync] Waiting ${waitMs}ms before retry...`);
-        await new Promise(resolve => setTimeout(resolve, waitMs));
-      }
-    }
-  }
-
-  console.log(`[Sync] All attempt results: [${allAttemptCounts.join(', ')}] logs. Best: ${bestCount}`);
-  const truncated = deviceReportedCount != null && bestCount < deviceReportedCount;
-  if (truncated) {
-    console.warn(`[Sync] ⚠️ Tarikan mungkin TERPOTONG: terbaca ${bestCount} dari ${deviceReportedCount} record yang dilaporkan mesin.`);
-  }
-  return { logs: bestResult, bestCount, allAttemptCounts, deviceReportedCount, truncated };
+  return deviceSync.fetchAttendancesWithRetry(ipAddress, port, maxRetries, onProgress);
 }
 
 /**
@@ -837,7 +779,7 @@ const syncAttendance = async (req, res) => {
           }
         ]
       },
-      include: { shift: true }
+      include: { shift: true, deviceUsers: { select: { deviceId: true, acNo: true } } }
     });
     const index = deviceSync.buildEmployeeIndex(employees);
     const { empByFingerPrint, empById } = index;
@@ -875,9 +817,10 @@ const syncAttendance = async (req, res) => {
       include: { shift: true }
     });
     const overrideMap = deviceSync.buildOverrideMap(allOverrides);
+    const calendarMap = await deviceSync.loadCalendarMap(filterStart, filterEnd);
 
     const { records: recordsToCreate, diagnostics } = deviceSync.buildAttendanceRecords({
-      logs, index, overrideMap, settings: syncSettings, filterStart, filterEnd
+      logs, index, overrideMap, calendarMap, settings: syncSettings, filterStart, filterEnd
     });
     const totalLogsFromDevice = diagnostics.totalLogs;
     const logsInRange = diagnostics.logsInRange;
@@ -962,9 +905,9 @@ const syncAttendance = async (req, res) => {
       });
     }
 
-    // Simpan via logika bersama: merge (masuk paling awal/pulang paling akhir) + proteksi HRD/cuti + label seragam
+    // Simpan via logika bersama: merge (masuk paling awal/pulang paling akhir) + proteksi HRD/cuti + hitung ulang lembur + label seragam
     setSyncProgress(devId, 80, 'saving', 'Menyimpan ke database...');
-    const persistResult = await deviceSync.persistAttendanceRecords(recordsToCreate, { penaltyRules, roundingConfig });
+    const persistResult = await deviceSync.persistAttendanceRecords(recordsToCreate, syncSettings);
     const saved = persistResult.saved;
     const savedEmployees = { size: persistResult.employeeCount };
     setSyncProgress(devId, 100, 'done', `${saved} record tersimpan`);
@@ -1142,15 +1085,12 @@ const commitAttendance = async (req, res) => {
     const empMap = {};
     employees.forEach(e => { empMap[e.id] = e; });
 
-    // Fetch Saturday Half-Day settings
+    // Fetch Saturday Half-Day & overtime settings
     const settingsList = await prisma.settings.findMany();
-    const { penaltyRules, roundingConfig } = parsePenaltySettings(settingsList);
-    const isSaturdayHalfDay = settingsList.find(s => s.key === 'saturdayHalfDay')?.value === 'true';
-    const satCheckoutTime = settingsList.find(s => s.key === 'saturdayCheckoutTime')?.value || '13:00';
-    const globalGracePeriod = parseInt(settingsList.find(s => s.key === 'gracePeriod')?.value || '15', 10);
+    const syncSettings = deviceSync.loadSyncSettings(settingsList);
 
-    // Simpan via logika bersama (merge masuk-awal/pulang-akhir + proteksi HRD/cuti + label seragam)
-    const result = await deviceSync.persistAttendanceRecords(records, { penaltyRules, roundingConfig });
+    // Simpan via logika bersama (merge masuk-awal/pulang-akhir + proteksi HRD/cuti + hitung ulang lembur + label seragam)
+    const result = await deviceSync.persistAttendanceRecords(records, syncSettings);
     const saved = result.saved;
     const failed = result.failed;
     const skipped = result.skipped;
@@ -1197,7 +1137,6 @@ const commitAttendance = async (req, res) => {
  */
 const clearDeviceLogs = async (req, res) => {
   const { id } = req.params;
-  let zkInstance = null;
 
   try {
     const device = await prisma.device.findUnique({ where: { id: parseInt(id) } });
@@ -1205,32 +1144,51 @@ const clearDeviceLogs = async (req, res) => {
 
     console.log(`[Device] Clearing attendance logs for device ${device.name}...`);
 
-    zkInstance = new ZKLib(device.ipAddress, device.port, 180000, 90000);
-    await zkInstance.createSocket();
-
-    // SAFETY: tarik & simpan SELURUH log dulu sebelum dihapus agar tidak ada data yang hilang.
+    // SAFETY 1: Tarik & simpan SELURUH log dengan retry + device lock + deteksi paket UDP terpotong.
     let savedBeforeClear = 0;
     try {
-      const logs = await zkInstance.getAttendances();
+      const fetchRes = await deviceSync.fetchAttendancesWithRetry(device.ipAddress, device.port, 3);
+      if (fetchRes.truncated) {
+        return res.status(409).json({
+          success: false,
+          message: `Penarikan log sebelum hapus terpotong (${fetchRes.bestCount}/${fetchRes.deviceReportedCount} log). Penghapusan dibatalkan agar data tidak hilang — coba "Tarik Absensi" lagi saat jaringan stabil.`
+        });
+      }
+      const logs = fetchRes.logs;
       if (logs && logs.data && logs.data.length > 0) {
-        const employees = await prisma.employee.findMany({ where: deviceSync.nonBhlWhere(), include: { shift: true } });
+        const employees = await prisma.employee.findMany({
+          where: deviceSync.nonBhlWhere(),
+          include: { shift: true, deviceUsers: { select: { deviceId: true, acNo: true } } }
+        });
         const index = deviceSync.buildEmployeeIndex(employees);
         const settingsList = await prisma.settings.findMany();
         const syncSettings = deviceSync.loadSyncSettings(settingsList);
         const overrides = await prisma.employeeShiftOverride.findMany({ include: { shift: true } });
         const overrideMap = deviceSync.buildOverrideMap(overrides);
-        const { records } = deviceSync.buildAttendanceRecords({ logs, index, overrideMap, settings: syncSettings, filterStart: null, filterEnd: null });
+        const calendarMap = await deviceSync.loadCalendarMap(null, null);
+        const { records } = deviceSync.buildAttendanceRecords({ logs, index, overrideMap, calendarMap, settings: syncSettings, filterStart: null, filterEnd: null });
         const r = await deviceSync.persistAttendanceRecords(records, syncSettings);
         savedBeforeClear = r.saved;
         console.log(`[Device] Pre-clear sync: ${r.saved} disimpan, ${r.skipped} dilewati, ${r.failed} gagal.`);
       }
     } catch (e) {
-      // Jika gagal menyimpan, JANGAN hapus log (cegah kehilangan data)
       console.error('[Device] Pre-clear sync failed, aborting clear:', e.message);
       return res.status(500).json({ success: false, message: 'Gagal menyimpan log sebelum menghapus — penghapusan dibatalkan agar data tidak hilang. Coba "Tarik Absensi" dulu.' });
     }
 
-    await zkInstance.clearAttendanceLog();
+    // SAFETY 2: Eksekusi clearAttendanceLog di dalam mutex device lock
+    await deviceSync.withDeviceLock(device.ipAddress, async () => {
+      let zkInstance = null;
+      try {
+        zkInstance = new ZKLib(device.ipAddress, device.port, 180000, 90000);
+        await zkInstance.createSocket();
+        await zkInstance.clearAttendanceLog();
+      } finally {
+        if (zkInstance) {
+          try { await zkInstance.disconnect(); } catch (_) {}
+        }
+      }
+    });
 
     await recordAuditLog({
       userId: req.user.id,
@@ -1251,12 +1209,6 @@ const clearDeviceLogs = async (req, res) => {
     res.json({ success: true, message: `${savedBeforeClear} record absen tersimpan lebih dulu, lalu seluruh log di mesin ${device.name} berhasil dihapus.` });
   } catch (err) {
     handleControllerError(res, err, 'deviceController.clearDeviceLogs');
-  } finally {
-    if (zkInstance) {
-      try {
-        await zkInstance.disconnect();
-      } catch (e) {}
-    }
   }
 };
 

@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { fingerprintAPI } from '../../services/api';
 import api from '../../services/api';
 import { 
   Fingerprint, Monitor, Users, Upload, Download, Trash2, Loader2, 
-  CheckCircle2, AlertCircle, XCircle, RefreshCw, ChevronLeft, Search, Info
+  CheckCircle2, AlertCircle, XCircle, RefreshCw, ChevronLeft, Search, Info, Edit2, Unlink
 } from 'lucide-react';
 
 const DeviceStats = ({ deviceId, status }) => {
@@ -57,10 +57,23 @@ const FingerprintManagement = () => {
   const [selectedEmployees, setSelectedEmployees] = useState(new Set());
   const [pushDeviceId, setPushDeviceId] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
 
-  // New States for Link and Remote Enrollment
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(searchQuery), 500);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+  // New States for Link, Edit Machine User, Filter, and Remote Enrollment
   const [linkingUser, setLinkingUser] = useState(null);
   const [selectedEmpForLink, setSelectedEmpForLink] = useState('');
+  const [linkSearch, setLinkSearch] = useState('');
+  const [includeLinkedEmps, setIncludeLinkedEmps] = useState(true);
+  const [syncOtherOnLink, setSyncOtherOnLink] = useState(true);
+  const [editingMachineUser, setEditingMachineUser] = useState(null); // { uid, userId, name, linked, employee }
+  const [editMachineForm, setEditMachineForm] = useState({ newPin: '', newName: '', syncOtherDevices: true });
+  const [detailUserSearch, setDetailUserSearch] = useState('');
+  const [detailLinkFilter, setDetailLinkFilter] = useState('all'); // all | linked | unlinked | conflict
+  const [repairModal, setRepairModal] = useState({ open: false, loading: false, applying: false, data: null, error: null });
   const [enrollState, setEnrollState] = useState({
     open: false,
     step: 1, // 1: Form, 2: Scanning, 3: Success
@@ -98,11 +111,20 @@ const FingerprintManagement = () => {
     enabled: !!selectedDeviceId && activeTab === 'detail',
   });
 
-  // Fetch employees with FP status for push tab, enroll modal, and link dialog
+  // Push tab: pencarian server-side (debounced). Hanya untuk tabel Push.
   const { data: employeesData, isLoading: empLoading } = useQuery({
-    queryKey: ['fp-employees'],
+    queryKey: ['fp-employees', debouncedSearch],
+    queryFn: () => fingerprintAPI.getEmployees(debouncedSearch),
+    enabled: activeTab === 'push',
+  });
+
+  // Modal Enroll & Link butuh SELURUH daftar karyawan, terlepas dari isi kotak
+  // search di tab Push (agar tidak ikut terfilter/terpotong). Key berbagi prefix
+  // 'fp-employees' sehingga ikut ter-invalidate saat link/pull sukses.
+  const { data: modalEmployeesData } = useQuery({
+    queryKey: ['fp-employees', 'all'],
     queryFn: () => fingerprintAPI.getEmployees(),
-    enabled: activeTab === 'push' || enrollState.open || !!linkingUser,
+    enabled: enrollState.open || !!linkingUser,
   });
 
   // Fetch devices list for dropdown
@@ -142,13 +164,49 @@ const FingerprintManagement = () => {
   });
 
   const linkMutation = useMutation({
-    mutationFn: ({ deviceId, uid, employeeId }) => fingerprintAPI.linkUser(deviceId, uid, employeeId),
+    mutationFn: ({ deviceId, uid, employeeId, syncOtherDevices }) => fingerprintAPI.linkUser(deviceId, uid, employeeId, syncOtherDevices),
     onSuccess: (data) => {
-      alert(data.message);
+      let msg = data.message || 'Berhasil dihubungkan.';
+      if (data?.otherDeviceSyncSummary?.results?.length > 0) {
+        const lines = data.otherDeviceSyncSummary.results.map(r => `• ${r.deviceName}: ${r.message}`);
+        msg += `\n\nSinkronisasi Mesin Lain:\n${lines.join('\n')}`;
+      }
+      alert(msg);
       setLinkingUser(null);
       setSelectedEmpForLink('');
+      setLinkSearch('');
       refetchDetail();
       queryClient.invalidateQueries({ queryKey: ['fp-employees'] });
+      queryClient.invalidateQueries({ queryKey: ['employees'] });
+    },
+    onError: (err) => alert(err.response?.data?.message || err.message)
+  });
+
+  const unlinkMutation = useMutation({
+    mutationFn: ({ deviceId, uid, pin, employeeId }) => fingerprintAPI.unlinkUser(deviceId, uid, { pin, employeeId }),
+    onSuccess: (data) => {
+      alert(data.message);
+      refetchDetail();
+      queryClient.invalidateQueries({ queryKey: ['fp-employees'] });
+      queryClient.invalidateQueries({ queryKey: ['employees'] });
+    },
+    onError: (err) => alert(err.response?.data?.message || err.message)
+  });
+
+  const updateMachineUserMutation = useMutation({
+    mutationFn: ({ deviceId, uid, newPin, newName, syncOtherDevices }) =>
+      fingerprintAPI.updateMachineUser(deviceId, uid, { newPin, newName, syncOtherDevices }),
+    onSuccess: (data) => {
+      let msg = data.message || 'Data mesin berhasil diperbarui.';
+      if (data?.otherDeviceSyncSummary?.results?.length > 0) {
+        const lines = data.otherDeviceSyncSummary.results.map(r => `• ${r.deviceName}: ${r.message}`);
+        msg += `\n\nSinkronisasi Mesin Lain:\n${lines.join('\n')}`;
+      }
+      alert(msg);
+      setEditingMachineUser(null);
+      refetchDetail();
+      queryClient.invalidateQueries({ queryKey: ['fp-employees'] });
+      queryClient.invalidateQueries({ queryKey: ['employees'] });
     },
     onError: (err) => alert(err.response?.data?.message || err.message)
   });
@@ -204,16 +262,39 @@ const FingerprintManagement = () => {
     onError: (err) => alert(err.response?.data?.message || err.message)
   });
 
+  const handleOpenRepairPreview = async () => {
+    if (!selectedDeviceId) return;
+    setRepairModal({ open: true, loading: true, applying: false, data: null, error: null });
+    try {
+      const res = await fingerprintAPI.repairLinks(selectedDeviceId, true);
+      setRepairModal({ open: true, loading: false, applying: false, data: res, error: null });
+    } catch (err) {
+      setRepairModal({ open: true, loading: false, applying: false, data: null, error: err.message });
+    }
+  };
+
+  const handleApplyRepair = async () => {
+    if (!selectedDeviceId) return;
+    setRepairModal(prev => ({ ...prev, applying: true, error: null }));
+    try {
+      const res = await fingerprintAPI.repairLinks(selectedDeviceId, false);
+      alert(res.message || 'Perbaikan tautan PIN selesai.');
+      setRepairModal({ open: false, loading: false, applying: false, data: null, error: null });
+      refetchDetail();
+      queryClient.invalidateQueries({ queryKey: ['fp-employees'] });
+      queryClient.invalidateQueries({ queryKey: ['employees'] });
+    } catch (err) {
+      setRepairModal(prev => ({ ...prev, applying: false, error: err.message }));
+    }
+  };
+
   const devices = devicesData?.data || [];
   const detail = detailData?.data || null;
   const employees = employeesData?.data || [];
+  const modalEmployees = modalEmployeesData?.data || [];
   const deviceList = deviceListData?.data || [];
 
-  const filteredEmployees = employees.filter(e => 
-    !searchQuery || 
-    e.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    e.employeeCode.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredEmployees = employees;
 
   const handleOpenDetail = (deviceId) => {
     setSelectedDeviceId(deviceId);
@@ -357,6 +438,20 @@ const FingerprintManagement = () => {
                     className="px-4 py-2.5 bg-blue-600 text-white rounded-xl text-xs font-bold flex items-center gap-2 hover:bg-blue-700 transition-all shadow-sm">
                     <Fingerprint className="w-4 h-4" /> {t('fingerprint.detail.register')}
                   </button>
+                  <button
+                    type="button"
+                    onClick={handleOpenRepairPreview}
+                    disabled={repairModal.loading}
+                    className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all shadow-sm cursor-pointer ${
+                      (detail.conflictCount || 0) > 0
+                        ? 'bg-amber-500 hover:bg-amber-600 text-white animate-pulse'
+                        : 'bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200'
+                    }`}
+                    title="Cocokkan ulang PIN karyawan di DB berdasarkan nama & PIN aktual pada mesin ini"
+                  >
+                    <AlertCircle className="w-4 h-4" />
+                    Perbaiki Link dari Mesin{(detail.conflictCount || 0) > 0 ? ` (${detail.conflictCount})` : ''}
+                  </button>
                   <button 
                     onClick={() => {
                       if (confirm(t('fingerprint.detail.clearLogsConfirm', { name: detail.device.name }))) {
@@ -374,8 +469,41 @@ const FingerprintManagement = () => {
 
               {/* Users Table */}
               <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
-                <div className="p-5 border-b border-border flex items-center justify-between">
+                <div className="p-5 border-b border-border flex flex-col md:flex-row md:items-center justify-between gap-3">
                   <h3 className="font-bold text-foreground flex items-center gap-2"><Users className="w-5 h-5 text-blue-600" /> {t('fingerprint.detail.tableTitle', { count: detail.machineUsers?.length || 0 })}</h3>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="relative">
+                      <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-foreground/50" />
+                      <input
+                        type="text"
+                        value={detailUserSearch}
+                        onChange={e => setDetailUserSearch(e.target.value)}
+                        placeholder="Cari PIN / Nama..."
+                        className="pl-8 pr-3 py-1.5 bg-secondary border border-border rounded-lg text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 w-48"
+                      />
+                    </div>
+                    <div className="flex bg-secondary p-0.5 rounded-lg border border-border text-[10px] font-bold uppercase">
+                      {[
+                        { key: 'all', label: 'Semua' },
+                        { key: 'linked', label: 'Linked' },
+                        { key: 'unlinked', label: 'Unlinked' },
+                        { key: 'conflict', label: `Konflik (${detail.conflictCount || 0})` }
+                      ].map(f => (
+                        <button
+                          key={f.key}
+                          type="button"
+                          onClick={() => setDetailLinkFilter(f.key)}
+                          className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
+                            detailLinkFilter === f.key
+                              ? (f.key === 'conflict' ? 'bg-amber-500 text-white shadow-xs' : 'bg-card text-blue-600 shadow-xs')
+                              : (f.key === 'conflict' && (detail.conflictCount || 0) > 0 ? 'text-amber-600 hover:bg-amber-50' : 'text-foreground/60 hover:text-foreground')
+                          }`}
+                        >
+                          {f.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
                 <div className="overflow-x-auto max-h-[500px] overflow-y-auto">
                   <table className="w-full text-sm">
@@ -390,44 +518,138 @@ const FingerprintManagement = () => {
                       </tr>
                     </thead>
                     <tbody>
-                      {(detail.machineUsers || []).map((mu, idx) => (
-                        <tr key={idx} className="border-t border-border hover:bg-secondary/50 transition-colors">
+                      {(detail.machineUsers || [])
+                        .filter(mu => {
+                          if (detailLinkFilter === 'linked' && !mu.linked) return false;
+                          if (detailLinkFilter === 'unlinked' && mu.linked) return false;
+                          if (detailLinkFilter === 'conflict' && !mu.isNameMismatch && !mu.isDuplicatePin) return false;
+                          if (detailUserSearch.trim()) {
+                            const q = detailUserSearch.toLowerCase().trim();
+                            const matchPin = String(mu.userId || '').toLowerCase().includes(q);
+                            const matchMName = String(mu.name || '').toLowerCase().includes(q);
+                            const matchEmp = String(mu.employee?.name || '').toLowerCase().includes(q) || String(mu.employee?.employeeCode || '').toLowerCase().includes(q);
+                            return matchPin || matchMName || matchEmp;
+                          }
+                          return true;
+                        })
+                        .map((mu, idx) => (
+                        <tr key={idx} className={`border-t border-border transition-colors ${(mu.isNameMismatch || mu.isDuplicatePin) ? 'bg-amber-50/70 hover:bg-amber-100/50' : 'hover:bg-secondary/50'}`}>
                           <td className="p-3 font-mono text-xs text-foreground/80">{mu.uid}</td>
                           <td className="p-3 font-bold text-foreground">{mu.userId}</td>
                           <td className="p-3 text-foreground">{mu.name || '—'}</td>
                           <td className="p-3">
-                            {mu.linked ? (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 text-emerald-700 rounded-lg text-xs font-bold border border-emerald-100">
-                                <CheckCircle2 className="w-3.5 h-3.5" /> {t('fingerprint.detail.table.linked')}
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-red-50 text-red-600 rounded-lg text-xs font-bold border border-red-100">
-                                <XCircle className="w-3.5 h-3.5" /> {t('fingerprint.detail.table.unlinked')}
-                              </span>
-                            )}
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {mu.linked ? (
+                                <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border ${
+                                  (mu.isNameMismatch || mu.isDuplicatePin)
+                                    ? 'bg-amber-100 text-amber-800 border-amber-300'
+                                    : 'bg-emerald-50 text-emerald-700 border-emerald-100'
+                                }`}>
+                                  {(mu.isNameMismatch || mu.isDuplicatePin)
+                                    ? <AlertCircle className="w-3.5 h-3.5" />
+                                    : <CheckCircle2 className="w-3.5 h-3.5" />}
+                                  {mu.isNameMismatch ? 'Nama Berbeda' : mu.isDuplicatePin ? 'PIN Duplikat' : t('fingerprint.detail.table.linked')}
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-red-50 text-red-600 rounded-lg text-xs font-bold border border-red-100">
+                                  <XCircle className="w-3.5 h-3.5" /> {t('fingerprint.detail.table.unlinked')}
+                                </span>
+                              )}
+                              {mu.isDuplicatePin && mu.isNameMismatch && (
+                                <span className="px-2 py-0.5 bg-rose-100 text-rose-700 rounded text-[10px] font-bold border border-rose-200">
+                                  Duplikat ({mu.duplicateEmployees?.length})
+                                </span>
+                              )}
+                            </div>
                           </td>
                           <td className="p-3">
                             {mu.employee ? (
-                              <div>
-                                <span className="font-semibold text-foreground">{mu.employee.name}</span>
-                                <span className="text-xs text-foreground/50 ml-2">{mu.employee.employeeCode}</span>
+                              <div className="space-y-1">
+                                <div>
+                                  <span className="font-semibold text-foreground">{mu.employee.name}</span>
+                                  <span className="text-xs text-foreground/50 ml-2">{mu.employee.employeeCode}</span>
+                                </div>
+                                {mu.isDuplicatePin && mu.duplicateEmployees?.length > 1 && (
+                                  <div className="text-[10px] text-rose-600 font-semibold">
+                                    PIN {mu.userId} dipakai bersama: {mu.duplicateEmployees.map(d => d.name).join(', ')}
+                                  </div>
+                                )}
+                                {mu.isNameMismatch && (
+                                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                                    {mu.suggestedEmployee && (
+                                      <span className="text-[10px] text-amber-800 font-semibold">
+                                        Seharusnya: {mu.suggestedEmployee.name} ({mu.suggestedEmployee.employeeCode})
+                                      </span>
+                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setLinkingUser(mu);
+                                        setSelectedEmpForLink(mu.suggestedEmployee ? String(mu.suggestedEmployee.id) : '');
+                                        setLinkSearch(mu.name || '');
+                                        setIncludeLinkedEmps(true);
+                                        setSyncOtherOnLink(false);
+                                      }}
+                                      className="px-2 py-0.5 bg-amber-600 hover:bg-amber-700 text-white rounded text-[10px] font-bold transition-all cursor-pointer"
+                                    >
+                                      Tautkan Ulang
+                                    </button>
+                                  </div>
+                                )}
                               </div>
                             ) : (
                               <button 
-                                onClick={() => { setLinkingUser(mu); setSelectedEmpForLink(''); }}
-                                className="px-3 py-1 bg-blue-50 hover:bg-blue-100 text-blue-600 border border-blue-200 rounded-lg text-xs font-bold transition-all"
+                                onClick={() => {
+                                  setLinkingUser(mu);
+                                  setSelectedEmpForLink(mu.suggestedEmployee ? String(mu.suggestedEmployee.id) : '');
+                                  setLinkSearch(mu.name || '');
+                                  setIncludeLinkedEmps(true);
+                                  setSyncOtherOnLink(true);
+                                }}
+                                className="px-3 py-1 bg-blue-50 hover:bg-blue-100 text-blue-600 border border-blue-200 rounded-lg text-xs font-bold transition-all cursor-pointer"
                               >
                                 {t('fingerprint.detail.table.linkBtn')}
                               </button>
                             )}
                           </td>
                           <td className="p-3 text-center">
-                            <button 
-                              onClick={(e) => { e.stopPropagation(); if (confirm(t('fingerprint.detail.table.deleteConfirm', { uid: mu.uid, name: mu.name }))) deleteUserMutation.mutate({ deviceId: selectedDeviceId, uid: mu.uid }); }}
-                              className="p-2 text-foreground/50 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
-                              title={t('fingerprint.detail.table.deleteTooltip')}>
-                              <Trash2 className="w-4 h-4" />
-                            </button>
+                            <div className="inline-flex items-center gap-1">
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setEditingMachineUser(mu);
+                                  setEditMachineForm({
+                                    newPin: String(mu.userId || '').trim(),
+                                    newName: mu.name || mu.employee?.name || '',
+                                    syncOtherDevices: true
+                                  });
+                                }}
+                                className="p-2 text-foreground/50 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all cursor-pointer"
+                                title="Edit PIN / Nama di Mesin (Sidik Jari Utuh)"
+                              >
+                                <Edit2 className="w-4 h-4" />
+                              </button>
+                              {mu.linked && (
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (confirm(`Putuskan tautan karyawan "${mu.employee?.name}" dari PIN ${mu.userId}?\n\nCatatan: Sidik jari di mesin fisik TIDAK dihapus, hanya tautan di database yang dilepas.`)) {
+                                      unlinkMutation.mutate({ deviceId: selectedDeviceId, uid: mu.uid, pin: mu.userId, employeeId: mu.employee?.id });
+                                    }
+                                  }}
+                                  className="p-2 text-foreground/50 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-all cursor-pointer"
+                                  title="Putuskan Tautan (Tanpa Hapus Sidik Jari di Mesin)"
+                                >
+                                  <Unlink className="w-4 h-4" />
+                                </button>
+                              )}
+                              <button 
+                                onClick={(e) => { e.stopPropagation(); if (confirm(t('fingerprint.detail.table.deleteConfirm', { uid: mu.uid, name: mu.name }))) deleteUserMutation.mutate({ deviceId: selectedDeviceId, uid: mu.uid }); }}
+                                className="p-2 text-foreground/50 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all cursor-pointer"
+                                title={t('fingerprint.detail.table.deleteTooltip')}>
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       ))}
@@ -539,52 +761,293 @@ const FingerprintManagement = () => {
           </div>
         </div>
       )}
+      {/* ════════════════ MODAL: REPAIR LINKS FROM MACHINE ════════════════ */}
+      {repairModal.open && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-card rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden border border-border animate-in zoom-in-95 duration-200">
+            <div className="px-6 py-4 bg-secondary border-b border-border flex justify-between items-center">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-amber-100 text-amber-700 rounded-xl flex items-center justify-center">
+                  <AlertCircle className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-foreground text-base">Perbaiki Tautan PIN dari Mesin</h3>
+                  <p className="text-[11px] text-foreground/60">Mencocokkan ulang PIN database berdasarkan data asli di mesin {detail?.device?.name}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => !repairModal.applying && setRepairModal({ open: false, loading: false, applying: false, data: null, error: null })}
+                className="text-foreground/50 hover:text-foreground"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4 max-h-[65vh] overflow-y-auto">
+              {repairModal.loading ? (
+                <div className="py-12 flex flex-col items-center gap-3 text-foreground/60">
+                  <Loader2 className="w-8 h-8 animate-spin text-amber-600" />
+                  <p className="text-xs font-semibold">Membaca daftar user dari mesin &amp; menganalisa konflik PIN...</p>
+                </div>
+              ) : repairModal.error ? (
+                <div className="p-4 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 font-semibold">
+                  Gagal menganalisa: {repairModal.error}
+                </div>
+              ) : (
+                <>
+                  <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 font-medium">
+                    {repairModal.data?.message}
+                  </div>
+                  {(repairModal.data?.data?.actions || []).length > 0 && (
+                    <div className="border border-border rounded-xl overflow-hidden">
+                      <table className="w-full text-xs">
+                        <thead className="bg-secondary">
+                          <tr>
+                            <th className="p-2.5 text-left font-bold text-foreground/70">Karyawan</th>
+                            <th className="p-2.5 text-left font-bold text-foreground/70">PIN Lama → Baru</th>
+                            <th className="p-2.5 text-left font-bold text-foreground/70">Keterangan</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {repairModal.data.data.actions.map((act, idx) => (
+                            <tr key={idx} className="border-t border-border">
+                              <td className="p-2.5">
+                                <span className="font-bold text-foreground block">{act.employeeName}</span>
+                                <span className="text-[10px] text-foreground/50 font-mono">{act.employeeCode}</span>
+                              </td>
+                              <td className="p-2.5 font-mono font-bold whitespace-nowrap">
+                                <span className="text-rose-600">{act.oldPin || '(Kosong)'}</span>
+                                <span className="mx-1.5 text-foreground/40">→</span>
+                                <span className={act.newPin ? 'text-emerald-600' : 'text-amber-600'}>
+                                  {act.newPin || '(Dilepas)'}
+                                </span>
+                              </td>
+                              <td className="p-2.5 text-foreground/70">{act.reason}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+
+            <div className="px-6 py-4 bg-secondary border-t border-border flex justify-end gap-2.5">
+              <button
+                type="button"
+                disabled={repairModal.applying}
+                onClick={() => setRepairModal({ open: false, loading: false, applying: false, data: null, error: null })}
+                className="px-4 py-2 bg-card border border-border rounded-xl text-xs font-bold text-foreground/70 hover:bg-border transition-all"
+              >
+                Tutup
+              </button>
+              {!repairModal.loading && (repairModal.data?.data?.actions?.length || 0) > 0 && (
+                <button
+                  type="button"
+                  disabled={repairModal.applying}
+                  onClick={handleApplyRepair}
+                  className="px-5 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold flex items-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
+                >
+                  {repairModal.applying && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  Terapkan Perbaikan ({repairModal.data.data.actions.length})
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ════════════════ MODAL: LINK MACHINE USER TO EMPLOYEE ════════════════ */}
-      {linkingUser && (
+      {linkingUser && (() => {
+        const q = linkSearch.toLowerCase().trim();
+        const filteredCandidates = modalEmployees
+          .filter(emp => includeLinkedEmps ? true : !emp.fingerPrintId)
+          .filter(emp => {
+            if (!q) return true;
+            return (
+              String(emp.name || '').toLowerCase().includes(q) ||
+              String(emp.employeeCode || '').toLowerCase().includes(q) ||
+              String(emp.fingerPrintId || '').toLowerCase().includes(q)
+            );
+          })
+          .sort((a, b) => {
+            // Prioritaskan yang belum punya fingerPrintId di atas
+            if (!a.fingerPrintId && b.fingerPrintId) return -1;
+            if (a.fingerPrintId && !b.fingerPrintId) return 1;
+            return (a.name || '').localeCompare(b.name || '');
+          });
+        const chosenEmp = modalEmployees.find(e => String(e.id) === String(selectedEmpForLink));
+        const willReplaceOldPin = chosenEmp && chosenEmp.fingerPrintId && String(chosenEmp.fingerPrintId).trim() !== String(linkingUser.userId).trim();
+
+        return (
+          <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="bg-card rounded-3xl shadow-2xl w-full max-w-md p-6 animate-in zoom-in-95 duration-200">
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="text-lg font-bold text-foreground">{t('fingerprint.linkModal.title')}</h3>
+                <button onClick={() => { setLinkingUser(null); setSelectedEmpForLink(''); setLinkSearch(''); }} className="text-foreground/50 hover:text-foreground/80">✕</button>
+              </div>
+              
+              <p className="text-xs text-foreground/70 mb-4 leading-relaxed">
+                {t('fingerprint.linkModal.description', { pin: linkingUser.userId, name: linkingUser.name || 'No Name' })}
+              </p>
+              
+              <div className="space-y-3">
+                <div>
+                  <label className="text-[10px] font-bold text-foreground/70 uppercase block mb-1">Cari Karyawan (Nama / NIK)</label>
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-foreground/50" />
+                    <input
+                      type="text"
+                      value={linkSearch}
+                      onChange={e => setLinkSearch(e.target.value)}
+                      placeholder="Ketik nama atau NIK..."
+                      className="w-full pl-9 pr-3 py-2.5 bg-secondary border border-border rounded-xl text-xs font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    />
+                  </div>
+                </div>
+
+                <label className="flex items-center gap-2 text-[11px] font-medium text-foreground/80 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={includeLinkedEmps}
+                    onChange={e => setIncludeLinkedEmps(e.target.checked)}
+                    className="w-3.5 h-3.5 rounded text-blue-600"
+                  />
+                  <span>Tampilkan juga karyawan yang sudah punya Finger ID (Ganti ID)</span>
+                </label>
+
+                <div>
+                  <label className="text-[10px] font-bold text-foreground/70 uppercase block mb-1">
+                    {t('fingerprint.linkModal.selectEmployee')} ({filteredCandidates.length} ditemukan)
+                  </label>
+                  <select 
+                    value={selectedEmpForLink} 
+                    onChange={e => setSelectedEmpForLink(e.target.value)}
+                    className="w-full p-3 bg-secondary border border-border rounded-xl text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  >
+                    <option value="">{t('fingerprint.linkModal.selectEmployeePlaceholder')}</option>
+                    {filteredCandidates.map(emp => (
+                      <option key={emp.id} value={emp.id}>
+                        {emp.name} ({emp.employeeCode}){emp.fingerPrintId ? ` [ID lama: ${emp.fingerPrintId}]` : ' [Belum terlink]'}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {willReplaceOldPin && (
+                  <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 space-y-2 text-[11px]">
+                    <p className="font-semibold">
+                      Karyawan ini sebelumnya memakai Finger ID <strong>{chosenEmp.fingerPrintId}</strong>. Finger ID di database akan diperbarui menjadi <strong>{linkingUser.userId}</strong>.
+                    </p>
+                    <label className="flex items-center gap-2 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={syncOtherOnLink}
+                        onChange={e => setSyncOtherOnLink(e.target.checked)}
+                        className="w-3.5 h-3.5 rounded text-amber-600"
+                      />
+                      <span>Sinkronkan PIN baru ini ke mesin-mesin sebelumnya juga</span>
+                    </label>
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-6 flex justify-end gap-3">
+                <button 
+                  onClick={() => { setLinkingUser(null); setSelectedEmpForLink(''); setLinkSearch(''); }}
+                  className="px-4 py-2 bg-secondary hover:bg-border rounded-lg text-xs font-bold text-foreground/80 transition-all"
+                >
+                  Batal
+                </button>
+                <button 
+                  onClick={() => linkMutation.mutate({ deviceId: selectedDeviceId, uid: linkingUser.uid, employeeId: selectedEmpForLink, syncOtherDevices: syncOtherOnLink })}
+                  disabled={!selectedEmpForLink || linkMutation.isPending}
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold disabled:opacity-50 transition-all shadow-sm flex items-center gap-1.5"
+                >
+                  {linkMutation.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  {t('fingerprint.linkModal.save')}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* ════════════════ MODAL: EDIT MACHINE USER (PIN & NAMA) ════════════════ */}
+      {editingMachineUser && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-card rounded-3xl shadow-2xl w-full max-w-md p-6 animate-in zoom-in-95 duration-200">
             <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-bold text-foreground">{t('fingerprint.linkModal.title')}</h3>
-              <button onClick={() => { setLinkingUser(null); setSelectedEmpForLink(''); }} className="text-foreground/50 hover:text-foreground/80">✕</button>
+              <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
+                <Edit2 className="w-4 h-4 text-blue-600" /> Edit User Mesin (UID {editingMachineUser.uid})
+              </h3>
+              <button onClick={() => setEditingMachineUser(null)} className="text-foreground/50 hover:text-foreground/80">✕</button>
             </div>
-            
+
             <p className="text-xs text-foreground/70 mb-4 leading-relaxed">
-              {t('fingerprint.linkModal.description', { pin: linkingUser.userId, name: linkingUser.name || 'No Name' })}
+              Mengubah PIN/No. AC menggunakan UID internal yang sama (<strong>{editingMachineUser.uid}</strong>) sehingga <strong>sidik jari di mesin tetap utuh</strong>. Sistem otomatis memeriksa duplikat di database dan di mesin.
             </p>
-            
+
             <div className="space-y-4">
               <div>
-                <label className="text-[10px] font-bold text-foreground/70 uppercase block mb-1">{t('fingerprint.linkModal.selectEmployee')}</label>
-                <select 
-                  value={selectedEmpForLink} 
-                  onChange={e => setSelectedEmpForLink(e.target.value)}
-                  className="w-full p-3 bg-secondary border border-border rounded-xl text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500"
-                >
-                  <option value="">{t('fingerprint.linkModal.selectEmployeePlaceholder')}</option>
-                  {employees
-                    .filter(emp => !emp.fingerPrintId) // Only show unlinked employees
-                    .map(emp => (
-                      <option key={emp.id} value={emp.id}>{emp.name} ({emp.employeeCode})</option>
-                    ))
-                  }
-                </select>
+                <label className="text-[10px] font-bold text-foreground/70 uppercase block mb-1">PIN / No. AC Baru (Maks 9 Karakter)</label>
+                <input
+                  type="text"
+                  maxLength={9}
+                  value={editMachineForm.newPin}
+                  onChange={e => setEditMachineForm(prev => ({ ...prev, newPin: e.target.value }))}
+                  className="w-full p-3 bg-secondary border border-border rounded-xl text-sm font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  placeholder="Contoh: 15803"
+                />
               </div>
+
+              <div>
+                <label className="text-[10px] font-bold text-foreground/70 uppercase block mb-1">Nama Tampil di Mesin</label>
+                <input
+                  type="text"
+                  maxLength={24}
+                  value={editMachineForm.newName}
+                  onChange={e => setEditMachineForm(prev => ({ ...prev, newName: e.target.value }))}
+                  className="w-full p-3 bg-secondary border border-border rounded-xl text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  placeholder="Maksimal 24 karakter"
+                />
+              </div>
+
+              {editingMachineUser.linked && (
+                <label className="flex items-center gap-2 text-xs font-medium text-foreground/80 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={editMachineForm.syncOtherDevices}
+                    onChange={e => setEditMachineForm(prev => ({ ...prev, syncOtherDevices: e.target.checked }))}
+                    className="w-4 h-4 rounded text-blue-600"
+                  />
+                  <span>Sinkronkan PIN baru ke mesin-mesin sebelumnya milik {editingMachineUser.employee?.name}</span>
+                </label>
+              )}
             </div>
 
             <div className="mt-6 flex justify-end gap-3">
-              <button 
-                onClick={() => { setLinkingUser(null); setSelectedEmpForLink(''); }}
+              <button
+                onClick={() => setEditingMachineUser(null)}
                 className="px-4 py-2 bg-secondary hover:bg-border rounded-lg text-xs font-bold text-foreground/80 transition-all"
               >
                 Batal
               </button>
-              <button 
-                onClick={() => linkMutation.mutate({ deviceId: selectedDeviceId, uid: linkingUser.uid, employeeId: selectedEmpForLink })}
-                disabled={!selectedEmpForLink || linkMutation.isPending}
+              <button
+                onClick={() => updateMachineUserMutation.mutate({
+                  deviceId: selectedDeviceId,
+                  uid: editingMachineUser.uid,
+                  newPin: editMachineForm.newPin,
+                  newName: editMachineForm.newName,
+                  syncOtherDevices: editMachineForm.syncOtherDevices
+                })}
+                disabled={!editMachineForm.newPin.trim() || updateMachineUserMutation.isPending}
                 className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold disabled:opacity-50 transition-all shadow-sm flex items-center gap-1.5"
               >
-                {linkMutation.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                {t('fingerprint.linkModal.save')}
+                {updateMachineUserMutation.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                Simpan ke Mesin & DB
               </button>
             </div>
           </div>
@@ -612,7 +1075,7 @@ const FingerprintManagement = () => {
                     className="w-full p-3 bg-secondary border border-border rounded-xl text-sm font-semibold text-foreground focus:outline-none"
                   >
                     <option value="">{t('fingerprint.enrollModal.employeePlaceholder')}</option>
-                    {employees.map(emp => (
+                    {modalEmployees.map(emp => (
                       <option key={emp.id} value={emp.id}>{emp.name} ({emp.employeeCode})</option>
                     ))}
                   </select>

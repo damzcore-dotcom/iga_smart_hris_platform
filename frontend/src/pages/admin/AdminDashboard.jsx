@@ -38,6 +38,7 @@ import {
 } from 'recharts';
 import { useQuery } from '@tanstack/react-query';
 import api, { dashboardAPI, employeeAPI, attendanceAPI, deviceAPI } from '../../services/api';
+import { getJakartaTodayString } from '../../utils/dateUtils';
 
 
 // Static color maps — Tailwind purges interpolated class names (`from-${color}-100`),
@@ -239,7 +240,7 @@ const AdminDashboard = () => {
           color: 'orange',
           title: 'Perhatian Operasional',
           desc: `Tim `,
-          bold1: worst.dept,
+          bold1: worst.fullName || worst.dept,
           desc2: ` mencatat angka hilangnya waktu produksi terbesar yaitu `,
           bold2: `${worst.minutes} menit`,
           desc3: `. Direkomendasikan evaluasi shift segera.`
@@ -254,7 +255,7 @@ const AdminDashboard = () => {
           color: 'emerald',
           title: 'Efisiensi Sempurna',
           desc: `Tim `,
-          bold1: best.dept,
+          bold1: best.fullName || best.dept,
           desc2: ` membuktikan tingkat kedisiplinan tertinggi dengan deviasi hanya `,
           bold2: `${best.minutes} menit`,
           desc3: `.`
@@ -285,8 +286,8 @@ const AdminDashboard = () => {
     // ... [keep same PDF logic] ...
     try {
       const [employeesRes, attendanceRes] = await Promise.all([
-        employeeAPI.getAll({ limit: 10000, excludeBhl: true }),
-        attendanceAPI.getAll({ period: 'Today', excludeBhl: true })
+        employeeAPI.getAll({ limit: 10000, excludeBhl: true, status: 'ACTIVE' }),
+        attendanceAPI.getAll({ period: 'Today', excludeBhl: true, limit: 10000 })
       ]);
       
       const employees = employeesRes?.data || [];
@@ -348,7 +349,7 @@ const AdminDashboard = () => {
         headStyles: { fillColor: [37, 99, 235] }
       });
       
-      doc.save(`SMART_Intelligence_Report_${new Date().toISOString().split('T')[0]}.pdf`);
+      doc.save(`SMART_Intelligence_Report_${getJakartaTodayString()}.pdf`);
     } catch (error) {
       console.error('Report failed:', error);
       alert(`Report failed: ${error.message}`);
@@ -460,10 +461,10 @@ const AdminDashboard = () => {
 
       {/* Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-        <StatCard delay={100} title={t('dashboard.stats.workforce')} value={stats.totalEmployees} change="+12" icon={Users} color="blue" onClick={() => navigate('/admin/employees')} />
-        <StatCard delay={200} title={t('dashboard.stats.presence')} value={stats.presentToday} change="+4.2%" icon={Activity} color="emerald" onClick={() => navigate('/admin/attendance', { state: { status: 'PRESENT', viewTab: 'DETAIL' } })} />
-        <StatCard delay={300} title={t('dashboard.stats.lates')} value={stats.lateArrivals} change="-2.1%" icon={Clock} color="rose" onClick={() => navigate('/admin/attendance', { state: { status: 'LATE', viewTab: 'DETAIL' } })} />
-        <StatCard delay={400} title={t('dashboard.stats.systemLateness')} value={stats.avgLateTime} change="-5m" icon={TrendingUp} color="indigo" onClick={() => navigate('/admin/attendance', { state: { status: 'LATE', viewTab: 'DETAIL' } })} />
+        <StatCard delay={100} title={t('dashboard.stats.workforce')} value={stats.totalEmployees} change={stats.totalEmployeesChange || '0'} icon={Users} color="blue" onClick={() => navigate('/admin/employees')} />
+        <StatCard delay={200} title={t('dashboard.stats.presence')} value={stats.presentToday} change={stats.presentTodayChange || '0%'} icon={Activity} color="emerald" onClick={() => navigate('/admin/attendance', { state: { status: 'PRESENT', viewTab: 'DETAIL' } })} />
+        <StatCard delay={300} title={t('dashboard.stats.lates')} value={stats.lateArrivals} change={stats.lateArrivalsChange || '0'} icon={Clock} color="rose" onClick={() => navigate('/admin/attendance', { state: { status: 'LATE', viewTab: 'DETAIL' } })} />
+        <StatCard delay={400} title={t('dashboard.stats.systemLateness')} value={stats.avgLateTime} change={stats.avgLateTimeChange || '0m'} icon={TrendingUp} color="indigo" onClick={() => navigate('/admin/attendance', { state: { status: 'LATE', viewTab: 'DETAIL' } })} />
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">

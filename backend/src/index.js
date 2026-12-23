@@ -27,7 +27,35 @@ const deviceRoutes = require('./routes/deviceRoutes');
 const { startCronJobs } = require('./utils/cronJobs');
 
 const app = express();
+// Percayai reverse proxy lokal (Caddy/Nginx) agar req.ip (AuditLog) dan rate-limiter membaca IP asli klien
+app.set('trust proxy', 1);
 const PORT = process.env.PORT || 5000;
+
+// Otomatis sinkronkan port di frontend/dist/app-config.js dengan PORT backend yang aktif
+// agar setelah ekstraksi Patch_Update.zip di server client, port API frontend tidak pernah salah.
+try {
+  const fsSync = require('fs');
+  const pathSync = require('path');
+  const candidatePaths = [
+    pathSync.resolve(process.cwd(), '..', 'frontend', 'dist', 'app-config.js'),
+    pathSync.resolve(process.cwd(), 'frontend', 'dist', 'app-config.js'),
+    pathSync.resolve(__dirname, '..', '..', 'frontend', 'dist', 'app-config.js'),
+  ];
+  for (const cfgPath of candidatePaths) {
+    if (fsSync.existsSync(cfgPath)) {
+      const currentCfg = fsSync.readFileSync(cfgPath, 'utf8');
+      if (currentCfg.includes('window.location.hostname')) {
+        const updatedCfg = currentCfg.replace(/(window\.location\.hostname\s*\+\s*":)\d+(")/, `$1${PORT}$2`);
+        if (updatedCfg !== currentCfg) {
+          fsSync.writeFileSync(cfgPath, updatedCfg, 'utf8');
+          console.log(`🔧 Auto-synced ${cfgPath} to backend port :${PORT}`);
+        }
+      }
+    }
+  }
+} catch (e) {
+  console.warn('[Config Sync] Could not auto-sync app-config.js:', e.message);
+}
 
 // Start cron jobs
 startCronJobs();
@@ -70,12 +98,19 @@ app.use(cors({
       return callback(null, true);
     }
 
-    // Auto-allow any host accessing on common frontend dev ports (5173, 3000)
-    // This enables access via public IP, LAN IP, or any hostname without manual config.
+    // Auto-allow any host accessing on common frontend dev ports (5173, 5174, 3000)
+    // serta subdomain resmi *.smarthrisplatform.* (di balik Caddy / reverse proxy HTTPS).
     // Security is enforced by JWT authentication, not CORS origin restrictions.
     try {
       const url = new URL(origin);
-      if (url.port === '5173' || url.port === '3000') {
+      const hostLower = url.hostname.toLowerCase();
+      if (
+        url.port === '5173' ||
+        url.port === '5174' ||
+        url.port === '3000' ||
+        hostLower.includes('.smarthrisplatform.') ||
+        hostLower.startsWith('smarthrisplatform.')
+      ) {
         return callback(null, true);
       }
     } catch (e) { /* invalid origin URL, fall through to reject */ }
@@ -94,8 +129,8 @@ app.use('/api', (req, res, next) => {
   next();
 });
 
-app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ limit: '50mb', extended: true }));
+app.use(express.json({ limit: '500mb' }));
+app.use(express.urlencoded({ limit: '500mb', extended: true }));
 const path = require('path');
 const fs = require('fs');
 // Auto-create uploads directory on startup
@@ -113,6 +148,11 @@ const receiptsDir = path.join(process.cwd(), 'public', 'uploads', 'receipts');
 if (!fs.existsSync(receiptsDir)) {
   fs.mkdirSync(receiptsDir, { recursive: true });
   console.log('📁 Created receipts directory:', receiptsDir);
+}
+const attendanceUploadsDir = path.join(process.cwd(), 'public', 'uploads', 'attendance');
+if (!fs.existsSync(attendanceUploadsDir)) {
+  fs.mkdirSync(attendanceUploadsDir, { recursive: true });
+  console.log('📁 Created attendance uploads directory:', attendanceUploadsDir);
 }
 app.use('/uploads', express.static(path.join(process.cwd(), 'public', 'uploads')));
 
@@ -205,14 +245,24 @@ app.get('/api/health/deep', async (req, res) => {
   res.status(httpStatus).json(results);
 });
 
-// Global rate limiter — prevent API abuse (100 requests per minute per IP)
+// Global rate limiter — prevent API abuse while allowing office LAN NAT & AI CCTV Bridge traffic
 const globalLimiter = rateLimit({
   windowMs: 60 * 1000, // 1 minute
-  max: 100,
+  max: 1000,
   message: { success: false, message: 'Terlalu banyak permintaan. Silakan coba lagi dalam 1 menit.' },
   standardHeaders: true,
   legacyHeaders: false,
-  skip: (req) => req.path === '/api/health' // Don't rate-limit health checks
+  skip: (req) => {
+    if (req.path === '/api/health' || req.path === '/health') return true;
+    if (req.path.endsWith('/sync-progress') || req.path.endsWith('/import-progress')) return true;
+    if (req.path.startsWith('/bridge') || req.originalUrl?.startsWith('/api/bridge')) {
+      const bridgeKey = req.headers['x-bridge-key'];
+      if (bridgeKey && process.env.INTERNAL_BRIDGE_KEY && bridgeKey === process.env.INTERNAL_BRIDGE_KEY) {
+        return true;
+      }
+    }
+    return false;
+  }
 });
 app.use('/api', globalLimiter);
 
@@ -263,12 +313,15 @@ app.use('/api/fingerprint', require('./routes/fingerprintRoutes'));
 app.use('/api/audit-logs', require('./routes/auditLogRoutes'));
 app.use('/api/payroll', require('./routes/payrollRoutes'));
 app.use('/api/bhl-payroll', require('./routes/bhlPayrollRoutes'));
+app.use('/api/bhl-schedule', require('./routes/bhlScheduleRoutes'));
+app.use('/api/bhl-targets', require('./routes/bhlTargetRoutes'));
 app.use('/api/calendar', require('./routes/calendar'));
 app.use('/api/bridge', require('./routes/bridgeRoutes'));
 app.use('/api/chat', require('./routes/chatRoutes'));
 app.use('/api/claims', require('./routes/claimRoutes'));
 app.use('/api/profile-updates', require('./routes/profileUpdateRoutes'));
 app.use('/api/kpi', require('./routes/kpiRoutes'));
+app.use('/api/export', require('./routes/exportRoutes'));
 // Global error handler — production-safe (no stack traces leaked)
 app.use((err, req, res, next) => {
   console.error('❌ Error:', err.message, err.stack);

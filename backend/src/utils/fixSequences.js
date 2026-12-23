@@ -1,20 +1,25 @@
 const prisma = require('../prismaClient');
+const { models } = require('./backupService');
 
 async function fixSequences() {
   console.log('[System] Verifying and synchronizing database sequences...');
   try {
-    const tables = [
-      'Attendance', 'Employee', 'User', 'Device', 'Shift', 'Department',
-      'Location', 'CorrectionRequest', 'LeaveRequest', 'Notification',
-      'Announcement', 'AuditLog', 'MassLeave', 'Settings',
-      'PayrollConfig', 'SalaryComponent', 'PositionAllowance', 
-      'OvertimeRule', 'EmployeeSalary', 'Payroll', 'PayrollDetail', 
-      'CompanyCalendar', 'ManagerAccess', 'MenuPermission'
-    ];
+    const getPascalCase = (name) => name.charAt(0).toUpperCase() + name.slice(1);
+    const tables = models.filter(m => m !== 'camera').map(getPascalCase);
 
     for (const table of tables) {
       try {
-        await prisma.$executeRawUnsafe(`SELECT setval(pg_get_serial_sequence('"${table}"', 'id'), coalesce(max(id),0) + 1, false) FROM "${table}";`);
+        await prisma.$executeRawUnsafe(`
+          DO $$
+          DECLARE
+              seq_name text;
+          BEGIN
+              seq_name := pg_get_serial_sequence('"${table}"', 'id');
+              IF seq_name IS NOT NULL THEN
+                  EXECUTE format('SELECT setval(%L, coalesce((SELECT max(id) FROM "${table}"), 0) + 1, false)', seq_name);
+              END IF;
+          END $$;
+        `);
       } catch (e) {
         // Silently ignore tables without sequences or other minor errors
       }

@@ -105,7 +105,7 @@ const Profile = () => {
 
   const triggerEdit = (fieldName, label) => {
     setEditingField({ fieldName, label });
-    setEditNewValue(employee[fieldName] || '');
+    setEditNewValue(employee[fieldName] ?? '');
     setEditFile(null);
   };
 
@@ -134,7 +134,7 @@ const Profile = () => {
     { name: t('employee.profilePage.companyCalendar'), icon: CalendarDays, color: 'blue', path: '/employee/calendar' },
   ];
 
-  const hasFaceData = user?.faceDescriptor || user?.biometricKey || employee?.faceDescriptor;
+  const hasFaceData = employee?.faceStatus === 'ENROLLED' || !!user?.faceDescriptor || !!user?.biometricKey || !!employee?.faceDescriptor;
 
   if (isLoading) {
     return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin text-blue-600 w-8 h-8" /></div>;
@@ -435,6 +435,7 @@ const Profile = () => {
                 <label className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider block">{t('employee.profilePage.newValue')}</label>
                 <input
                   type={editingField.fieldName === 'numberOfChildren' ? 'number' : 'text'}
+                  min={editingField.fieldName === 'numberOfChildren' ? '0' : undefined}
                   value={editNewValue}
                   onChange={e => setEditNewValue(e.target.value)}
                   className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 text-foreground font-semibold"

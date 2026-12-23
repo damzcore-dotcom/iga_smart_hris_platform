@@ -250,6 +250,7 @@ const LiveCameraMonitor = () => {
 
           <button
             onClick={() => {
+              api.post('/bridge/cameras/reload').catch(() => {});
               refetchCameras();
               queryClient.invalidateQueries(['face-events']);
               queryClient.invalidateQueries(['ai-engine-status']);

@@ -22,19 +22,11 @@ async function build() {
       platform: 'node',
       target: 'node18',
       format: 'cjs',
+      // Bundle node-zklib directly into dist/index.js so our custom TCP/UDP socket fixes
+      // are always included on client servers even after npm install
       external: [
-        'express', 
-        '@prisma/client', 
-        'cors', 
-        'dotenv', 
-        'jsonwebtoken', 
-        'bcryptjs', 
-        'multer', 
-        'node-cron', 
-        'node-zklib', 
-        'xlsx',
-        'crypto',
-        'express-rate-limit'
+        ...Object.keys(require('./package.json').dependencies || {}).filter(dep => dep !== 'node-zklib'),
+        'crypto', 'path', 'fs', 'http', 'https', 'stream', 'zlib', 'os', 'child_process', 'url', 'events', 'util', 'buffer', 'net', 'dgram'
       ],
       minify: false, // We will use obfuscator next
     });

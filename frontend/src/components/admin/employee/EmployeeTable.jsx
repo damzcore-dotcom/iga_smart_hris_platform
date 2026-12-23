@@ -1,8 +1,12 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { 
-  ChevronUp, ChevronDown, Loader2, Printer, Trash2, Fingerprint, ScanFace, Clock, ChevronRight 
+  ChevronUp, ChevronDown, Loader2, Printer, Trash2, Fingerprint, ScanFace, Clock, ChevronRight, Calendar, Eye, ListFilter
 } from 'lucide-react';
 import { getFileUrl } from '../../../services/api';
+import { isTerminated } from '../../../utils/statusUtils';
+import { formatJakartaDate } from '../../../utils/dateUtils';
 
 const EmployeeTable = ({
   isReadOnly = false,
@@ -20,18 +24,60 @@ const EmployeeTable = ({
   setPage
 }) => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  const location = useLocation();
+  // Mode tampilan: 'compact' (Ringkas untuk Atasan/Eksekutif) vs 'full' (Lengkap 39 kolom HRD)
+  const [viewMode, setViewMode] = useState('compact');
+  const isCompact = viewMode === 'compact';
+
+  const handleViewAttendance = (emp) => {
+    const code = emp.id || emp.employeeCode || emp.name;
+    const basePath = location.pathname.startsWith('/direktur')
+      ? '/direktur/attendance'
+      : location.pathname.startsWith('/manager')
+        ? '/manager/attendance'
+        : '/admin/attendance';
+    navigate(`${basePath}?search=${encodeURIComponent(code)}&period=This%20Month`);
+  };
 
   return (
     <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-sm">
+      {/* Bar Kontrol Tampilan Ringkas (Atasan) vs Lengkap (HRD) */}
+      <div className="px-6 py-3 bg-secondary/60 border-b border-border flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-xs font-bold text-foreground/70">
+          <ListFilter className="w-4 h-4 text-blue-600" />
+          <span>Mode Tabel:</span>
+          <span className="text-foreground">{isCompact ? 'Ringkas (Fokus Jabatan, Departemen & Kehadiran)' : 'Lengkap (Seluruh Biodata & Dokumen HRD)'}</span>
+        </div>
+        <div className="flex bg-card p-1 rounded-xl border border-border text-[10px] font-bold uppercase tracking-wider">
+          <button
+            type="button"
+            onClick={() => setViewMode('compact')}
+            className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+              isCompact ? 'bg-blue-600 text-white shadow-xs' : 'text-foreground/70 hover:text-foreground'
+            }`}
+          >
+            Tampilan Ringkas (Atasan)
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('full')}
+            className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+              !isCompact ? 'bg-blue-600 text-white shadow-xs' : 'text-foreground/70 hover:text-foreground'
+            }`}
+          >
+            Tampilan Lengkap (HRD)
+          </button>
+        </div>
+      </div>
+
       <div className="overflow-auto min-h-[400px] max-h-[65vh]">
-        <table className="w-full text-left whitespace-nowrap min-w-[2800px] border-separate border-spacing-0">
+        <table className={`w-full text-left whitespace-nowrap ${isCompact ? 'min-w-[1350px]' : 'min-w-[2800px]'} border-separate border-spacing-0`}>
           <thead className="sticky top-0 z-20 bg-secondary">
             <tr>
-              {!isReadOnly && (
-                <th className="px-6 py-4 sticky left-0 z-30 bg-secondary border-b border-r border-border shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)] text-center">
-                  <span className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">{t('employees.table.actions')}</span>
-                </th>
-              )}
+              <th className="px-6 py-4 sticky left-0 z-30 bg-secondary border-b border-r border-border shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)] text-center">
+                <span className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">{t('employees.table.actions')}</span>
+              </th>
               <th 
                 className={`px-6 py-4 sticky ${isReadOnly ? 'left-0' : 'left-[120px]'} z-30 bg-secondary border-b border-r border-border text-center cursor-pointer hover:bg-secondary transition-colors group`}
                 onClick={() => handleSort('employeeCode')}
@@ -136,72 +182,76 @@ const EmployeeTable = ({
               <th className="px-6 py-4 border-b border-border">
                 <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.terminationReason')}</span>
               </th>
-              <th className="px-6 py-4 border-b border-border">
-                <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.bpjsTk')}</span>
-              </th>
-              <th className="px-6 py-4 border-b border-border">
-                <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.bpjsKes')}</span>
-              </th>
-              <th className="px-6 py-4 border-b border-border">
-                <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.npwp')}</span>
-              </th>
-              <th className="px-6 py-4 border-b border-border">
-                <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.ptkp')}</span>
-              </th>
-              <th className="px-6 py-4 border-b border-border">
-                <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.maritalStatus')}</span>
-              </th>
-              <th className="px-6 py-4 border-b border-border">
-                <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.kkNumber')}</span>
-              </th>
-              <th className="px-6 py-4 border-b border-border">
-                <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.ktpNumber')}</span>
-              </th>
-              <th className="px-6 py-4 border-b border-border">
-                <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.birthDate')}</span>
-              </th>
-              <th className="px-6 py-4 border-b border-border">
-                <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.birthPlace')}</span>
-              </th>
-              <th className="px-6 py-4 border-b border-border">
-                <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.address')}</span>
-              </th>
-              <th className="px-6 py-4 border-b border-border">
-                <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.education')}</span>
-              </th>
-              <th className="px-6 py-4 border-b border-border">
-                <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.major')}</span>
-              </th>
-              <th className="px-6 py-4 border-b border-border">
-                <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.religion')}</span>
-              </th>
-              <th className="px-6 py-4 border-b border-border">
-                <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.phone')}</span>
-              </th>
-              <th className="px-6 py-4 border-b border-border">
-                <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider text-center block">{t('employees.table.children')}</span>
-              </th>
-              <th className="px-6 py-4 border-b border-border">
-                <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.fatherName')}</span>
-              </th>
-              <th className="px-6 py-4 border-b border-border">
-                <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.motherName')}</span>
-              </th>
-              <th className="px-6 py-4 border-b border-border">
-                <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.spouseName')}</span>
-              </th>
-              <th className="px-6 py-4 border-b border-border">
-                <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.emergencyContact')}</span>
-              </th>
-              <th className="px-6 py-4 border-b border-border">
-                <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.notes')}</span>
-              </th>
+              {!isCompact && (
+                <>
+                  <th className="px-6 py-4 border-b border-border">
+                    <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.bpjsTk')}</span>
+                  </th>
+                  <th className="px-6 py-4 border-b border-border">
+                    <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.bpjsKes')}</span>
+                  </th>
+                  <th className="px-6 py-4 border-b border-border">
+                    <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.npwp')}</span>
+                  </th>
+                  <th className="px-6 py-4 border-b border-border">
+                    <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.ptkp')}</span>
+                  </th>
+                  <th className="px-6 py-4 border-b border-border">
+                    <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.maritalStatus')}</span>
+                  </th>
+                  <th className="px-6 py-4 border-b border-border">
+                    <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.kkNumber')}</span>
+                  </th>
+                  <th className="px-6 py-4 border-b border-border">
+                    <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.ktpNumber')}</span>
+                  </th>
+                  <th className="px-6 py-4 border-b border-border">
+                    <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.birthDate')}</span>
+                  </th>
+                  <th className="px-6 py-4 border-b border-border">
+                    <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.birthPlace')}</span>
+                  </th>
+                  <th className="px-6 py-4 border-b border-border">
+                    <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.address')}</span>
+                  </th>
+                  <th className="px-6 py-4 border-b border-border">
+                    <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.education')}</span>
+                  </th>
+                  <th className="px-6 py-4 border-b border-border">
+                    <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.major')}</span>
+                  </th>
+                  <th className="px-6 py-4 border-b border-border">
+                    <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.religion')}</span>
+                  </th>
+                  <th className="px-6 py-4 border-b border-border">
+                    <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.phone')}</span>
+                  </th>
+                  <th className="px-6 py-4 border-b border-border">
+                    <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider text-center block">{t('employees.table.children')}</span>
+                  </th>
+                  <th className="px-6 py-4 border-b border-border">
+                    <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.fatherName')}</span>
+                  </th>
+                  <th className="px-6 py-4 border-b border-border">
+                    <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.motherName')}</span>
+                  </th>
+                  <th className="px-6 py-4 border-b border-border">
+                    <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.spouseName')}</span>
+                  </th>
+                  <th className="px-6 py-4 border-b border-border">
+                    <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.emergencyContact')}</span>
+                  </th>
+                  <th className="px-6 py-4 border-b border-border">
+                    <span className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider">{t('employees.table.notes')}</span>
+                  </th>
+                </>
+              )}
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {isLoading ? (
               <tr>
-                <td colSpan={isReadOnly ? 38 : 39} className="text-center py-24">
+                <td colSpan={39} className="text-center py-24">
                   <div className="flex flex-col items-center gap-4">
                     <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
                     <p className="text-xs text-foreground/70 font-semibold uppercase tracking-wider">{t('employees.table.loadingData')}</p>
@@ -210,45 +260,55 @@ const EmployeeTable = ({
               </tr>
             ) : filteredEmployees.length === 0 ? (
               <tr>
-                <td colSpan={isReadOnly ? 38 : 39} className="text-center py-24">
+                <td colSpan={39} className="text-center py-24">
                   <p className="text-foreground/50 text-sm font-semibold uppercase tracking-wider">Tidak ada data karyawan ditemukan</p>
                 </td>
               </tr>
             ) : filteredEmployees.map((emp) => (
-              <tr key={emp.dbId} className="group hover:bg-blue-50/50 transition-colors duration-200">
-                {!isReadOnly && (
-                  <td className="px-6 py-3 sticky left-0 z-10 bg-card group-hover:bg-blue-50/50 transition-colors border-r border-border text-center shadow-[2px_0_5px_-2px_rgba(0,0,0,0.02)]">
-                    <div className="flex justify-center gap-2">
-                      <button 
-                        onClick={() => handleEditEmployee(emp)} 
-                        className="px-4 py-1.5 bg-blue-50 hover:bg-blue-600 text-blue-600 hover:text-white rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all border border-blue-100 hover:border-blue-600 shadow-sm"
-                      >
-                        Ubah
-                      </button>
-                      <button 
-                        onClick={() => {
-                          setPrintIDCardEmp(emp);
-                          setTimeout(() => {
-                            window.print();
-                            setTimeout(() => { setPrintIDCardEmp(null); }, 1000);
-                          }, 500);
-                        }} 
-                        className="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-600 text-emerald-600 hover:text-white rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all border border-emerald-100 hover:border-emerald-600 shadow-sm flex items-center gap-1"
-                        title="Cetak Kartu ID"
-                      >
-                        <Printer className="w-3 h-3" />
-                      </button>
-                      <button 
-                        onClick={() => handleDeleteEmployee(emp)} 
-                        disabled={deleteMutationPending}
-                        className="px-3 py-1.5 bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all border border-rose-100 hover:border-rose-600 shadow-sm flex items-center gap-1 disabled:opacity-50"
-                        title="Hapus Karyawan"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                      </button>
-                    </div>
-                  </td>
-                )}
+              <tr key={emp.dbId} className={`group hover:bg-blue-50/50 transition-colors duration-200 ${isTerminated(emp) ? 'opacity-80 bg-slate-50/60 dark:bg-slate-900/40' : ''}`}>
+                <td className="px-6 py-3 sticky left-0 z-10 bg-card group-hover:bg-blue-50/50 transition-colors border-r border-border text-center shadow-[2px_0_5px_-2px_rgba(0,0,0,0.02)]">
+                  <div className="flex justify-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleViewAttendance(emp)}
+                      className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-600 text-indigo-600 hover:text-white rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all border border-indigo-100 hover:border-indigo-600 shadow-sm flex items-center gap-1 cursor-pointer"
+                      title="Lihat Riwayat Absensi Karyawan Ini"
+                    >
+                      <Calendar className="w-3 h-3" /> Absen
+                    </button>
+                    {!isReadOnly && (
+                      <>
+                        <button 
+                          onClick={() => handleEditEmployee(emp)} 
+                          className="px-3.5 py-1.5 bg-blue-50 hover:bg-blue-600 text-blue-600 hover:text-white rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all border border-blue-100 hover:border-blue-600 shadow-sm"
+                        >
+                          Ubah
+                        </button>
+                        <button 
+                          onClick={() => {
+                            setPrintIDCardEmp(emp);
+                            setTimeout(() => {
+                              window.print();
+                              setTimeout(() => { setPrintIDCardEmp(null); }, 1000);
+                            }, 500);
+                          }} 
+                          className="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-600 text-emerald-600 hover:text-white rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all border border-emerald-100 hover:border-emerald-600 shadow-sm flex items-center gap-1"
+                          title="Cetak Kartu ID"
+                        >
+                          <Printer className="w-3 h-3" />
+                        </button>
+                        <button 
+                          onClick={() => handleDeleteEmployee(emp)} 
+                          disabled={deleteMutationPending}
+                          className="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all border border-rose-100 hover:border-rose-600 shadow-sm flex items-center gap-1 disabled:opacity-50"
+                          title="Hapus Karyawan"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </td>
                 <td className={`px-6 py-3 sticky ${isReadOnly ? 'left-0' : 'left-[120px]'} z-10 bg-card group-hover:bg-blue-50/50 transition-colors border-r border-border text-center text-xs font-semibold text-foreground`}>
                   {emp.id}
                 </td>
@@ -280,10 +340,10 @@ const EmployeeTable = ({
                 </td>
                 <td className="px-6 py-3">
                   <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider border transition-all ${
-                    emp.status === 'Active' ? 'bg-emerald-50 text-emerald-600 border-emerald-200' :
-                    emp.status === 'On Leave' ? 'bg-amber-50 text-amber-600 border-amber-200' :
+                    (emp.status || '').toUpperCase() === 'ACTIVE' ? 'bg-emerald-50 text-emerald-600 border-emerald-200' :
+                    (emp.status || '').toUpperCase() === 'ON_LEAVE' || (emp.status || '').toUpperCase() === 'ON LEAVE' ? 'bg-amber-50 text-amber-600 border-amber-200' :
                     'bg-rose-50 text-rose-600 border-rose-200'
-                  }`}>{emp.status === 'Active' ? t('employees.table.statusActive') : emp.status === 'On Leave' ? t('employees.table.statusOnLeave') : emp.status === 'Terminated' ? t('employees.table.statusTerminated') : emp.status || '-'}</span>
+                  }`}>{(emp.status || '').toUpperCase() === 'ACTIVE' ? t('employees.table.statusActive') : (emp.status || '').toUpperCase() === 'ON_LEAVE' || (emp.status || '').toUpperCase() === 'ON LEAVE' ? t('employees.table.statusOnLeave') : isTerminated(emp) ? t('employees.table.statusTerminated') : emp.status || '-'}</span>
                 </td>
                 <td className="px-6 py-3">
                   <div className="flex items-center gap-3">
@@ -316,42 +376,46 @@ const EmployeeTable = ({
                 <td className="px-6 py-3 text-xs text-foreground/80">{emp.dept || '-'}</td>
                 <td className="px-6 py-3 text-xs text-foreground/80">{emp.employmentStatus || '-'}</td>
                 <td className="px-6 py-3 text-xs text-foreground/80">{emp.contractDuration || '-'}</td>
-                <td className="px-6 py-3 text-xs text-foreground/80">{emp.joinDate ? new Date(emp.joinDate).toLocaleDateString() : '-'}</td>
-                <td className="px-6 py-3 text-xs text-foreground/80">{emp.contractEnd ? new Date(emp.contractEnd).toLocaleDateString() : '-'}</td>
+                <td className="px-6 py-3 text-xs text-foreground/80">{emp.joinDate ? formatJakartaDate(emp.joinDate) : '-'}</td>
+                <td className="px-6 py-3 text-xs text-foreground/80">{emp.contractEnd ? formatJakartaDate(emp.contractEnd) : '-'}</td>
                 <td className="px-6 py-3 text-xs text-foreground/80">
-                  {emp.status === 'TERMINATED' && emp.terminationDate ? (
+                  {isTerminated(emp) && emp.terminationDate ? (
                     <span className="font-mono text-rose-600 font-semibold bg-rose-50 px-2 py-0.5 rounded">
-                      {new Date(emp.terminationDate).toLocaleDateString()}
+                      {formatJakartaDate(emp.terminationDate)}
                     </span>
                   ) : '-'}
                 </td>
                 <td className="px-6 py-3 text-xs text-foreground/80">
-                  {emp.status === 'TERMINATED' && emp.terminationReason ? (
+                  {isTerminated(emp) && emp.terminationReason ? (
                     <span className="text-rose-600 font-semibold bg-rose-50 px-2 py-0.5 rounded truncate max-w-[150px] inline-block">
                       {emp.terminationReason}
                     </span>
                   ) : '-'}
                 </td>
-                <td className="px-6 py-3 text-xs text-foreground/80">{emp.bpjsTk || '-'}</td>
-                <td className="px-6 py-3 text-xs text-foreground/80">{emp.bpjsKesehatan || '-'}</td>
-                <td className="px-6 py-3 text-xs text-foreground/80">{emp.npwp || '-'}</td>
-                <td className="px-6 py-3 text-xs text-foreground/80">{emp.ptkpStatus || '-'}</td>
-                <td className="px-6 py-3 text-xs text-foreground/80">{emp.maritalStatus || '-'}</td>
-                <td className="px-6 py-3 text-xs text-foreground/80">{emp.kkNumber || '-'}</td>
-                <td className="px-6 py-3 text-xs text-foreground/80">{emp.idNumber || '-'}</td>
-                <td className="px-6 py-3 text-xs text-foreground/80">{emp.birthDate ? new Date(emp.birthDate).toLocaleDateString() : '-'}</td>
-                <td className="px-6 py-3 text-xs text-foreground/80">{emp.birthPlace || '-'}</td>
-                <td className="px-6 py-3 text-xs text-foreground/80 max-w-xs truncate">{emp.address || '-'}</td>
-                <td className="px-6 py-3 text-xs text-foreground/80">{emp.education || '-'}</td>
-                <td className="px-6 py-3 text-xs text-foreground/80">{emp.major || '-'}</td>
-                <td className="px-6 py-3 text-xs text-foreground/80">{emp.religion || '-'}</td>
-                <td className="px-6 py-3 text-xs text-foreground/80">{emp.phone || '-'}</td>
-                <td className="px-6 py-3 text-xs text-foreground/80 text-center">{emp.numberOfChildren?.toString() || '0'}</td>
-                <td className="px-6 py-3 text-xs text-foreground/80">{emp.fatherName || '-'}</td>
-                <td className="px-6 py-3 text-xs text-foreground/80">{emp.motherName || '-'}</td>
-                <td className="px-6 py-3 text-xs text-foreground/80">{emp.spouseName || '-'}</td>
-                <td className="px-6 py-3 text-xs text-foreground/80">{emp.emergencyContact || '-'}</td>
-                <td className="px-6 py-3 text-xs text-foreground/70 italic">{emp.notes || '-'}</td>
+                {!isCompact && (
+                  <>
+                    <td className="px-6 py-3 text-xs text-foreground/80">{emp.bpjsTk || '-'}</td>
+                    <td className="px-6 py-3 text-xs text-foreground/80">{emp.bpjsKesehatan || '-'}</td>
+                    <td className="px-6 py-3 text-xs text-foreground/80">{emp.npwp || '-'}</td>
+                    <td className="px-6 py-3 text-xs text-foreground/80">{emp.ptkpStatus || '-'}</td>
+                    <td className="px-6 py-3 text-xs text-foreground/80">{emp.maritalStatus || '-'}</td>
+                    <td className="px-6 py-3 text-xs text-foreground/80">{emp.kkNumber || '-'}</td>
+                    <td className="px-6 py-3 text-xs text-foreground/80">{emp.idNumber || '-'}</td>
+                    <td className="px-6 py-3 text-xs text-foreground/80">{emp.birthDate ? formatJakartaDate(emp.birthDate) : '-'}</td>
+                    <td className="px-6 py-3 text-xs text-foreground/80">{emp.birthPlace || '-'}</td>
+                    <td className="px-6 py-3 text-xs text-foreground/80 max-w-xs truncate">{emp.address || '-'}</td>
+                    <td className="px-6 py-3 text-xs text-foreground/80">{emp.education || '-'}</td>
+                    <td className="px-6 py-3 text-xs text-foreground/80">{emp.major || '-'}</td>
+                    <td className="px-6 py-3 text-xs text-foreground/80">{emp.religion || '-'}</td>
+                    <td className="px-6 py-3 text-xs text-foreground/80">{emp.phone || '-'}</td>
+                    <td className="px-6 py-3 text-xs text-foreground/80 text-center">{emp.numberOfChildren?.toString() || '0'}</td>
+                    <td className="px-6 py-3 text-xs text-foreground/80">{emp.fatherName || '-'}</td>
+                    <td className="px-6 py-3 text-xs text-foreground/80">{emp.motherName || '-'}</td>
+                    <td className="px-6 py-3 text-xs text-foreground/80">{emp.spouseName || '-'}</td>
+                    <td className="px-6 py-3 text-xs text-foreground/80">{emp.emergencyContact || '-'}</td>
+                    <td className="px-6 py-3 text-xs text-foreground/70 italic">{emp.notes || '-'}</td>
+                  </>
+                )}
               </tr>
             ))}
           </tbody>

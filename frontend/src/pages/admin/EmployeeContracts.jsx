@@ -44,9 +44,10 @@ const EmployeeContracts = ({ isReadOnly = false }) => {
   // Filter only contract employees (KONTRAK or PKWT) who are not terminated
   const contractEmployees = allEmployees.filter(e => {
     const empStatus = (e.employmentStatus || '').toUpperCase();
+    const s = (e.status || '').toUpperCase();
     const isContract = empStatus.includes('KONTRAK') || empStatus.includes('PKWT');
-    const isTerminated = e.status === 'Terminated' || e.status === 'TERMINATED';
-    return isContract && !isTerminated;
+    const isOut = s === 'TERMINATED' || !!e.terminationDate || empStatus.includes('KELUAR') || empStatus.includes('OUT');
+    return isContract && !isOut;
   });
 
   const now = new Date();
@@ -55,7 +56,7 @@ const EmployeeContracts = ({ isReadOnly = false }) => {
   // Compute days left and alert level for each contract
   const employeesWithContractInfo = contractEmployees.map(emp => {
     let daysLeft = null;
-    let alertLevel = 'normal'; // normal, expired, critical, warning, attention
+    let alertLevel = 'unknown';
 
     if (emp.contractEnd) {
       const end = new Date(emp.contractEnd);
@@ -66,6 +67,7 @@ const EmployeeContracts = ({ isReadOnly = false }) => {
       else if (daysLeft <= 7) alertLevel = 'critical';
       else if (daysLeft <= 14) alertLevel = 'warning';
       else if (daysLeft <= 30) alertLevel = 'attention';
+      else alertLevel = 'normal';
     }
 
     return {
@@ -153,6 +155,8 @@ const EmployeeContracts = ({ isReadOnly = false }) => {
       case 'warning':
       case 'attention':
         return 'bg-amber-50 border-amber-200 text-amber-600';
+      case 'unknown':
+        return 'bg-secondary border-border text-foreground/70';
       default:
         return 'bg-emerald-50 border-emerald-200 text-emerald-600';
     }
@@ -160,12 +164,10 @@ const EmployeeContracts = ({ isReadOnly = false }) => {
 
   const getAlertStatusLabel = (level, daysLeft) => {
     if (level === 'expired') return t('contracts.statusExpired');
-    if (daysLeft !== null) {
-      if (daysLeft <= 7) return `${t('contracts.statusCritical')} (${daysLeft} ${t('contracts.days')})`;
-      if (daysLeft <= 30) return `${t('contracts.statusApproachingEnd')} (${daysLeft} ${t('contracts.days')})`;
-      return `${t('contracts.statusActive')} (${daysLeft} ${t('contracts.days')})`;
-    }
-    return t('contracts.statusActive');
+    if (level === 'unknown' || daysLeft === null) return t('contracts.noEndDate', 'Belum Diatur');
+    if (daysLeft <= 7) return `${t('contracts.statusCritical')} (${daysLeft} ${t('contracts.days')})`;
+    if (daysLeft <= 30) return `${t('contracts.statusApproachingEnd')} (${daysLeft} ${t('contracts.days')})`;
+    return `${t('contracts.statusActive')} (${daysLeft} ${t('contracts.days')})`;
   };
 
   return (

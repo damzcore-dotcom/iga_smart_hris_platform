@@ -1,11 +1,11 @@
 const express = require('express');
 const router = express.Router();
-const { verifyToken: auth, requireAdmin } = require('../middleware/auth');
+const { verifyToken: auth, requireAdmin, requireAdminOrDirektur } = require('../middleware/auth');
 const configCtrl = require('../controllers/payrollConfigController');
 const payrollCtrl = require('../controllers/payrollController');
 
 // ─── Payroll Config ──────────────────────────────
-router.get('/config', auth, requireAdmin, configCtrl.getConfig);
+router.get('/config', auth, requireAdminOrDirektur, configCtrl.getConfig);
 router.put('/config', auth, requireAdmin, configCtrl.updateConfig);
 
 // ─── Salary Components ───────────────────────────
@@ -37,17 +37,17 @@ router.put('/position-allowances/batch', auth, requireAdmin, configCtrl.batchUps
 router.delete('/position-allowances/:id', auth, requireAdmin, configCtrl.deletePositionAllowance);
 
 // ─── Payroll Operations ──────────────────────────
-router.get('/list', auth, requireAdmin, payrollCtrl.getAll);
-router.get('/summary', auth, requireAdmin, payrollCtrl.getPayrollSummary);
+router.get('/list', auth, requireAdminOrDirektur, payrollCtrl.getAll);
+router.get('/summary', auth, requireAdminOrDirektur, payrollCtrl.getPayrollSummary);
 router.post('/generate', auth, requireAdmin, payrollCtrl.generate);
-router.get('/detail/:id', auth, requireAdmin, payrollCtrl.getById);
+router.get('/detail/:id', auth, requireAdminOrDirektur, payrollCtrl.getById);
 router.put('/:id/submit', auth, requireAdmin, payrollCtrl.submitForApproval);
-router.put('/:id/approve', auth, requireAdmin, payrollCtrl.approve);
-router.put('/:id/reject', auth, requireAdmin, payrollCtrl.reject);
+router.put('/:id/approve', auth, requireAdminOrDirektur, payrollCtrl.approve);
+router.put('/:id/reject', auth, requireAdminOrDirektur, payrollCtrl.reject);
 router.put('/:id/finalize', auth, requireAdmin, payrollCtrl.finalize);
 router.put('/:id/cancel', auth, requireAdmin, payrollCtrl.cancel);
-router.get('/:id/export-excel', auth, requireAdmin, payrollCtrl.exportExcel);
-router.get('/:id/slip/:empId', auth, requireAdmin, payrollCtrl.getSlip);
+router.get('/:id/export-excel', auth, requireAdminOrDirektur, payrollCtrl.exportExcel);
+router.get('/:id/slip/:empId', auth, requireAdminOrDirektur, payrollCtrl.getSlip);
 
 // ─── Employee Slip (own — validates ownership in controller) ─────────────────
 router.get('/my-slips/:empId', auth, payrollCtrl.getMySlips);

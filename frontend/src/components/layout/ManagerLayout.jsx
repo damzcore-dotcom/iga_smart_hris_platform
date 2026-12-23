@@ -1,6 +1,7 @@
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { LanguageSelector } from '../common/LanguageSelector';
+import { ThemeSwitcher } from '../common/ThemeSwitcher';
 import { 
   LayoutDashboard, 
   CalendarCheck, 
@@ -14,7 +15,8 @@ import {
   Shield,
   FileText,
   GraduationCap,
-  UserMinus
+  UserMinus,
+  CheckCircle2
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -105,11 +107,11 @@ const ManagerLayout = () => {
               <div className="w-full max-w-[180px] flex justify-center transition-transform duration-500 group-hover:scale-105">
                 <AppLogo className="w-full h-auto object-contain drop-shadow-sm text-foreground" />
               </div>
-              <span className="text-xs font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-slate-500 tracking-wider uppercase text-center mt-1 drop-shadow-sm">Smart HRIS Platform</span>
+              <span className="text-xs font-black text-primary tracking-wider uppercase text-center mt-1 drop-shadow-sm">Smart HRIS Platform</span>
             </div>
           ) : (
-            <div className="w-10 h-10 bg-slate-800 rounded-xl flex items-center justify-center shrink-0 shadow-md">
-              <span className="text-white font-black text-lg">I</span>
+            <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shrink-0 shadow-md">
+              <span className="text-primary-foreground font-black text-lg">I</span>
             </div>
           )}
         </div>
@@ -126,14 +128,14 @@ const ManagerLayout = () => {
                 to={item.path}
                 className={`flex items-center gap-3 px-4 py-3.5 rounded-xl transition-all duration-200 group relative ${
                   isActive 
-                    ? 'bg-blue-50 text-blue-700 font-semibold' 
+                    ? 'bg-primary-soft text-primary-soft-text font-semibold' 
                     : 'text-foreground/70 hover:text-foreground hover:bg-secondary'
                 }`}
               >
                 {isActive && (
-                   <div className="absolute left-0 w-1 h-6 bg-blue-600 rounded-r-full" />
+                   <div className="absolute left-0 w-1 h-6 bg-primary rounded-r-full" />
                 )}
-                <Icon className={`w-5 h-5 shrink-0 transition-all duration-200 ${isActive ? 'text-blue-600' : 'group-hover:scale-105 group-hover:text-foreground'}`} />
+                <Icon className={`w-5 h-5 shrink-0 transition-all duration-200 ${isActive ? 'text-primary' : 'group-hover:scale-105 group-hover:text-foreground'}`} />
                 {(isSidebarOpen || (isMobile && isSidebarOpen)) && (
                   <span className={`text-sm ${!isSidebarOpen && 'lg:hidden'}`}>{item.name}</span>
                 )}
@@ -147,18 +149,18 @@ const ManagerLayout = () => {
           <div className="rounded-xl border border-border p-4 bg-secondary transition-all duration-500">
             {isSidebarOpen && (
               <div className="flex items-center gap-3 mb-4 animate-in fade-in duration-500">
-                <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center overflow-hidden">
-                   <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${user.username}`} alt="avatar" className="w-full h-full object-cover" />
+                <div className="w-10 h-10 rounded-xl bg-primary-soft border border-primary/20 flex items-center justify-center text-primary font-black text-sm shrink-0">
+                  {(user.name || user.username || 'M').charAt(0).toUpperCase()}
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold text-foreground truncate">{user.name || user.username}</p>
-                  <p className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">{user.role}</p>
+                  <p className="text-[10px] font-bold text-primary uppercase tracking-wider">{user.role}</p>
                 </div>
               </div>
             )}
             <button
               onClick={handleLogout}
-              className={`w-full flex items-center gap-3 rounded-lg text-foreground/50 hover:text-red-600 hover:bg-red-50 transition-all duration-200 text-sm font-medium cursor-pointer ${isSidebarOpen ? 'px-3 py-2.5' : 'px-0 py-2 justify-center'}`}
+              className={`w-full flex items-center gap-3 rounded-lg text-foreground/60 hover:text-rose-500 hover:bg-rose-500/10 transition-all duration-200 text-sm font-medium cursor-pointer ${isSidebarOpen ? 'px-3 py-2.5' : 'px-0 py-2 justify-center'}`}
             >
               <LogOut className="w-5 h-5 shrink-0" />
               {isSidebarOpen && <span>{t('common.logout')}</span>}
@@ -175,36 +177,73 @@ const ManagerLayout = () => {
           <div className="flex items-center gap-4">
             <button 
               onClick={() => setSidebarOpen(!isSidebarOpen)}
-              className="w-10 h-10 flex items-center justify-center hover:bg-secondary rounded-xl transition-all text-foreground/50"
+              className="w-10 h-10 flex items-center justify-center hover:bg-secondary rounded-xl transition-all text-foreground/60 cursor-pointer"
             >
               {isSidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
-            <h2 className="text-lg font-bold text-foreground tracking-tight">
-              {menuItems.find(m => m.path === location.pathname)?.name || 'Manager Hub'}
+            <h2 className="text-lg font-bold text-foreground tracking-tight truncate">
+              {menuItems.find(m => m.path === location.pathname)?.name || t('portalLayout.managerHub')}
             </h2>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2.5 sm:gap-3">
              <div className="relative">
               <button 
+                type="button"
                 onClick={() => setNotificationsOpen(!isNotificationsOpen)}
-                className={`w-10 h-10 flex items-center justify-center rounded-xl transition-all relative ${isNotificationsOpen ? 'bg-blue-50 text-blue-600' : 'hover:bg-secondary text-foreground/50'}`}
+                className={`w-10 h-10 flex items-center justify-center rounded-xl transition-all relative cursor-pointer ${isNotificationsOpen ? 'bg-primary-soft text-primary' : 'hover:bg-secondary text-foreground/60'}`}
+                title={t('portalLayout.notificationsTitle')}
               >
                 <Bell className="w-5 h-5" />
                 {unreadCount > 0 && (
-                  <span className="absolute top-2 right-2 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white shadow-sm animate-pulse"></span>
+                  <span className="absolute top-2 right-2 w-2.5 h-2.5 bg-rose-500 rounded-full border-2 border-card shadow-sm animate-pulse"></span>
                 )}
               </button>
+
+              {isNotificationsOpen && (
+                <>
+                  <div className="fixed inset-0 z-30" onClick={() => setNotificationsOpen(false)} />
+                  <div className="absolute right-0 mt-2 w-80 bg-card border border-border rounded-2xl shadow-xl z-40 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+                    <div className="px-4 py-3 bg-secondary/70 border-b border-border flex items-center justify-between">
+                      <span className="text-xs font-bold uppercase tracking-wider text-foreground">{t('portalLayout.notificationsTitle')}</span>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary-soft text-primary-soft-text">{unreadCount}</span>
+                    </div>
+                    <div className="max-h-72 overflow-y-auto divide-y divide-border">
+                      {notifications.length === 0 ? (
+                        <div className="py-8 px-4 text-center text-foreground/55 space-y-2">
+                          <CheckCircle2 className="w-8 h-8 mx-auto text-emerald-500/70" />
+                          <p className="text-xs font-semibold">{t('portalLayout.noNotifications')}</p>
+                        </div>
+                      ) : (
+                        notifications.slice(0, 12).map((n, idx) => (
+                          <div
+                            key={n.id || idx}
+                            onClick={() => {
+                              setNotificationsOpen(false);
+                              if (n.path) navigate(n.path);
+                            }}
+                            className="px-4 py-3 hover:bg-secondary/60 transition-colors cursor-pointer"
+                          >
+                            <p className="text-xs font-bold text-foreground">{n.title || n.type || t('portalLayout.notificationsTitle')}</p>
+                            {n.message && <p className="text-[11px] text-foreground/65 mt-0.5 line-clamp-2">{n.message}</p>}
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
-            
-            {/* Language Selector */}
+
+            {/* Theme & Language */}
+            <ThemeSwitcher compact />
             <LanguageSelector />
 
-            <div className="h-8 w-px bg-border"></div>
+            <div className="hidden sm:block h-7 w-px bg-border"></div>
 
-            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-blue-50 border border-blue-100 rounded-lg">
-               <div className="w-2 h-2 rounded-full bg-blue-600 animate-pulse" />
-               <span className="text-[10px] font-bold text-blue-700 uppercase tracking-wider">{user.role}</span>
+            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-primary-soft border border-primary/20 rounded-lg">
+               <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+               <span className="text-[10px] font-bold text-primary-soft-text uppercase tracking-wider">{user.role}</span>
             </div>
           </div>
         </header>
@@ -219,6 +258,7 @@ const ManagerLayout = () => {
           <LicenseFooter />
         </div>
         <AiAssistantChat />
+  
       </div>
     </div>
   );

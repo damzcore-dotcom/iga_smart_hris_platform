@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import {
   FileSpreadsheet, Scan, Calendar, Upload, X, CheckCircle2,
   AlertCircle, XCircle, RefreshCw, Loader2, Edit2, Printer,
-  Search, Filter, ShieldCheck, Camera
+  Search, Filter, ShieldCheck, Camera, MapPin, ExternalLink
 } from 'lucide-react';
 
 // Tingkat kualitas match wajah CCTV — selaras dengan level confidence di AI Engine
@@ -694,7 +694,9 @@ const AttendanceModals = ({
                   <Camera className="w-5 h-5 text-indigo-600" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-foreground text-sm tracking-tight">Foto Capture CCTV</h3>
+                  <h3 className="font-bold text-foreground text-sm tracking-tight">
+                    {photoModal.source === 'face_web' ? 'Foto Absen Wajah & GPS' : 'Foto Capture CCTV'}
+                  </h3>
                   <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider mt-0.5">{photoModal.employeeName}</p>
                 </div>
               </div>
@@ -737,10 +739,46 @@ const AttendanceModals = ({
                   <span className="text-foreground uppercase">{photoModal.type}</span>
                 </div>
                 <div className="space-y-1">
-                  <span className="block text-[9px] text-foreground/50 uppercase tracking-wider">Kamera / Gate</span>
-                  <span className="text-foreground uppercase">{photoModal.cameraId || 'CAMERA_01'}</span>
+                  <span className="block text-[9px] text-foreground/50 uppercase tracking-wider">Kamera / Sumber</span>
+                  <span className="text-foreground uppercase">
+                    {photoModal.cameraId || (photoModal.source === 'face_web' ? 'HP / Web Face ID' : 'CAMERA_01')}
+                  </span>
                 </div>
               </div>
+
+              {/* GPS Audit Info (if available) */}
+              {photoModal.lat != null && photoModal.lng != null && (
+                <div className="bg-blue-50/70 border border-blue-200 rounded-2xl p-4 flex items-center justify-between gap-3">
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-blue-700">
+                      <MapPin className="w-3.5 h-3.5 shrink-0" />
+                      <span>Lokasi GPS</span>
+                      {photoModal.accuracy != null && (
+                        <span className="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[9px]">
+                          ±{Math.round(photoModal.accuracy)}m
+                        </span>
+                      )}
+                      {photoModal.gpsFlag && (
+                        <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px]">
+                          {photoModal.gpsFlag}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] font-mono text-foreground/80 truncate">
+                      {Number(photoModal.lat).toFixed(6)}, {Number(photoModal.lng).toFixed(6)}
+                    </p>
+                  </div>
+                  <a
+                    href={`https://www.google.com/maps?q=${photoModal.lat},${photoModal.lng}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-[10px] font-bold uppercase tracking-wider transition-all"
+                  >
+                    <span>Maps</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+              )}
 
               {/* Quality Indicator Panel */}
               {photoModal.similarity != null && (() => {

@@ -113,8 +113,19 @@ const Payroll = () => {
     }
   };
 
+  const handleCancel = async (id) => {
+    if (!window.confirm('Batalkan payroll ini agar periode dapat di-generate ulang?')) return;
+    try {
+      await payrollAPI.cancel(id);
+      alert('Payroll berhasil dibatalkan.');
+      fetchPayrolls();
+    } catch (err) {
+      alert('Gagal membatalkan payroll: ' + (err.message || 'Error'));
+    }
+  };
+
   const handlePrint = (detail) => {
-    setPrintDetail(detail);
+    setPrintDetail({ ...detail, payroll: selectedPayroll });
     setTimeout(() => {
       window.print();
     }, 500);
@@ -151,7 +162,7 @@ const Payroll = () => {
         <div className="bg-card p-6 rounded-xl border border-border shadow-sm">
           <div className="text-sm font-medium text-foreground/60 mb-1">{t('payroll.awaitingApproval')}</div>
           <div className="text-2xl font-bold text-yellow-600">
-            {payrolls.filter(p => p.status === 'PENDING_APPROVAL').length}
+            {payrolls.filter(p => p.status === 'AWAITING_APPROVAL').length}
           </div>
           <div className="text-xs text-foreground/60 mt-2 font-medium">{t('payroll.needsApproval')}</div>
         </div>
@@ -164,7 +175,7 @@ const Payroll = () => {
         </div>
       </div>
 
-      <div className="bg-card rounded-xl shadow-sm border border-border overflow-hidden">
+      <div className="bg-card rounded-xl shadow-sm border border-border overflow-x-auto">
         <table className="w-full text-left">
           <thead className="bg-secondary border-b border-border">
             <tr>
@@ -208,6 +219,15 @@ const Payroll = () => {
                       className="px-3 py-1.5 text-xs font-semibold bg-blue-100 text-blue-700 hover:bg-blue-200 rounded-lg transition-colors flex items-center gap-1"
                     >
                       {t('payroll.finalizeBtn')}
+                    </button>
+                  )}
+                  {(p.status === 'DRAFT' || p.status === 'REJECTED') && (
+                    <button 
+                      onClick={() => handleCancel(p.id)}
+                      className="px-3 py-1.5 text-xs font-semibold bg-rose-100 text-rose-700 hover:bg-rose-200 rounded-lg transition-colors flex items-center gap-1"
+                      title="Batalkan dan Reset Periode"
+                    >
+                      Batalkan
                     </button>
                   )}
                   <button 

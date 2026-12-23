@@ -1,9 +1,18 @@
 const prisma = require('../prismaClient');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const { generateAccessToken, generateRefreshToken } = require('../middleware/auth');
+const { generateAccessToken, generateRefreshToken, generateFaceVerificationToken } = require('../middleware/auth');
 const { recordAuditLog } = require('./auditLogController');
 const { handleControllerError } = require('../middleware/validate');
+
+const isEmployeeTerminated = (emp) => {
+  if (!emp) return false;
+  const st = String(emp.status || '').toUpperCase();
+  const empSt = String(emp.employmentStatus || '').toUpperCase();
+  if (st === 'TERMINATED' || empSt.includes('KELUAR') || empSt === 'OUT') return true;
+  if (emp.terminationDate && new Date(emp.terminationDate) <= new Date()) return true;
+  return false;
+};
 
 /**
  * POST /api/auth/login
@@ -31,6 +40,13 @@ const login = async (req, res) => {
     const isValid = await bcrypt.compare(password, user.password);
     if (!isValid) {
       return res.status(401).json({ success: false, message: 'Invalid credentials' });
+    }
+
+    if (user.employee && isEmployeeTerminated(user.employee)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Akun karyawan ini sudah tidak aktif (keluar/nonaktif).'
+      });
     }
 
     const accessToken = generateAccessToken(user);
@@ -102,9 +118,16 @@ const refresh = async (req, res) => {
     }
 
     // Check if token matches stored token
-    const user = await prisma.user.findUnique({ where: { id: decoded.id } });
+    const user = await prisma.user.findUnique({
+      where: { id: decoded.id },
+      include: { employee: true }
+    });
     if (!user || user.refreshToken !== refreshToken) {
       return res.status(403).json({ success: false, message: 'Refresh token revoked' });
+    }
+    if (user.employee && isEmployeeTerminated(user.employee)) {
+      await prisma.user.update({ where: { id: user.id }, data: { refreshToken: null } });
+      return res.status(403).json({ success: false, message: 'Akun karyawan sudah tidak aktif.' });
     }
 
     const newAccessToken = generateAccessToken(user);
@@ -200,6 +223,13 @@ const verifyFace = async (req, res) => {
       return res.status(401).json({ success: false, message: 'Face not recognized' });
     }
 
+    if (isEmployeeTerminated(bestMatch)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Akun karyawan ini sudah tidak aktif (keluar/nonaktif).'
+      });
+    }
+
     const accessToken = generateAccessToken(bestMatch.user);
     const refreshToken = generateRefreshToken(bestMatch.user);
 
@@ -254,11 +284,17 @@ const verifyFace = async (req, res) => {
 
     // Calculate confidence score: 100% = perfect match (distance 0), 0% = at threshold boundary
     const confidence = Math.max(0, Math.round((1 - minDistance / 0.7) * 100));
+    const faceVerificationToken = generateFaceVerificationToken(bestMatch.id, {
+      confidence,
+      distance: minDistance,
+      livenessVerified: !!req.body.livenessVerified,
+    });
 
     res.json({
       success: true,
       accessToken,
       refreshToken,
+      faceVerificationToken,
       match: {
         distance: parseFloat(minDistance.toFixed(4)),
         threshold: parseFloat(THRESHOLD.toFixed(4)),
@@ -280,6 +316,169 @@ const verifyFace = async (req, res) => {
     });
   } catch (err) {
     handleControllerError(res, err, 'authController.verifyFace');
+  }
+};
+
+/**
+ * POST /api/auth/verify-self-face
+ * Verifikasi wajah 1:1 khusus karyawan yang sudah login (untuk check-in / check-out).
+ * Tidak mencari 1:N ke seluruh karyawan, tidak menimpa refreshToken, tidak membocorkan nama lain,
+ * dan menerbitkan faceVerificationToken (JWT 90 detik) yang wajib dikirim ke /attendance/check-in|out.
+ */
+const verifySelfFace = async (req, res) => {
+  try {
+    let { descriptor, livenessVerified } = req.body;
+
+    if (typeof descriptor === 'string') {
+      try {
+        descriptor = JSON.parse(descriptor);
+      } catch (e) {
+        return res.status(400).json({ success: false, message: 'Format descriptor wajah tidak valid.' });
+      }
+    }
+
+    if (!descriptor || !Array.isArray(descriptor) || descriptor.length !== 128) {
+      return res.status(400).json({ success: false, message: 'Data biometrik wajah tidak valid (harus 128 dimensi).' });
+    }
+
+    let employeeId = req.user?.employeeId;
+    if (!employeeId) {
+      const dbUser = await prisma.user.findUnique({ where: { id: req.user.id }, select: { employeeId: true } });
+      employeeId = dbUser?.employeeId;
+    }
+
+    if (!employeeId) {
+      return res.status(403).json({ success: false, message: 'Akun ini tidak terhubung dengan data karyawan.' });
+    }
+
+    const settings = await prisma.settings.findMany({
+      where: { key: { in: ['faceMatchThreshold', 'autoEnrollment', 'livenessDetection'] } }
+    });
+    const settingsMap = {};
+    settings.forEach(s => { settingsMap[s.key] = s.value; });
+
+    const { getFaceCache, updateCachedFace } = require('../utils/faceCache');
+    const faceCache = getFaceCache();
+    let cachedEntry = faceCache.get(employeeId);
+    let employee = cachedEntry?.employee || null;
+    let storedDescriptors = cachedEntry?.descriptors || null;
+
+    if (!employee || !storedDescriptors || storedDescriptors.length === 0) {
+      employee = await prisma.employee.findUnique({
+        where: { id: employeeId },
+        include: { department: true, shift: true, user: true }
+      });
+      if (!employee) {
+        return res.status(404).json({ success: false, message: 'Data karyawan tidak ditemukan.' });
+      }
+      if (!employee.faceDescriptor) {
+        return res.status(404).json({
+          success: false,
+          code: 'FACE_NOT_ENROLLED',
+          message: 'Wajah Anda belum terdaftar di sistem. Silakan hubungi HRD untuk pendaftaran wajah.'
+        });
+      }
+      let parsed = typeof employee.faceDescriptor === 'string'
+        ? JSON.parse(employee.faceDescriptor)
+        : employee.faceDescriptor;
+      if (Array.isArray(parsed) && parsed.length > 0 && !Array.isArray(parsed[0])) {
+        parsed = [parsed];
+      }
+      storedDescriptors = Array.isArray(parsed) ? parsed : [];
+    }
+
+    if (isEmployeeTerminated(employee)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Akun karyawan ini sudah tidak aktif (keluar/nonaktif).'
+      });
+    }
+
+    if (storedDescriptors.length === 0) {
+      return res.status(404).json({
+        success: false,
+        code: 'FACE_NOT_ENROLLED',
+        message: 'Wajah Anda belum terdaftar di sistem. Silakan hubungi HRD untuk pendaftaran wajah.'
+      });
+    }
+
+    const uiThreshold = parseInt(settingsMap['faceMatchThreshold'], 10) || 85;
+    const clampedThreshold = Math.max(50, Math.min(100, uiThreshold));
+    const THRESHOLD = 0.7 - ((clampedThreshold - 50) / 50) * 0.35;
+
+    let minDistance = Infinity;
+    for (const storedDesc of storedDescriptors) {
+      if (Array.isArray(storedDesc) && storedDesc.length === descriptor.length) {
+        const distance = getDistance(descriptor, storedDesc);
+        if (distance < minDistance) minDistance = distance;
+      }
+    }
+
+    if (!Number.isFinite(minDistance) || minDistance > THRESHOLD) {
+      recordAuditLog({
+        userId: req.user.id,
+        username: req.user.username,
+        role: req.user.role,
+        action: 'FACE_VERIFY_FAILED',
+        entity: 'Biometric',
+        entityId: employee.id,
+        details: {
+          mode: '1:1',
+          distance: Number.isFinite(minDistance) ? parseFloat(minDistance.toFixed(4)) : null,
+          threshold: parseFloat(THRESHOLD.toFixed(4))
+        },
+        ipAddress: req.ip
+      }).catch(() => {});
+
+      return res.status(401).json({
+        success: false,
+        code: 'FACE_MISMATCH',
+        message: 'Wajah tidak cocok dengan data akun Anda. Pastikan pencahayaan cukup dan hadap lurus ke kamera.'
+      });
+    }
+
+    const confidence = Math.max(0, Math.min(100, Math.round((1 - minDistance / 0.7) * 100)));
+
+    // Auto-enrollment hanya untuk match berkualitas tinggi (distance <= 85% threshold) agar tidak drift
+    if (settingsMap['autoEnrollment'] === 'true' && minDistance <= THRESHOLD * 0.85) {
+      try {
+        let existingDesc = storedDescriptors.slice();
+        existingDesc.push(descriptor);
+        if (existingDesc.length > 5) existingDesc = existingDesc.slice(-5);
+        const updatedEmp = await prisma.employee.update({
+          where: { id: employee.id },
+          data: { faceDescriptor: JSON.stringify(existingDesc) }
+        });
+        if (employee.user) {
+          updateCachedFace(employee.id, existingDesc, { ...employee, faceDescriptor: updatedEmp.faceDescriptor });
+        }
+      } catch (e) {
+        console.error('Self auto-enrollment update failed:', e.message);
+      }
+    }
+
+    const faceVerificationToken = generateFaceVerificationToken(employee.id, {
+      confidence,
+      distance: minDistance,
+      livenessVerified: !!livenessVerified,
+    });
+
+    res.json({
+      success: true,
+      faceVerificationToken,
+      match: {
+        distance: parseFloat(minDistance.toFixed(4)),
+        threshold: parseFloat(THRESHOLD.toFixed(4)),
+        confidence,
+      },
+      employee: {
+        id: employee.id,
+        name: employee.name,
+        employeeCode: employee.employeeCode,
+      },
+    });
+  } catch (err) {
+    handleControllerError(res, err, 'authController.verifySelfFace');
   }
 };
 
@@ -328,16 +527,32 @@ const getMe = async (req, res) => {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
 
-    // Konfigurasi presensi (jendela check-in & guard checkout) untuk gating tombol di sisi karyawan
+    // Konfigurasi presensi (jendela check-in, guard checkout, akurasi GPS, geofence & liveness)
     const cfgRows = await prisma.settings.findMany({
-      where: { key: { in: ['checkinEarlyMinutes', 'checkoutGuardMinutes', 'gpsAccuracyTolerance'] } }
+      where: {
+        key: {
+          in: [
+            'checkinEarlyMinutes',
+            'checkoutGuardMinutes',
+            'gpsAccuracyTolerance',
+            'maxGpsAccuracy',
+            'strictGeofencing',
+            'geofenceOnCheckOut',
+            'livenessDetection'
+          ]
+        }
+      }
     });
     const cfgMap = {};
     cfgRows.forEach(s => { cfgMap[s.key] = s.value; });
     const attendanceConfig = {
       checkinEarlyMinutes: parseInt(cfgMap.checkinEarlyMinutes || '120', 10),
       checkoutGuardMinutes: parseInt(cfgMap.checkoutGuardMinutes || '30', 10),
-      gpsAccuracyTolerance: parseInt(cfgMap.gpsAccuracyTolerance || '75', 10),
+      gpsAccuracyTolerance: parseInt(cfgMap.gpsAccuracyTolerance || '50', 10),
+      maxGpsAccuracy: parseInt(cfgMap.maxGpsAccuracy || '100', 10),
+      strictGeofencing: cfgMap.strictGeofencing === 'true',
+      geofenceOnCheckOut: cfgMap.geofenceOnCheckOut !== 'false',
+      livenessDetection: cfgMap.livenessDetection !== 'false',
     };
 
     res.json({
@@ -471,4 +686,4 @@ const getMeStats = async (req, res) => {
   }
 };
 
-module.exports = { login, refresh, verifyFace, logout, getMe, getMeStats, changePassword };
+module.exports = { login, refresh, verifyFace, verifySelfFace, logout, getMe, getMeStats, changePassword };

@@ -34,6 +34,51 @@ class HikvisionStreamManager:
             if cam.get("active", True) and cam.get("rtspUrl"):
                 self.add_camera(cam["id"], cam["rtspUrl"], cam.get("direction", "BOTH"), cam.get("detectUnknown", True))
 
+    def stop_camera(self, cam_id: str):
+        """Hentikan satu kamera spesifik"""
+        if cam_id in self.cameras:
+            try:
+                self.cameras[cam_id]["_active"] = False
+                cap = self.cameras[cam_id].get("cap")
+                if cap:
+                    cap.release()
+                print(f"[Camera] Stopped stream for {cam_id}")
+            except Exception as e:
+                print(f"[Camera] Error stopping {cam_id}: {e}")
+            finally:
+                self.cameras.pop(cam_id, None)
+                self.frame_queues.pop(cam_id, None)
+
+    def sync_from_api(self, cameras_list: list):
+        """Sinkronisasi dinamis daftar kamera dari API (tambah baru, perbarui, hentikan yang nonaktif)"""
+        active_api_cams = {
+            cam["id"]: cam for cam in cameras_list 
+            if cam.get("active", True) and cam.get("rtspUrl")
+        }
+
+        # 1. Hentikan kamera yang sudah dihapus atau dinonaktifkan di DB
+        existing_ids = list(self.cameras.keys())
+        for cid in existing_ids:
+            if cid not in active_api_cams:
+                print(f"[Camera] Camera {cid} removed or disabled, stopping...")
+                self.stop_camera(cid)
+
+        # 2. Tambah kamera baru atau update jika rtspUrl / direction berubah
+        for cid, cam in active_api_cams.items():
+            if cid not in self.cameras:
+                self.add_camera(cid, cam["rtspUrl"], cam.get("direction", "BOTH"), cam.get("detectUnknown", True))
+            else:
+                current_cam = self.cameras[cid]
+                if current_cam.get("rtsp_url") != cam["rtspUrl"]:
+                    print(f"[Camera] RTSP URL changed for {cid}, restarting stream...")
+                    self.stop_camera(cid)
+                    self.add_camera(cid, cam["rtspUrl"], cam.get("direction", "BOTH"), cam.get("detectUnknown", True))
+                else:
+                    current_cam["direction"] = cam.get("direction", "BOTH")
+                    current_cam["detect_unknown"] = cam.get("detectUnknown", True)
+
+        return list(self.cameras.keys())
+
     def add_camera(self, cam_id: str, rtsp_url: str, direction: str = "BOTH", detect_unknown: bool = True):
         cap = cv2.VideoCapture(rtsp_url)
         cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
@@ -44,7 +89,8 @@ class HikvisionStreamManager:
             "detect_unknown": detect_unknown,
             "connected": cap.isOpened(),
             "active_detections": [],
-            "viewers": 0
+            "viewers": 0,
+            "_active": True
         }
         self.frame_queues[cam_id] = Queue(maxsize=5)
         t = threading.Thread(target=self._capture_loop, args=(cam_id,), daemon=True)
@@ -63,7 +109,7 @@ class HikvisionStreamManager:
         frame_count = 0
         consecutive_failures = 0
         import time
-        while self._running:
+        while self._running and cam_id in self.cameras and self.cameras[cam_id].get('_active', True):
             try:
                 ret, frame = self.cameras[cam_id]["cap"].read()
                 if ret:

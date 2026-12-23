@@ -1,49 +1,9 @@
-# ── Smart Attendance System — Docker Compose ────────────────────────────
-# Includes: Backend, Frontend, PostgreSQL, Redis, AI Engine, MinIO
-
-version: "3.8"
+# Smart Attendance Pro — AI CCTV Stack (client)
+# Dijalankan oleh START_AI_ENGINE.bat
 
 services:
-  # ── Existing: PostgreSQL Database ────────────────────────────────────
-  postgres:
-    image: postgres:16-alpine
-    container_name: sa_postgres
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      POSTGRES_DB: ${POSTGRES_DB:-smart_attendance}
-    volumes:
-      - pg_data:/var/lib/postgresql/data
-    ports:
-      - "5432:5432"
-    restart: unless-stopped
-
-  # ── Existing: Backend API (Node.js) ──────────────────────────────────
-  backend:
-    build: ./backend
-    container_name: sa_backend
-    env_file: ./backend/.env
-    environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-smart_attendance}
-    ports:
-      - "5050:5050"
-    depends_on:
-      - postgres
-    restart: unless-stopped
-
-  # ── Existing: Frontend (Vite/React) ──────────────────────────────────
-  frontend:
-    build: ./frontend
-    container_name: sa_frontend
-    ports:
-      - "5173:5173"
-    depends_on:
-      - backend
-    restart: unless-stopped
-
-  # ── NEW: Redis (Embedding Cache for AI Engine) ───────────────────────
   redis:
-    image: redis:7-alpine
+    image: redis:7.4-alpine
     container_name: sa_redis
     ports:
       - "6379:6379"
@@ -51,86 +11,8 @@ services:
       - redis_data:/data
     restart: unless-stopped
 
-  # ── NEW: AI Face Recognition Engine (Python/FastAPI) ─────────────────
-  ai-engine:
-    build: ./ai_bridge
-    container_name: sa_ai_engine
-    ports:
-      - "8002:8001"
-    environment:
-      - REDIS_URL=redis://redis:6379
-      - SMART_ATTENDANCE_URL=http://host.docker.internal:5050
-      - BRIDGE_API_KEY=${INTERNAL_BRIDGE_KEY}
-      - AI_DEVICE=${AI_DEVICE:-cpu}
-      - MIN_RECOGNITION_SCORE=${MIN_RECOGNITION_SCORE}
-      - MINIO_ENDPOINT=minio
-      - MINIO_PORT=9000
-      - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY:-minioadmin}
-      - MINIO_SECRET_KEY=${MINIO_SECRET_KEY:-minioadmin123}
-      - CAMERA_CONFIG=/app/config/cameras.yaml
-      - OPENCV_FFMPEG_CAPTURE_OPTIONS=rtsp_transport;tcp|stimeout;5000000
-      - PYTHONUNBUFFERED=1
-      - LIVENESS_ENABLED=${LIVENESS_ENABLED:-false}
-      - TZ=Asia/Jakarta
-      - DETECTION_SIZE=960,960
-      - FRAME_SKIP=10
-    volumes:
-      - ./ai_bridge/models:/app/models
-      - ./ai_bridge/config:/app/config
-    depends_on:
-      - redis
-      - minio
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    restart: unless-stopped
-
-  # ── GPU AI Face Recognition Engine (NVIDIA/CUDA Profile) ─────────────
-  ai-engine-gpu:
-    profiles:
-      - gpu
-    build:
-      context: ./ai_bridge
-      dockerfile: Dockerfile.gpu
-    container_name: sa_ai_engine_gpu
-    ports:
-      - "8002:8001"
-    environment:
-      - REDIS_URL=redis://redis:6379
-      - SMART_ATTENDANCE_URL=http://host.docker.internal:5050
-      - BRIDGE_API_KEY=${INTERNAL_BRIDGE_KEY}
-      - AI_DEVICE=cuda
-      - MIN_RECOGNITION_SCORE=${MIN_RECOGNITION_SCORE}
-      - MINIO_ENDPOINT=minio
-      - MINIO_PORT=9000
-      - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY:-minioadmin}
-      - MINIO_SECRET_KEY=${MINIO_SECRET_KEY:-minioadmin123}
-      - CAMERA_CONFIG=/app/config/cameras.yaml
-      - OPENCV_FFMPEG_CAPTURE_OPTIONS=rtsp_transport;tcp|stimeout;5000000
-      - PYTHONUNBUFFERED=1
-      - LIVENESS_ENABLED=${LIVENESS_ENABLED:-false}
-      - TZ=Asia/Jakarta
-      - DETECTION_SIZE=960,960
-      - FRAME_SKIP=10
-    volumes:
-      - ./ai_bridge/models:/app/models
-      - ./ai_bridge/config:/app/config
-    depends_on:
-      - redis
-      - minio
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    restart: unless-stopped
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: 1
-              capabilities: [gpu]
-
-  # ── NEW: MinIO (Object Storage for face snapshots) ───────────────────
   minio:
-    image: minio/minio:latest
+    image: ghcr.io/coollabsio/minio:latest
     container_name: sa_minio
     command: server /data --console-address ":9001"
     environment:
@@ -139,11 +21,44 @@ services:
     volumes:
       - minio_data:/data
     ports:
-      - "9000:9000"   # API endpoint
-      - "9001:9001"   # Admin Console (http://localhost:9001)
+      - "9000:9000"
+      - "9001:9001"
+    restart: unless-stopped
+
+  ai-engine:
+    build: ./ai_bridge
+    container_name: sa_ai_engine
+    ports:
+      - "8002:8001"
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - SMART_ATTENDANCE_URL=http://host.docker.internal:${PORT:-5000}
+      - BRIDGE_API_KEY=${INTERNAL_BRIDGE_KEY}
+      - AI_DEVICE=${AI_DEVICE:-cpu}
+      - MIN_RECOGNITION_SCORE=${MIN_RECOGNITION_SCORE}
+      - ATTENDANCE_COOLDOWN_MIN=${ATTENDANCE_COOLDOWN_MIN:-5}
+      - ATTENDANCE_COOLDOWN_SECONDS=${ATTENDANCE_COOLDOWN_SECONDS:-300}
+      - MINIO_ENDPOINT=minio
+      - MINIO_PORT=9000
+      - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY:-minioadmin}
+      - MINIO_SECRET_KEY=${MINIO_SECRET_KEY:-minioadmin123}
+      - CAMERA_CONFIG=/app/config/cameras.yaml
+      - OPENCV_FFMPEG_CAPTURE_OPTIONS=rtsp_transport;tcp|stimeout;5000000
+      - PYTHONUNBUFFERED=1
+      - LIVENESS_ENABLED=${LIVENESS_ENABLED:-false}
+      - TZ=Asia/Jakarta
+      - DETECTION_SIZE=960,960
+      - FRAME_SKIP=10
+    volumes:
+      - ./ai_bridge/models:/app/models
+      - ./ai_bridge/config:/app/config
+    depends_on:
+      - redis
+      - minio
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     restart: unless-stopped
 
 volumes:
-  pg_data:
   redis_data:
   minio_data:

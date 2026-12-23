@@ -37,6 +37,19 @@ function loadConfigurations() {
       if (portMatch) {
         backendPort = parseInt(portMatch[1], 10);
       }
+
+      // Sinkronkan frontend/dist/app-config.js dengan backendPort dari backend/.env
+      const appCfgPath = path.join(__dirname, 'frontend', 'dist', 'app-config.js');
+      if (fs.existsSync(appCfgPath)) {
+        const cfgContent = fs.readFileSync(appCfgPath, 'utf8');
+        if (cfgContent.includes('window.location.hostname')) {
+          const updatedCfg = cfgContent.replace(/(window\.location\.hostname\s*\+\s*":)\d+(")/, `$1${backendPort}$2`);
+          if (updatedCfg !== cfgContent) {
+            fs.writeFileSync(appCfgPath, updatedCfg, 'utf8');
+            logSystem(`Auto-sync frontend/dist/app-config.js ke port backend :${backendPort}`);
+          }
+        }
+      }
     }
 
     if (fs.existsSync(frontendEnvPath)) {
@@ -104,15 +117,15 @@ function startBackend() {
 
 function startFrontend() {
   if (frontendProcess) return;
-  logSystem(`Menyalakan Frontend Server (npx serve -s dist -l ${frontendPort})...`);
+  logSystem(`Menyalakan Frontend Server (npx serve -s dist -l tcp://0.0.0.0:${frontendPort})...`);
   
   if (process.platform === 'win32') {
-    frontendProcess = spawn('cmd.exe', ['/d', '/s', '/c', `npx -y serve -s dist -l ${frontendPort}`], { 
+    frontendProcess = spawn('cmd.exe', ['/d', '/s', '/c', `npx -y serve -s dist -l tcp://0.0.0.0:${frontendPort}`], { 
       cwd: path.join(__dirname, 'frontend'),
       shell: false
     });
   } else {
-    frontendProcess = spawn('npx', ['-y', 'serve', '-s', 'dist', '-l', frontendPort.toString()], { 
+    frontendProcess = spawn('npx', ['-y', 'serve', '-s', 'dist', '-l', `tcp://0.0.0.0:${frontendPort}`], { 
       cwd: path.join(__dirname, 'frontend')
     });
   }

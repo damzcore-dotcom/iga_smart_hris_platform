@@ -30,11 +30,39 @@ const getAll = async (req, res) => {
         ]
       });
     }
-    if (dept && dept !== 'All') where.department = { name: dept };
-    if (section && section !== 'All') where.section = section;
-    if (position && position !== 'All') where.position = position;
-    if (status && status !== 'All') where.status = status;
-    if (empStatus && empStatus !== 'All') where.employmentStatus = empStatus;
+    if (dept && dept !== 'All') {
+      const deptList = dept.includes(',') ? dept.split(',').map(s => s.trim()).filter(Boolean) : [dept.trim()];
+      if (deptList.length === 1) {
+        where.department = { name: { equals: deptList[0], mode: 'insensitive' } };
+      } else if (deptList.length > 1) {
+        where.department = { name: { in: deptList, mode: 'insensitive' } };
+      }
+    }
+    if (section && section !== 'All') where.section = { equals: section, mode: 'insensitive' };
+    if (position && position !== 'All') where.position = { equals: position, mode: 'insensitive' };
+    if (status && status !== 'All' && status !== 'ALL' && status !== '') {
+      const normalizedStatus = status.trim().toUpperCase().replace(/\s+/g, '_');
+      if (normalizedStatus === 'ACTIVE') {
+        conditions.push({ status: 'ACTIVE', terminationDate: null });
+      } else if (normalizedStatus === 'TERMINATED' || normalizedStatus === 'KELUAR') {
+        conditions.push({
+          OR: [
+            { status: 'TERMINATED' },
+            { terminationDate: { not: null } },
+            { employmentStatus: { contains: 'KELUAR', mode: 'insensitive' } },
+            { employmentStatus: { contains: 'OUT', mode: 'insensitive' } }
+          ]
+        });
+      } else if (normalizedStatus === 'ON_LEAVE' || normalizedStatus === 'CUTI') {
+        conditions.push({ status: 'ON_LEAVE', terminationDate: null });
+      } else if (['ACTIVE', 'ON_LEAVE', 'TERMINATED'].includes(normalizedStatus)) {
+        conditions.push({ status: normalizedStatus });
+      }
+    }
+
+    if (empStatus && empStatus !== 'All') {
+      conditions.push({ employmentStatus: { equals: empStatus, mode: 'insensitive' } });
+    }
 
     if (locationId && locationId !== 'All' && locationId !== '') {
       conditions.push({
@@ -48,8 +76,22 @@ const getAll = async (req, res) => {
     }
 
     if (req.query.excludeBhl === 'true') {
-      where.employmentStatus = { notIn: ['HARIAN', 'Harian', 'BHL', 'DAILY', 'harian', 'bhl', 'daily'] };
-      where.salaryCategory = { notIn: ['HARIAN', 'Harian', 'BHL', 'DAILY', 'harian', 'bhl', 'daily'] };
+      if (!empStatus || empStatus === 'All') {
+        conditions.push({
+          NOT: {
+            OR: ['HARIAN', 'BHL', 'DAILY'].map(v => ({
+              employmentStatus: { equals: v, mode: 'insensitive' }
+            }))
+          }
+        });
+      }
+      conditions.push({
+        NOT: {
+          OR: ['HARIAN', 'BHL', 'DAILY'].map(v => ({
+            salaryCategory: { equals: v, mode: 'insensitive' }
+          }))
+        }
+      });
     }
 
     if (req.query.onlyBhl === 'true') {
@@ -68,15 +110,19 @@ const getAll = async (req, res) => {
           { fingerPrintId: '' }
         ]
       });
+      conditions.push({
+        status: 'ACTIVE',
+        terminationDate: null
+      });
     }
 
     if (req.query.noFace === 'true') {
       conditions.push({
-        OR: [
-          { faceStatus: 'PENDING' },
-          { faceId: null },
-          { faceId: '' }
-        ]
+        faceStatus: { not: 'ENROLLED' }
+      });
+      conditions.push({
+        status: 'ACTIVE',
+        terminationDate: null
       });
     }
 
@@ -120,6 +166,13 @@ const getAll = async (req, res) => {
           salaryCategory: emp.salaryCategory,
           status: emp.status === 'ACTIVE' ? 'Active' : emp.status === 'ON_LEAVE' ? 'On Leave' : 'Terminated',
           dailyRate: emp.salary?.dailyRate || emp.salary?.baseSalary || 0,
+          salary: emp.salary ? {
+            employmentType: emp.salary.employmentType,
+            bhlType: emp.salary.bhlType,
+            bhlJobRateId: emp.salary.bhlJobRateId,
+            dailyRate: emp.salary.dailyRate,
+            baseSalary: emp.salary.baseSalary,
+          } : null,
         };
 
         if (isLight) return base;
@@ -260,13 +313,44 @@ const create = async (req, res) => {
       }
     }
 
-    // Normalisasi ID Sidik Jari (No. AC) & cegah duplikasi (findFirst — fingerPrintId bukan field unik)
-    const fingerId = rest.fingerPrintId ? String(rest.fingerPrintId).trim() : '';
+    // Normalisasi ID Sidik Jari (No. AC), validasi format ZKTeco (<= 9 karakter), cegah duplikasi,
+    // dan auto-generate jika dikosongkan agar karyawan baru siap langsung di-push ke mesin fingerprint.
+    const { validateFingerIdFormat } = require('../utils/deviceSync');
+    let fingerId = rest.fingerPrintId ? String(rest.fingerPrintId).trim() : '';
     if (fingerId) {
-      const existingFinger = await prisma.employee.findFirst({ where: { fingerPrintId: fingerId } });
-      if (existingFinger) {
-        return res.status(400).json({ success: false, message: `ID Sidik Jari ${fingerId} sudah digunakan oleh karyawan lain.` });
+      const fmt = validateFingerIdFormat(fingerId);
+      if (!fmt.valid) {
+        return res.status(400).json({ success: false, message: fmt.message });
       }
+      const [existingFinger, existingDeviceUser] = await Promise.all([
+        prisma.employee.findFirst({ where: { fingerPrintId: fingerId }, select: { name: true, employeeCode: true } }),
+        prisma.deviceUser.findFirst({ where: { acNo: fingerId }, include: { employee: { select: { name: true, employeeCode: true } } } })
+      ]);
+      if (existingFinger) {
+        return res.status(400).json({ success: false, message: `ID Sidik Jari ${fingerId} sudah digunakan oleh karyawan: ${existingFinger.name} (${existingFinger.employeeCode}).` });
+      }
+      if (existingDeviceUser) {
+        return res.status(400).json({ success: false, message: `ID Sidik Jari ${fingerId} sudah terdaftar di mesin milik ${existingDeviceUser.employee?.name || 'karyawan lain'}.` });
+      }
+    } else if (!isHarian(rest.employmentStatus, rest.salaryCategory)) {
+      // Auto-assign Finger ID unik berikutnya (scan Employee.fingerPrintId & DeviceUser.acNo)
+      const [allFpEmps, allDu] = await Promise.all([
+        prisma.employee.findMany({
+          where: { NOT: [{ fingerPrintId: null }, { fingerPrintId: '' }] },
+          select: { fingerPrintId: true }
+        }),
+        prisma.deviceUser.findMany({ select: { acNo: true } })
+      ]);
+      let maxFp = 0;
+      for (const e of allFpEmps) {
+        const n = parseInt(String(e.fingerPrintId || '').trim(), 10);
+        if (!isNaN(n) && n > maxFp && String(n).length <= 9) maxFp = n;
+      }
+      for (const d of allDu) {
+        const n = parseInt(String(d.acNo || '').trim(), 10);
+        if (!isNaN(n) && n > maxFp && String(n).length <= 9) maxFp = n;
+      }
+      fingerId = String(maxFp > 0 ? maxFp + 1 : 10001);
     }
 
     const defaultShift = await prisma.shift.findFirst();
@@ -305,8 +389,8 @@ const create = async (req, res) => {
       numberOfChildren: rest.numberOfChildren ? parseInt(rest.numberOfChildren) : null,
       fatherName: rest.fatherName, motherName: rest.motherName, spouseName: rest.spouseName,
       emergencyContact: rest.emergencyContact, notes: rest.notes, 
-      salaryCategory: rest.salaryCategory || 'UMK/UMR',
-      employmentStatus: rest.employmentStatus || 'TETAP',
+      salaryCategory: rest.salaryCategory ? String(rest.salaryCategory).trim().toUpperCase() : 'UMK/UMR',
+      employmentStatus: rest.employmentStatus ? String(rest.employmentStatus).trim().toUpperCase() : 'TETAP',
       gender: rest.gender || null,
       bankName: rest.bankName || null,
       bankAccountNumber: rest.bankAccountNumber || null,
@@ -364,14 +448,83 @@ const update = async (req, res) => {
     // Snapshot kontrak SEBELUM update (untuk mencatat riwayat perpanjangan kontrak).
     const prevContract = await prisma.employee.findUnique({
       where: { id: empId },
-      select: { contractEnd: true, contractDuration: true, joinDate: true }
+      select: { contractEnd: true, contractDuration: true, joinDate: true, employeeCode: true, fingerPrintId: true, user: { select: { id: true, username: true } } }
     });
+    if (!prevContract) return res.status(404).json({ success: false, message: 'Karyawan tidak ditemukan.' });
+
+    // ── Perubahan NIK (opsional) ──
+    // NIK boleh diubah oleh ADMIN/SUPER_ADMIN dengan cek ketersediaan. Username login ikut berubah,
+    // dan NIK lama disalin ke fingerPrintId (jika kosong) agar pencocokan PIN mesin finger tidak putus.
+    const requestedCode = typeof rest.employeeCode === 'string' ? rest.employeeCode.trim() : '';
+    const oldCode = prevContract.employeeCode;
+    const nikChanged = !!requestedCode && requestedCode !== oldCode;
+    if (nikChanged) {
+      if (!['ADMIN', 'SUPER_ADMIN'].includes(req.user?.role)) {
+        return res.status(403).json({ success: false, message: 'Hanya Admin yang dapat mengubah NIK.' });
+      }
+      const [empClash, userClash] = await Promise.all([
+        prisma.employee.findFirst({ where: { employeeCode: requestedCode, NOT: { id: empId } }, select: { name: true } }),
+        prisma.user.findFirst({ where: { username: requestedCode, OR: [{ employeeId: null }, { employeeId: { not: empId } }] }, select: { username: true } }),
+      ]);
+      if (empClash) {
+        return res.status(400).json({ success: false, message: `NIK ${requestedCode} sudah dipakai oleh karyawan: ${empClash.name}.` });
+      }
+      if (userClash) {
+        return res.status(400).json({ success: false, message: `NIK ${requestedCode} sudah dipakai sebagai username login akun lain.` });
+      }
+    }
+
+    // ── Perubahan Finger ID / No. AC (opsional, khusus ADMIN/SUPER_ADMIN) ──
+    const { validateFingerIdFormat, syncEmployeeFingerIdToDevices } = require('../utils/deviceSync');
+    const fingerIdProvided = Object.prototype.hasOwnProperty.call(rest, 'fingerPrintId');
+    const oldFingerId = (prevContract.fingerPrintId || '').trim();
+    const rawRequestedFingerId = fingerIdProvided ? String(rest.fingerPrintId || '').trim() : oldFingerId;
+    const fingerIdChanged = fingerIdProvided && rawRequestedFingerId !== oldFingerId;
+    const syncToDevices = rest.syncToDevices !== false;
+
+    if (fingerIdChanged) {
+      if (!['ADMIN', 'SUPER_ADMIN'].includes(req.user?.role)) {
+        return res.status(403).json({ success: false, message: 'Hanya Admin yang dapat mengubah ID Sidik Jari (No. AC).' });
+      }
+      if (rawRequestedFingerId) {
+        const fmt = validateFingerIdFormat(rawRequestedFingerId);
+        if (!fmt.valid) {
+          return res.status(400).json({ success: false, message: fmt.message });
+        }
+        const [fpEmpClash, fpDeviceClash] = await Promise.all([
+          prisma.employee.findFirst({
+            where: { fingerPrintId: rawRequestedFingerId, NOT: { id: empId } },
+            select: { name: true, employeeCode: true }
+          }),
+          prisma.deviceUser.findFirst({
+            where: { acNo: rawRequestedFingerId, NOT: { employeeId: empId } },
+            include: { employee: { select: { name: true, employeeCode: true } }, device: { select: { name: true } } }
+          })
+        ]);
+        if (fpEmpClash) {
+          return res.status(400).json({
+            success: false,
+            message: `ID Sidik Jari ${rawRequestedFingerId} sudah dipakai oleh karyawan: ${fpEmpClash.name} (${fpEmpClash.employeeCode}).`
+          });
+        }
+        if (fpDeviceClash) {
+          return res.status(400).json({
+            success: false,
+            message: `ID Sidik Jari ${rawRequestedFingerId} sudah terdaftar di mesin ${fpDeviceClash.device?.name || ''} milik ${fpDeviceClash.employee?.name || 'karyawan lain'}.`
+          });
+        }
+      }
+    }
 
     const data = { ...rest };
-    // Lindungi kunci pencocokan absensi: NIK & ID sidik jari TIDAK boleh diubah lewat edit karyawan.
-    // (Penautan No. AC hanya via Sync Karyawan; pembuatan awal via Tambah Karyawan.)
     delete data.employeeCode;
-    delete data.fingerPrintId;
+    delete data.syncToDevices;
+    delete data.originalFingerPrintId;
+    if (fingerIdChanged) {
+      data.fingerPrintId = rawRequestedFingerId || null;
+    } else {
+      delete data.fingerPrintId;
+    }
     if (name) data.name = name;
     if (email) data.email = email;
     if (phone !== undefined) data.phone = phone;
@@ -387,9 +540,27 @@ const update = async (req, res) => {
     }
     if (data.numberOfChildren) data.numberOfChildren = parseInt(data.numberOfChildren);
     if ('joinDate' in data) data.joinDate = data.joinDate ? new Date(data.joinDate) : null;
+    if (data.employmentStatus) {
+      data.employmentStatus = String(data.employmentStatus).trim().toUpperCase();
+      if (data.employmentStatus.includes('KELUAR') || data.employmentStatus.includes('OUT')) {
+        data.status = 'TERMINATED';
+      }
+    }
+    if (data.salaryCategory) data.salaryCategory = String(data.salaryCategory).trim().toUpperCase();
     if ('contractEnd' in data) data.contractEnd = data.contractEnd ? new Date(data.contractEnd) : null;
     if ('birthDate' in data) data.birthDate = data.birthDate ? new Date(data.birthDate) : null;
-    if ('terminationDate' in data) data.terminationDate = data.terminationDate ? new Date(data.terminationDate) : null;
+    if ('terminationDate' in data) {
+      data.terminationDate = data.terminationDate ? new Date(data.terminationDate) : null;
+      if (data.terminationDate && data.status !== 'ACTIVE') {
+        data.status = 'TERMINATED';
+      }
+    }
+    if (data.status === 'ACTIVE' && !data.terminationDate) {
+      data.terminationDate = null;
+      if (!('terminationReason' in data) || !data.terminationReason) {
+        data.terminationReason = null;
+      }
+    }
     if (faceDescriptor) {
       data.faceDescriptor = [JSON.parse(faceDescriptor)];
       data.faceStatus = 'ENROLLED';
@@ -428,12 +599,67 @@ const update = async (req, res) => {
       data.departmentId = department.id;
     }
 
-    const employee = await prisma.employee.update({
-      where: { id: parseInt(req.params.id) },
-      data,
-      include: { department: true },
-    });
+    let employee;
+    if (nikChanged) {
+      const empData = { ...data, employeeCode: requestedCode };
+      if (!prevContract.fingerPrintId || !String(prevContract.fingerPrintId).trim()) {
+        empData.fingerPrintId = oldCode; // pertahankan pencocokan PIN mesin lama
+      }
+      const ops = [
+        prisma.employee.update({ where: { id: empId }, data: empData, include: { department: true } }),
+      ];
+      if (prevContract.user?.id) {
+        ops.push(prisma.user.update({ where: { id: prevContract.user.id }, data: { username: requestedCode } }));
+      }
+      [employee] = await prisma.$transaction(ops);
+
+      if (req.user) {
+        recordAuditLog({ userId: req.user.id, username: req.user.username, role: req.user.role, action: 'UPDATE', entity: 'Employee', entityId: empId, details: { change: 'NIK', oldNik: oldCode, newNik: requestedCode, loginUsernameUpdated: !!prevContract.user?.id, fingerPrintIdPreserved: empData.fingerPrintId === oldCode }, ipAddress: req.ip });
+      }
+    } else {
+      employee = await prisma.employee.update({
+        where: { id: empId },
+        data,
+        include: { department: true },
+      });
+    }
     
+    // Jika Finger ID diubah, sinkronkan ke mesin-mesin sebelumnya (Opsi A) dan catat AuditLog
+    let deviceSyncSummary = null;
+    if (fingerIdChanged) {
+      if (rawRequestedFingerId && syncToDevices) {
+        try {
+          deviceSyncSummary = await syncEmployeeFingerIdToDevices(employee, oldFingerId, rawRequestedFingerId);
+        } catch (syncErr) {
+          console.error('[Employee Update] Device Finger ID sync error:', syncErr.message);
+          deviceSyncSummary = { error: syncErr.message, results: [] };
+        }
+      } else if (!rawRequestedFingerId) {
+        // Jika Finger ID dikosongkan, bersihkan tautan DeviceUser di DB (tanpa hapus di mesin fisik)
+        await prisma.deviceUser.deleteMany({ where: { employeeId: empId } }).catch(() => {});
+      }
+
+      if (req.user) {
+        recordAuditLog({
+          userId: req.user.id,
+          username: req.user.username,
+          role: req.user.role,
+          action: 'UPDATE',
+          entity: 'Employee',
+          entityId: empId,
+          details: JSON.stringify({
+            change: 'FINGER_ID',
+            employeeName: employee.name,
+            oldFingerId: oldFingerId || null,
+            newFingerId: rawRequestedFingerId || null,
+            syncToDevices,
+            deviceSyncSummary
+          }),
+          ipAddress: req.ip
+        }).catch(() => {});
+      }
+    }
+
     // Broadcast cache invalidation to AI Engine if face embedding was updated
     if (data.faceEmbeddingV2 || data.faceDescriptor || faceDescriptor) {
       const aiHost = process.env.AI_ENGINE_URL || 'http://sa_ai_engine:8001';
@@ -445,7 +671,7 @@ const update = async (req, res) => {
       });
     }
 
-    res.json({ success: true, message: 'Employee updated', data: employee });
+    res.json({ success: true, message: 'Employee updated', data: employee, deviceSyncSummary });
 
     // Catat riwayat kontrak bila tanggal akhir kontrak berubah (fire-and-forget).
     if ('contractEnd' in data) {
@@ -520,17 +746,171 @@ const importExcel = async (req, res) => {
     
     if (jobId) global.importProgress[jobId] = 0;
 
-    const workbook = xlsx.read(req.file.buffer, { type: 'buffer' });
-    const sheetName = workbook.SheetNames[0];
-    const rawData = xlsx.utils.sheet_to_json(workbook.Sheets[sheetName]);
+    // Gunakan dense: true & matikan style/formula agar file besar seperti form.xlsx (A1:WLL2511) terbaca dalam ~1 detik
+    const workbook = xlsx.read(req.file.buffer, {
+      type: 'buffer',
+      dense: true,
+      cellStyles: false,
+      cellHTML: false,
+      cellFormula: false
+    });
+
+    // Normalisasi nama header (hapus prefix CJK seperti "序 ", "工號 ", "姓名 ", trim, lowercase, rapikan spasi)
+    const normalizeHeader = (h) => String(h || '')
+      .replace(/[^\x20-\x7E]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+
+    const isNikHeader = (nh) =>
+      nh === 'nik' || nh === 'no.' || nh === 'employee id' || nh === 'employee code' || nh === 'id karyawan';
+    const isNameHeader = (nh) =>
+      nh === 'nama' || nh === 'nama lengkap' || nh === 'name' || nh === 'full name';
+
+    const findHeaderRowInRows = (rows) => {
+      const scanLimit = Math.min(rows.length, 20);
+      for (let r = 0; r < scanLimit; r++) {
+        const row = rows[r];
+        if (!Array.isArray(row)) continue;
+        let hasNik = false;
+        let hasName = false;
+        const colLimit = Math.min(row.length, 60);
+        for (let c = 0; c < colLimit; c++) {
+          const nh = normalizeHeader(row[c]);
+          if (isNikHeader(nh)) hasNik = true;
+          if (isNameHeader(nh)) hasName = true;
+        }
+        if (hasNik && hasName) return r;
+      }
+      return -1;
+    };
+
+    // Pilih sheet paling relevan: prioritaskan sheet bernama MASTER / Master_Template / Karyawan / Template BHL,
+    // lalu sheet visible pertama yang punya header NIK & NAMA (menghindari sheet hidden seperti "Sheet2 (2)" di form.xlsx).
+    const sheetMeta = workbook.Workbook?.Sheets || [];
+    const preferredNames = ['master', 'master_template', 'karyawan', 'template bhl', 'data karyawan'];
+    const orderedCandidates = [
+      ...workbook.SheetNames.filter(n => preferredNames.includes(n.trim().toLowerCase())),
+      ...workbook.SheetNames.filter((n, idx) => !preferredNames.includes(n.trim().toLowerCase()) && !(sheetMeta[idx]?.Hidden)),
+      ...workbook.SheetNames.filter((n, idx) => !preferredNames.includes(n.trim().toLowerCase()) && !!(sheetMeta[idx]?.Hidden)),
+    ];
+
+    let selectedSheetName = workbook.SheetNames[0];
+    let fmtRows = [];
+    let rawRows = [];
+    let headerRowIdx = -1;
+
+    for (const candidate of orderedCandidates) {
+      const ws = workbook.Sheets[candidate];
+      if (!ws) continue;
+      const testFmt = xlsx.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' });
+      const idx = findHeaderRowInRows(testFmt);
+      if (idx !== -1) {
+        selectedSheetName = candidate;
+        fmtRows = testFmt;
+        rawRows = xlsx.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
+        headerRowIdx = idx;
+        break;
+      }
+    }
+
+    if (headerRowIdx === -1) {
+      const ws = workbook.Sheets[selectedSheetName];
+      fmtRows = xlsx.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' });
+      rawRows = xlsx.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
+      headerRowIdx = 0;
+    }
+
+    const headerRow = (fmtRows[headerRowIdx] || []).slice(0, 60);
+    const colIndex = {};
+    let inferredBankName = null;
+
+    const matchColumn = (nh, rawHeader) => {
+      if (!nh) return null;
+      if (isNikHeader(nh)) return 'nik';
+      if (isNameHeader(nh)) return 'name';
+      if (nh === 'jabatan' || nh === 'position') return 'position';
+      if (nh === 'bagian' || nh === 'section' || nh === 'bagian / section') return 'section';
+      if (nh === 'departement' || nh === 'departemen' || nh === 'department' || nh === 'dept') return 'dept';
+      if (nh === 'grade' || nh === 'golongan' || nh === 'golongan / grade') return 'grade';
+      if (nh === 'status kerja' || nh === 'status karyawan' || nh === 'employment status') return 'employmentStatus';
+      if (nh === 'kontrak awal' || nh === 'awal kontrak' || nh === 'contract start') return 'contractStart';
+      if (nh === 'kontrak akhir' || nh === 'akhir kontrak' || nh === 'sisa tanggal kontrak' || nh === 'tanggal selesai kontrak' || nh === 'contract end') return 'contractEnd';
+      if (nh === 'lama kontrak' || nh === 'durasi kontrak' || nh === 'contract duration') return 'contractDuration';
+      if (nh === 'tanggal masuk' || nh === 'tgl masuk' || nh === 'tanggal bergabung' || nh === 'join date') return 'joinDate';
+      if (nh === 'id finger print' || nh === 'id fingerprint' || nh === 'finger print id' || nh === 'fingerprint id' || nh === 'finger id' || nh === 'id sidik jari' || nh === 'no. ac' || nh === 'no ac') return 'fingerPrintId';
+      if (nh === 'bpjs tk (kpj)' || nh === 'bpjs tk' || nh === 'bpjs ketenagakerjaan' || nh === 'kpj') return 'bpjsTk';
+      if (nh === 'bpjs kesehatan' || nh === 'bpjs kes') return 'bpjsKesehatan';
+      if (nh === 'npwp') return 'npwp';
+      if (nh === 'nama bank' || nh === 'bank') return 'bankName';
+      if (nh.startsWith('norek') || nh === 'nomor rekening' || nh === 'no rekening' || nh === 'rekening' || nh === 'bank account') {
+        const bankMatch = String(rawHeader || '').trim().match(/^(?:norek|no\.?\s*rekening|rekening)\s+(.+)$/i);
+        if (bankMatch && bankMatch[1]) {
+          inferredBankName = bankMatch[1].trim().toUpperCase();
+        }
+        return 'bankAccountNumber';
+      }
+      if (nh === 'no kartu keluarga' || nh === 'nomor kartu keluarga' || nh === 'no kk' || nh === 'nomor kk' || nh === 'kk') return 'kkNumber';
+      if (nh === 'no ktp' || nh === 'nik ktp' || nh === 'nomor ktp' || nh === 'ktp' || nh === 'id number' || nh === 'no ktp / nik') return 'idNumber';
+      if (nh === 'tanggal lahir' || nh === 'tgl lahir' || nh === 'birth date') return 'birthDate';
+      if (nh === 'tempat lahir' || nh === 'birth place') return 'birthPlace';
+      if (nh === 'alamat' || nh === 'alamat tinggal' || nh === 'address') return 'address';
+      if (nh.startsWith('status pernikahan') || nh === 'marital status') return 'maritalStatus';
+      if (nh === 'tk/k' || nh === 'k/tk' || nh === 'status ptkp (pajak)' || nh === 'status ptkp' || nh === 'ptkp') return 'ptkpStatus';
+      if (nh.startsWith('jenis kelamin') || nh === 'gender') return 'gender';
+      if (nh === 'agama' || nh === 'religion') return 'religion';
+      if (nh === 'pendidikan terakhir' || nh === 'pendidikan' || nh === 'education') return 'education';
+      if (nh === 'jurusan' || nh === 'major') return 'major';
+      if (nh === 'no hp' || nh === 'nomor hp' || nh === 'no. hp' || nh === 'no telepon' || nh === 'no telp' || nh === 'phone') return 'phone';
+      if (nh === 'jumlah anak' || nh === 'anak') return 'numberOfChildren';
+      if (nh === 'nama ayah kandung' || nh === 'nama ayah' || nh === 'ayah') return 'fatherName';
+      if (nh === 'nama ibu kandung' || nh === 'nama ibu' || nh === 'ibu') return 'motherName';
+      if (nh === 'nama suami/istri' || nh === 'nama pasangan' || nh === 'suami/istri') return 'spouseName';
+      if (nh === 'kontak darurat' || nh === 'emergency contact') return 'emergencyContact';
+      if (nh === 'email' || nh === 'alamat email') return 'email';
+      if (nh === 'keterangan' || nh === 'catatan' || nh === 'notes') return 'notes';
+      if (nh === 'tanggal keluar' || nh === 'tgl keluar' || nh === 'termination date') return 'terminationDate';
+      if (nh === 'kategori gaji' || nh === 'tipe gaji' || nh === 'salary category') return 'salaryCategory';
+      if (nh === 'upah harian' || nh === 'gaji harian' || nh === 'daily rate' || nh === 'daily wage' || nh === 'upah') return 'dailyWage';
+      return null;
+    };
+
+    headerRow.forEach((h, idx) => {
+      const key = matchColumn(normalizeHeader(h), h);
+      if (key && colIndex[key] === undefined) {
+        colIndex[key] = idx;
+      }
+    });
+
+    const dataStartIdx = headerRowIdx + 1;
+    const totalRows = Math.max(0, fmtRows.length - dataStartIdx);
+
+    if (colIndex.nik === undefined || colIndex.name === undefined) {
+      return res.status(400).json({
+        success: false,
+        message: 'Kolom wajib NIK dan NAMA tidak ditemukan pada file Excel. Gunakan template resmi atau sheet MASTER.'
+      });
+    }
 
     let employeesImported = 0;
     let employeesUpdated = 0;
-    const totalRows = rawData.length;
 
     // PRE-FETCH DATA: Optimization to avoid N+1 Query problem (O(1) lookups)
-    const existingEmployees = await prisma.employee.findMany({ select: { id: true, employeeCode: true } });
+    const existingEmployees = await prisma.employee.findMany({
+      select: { id: true, employeeCode: true, email: true, fingerPrintId: true, status: true }
+    });
     const existingNikMap = new Map(existingEmployees.map(e => [e.employeeCode.trim(), e.id]));
+    const existingEmpFpMap = new Map(existingEmployees.map(e => [e.id, String(e.fingerPrintId || '').trim()]));
+    const activeFpOwnerMap = new Map();
+    const existingEmailMap = new Map();
+    existingEmployees.forEach(e => {
+      if (e.email) existingEmailMap.set(e.email.trim().toLowerCase(), e.id);
+      const fp = String(e.fingerPrintId || '').trim();
+      if (fp && e.status !== 'TERMINATED') {
+        activeFpOwnerMap.set(fp, e.id);
+      }
+    });
+    let skippedDuplicateFingerIds = 0;
 
     // Pre-fetch existing usernames to prevent unique constraint violations
     const existingUsers = await prisma.user.findMany({ select: { username: true } });
@@ -548,32 +928,96 @@ const importExcel = async (req, res) => {
 
     const errors = [];
 
-    // Helper: konversi Excel Serial Number ke Date
-    const parseExcelDate = (val) => {
-      if (!val) return null;
-      if (typeof val === 'number') {
-        const jsDate = new Date((val - 25569) * 86400000);
+    // Helper: parse tanggal Excel (serial number, DD/MM/YYYY, YYYY-MM-DD, maupun bulan Indonesia/Inggris)
+    const MONTH_MAP = {
+      januari: 1, january: 1, jan: 1,
+      februari: 2, february: 2, feb: 2, pebruari: 2,
+      maret: 3, march: 3, mar: 3,
+      april: 4, apr: 4,
+      mei: 5, may: 5,
+      juni: 6, june: 6, jun: 6,
+      juli: 7, july: 7, jul: 7,
+      agustus: 8, august: 8, agu: 8, ags: 8, aug: 8,
+      september: 9, sep: 9, sept: 9,
+      oktober: 10, october: 10, okt: 10, oct: 10,
+      november: 11, nov: 11, nopember: 11, nop: 11,
+      desember: 12, december: 12, des: 12, dec: 12
+    };
+
+    const makeSafeUtcDate = (year, month, day) => {
+      if (year < 1900 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31) return null;
+      // Clamp day jika ada typo seperti 31-11-2026 -> 30-11-2026
+      const maxDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+      const clampedDay = Math.min(day, maxDay);
+      const d = new Date(Date.UTC(year, month - 1, clampedDay));
+      return isNaN(d.getTime()) ? null : d;
+    };
+
+    const parseExcelDate = (rawVal, fmtVal, preferSecondInRange = false) => {
+      if (typeof rawVal === 'number' && Number.isFinite(rawVal) && rawVal > 1000 && rawVal < 100000) {
+        const ms = Math.round((rawVal - 25569) * 86400000);
+        const jsDate = new Date(ms);
         return isNaN(jsDate.getTime()) ? null : jsDate;
       }
-      const str = String(val).trim();
-      if (!str) return null;
-      const ddmmyyyy = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
-      if (ddmmyyyy) {
-        const d = new Date(`${ddmmyyyy[3]}-${ddmmyyyy[2].padStart(2,'0')}-${ddmmyyyy[1].padStart(2,'0')}`);
-        return isNaN(d.getTime()) ? null : d;
+      if (rawVal instanceof Date && !isNaN(rawVal.getTime())) return rawVal;
+
+      let str = String(fmtVal !== undefined && fmtVal !== '' ? fmtVal : (rawVal || '')).trim();
+      if (!str || str === '-') return null;
+
+      // Tangani format rentang seperti "2025-05-09/2025-08-08"
+      const rangeMatch = str.match(/^(\d{4}-\d{2}-\d{2})\s*\/\s*(\d{4}-\d{2}-\d{2})$/);
+      if (rangeMatch) {
+        str = preferSecondInRange ? rangeMatch[2] : rangeMatch[1];
       }
+
+      // YYYY-MM-DD atau YYYY/MM/DD
+      const ymd = str.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+      if (ymd) return makeSafeUtcDate(parseInt(ymd[1], 10), parseInt(ymd[2], 10), parseInt(ymd[3], 10));
+
+      // DD/MM/YYYY atau DD-MM-YYYY
+      const dmy = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+      if (dmy) return makeSafeUtcDate(parseInt(dmy[3], 10), parseInt(dmy[2], 10), parseInt(dmy[1], 10));
+
+      // DD MMMM YYYY (Indonesia & Inggris, mis. "04 November 2024", "27 Februari 1992")
+      const dMonY = str.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/);
+      if (dMonY) {
+        const m = MONTH_MAP[dMonY[2].toLowerCase()];
+        if (m) return makeSafeUtcDate(parseInt(dMonY[3], 10), m, parseInt(dMonY[1], 10));
+      }
+
       const d = new Date(str);
       return isNaN(d.getTime()) ? null : d;
     };
 
+    const computeContractDuration = (startDate, endDate) => {
+      if (!startDate || !endDate) return null;
+      const diffDays = Math.round((endDate.getTime() - startDate.getTime()) / 86400000);
+      if (diffDays <= 0) return null;
+      const months = Math.round(diffDays / 30);
+      if (months >= 12 && months % 12 === 0) return `${months / 12} Tahun`;
+      if (months >= 1) return `${months} Bulan`;
+      return `${diffDays} Hari`;
+    };
+
+    const hasCol = (key) => colIndex[key] !== undefined;
+    const getFmt = (row, key) => (hasCol(key) ? row[colIndex[key]] : undefined);
+    const getRaw = (row, key) => (hasCol(key) ? row[colIndex[key]] : undefined);
+    const ns = (val) => {
+      const s = String(val ?? '').trim();
+      return !s || s === '-' ? null : s;
+    };
+
     for (let i = 0; i < totalRows; i++) {
-      const row = rawData[i];
+      const excelRowNum = dataStartIdx + i + 1; // 1-based Excel row number
+      const fRow = fmtRows[dataStartIdx + i] || [];
+      const rRow = rawRows[dataStartIdx + i] || [];
+
       if (jobId && i % 5 === 0) {
-        global.importProgress[jobId] = Math.round((i / totalRows) * 100);
+        global.importProgress[jobId] = Math.round((i / Math.max(totalRows, 1)) * 100);
       }
 
-      const empCode = String(row['NIK'] || row['No.'] || row['Employee ID'] || '').trim();
-      const name = String(row['Nama'] || row['Name'] || '').trim();
+      const empCode = String(getFmt(fRow, 'nik') ?? '').trim();
+      const name = String(getFmt(fRow, 'name') ?? '').trim();
       
       if (!empCode || !name) continue;
 
@@ -583,7 +1027,8 @@ const importExcel = async (req, res) => {
 
       try {
         // Resolve department
-        let deptName = String(row['Departemen'] || row['Department'] || 'General').trim();
+        const rawDept = hasCol('dept') ? String(getFmt(fRow, 'dept') || '').trim() : '';
+        let deptName = rawDept || 'General';
         let deptKey = deptName.toLowerCase();
         let departmentId = deptMap.get(deptKey);
         if (!departmentId) {
@@ -592,73 +1037,162 @@ const importExcel = async (req, res) => {
           deptMap.set(deptKey, departmentId);
         }
 
-        const ns = (val) => { const s = String(val || '').trim(); return s || null; };
-        const empStatusStr = ns(row['Status Kerja']);
-        const isHarian = ['HARIAN', 'Harian', 'BHL', 'DAILY', 'harian', 'bhl', 'daily'].includes(empStatusStr);
+        const rawStatus = hasCol('employmentStatus') ? ns(getFmt(fRow, 'employmentStatus')) : null;
+        const empStatusStr = rawStatus ? rawStatus.toUpperCase() : null;
+        const isHarianRow = ['HARIAN', 'BHL', 'DAILY'].includes(empStatusStr);
+        const isOutStatus = !!(empStatusStr && (empStatusStr.includes('OUT') || empStatusStr.includes('KELUAR')));
 
-        // Build data object (shared for both create & update)
-        const empData = {
-          name,
-          departmentId,
-          grade: ns(row['Grade']),
-          position: ns(row['Jabatan'] || row['Position']),
-          section: ns(row['Bagian']),
-          employmentStatus: empStatusStr,
-          contractDuration: ns(row['Lama Kontrak']),
-          bpjsTk: ns(row['BPJS TK']),
-          bpjsKesehatan: ns(row['BPJS Kesehatan']),
-          npwp: ns(row['NPWP']),
-          ptkpStatus: ns(row['Status PTKP (Pajak)']),
-          kkNumber: ns(row['No Kartu Keluarga']),
-          idNumber: ns(row['NIK KTP'] || row['ID Number']),
-          birthPlace: ns(row['Tempat Lahir']),
-          address: ns(row['Alamat']),
-          education: ns(row['Pendidikan Terakhir']),
-          major: ns(row['Jurusan']),
-          religion: ns(row['Agama']),
-          phone: ns(row['No HP']),
-          numberOfChildren: row['Jumlah Anak'] ? parseInt(row['Jumlah Anak']) : null,
-          fatherName: ns(row['Nama Ayah Kandung']),
-          motherName: ns(row['Nama Ibu Kandung']),
-          spouseName: ns(row['Nama Suami/Istri']),
-          emergencyContact: ns(row['KONTAK DARURAT']),
-          notes: ns(row['Keterangan']),
-          gender: ns(row['Jenis Kelamin']),
-          bankName: ns(row['Nama Bank']),
-          bankAccountNumber: ns(row['Nomor Rekening']),
-          salaryCategory: isHarian ? 'HARIAN' : (ns(row['Kategori Gaji']) || 'UMK/UMR'),
-        };
+        const existingId = existingNikMap.get(empCode);
 
-        const joinDate = parseExcelDate(row['Tanggal Masuk']);
-        const contractEnd = parseExcelDate(row['Sisa Tanggal Kontrak']);
-        const birthDate = parseExcelDate(row['Tanggal Lahir']);
+        // Bangun data hanya untuk kolom yang tersedia di file (agar import parsial seperti BHL tidak menimpa data lama jadi null)
+        const empData = { name };
+        if (hasCol('dept') || !existingId) empData.departmentId = departmentId;
+        if (hasCol('grade')) empData.grade = ns(getFmt(fRow, 'grade'));
+        if (hasCol('position')) empData.position = ns(getFmt(fRow, 'position'));
+        if (hasCol('section')) empData.section = ns(getFmt(fRow, 'section'));
+        if (hasCol('employmentStatus')) empData.employmentStatus = empStatusStr;
+        if (hasCol('bpjsTk')) empData.bpjsTk = ns(getFmt(fRow, 'bpjsTk'));
+        if (hasCol('bpjsKesehatan')) empData.bpjsKesehatan = ns(getFmt(fRow, 'bpjsKesehatan'));
+        if (hasCol('npwp')) empData.npwp = ns(getFmt(fRow, 'npwp'));
+        if (hasCol('ptkpStatus')) empData.ptkpStatus = ns(getFmt(fRow, 'ptkpStatus'));
+        if (hasCol('maritalStatus')) empData.maritalStatus = ns(getFmt(fRow, 'maritalStatus'));
+        if (hasCol('kkNumber')) empData.kkNumber = ns(getFmt(fRow, 'kkNumber'));
+        if (hasCol('idNumber')) empData.idNumber = ns(getFmt(fRow, 'idNumber'));
+        if (hasCol('birthPlace')) empData.birthPlace = ns(getFmt(fRow, 'birthPlace'));
+        if (hasCol('address')) empData.address = ns(getFmt(fRow, 'address'));
+        if (hasCol('education')) empData.education = ns(getFmt(fRow, 'education'));
+        if (hasCol('major')) empData.major = ns(getFmt(fRow, 'major'));
+        if (hasCol('religion')) empData.religion = ns(getFmt(fRow, 'religion'));
+        if (hasCol('phone')) empData.phone = ns(getFmt(fRow, 'phone'));
+        if (hasCol('numberOfChildren')) {
+          const childStr = String(getFmt(fRow, 'numberOfChildren') ?? '').trim();
+          const parsedChild = parseInt(childStr, 10);
+          empData.numberOfChildren = Number.isFinite(parsedChild) ? parsedChild : null;
+        }
+        if (hasCol('fatherName')) empData.fatherName = ns(getFmt(fRow, 'fatherName'));
+        if (hasCol('motherName')) empData.motherName = ns(getFmt(fRow, 'motherName'));
+        if (hasCol('spouseName')) empData.spouseName = ns(getFmt(fRow, 'spouseName'));
+        if (hasCol('emergencyContact')) empData.emergencyContact = ns(getFmt(fRow, 'emergencyContact'));
+        if (hasCol('notes')) empData.notes = ns(getFmt(fRow, 'notes'));
+        if (hasCol('gender')) empData.gender = ns(getFmt(fRow, 'gender'));
+
+        if (hasCol('bankAccountNumber')) {
+          const acct = ns(getFmt(fRow, 'bankAccountNumber'));
+          empData.bankAccountNumber = acct;
+          if (hasCol('bankName')) {
+            empData.bankName = ns(getFmt(fRow, 'bankName'));
+          } else if (acct && inferredBankName) {
+            empData.bankName = inferredBankName;
+          }
+        } else if (hasCol('bankName')) {
+          empData.bankName = ns(getFmt(fRow, 'bankName'));
+        }
+
+        const joinDate = hasCol('joinDate') ? parseExcelDate(getRaw(rRow, 'joinDate'), getFmt(fRow, 'joinDate')) : null;
+        const contractStart = hasCol('contractStart') ? parseExcelDate(getRaw(rRow, 'contractStart'), getFmt(fRow, 'contractStart'), false) : null;
+        const contractEnd = hasCol('contractEnd') ? parseExcelDate(getRaw(rRow, 'contractEnd'), getFmt(fRow, 'contractEnd'), true) : null;
+        const birthDate = hasCol('birthDate') ? parseExcelDate(getRaw(rRow, 'birthDate'), getFmt(fRow, 'birthDate')) : null;
+        const terminationDate = hasCol('terminationDate') ? parseExcelDate(getRaw(rRow, 'terminationDate'), getFmt(fRow, 'terminationDate')) : null;
+
+        if (hasCol('fingerPrintId')) {
+          const fpVal = ns(getFmt(fRow, 'fingerPrintId'));
+          const isRowTerminated = !!(terminationDate || isOutStatus);
+          if (existingId) {
+            // PROTEKSI: Jangan menimpa fingerPrintId karyawan lama yang sudah terisi (sumber kebenaran adalah mesin fingerprint).
+            // Hanya isi jika di DB masih kosong dan tidak bentrok dengan karyawan aktif lain.
+            const currentDbFp = existingEmpFpMap.get(existingId) || '';
+            if (!currentDbFp && fpVal) {
+              const fpOwner = activeFpOwnerMap.get(fpVal);
+              if (!isRowTerminated && fpOwner && fpOwner !== existingId) {
+                skippedDuplicateFingerIds++;
+              } else {
+                empData.fingerPrintId = fpVal;
+                existingEmpFpMap.set(existingId, fpVal);
+                if (!isRowTerminated) activeFpOwnerMap.set(fpVal, existingId);
+              }
+            }
+          } else {
+            // Karyawan baru: tolak/kosongkan fingerPrintId jika duplikat dengan karyawan aktif lain
+            if (fpVal) {
+              const fpOwner = activeFpOwnerMap.get(fpVal);
+              if (!isRowTerminated && fpOwner) {
+                empData.fingerPrintId = null;
+                skippedDuplicateFingerIds++;
+              } else {
+                empData.fingerPrintId = fpVal;
+              }
+            } else {
+              empData.fingerPrintId = null;
+            }
+          }
+        }
+
+        if (isHarianRow) {
+          empData.salaryCategory = 'HARIAN';
+        } else if (hasCol('salaryCategory')) {
+          empData.salaryCategory = ns(getFmt(fRow, 'salaryCategory')) || 'UMK/UMR';
+        } else if (!existingId) {
+          empData.salaryCategory = 'UMK/UMR';
+        }
 
         if (joinDate) empData.joinDate = joinDate;
         if (contractEnd) empData.contractEnd = contractEnd;
         if (birthDate) empData.birthDate = birthDate;
+        if (terminationDate) empData.terminationDate = terminationDate;
+
+        if (hasCol('contractDuration')) {
+          empData.contractDuration = ns(getFmt(fRow, 'contractDuration'));
+        } else if (contractStart && contractEnd) {
+          const autoDur = computeContractDuration(contractStart, contractEnd);
+          if (autoDur) empData.contractDuration = autoDur;
+        }
+
+        // Sinkronkan status ACTIVE vs TERMINATED dari Tanggal Keluar / STATUS KERJA ("OUT...")
+        if (terminationDate || isOutStatus) {
+          empData.status = 'TERMINATED';
+        } else if (hasCol('employmentStatus') && empStatusStr && !isOutStatus) {
+          empData.status = 'ACTIVE';
+        }
+
+        // Email unik (abaikan bila kosong, tidak valid, atau sudah dipakai karyawan lain agar baris tidak gagal P2002)
+        if (hasCol('email')) {
+          const rawEmail = ns(getFmt(fRow, 'email'));
+          const cleanEmail = rawEmail && rawEmail.includes('@') ? rawEmail.toLowerCase() : null;
+          if (cleanEmail) {
+            const ownerId = existingEmailMap.get(cleanEmail);
+            if (!ownerId || ownerId === existingId) {
+              empData.email = rawEmail.trim();
+            }
+          } else if (!existingId) {
+            empData.email = null;
+          }
+        }
 
         // ── CHECK: NIK sudah ada di database? ──
-        const existingId = existingNikMap.get(empCode);
-
         if (existingId) {
           // ═══ UPDATE existing employee ═══
           await prisma.employee.update({
             where: { id: existingId },
             data: empData
           });
+          if (empData.email) existingEmailMap.set(empData.email.toLowerCase(), existingId);
           employeesUpdated++;
         } else {
           // ═══ CREATE new employee ═══
           empData.employeeCode = empCode;
-          // Email tidak wajib: pakai isi file bila ada, jika kosong biarkan null (jangan buat email palsu)
-          empData.email = ns(row['Email']);
-          empData.fingerPrintId = null;
+          if (empData.email === undefined) empData.email = null;
+          if (empData.fingerPrintId === undefined) empData.fingerPrintId = null;
 
           const newEmployee = await prisma.employee.create({ data: empData });
           existingNikMap.set(empCode, newEmployee.id);
+          if (empData.fingerPrintId) {
+            existingEmpFpMap.set(newEmployee.id, empData.fingerPrintId);
+            if (empData.status !== 'TERMINATED') activeFpOwnerMap.set(empData.fingerPrintId, newEmployee.id);
+          }
+          if (empData.email) existingEmailMap.set(empData.email.toLowerCase(), newEmployee.id);
           
-          if (isHarian) {
-            const rawWage = row['Upah Harian'] || row['Gaji Harian'] || row['Daily Rate'] || row['Daily Wage'] || row['Upah'];
+          if (isHarianRow) {
+            const rawWage = hasCol('dailyWage') ? getFmt(fRow, 'dailyWage') : null;
             const dailyRateVal = rawWage ? parseFloat(String(rawWage).replace(/[^\d]/g, '')) || defaultBhlWage : defaultBhlWage;
             await prisma.employeeSalary.create({
               data: {
@@ -682,8 +1216,8 @@ const importExcel = async (req, res) => {
           employeesImported++;
         }
       } catch (rowErr) {
-        console.error(`[Import] Error on row ${i + 2} (NIK: ${empCode}):`, rowErr.message);
-        errors.push({ row: i + 2, nik: empCode, name, error: rowErr.message });
+        console.error(`[Import] Error on row ${excelRowNum} (NIK: ${empCode}):`, rowErr.message);
+        errors.push({ row: excelRowNum, nik: empCode, name, error: rowErr.message });
         continue;
       }
     }
@@ -696,14 +1230,16 @@ const importExcel = async (req, res) => {
     const parts = [];
     if (employeesImported > 0) parts.push(`${employeesImported} karyawan baru ditambahkan`);
     if (employeesUpdated > 0) parts.push(`${employeesUpdated} karyawan diperbarui`);
+    if (skippedDuplicateFingerIds > 0) parts.push(`${skippedDuplicateFingerIds} ID Finger duplikat diabaikan`);
     if (errors.length > 0) parts.push(`${errors.length} baris gagal`);
-    const errMsg = errors.length > 0 ? ` ${errors.length} baris gagal.` : '';
     res.json({ 
       success: true, 
-      message: `Import selesai: ${parts.join(', ')}.`,
+      message: `Import selesai (sheet "${selectedSheetName}"): ${parts.join(', ')}.`,
       data: {
+        sheet: selectedSheetName,
         imported: employeesImported,
         updated: employeesUpdated,
+        skippedDuplicateFingerIds,
         total: totalRows,
         errors: errors.slice(0, 20)
       }
@@ -724,7 +1260,7 @@ const getMasterOptions = async (req, res) => {
     const { dept } = req.query;
     const where = {};
     if (dept && dept !== 'All') {
-      where.department = { name: dept };
+      where.department = { name: { equals: dept, mode: 'insensitive' } };
     }
 
     const [grades, positions, sections, statuses, durations, departments] = await Promise.all([
@@ -792,11 +1328,81 @@ const batchUpdateShift = async (req, res) => {
 
 const checkDuplicate = async (req, res) => {
   try {
-    const { nik } = req.query;
+    const { nik, excludeId } = req.query;
     if (!nik) return res.json({ success: true, isDuplicate: false });
-    
-    const count = await prisma.employee.count({ where: { employeeCode: String(nik) } });
-    res.json({ success: true, isDuplicate: count > 0 });
+    const code = String(nik).trim();
+    const exId = excludeId ? parseInt(excludeId) : null;
+
+    const [emp, usr] = await Promise.all([
+      prisma.employee.findFirst({
+        where: { employeeCode: code, ...(exId ? { NOT: { id: exId } } : {}) },
+        select: { name: true, department: { select: { name: true } } },
+      }),
+      prisma.user.findFirst({
+        where: { username: code, ...(exId ? { OR: [{ employeeId: null }, { employeeId: { not: exId } }] } : {}) },
+        select: { username: true },
+      }),
+    ]);
+    res.json({
+      success: true,
+      isDuplicate: !!(emp || usr),
+      usedBy: emp ? `${emp.name}${emp.department?.name ? ` (${emp.department.name})` : ''}` : (usr ? 'akun login lain' : null),
+    });
+  } catch (err) {
+    handleControllerError(res, err, 'employeeController');
+  }
+};
+
+const checkFingerIdDuplicate = async (req, res) => {
+  try {
+    const { validateFingerIdFormat } = require('../utils/deviceSync');
+    const raw = String(req.query.fingerPrintId || '').trim();
+    const exId = req.query.excludeId ? parseInt(req.query.excludeId, 10) : null;
+
+    if (!raw) {
+      return res.json({ success: true, validFormat: true, isDuplicate: false, usedBy: null });
+    }
+
+    const fmt = validateFingerIdFormat(raw);
+    if (!fmt.valid) {
+      return res.json({ success: true, validFormat: false, isDuplicate: false, message: fmt.message, usedBy: null });
+    }
+
+    const [emp, du] = await Promise.all([
+      prisma.employee.findFirst({
+        where: { fingerPrintId: raw, ...(exId ? { NOT: { id: exId } } : {}) },
+        select: { name: true, employeeCode: true, department: { select: { name: true } } },
+      }),
+      prisma.deviceUser.findFirst({
+        where: { acNo: raw, ...(exId ? { NOT: { employeeId: exId } } : {}) },
+        include: {
+          employee: { select: { name: true, employeeCode: true, department: { select: { name: true } } } },
+          device: { select: { name: true } }
+        }
+      })
+    ]);
+
+    if (emp) {
+      return res.json({
+        success: true,
+        validFormat: true,
+        isDuplicate: true,
+        usedBy: `${emp.name} (${emp.employeeCode})${emp.department?.name ? ` - ${emp.department.name}` : ''}`,
+        usedByEmployeeCode: emp.employeeCode
+      });
+    }
+
+    if (du) {
+      return res.json({
+        success: true,
+        validFormat: true,
+        isDuplicate: true,
+        usedBy: `${du.employee?.name || 'Karyawan lain'} (${du.employee?.employeeCode || '-'}) di mesin ${du.device?.name || ''}`,
+        usedByEmployeeCode: du.employee?.employeeCode || null
+      });
+    }
+
+    res.json({ success: true, validFormat: true, isDuplicate: false, usedBy: null });
   } catch (err) {
     handleControllerError(res, err, 'employeeController');
   }
@@ -922,26 +1528,32 @@ const batchUpdateSalaryCategory = async (req, res) => {
  */
 const getContractsSummary = async (req, res) => {
   try {
+    const { getUTCToday } = require('../utils/dateHelper');
+    const { nonBhlWhere } = require('../utils/deviceSync');
     const emps = await prisma.employee.findMany({
       where: {
-        status: { not: 'TERMINATED' },
-        OR: [
-          { employmentStatus: { contains: 'PKWT', mode: 'insensitive' } },
-          { employmentStatus: { contains: 'KONTRAK', mode: 'insensitive' } },
+        status: 'ACTIVE',
+        terminationDate: null,
+        AND: [
+          nonBhlWhere(),
+          {
+            OR: [
+              { employmentStatus: { contains: 'PKWT', mode: 'insensitive' } },
+              { employmentStatus: { contains: 'KONTRAK', mode: 'insensitive' } },
+            ],
+          },
         ],
       },
       include: { department: true },
       orderBy: { contractEnd: 'asc' },
     });
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const today = getUTCToday();
 
     const data = emps.map(e => {
       let daysLeft = null;
       if (e.contractEnd) {
-        const end = new Date(e.contractEnd);
-        end.setHours(0, 0, 0, 0);
+        const end = new Date(Date.UTC(e.contractEnd.getUTCFullYear(), e.contractEnd.getUTCMonth(), e.contractEnd.getUTCDate()));
         daysLeft = Math.ceil((end - today) / (1000 * 60 * 60 * 24));
       }
       return {
@@ -979,23 +1591,27 @@ const getContractsSummary = async (req, res) => {
  */
 const getTrainingSummary = async (req, res) => {
   try {
+    const { getUTCToday } = require('../utils/dateHelper');
+    const { nonBhlWhere } = require('../utils/deviceSync');
     const emps = await prisma.employee.findMany({
       where: {
-        status: { not: 'TERMINATED' },
-        employmentStatus: { contains: 'TRAINING', mode: 'insensitive' },
+        status: 'ACTIVE',
+        terminationDate: null,
+        AND: [
+          nonBhlWhere(),
+          { employmentStatus: { contains: 'TRAINING', mode: 'insensitive' } },
+        ],
       },
       include: { department: true },
       orderBy: { contractEnd: 'asc' },
     });
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const today = getUTCToday();
 
     const data = emps.map(e => {
       let daysLeft = null;
       if (e.contractEnd) {
-        const end = new Date(e.contractEnd);
-        end.setHours(0, 0, 0, 0);
+        const end = new Date(Date.UTC(e.contractEnd.getUTCFullYear(), e.contractEnd.getUTCMonth(), e.contractEnd.getUTCDate()));
         daysLeft = Math.ceil((end - today) / (1000 * 60 * 60 * 24));
       }
       return {
@@ -1044,4 +1660,4 @@ const getContractHistory = async (req, res) => {
   }
 };
 
-module.exports = { getAll, getById, create, update, remove, importExcel, getProgress, getMasterOptions, batchUpdateShift, batchUpdateSalaryCategory, checkDuplicate, getNextFingerId, getNextNik, getContractsSummary, getContractHistory, getTrainingSummary };
+module.exports = { getAll, getById, create, update, remove, importExcel, getProgress, getMasterOptions, batchUpdateShift, batchUpdateSalaryCategory, checkDuplicate, checkFingerIdDuplicate, getNextFingerId, getNextNik, getContractsSummary, getContractHistory, getTrainingSummary };

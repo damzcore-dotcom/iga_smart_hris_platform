@@ -38,7 +38,7 @@ import PenaltySettings from '../../components/admin/PenaltySettings';
 import { useTheme } from '../../contexts/ThemeContext';
 
 const Settings = () => {
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme, themes: availableThemes = [] } = useTheme();
   const { t } = useTranslation();
   const weekdayNamesObj = t('settingsPage.calendar.weekdayNames', { returnObjects: true });
   const weekdayNames = Array.isArray(weekdayNamesObj) ? weekdayNamesObj : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -448,121 +448,54 @@ const Settings = () => {
                   </div>
                 </div>
 
-                <div className="space-y-6">
-                  <div>
-                    <h4 className="text-sm font-bold text-foreground mb-4">{t('settingsPage.appearance.themeLabel', 'Pilih Tema Sistem')}</h4>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {/* Theme: Warm Rust */}
-                      <button
-                        onClick={() => setTheme('warm')}
-                        className={`text-left p-5 rounded-2xl border-2 transition-all duration-300 relative overflow-hidden flex items-start gap-4
-                          ${theme === 'warm' ? 'border-[#C0532B] bg-[#FAF0EA]' : 'border-border hover:border-[#C0532B]/50 bg-card'}`}
-                      >
-                        <div className="w-10 h-10 rounded-full flex-shrink-0 bg-[#F6F3EC] flex items-center justify-center border-4 border-[#F4E4DB]">
-                          <div className="w-4 h-4 rounded-full bg-[#C0532B]"></div>
+                <div className="space-y-8">
+                  {[
+                    { mode: 'light', label: t('themes.lightGroup', 'Tema Terang') },
+                    { mode: 'dark', label: t('themes.darkGroup', 'Tema Gelap') }
+                  ].map(group => {
+                    const items = availableThemes.filter(th => th.mode === group.mode);
+                    return (
+                      <div key={group.mode}>
+                        <h4 className="text-xs font-bold text-foreground/60 uppercase tracking-widest mb-3">
+                          {group.label} ({items.length})
+                        </h4>
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                          {items.map(th => {
+                            const isActive = theme === th.id;
+                            return (
+                              <button
+                                key={th.id}
+                                type="button"
+                                onClick={() => setTheme(th.id)}
+                                className={`text-left p-5 rounded-2xl border-2 transition-all duration-200 relative overflow-hidden flex items-start gap-4 cursor-pointer ${
+                                  isActive
+                                    ? 'border-primary bg-primary-soft/60 shadow-sm'
+                                    : 'border-border hover:border-primary/50 bg-card'
+                                }`}
+                              >
+                                <div
+                                  className="w-11 h-11 rounded-xl flex-shrink-0 flex items-center justify-center border border-black/10 shadow-xs overflow-hidden relative"
+                                  style={{ background: th.swatches?.bg }}
+                                >
+                                  <div className="absolute left-0 top-0 bottom-0 w-3" style={{ background: th.swatches?.rail }} />
+                                  <div className="w-4 h-4 rounded-full ml-2 shadow-xs" style={{ background: th.swatches?.primary }} />
+                                </div>
+                                <div className="flex-1 min-w-0 pr-5">
+                                  <h5 className={`font-bold text-sm truncate ${isActive ? 'text-primary' : 'text-foreground'}`}>
+                                    {t(th.nameKey, th.defaultName)}
+                                  </h5>
+                                  <p className="text-xs text-foreground/65 mt-1 line-clamp-2">
+                                    {t(th.descKey, th.defaultDesc)}
+                                  </p>
+                                </div>
+                                {isActive && <Check className="w-5 h-5 text-primary absolute top-4 right-4" />}
+                              </button>
+                            );
+                          })}
                         </div>
-                        <div className="flex-1">
-                          <h5 className={`font-bold ${theme === 'warm' ? 'text-[#8A3A18]' : 'text-foreground'}`}>
-                            {t('settingsPage.appearance.themes.warm', 'Warm Rust (Bawaan)')}
-                          </h5>
-                          <p className="text-xs text-foreground/70 mt-1">Eksklusif, hangat, membumi, premium.</p>
-                        </div>
-                        {theme === 'warm' && <Check className="w-5 h-5 text-[#C0532B] absolute top-5 right-5" />}
-                      </button>
-
-                      {/* Theme: Clean Minimalist */}
-                      <button
-                        onClick={() => setTheme('clean')}
-                        className={`text-left p-5 rounded-2xl border-2 transition-all duration-300 relative overflow-hidden flex items-start gap-4
-                          ${theme === 'clean' ? 'border-[#2563EB] bg-[#EFF6FF]' : 'border-border hover:border-[#2563EB]/50 bg-card'}`}
-                      >
-                        <div className="w-10 h-10 rounded-full flex-shrink-0 bg-[#F8FAFC] flex items-center justify-center border-4 border-[#DBEAFE]">
-                          <div className="w-4 h-4 rounded-full bg-[#2563EB]"></div>
-                        </div>
-                        <div className="flex-1">
-                          <h5 className={`font-bold ${theme === 'clean' ? 'text-[#1E40AF]' : 'text-foreground'}`}>
-                            {t('settingsPage.appearance.themes.clean', 'Clean Minimalist')}
-                          </h5>
-                          <p className="text-xs text-foreground/70 mt-1">Bersih, rapi, standar SaaS global.</p>
-                        </div>
-                        {theme === 'clean' && <Check className="w-5 h-5 text-[#2563EB] absolute top-5 right-5" />}
-                      </button>
-
-                      {/* Theme: Ocean Teal */}
-                      <button
-                        onClick={() => setTheme('ocean')}
-                        className={`text-left p-5 rounded-2xl border-2 transition-all duration-300 relative overflow-hidden flex items-start gap-4
-                          ${theme === 'ocean' ? 'border-[#0D9488] bg-[#F0FDFA]' : 'border-border hover:border-[#0D9488]/50 bg-card'}`}
-                      >
-                        <div className="w-10 h-10 rounded-full flex-shrink-0 bg-[#F0FDFA] flex items-center justify-center border-4 border-[#CCFBF1]">
-                          <div className="w-4 h-4 rounded-full bg-[#0D9488]"></div>
-                        </div>
-                        <div className="flex-1">
-                          <h5 className={`font-bold ${theme === 'ocean' ? 'text-[#115E59]' : 'text-foreground'}`}>
-                            {t('settingsPage.appearance.themes.ocean', 'Ocean Teal')}
-                          </h5>
-                          <p className="text-xs text-foreground/70 mt-1">Tenang, stabil, dan mengurangi kecemasan.</p>
-                        </div>
-                        {theme === 'ocean' && <Check className="w-5 h-5 text-[#0D9488] absolute top-5 right-5" />}
-                      </button>
-
-                      {/* Theme: Midnight Indigo */}
-                      <button
-                        onClick={() => setTheme('midnight')}
-                        className={`text-left p-5 rounded-2xl border-2 transition-all duration-300 relative overflow-hidden flex items-start gap-4
-                          ${theme === 'midnight' ? 'border-[#6366F1] bg-[#EEF2FF]' : 'border-border hover:border-[#6366F1]/50 bg-card'}`}
-                      >
-                        <div className="w-10 h-10 rounded-full flex-shrink-0 bg-[#0F172A] flex items-center justify-center border-4 border-[#334155]">
-                          <div className="w-4 h-4 rounded-full bg-[#6366F1]"></div>
-                        </div>
-                        <div className="flex-1">
-                          <h5 className={`font-bold ${theme === 'midnight' ? 'text-[#3730A3]' : 'text-foreground'}`}>
-                            {t('settingsPage.appearance.themes.midnight', 'Midnight Indigo')}
-                          </h5>
-                          <p className="text-xs text-foreground/70 mt-1">Sleek, mode gelap hibrida.</p>
-                        </div>
-                        {theme === 'midnight' && <Check className="w-5 h-5 text-[#6366F1] absolute top-5 right-5" />}
-                      </button>
-
-                      {/* Theme: Meridian Light */}
-                      <button 
-                        onClick={() => setTheme('meridian-light')}
-                        className={`text-left p-5 rounded-2xl border-2 transition-all duration-300 relative overflow-hidden flex items-start gap-4
-                          ${theme === 'meridian-light' ? 'border-[#2563EB] bg-[#EFF6FF]' : 'border-border hover:border-[#2563EB]/50 bg-card'}`}
-                      >
-                        <div className="w-10 h-10 rounded-full flex-shrink-0 bg-[#E8EEF2] flex items-center justify-center border-4 border-white shadow-sm">
-                          <div className="w-4 h-4 rounded-full bg-[#2563EB]"></div>
-                        </div>
-                        <div className="flex-1">
-                          <h5 className={`font-bold ${theme === 'meridian-light' ? 'text-[#1E40AF]' : 'text-foreground'}`}>
-                            {t('settingsPage.appearance.themes.meridianLight', 'Meridian Light')}
-                          </h5>
-                          <p className="text-xs text-foreground/70 mt-1">Floating canvas, biru profesional</p>
-                        </div>
-                        {theme === 'meridian-light' && <Check className="w-5 h-5 text-[#2563EB] absolute top-5 right-5" />}
-                      </button>
-
-
-                      {/* Theme: Meridian Dark */}
-                      <button 
-                        onClick={() => setTheme('meridian-dark')}
-                        className={`text-left p-5 rounded-2xl border-2 transition-all duration-300 relative overflow-hidden flex items-start gap-4
-                          ${theme === 'meridian-dark' ? 'border-[#2563EB] bg-[#1E1E1E]' : 'border-border hover:border-[#2563EB]/50 bg-card'}`}
-                      >
-                        <div className="w-10 h-10 rounded-full flex-shrink-0 bg-[#111111] flex items-center justify-center border-4 border-[#3F3F46] shadow-sm">
-                          <div className="w-4 h-4 rounded-full bg-[#2563EB]"></div>
-                        </div>
-                        <div className="flex-1">
-                          <h5 className={`font-bold ${theme === 'meridian-dark' ? 'text-white' : 'text-foreground'}`}>
-                            {t('settingsPage.appearance.themes.meridianDark', 'Meridian Dark')}
-                          </h5>
-                          <p className="text-xs text-foreground/70 mt-1">Latar gelap elegan, kontras tinggi</p>
-                        </div>
-                        {theme === 'meridian-dark' && <Check className="w-5 h-5 text-[#2563EB] absolute top-5 right-5" />}
-                      </button>
-
-                    </div>
-                  </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -797,16 +730,48 @@ const Settings = () => {
                     </label>
                   </div>
 
-                  <div className="p-6 bg-secondary border border-border rounded-2xl space-y-2">
-                    <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('settingsPage.location.gpsTolerance', 'Toleransi Akurasi GPS (meter)')}</label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={formData.gpsAccuracyTolerance ?? 75}
-                      onChange={(e) => handleInputChange('gpsAccuracyTolerance', e.target.value)}
-                      className="w-full bg-card border border-border rounded-xl px-5 py-3.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                    />
-                    <p className="text-[10px] text-foreground/50 ml-1 normal-case">{t('settingsPage.location.gpsToleranceHelp', 'Ditambahkan ke radius saat akurasi GPS rendah (mis. browser/desktop). Maks. yang ditambahkan = nilai ini.')}</p>
+                  <div className="flex items-center justify-between p-6 bg-secondary border border-border rounded-2xl hover:border-blue-200 transition-all duration-300">
+                    <div className="space-y-1">
+                      <p className="text-sm font-bold text-foreground tracking-tight">Wajib Geofencing saat Check-Out</p>
+                      <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider">Karyawan wajib berada di dalam radius pabrik juga saat absen pulang</p>
+                    </div>
+                    <label className="relative inline-flex items-center cursor-pointer">
+                      <input 
+                        type="checkbox" 
+                        className="sr-only peer" 
+                        checked={formData.geofenceOnCheckOut !== 'false'} 
+                        onChange={(e) => handleInputChange('geofenceOnCheckOut', String(e.target.checked))}
+                      />
+                      <div className="w-12 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-card after:border-border after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                    </label>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="p-6 bg-secondary border border-border rounded-2xl space-y-2">
+                      <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">Batas Maksimal Akurasi GPS (meter)</label>
+                      <input
+                        type="number"
+                        min="20"
+                        max="500"
+                        value={formData.maxGpsAccuracy ?? 100}
+                        onChange={(e) => handleInputChange('maxGpsAccuracy', e.target.value)}
+                        className="w-full bg-card border border-border rounded-xl px-5 py-3.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                      />
+                      <p className="text-[10px] text-foreground/50 ml-1 normal-case">Tolak sinyal GPS jika error akurasi lebih besar dari batas ini (default: 100m).</p>
+                    </div>
+
+                    <div className="p-6 bg-secondary border border-border rounded-2xl space-y-2">
+                      <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('settingsPage.location.gpsTolerance', 'Toleransi Akurasi GPS Indoor (meter)')}</label>
+                      <input
+                        type="number"
+                        min="0"
+                        max="150"
+                        value={formData.gpsAccuracyTolerance ?? 50}
+                        onChange={(e) => handleInputChange('gpsAccuracyTolerance', e.target.value)}
+                        className="w-full bg-card border border-border rounded-xl px-5 py-3.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                      />
+                      <p className="text-[10px] text-foreground/50 ml-1 normal-case">Radius efektif = Radius + min(Akurasi × 60%, nilai ini). Disinkronkan di HP & server.</p>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1276,6 +1241,22 @@ const Settings = () => {
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
 
+
+                    <div className="flex items-center justify-between p-6 bg-secondary border border-border rounded-2xl hover:border-blue-200 transition-all duration-300">
+                      <div className="space-y-1">
+                        <p className="text-sm font-bold text-foreground tracking-tight">Deteksi Liveness Aktif (Kedip 1x)</p>
+                        <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider">Wajibkan kedipan mata saat absen wajah untuk mencegah titip absen pakai foto</p>
+                      </div>
+                      <label className="relative inline-flex items-center cursor-pointer">
+                        <input 
+                          type="checkbox" 
+                          className="sr-only peer" 
+                          checked={formData.livenessDetection !== 'false'}
+                          onChange={(e) => handleInputChange('livenessDetection', String(e.target.checked))}
+                        />
+                        <div className="w-12 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-card after:border-border after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                      </label>
+                    </div>
 
                     <div className="flex items-center justify-between p-6 bg-secondary border border-border rounded-2xl hover:border-blue-200 transition-all duration-300">
                       <div className="space-y-1">

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { leaveAPI, employeeAPI } from '../../services/api';
+import { leaveAPI, employeeAPI, getFileUrl } from '../../services/api';
 import { 
   Calendar, 
   Search, 
@@ -251,6 +251,16 @@ const AdminLeaveRequests = () => {
                   </td>
                   <td className="px-6 py-4">
                     <p className="text-xs text-foreground/80 max-w-xs truncate italic font-medium">"{item.reason}"</p>
+                    {item.medicalAttachment && (
+                      <a
+                        href={getFileUrl(item.medicalAttachment)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-600 hover:underline mt-1"
+                      >
+                        <FileText className="w-3 h-3" /> Lihat Lampiran
+                      </a>
+                    )}
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-2">
@@ -335,6 +345,20 @@ const AdminLeaveRequests = () => {
                     <p className="text-sm text-foreground/80 leading-relaxed">"{selectedRequest.reason}"</p>
                   </div>
                 </div>
+
+                {selectedRequest.medicalAttachment && (
+                  <div className="border-t border-border pt-6">
+                    <span className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider block mb-2">Lampiran / Surat Dokter</span>
+                    <a
+                      href={getFileUrl(selectedRequest.medicalAttachment)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-xl text-xs font-bold transition-colors"
+                    >
+                      <FileText className="w-4 h-4" /> Buka Dokumen Lampiran
+                    </a>
+                  </div>
+                )}
               </div>
 
               <div className="space-y-3">

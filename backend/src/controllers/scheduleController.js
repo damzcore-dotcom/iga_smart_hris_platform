@@ -129,10 +129,26 @@ const remove = async (req, res) => {
  */
 const getOverrides = async (req, res) => {
   try {
+    const where = {};
+    if (req.user?.role === 'EMPLOYEE') {
+      if (!req.user.employeeId) return res.json({ success: true, data: [] });
+      where.employeeId = req.user.employeeId;
+    } else if (req.user?.role === 'MANAGER') {
+      const access = await prisma.managerAccess.findUnique({ where: { userId: req.user.id } });
+      if (!access) {
+        return res.json({ success: true, data: [] });
+      }
+      if (!access.manageAllDepts) {
+        if (!access.managedDeptId) return res.json({ success: true, data: [] });
+        where.employee = { departmentId: access.managedDeptId };
+      }
+    }
+
     const overrides = await prisma.employeeShiftOverride.findMany({
+      where,
       include: {
         employee: { select: { id: true, name: true, employeeCode: true, department: { select: { name: true } } } },
-        shift: { select: { id: true, name: true } }
+        shift: { select: { id: true, name: true, startTime: true, endTime: true, saturdayType: true, saturdayEndTime: true } }
       },
       orderBy: { startDate: 'desc' }
     });

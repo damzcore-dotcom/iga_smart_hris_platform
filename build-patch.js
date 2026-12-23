@@ -1,7 +1,6 @@
 const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
-const archiver = require('archiver');
 
 const rootDir = __dirname;
 const patchDir = path.join(rootDir, 'PATCH_TEMP_NEW');
@@ -16,6 +15,8 @@ console.log('');
 
 (async () => {
   try {
+    const { Archiver: ArchiverClass, ZipArchive } = await import('archiver');
+
     // 1. BUILD FRONTEND & BACKEND
     console.log('── [1/4] Building Frontend ─────────────────────────────');
     execSync('npm run build', { cwd: path.join(rootDir, 'frontend'), stdio: 'inherit' });
@@ -37,24 +38,36 @@ console.log('');
     
     fs.cpSync(path.join(rootDir, 'frontend', 'dist'), path.join(patchDir, 'frontend', 'dist'), { recursive: true });
 
-    // Copy GUI Launcher files
+    // Pastikan app-config.js di dalam Patch_Update.zip untuk client default ke :5000
+    // (dan backend/dist/index.js juga otomatis menyinkronkannya dengan PORT di backend/.env saat nyala)
+    const patchAppCfgPath = path.join(patchDir, 'frontend', 'dist', 'app-config.js');
+    if (fs.existsSync(patchAppCfgPath)) {
+      const patchCfg = fs.readFileSync(patchAppCfgPath, 'utf8').replace(/(window\.location\.hostname\s*\+\s*":)\d+(")/, '$15000$2');
+      fs.writeFileSync(patchAppCfgPath, patchCfg, 'utf8');
+    }
+
+    // Create frontend/package.json so `npm start` works on client side (listening on all LAN/Local IPs 0.0.0.0:5173)
+    const frontendPkg = { name: "smart-attendance-client", version: "1.0.0", scripts: { start: "npx serve -s dist -l tcp://0.0.0.0:5173" } };
+    fs.writeFileSync(path.join(patchDir, 'frontend', 'package.json'), JSON.stringify(frontendPkg, null, 2));
+
+    // Copy GUI Launcher files (optional — for clients that prefer GUI mode)
     fs.copyFileSync(path.join(rootDir, 'app-launcher.js'), path.join(patchDir, 'app-launcher.js'));
     fs.copyFileSync(path.join(rootDir, 'launcher-ui.html'), path.join(patchDir, 'launcher-ui.html'));
 
-    // Create START_APP.bat inside patch
+    // Create START_APP.bat inside patch — MUST match client release pattern!
+    // Uses direct backend+frontend start (not GUI launcher) for compatibility.
     const clientBatContent = `@echo off
-title Smart HRIS Platform
+title Smart Attendance Pro - Launcher
 color 0A
 echo ===================================================
-echo    Smart HRIS Platform - Launcher
+echo    Smart Attendance Pro - Launcher
 echo ===================================================
 echo.
 
 REM Check if .env exists
 if not exist "backend\\.env" (
-  echo [!] File backend\\.env belum ada!
-  echo     Jalankan setup terlebih dahulu:
-  echo     node setup-client.js
+  echo [!] Konfigurasi belum dibuat!
+  echo     Jalankan dulu: node setup-client.js
   echo.
   pause
   exit /b
@@ -66,23 +79,65 @@ call npm install --production --quiet
 echo [2/4] Menyiapkan database...
 call npx prisma generate
 call npx prisma db push
+call node prisma/seed.js
 
 cd ../frontend
 echo [3/4] Menginstall modul frontend...
 call npm install serve --quiet
 
 cd ..
-echo [4/4] Memulai GUI Launcher...
-start "Smart HRIS Launcher" /min cmd /c "node app-launcher.js"
+echo [4/4] Memulai sistem...
+start "Backend - Smart Attendance Pro" cmd /k "cd backend && npm run start:prod"
+start "Frontend - Smart Attendance Pro" cmd /k "cd frontend && npm start"
+
+echo.
+echo ===================================================
+echo   Sistem berhasil dijalankan!
+echo   Buka browser: http://localhost:5173
+echo ===================================================
+pause
+`;
+    fs.writeFileSync(path.join(patchDir, 'START_APP.bat'), clientBatContent);
+
+    // Create optional START_GUI_LAUNCHER.bat (for clients who prefer GUI dashboard)
+    const guiLauncherBat = `@echo off
+title Smart Attendance Pro - GUI Launcher
+color 0B
+echo ===================================================
+echo    Smart Attendance Pro - GUI Launcher
+echo ===================================================
+echo.
+
+REM Check if .env exists
+if not exist "backend\\.env" (
+  echo [!] Konfigurasi belum dibuat!
+  echo     Jalankan dulu: node setup-client.js
+  echo.
+  pause
+  exit /b
+)
+
+cd backend
+echo [1/3] Menginstall modul backend...
+call npm install --production --quiet
+echo [2/3] Menyiapkan database...
+call npx prisma generate
+call npx prisma db push
+call node prisma/seed.js
+
+cd ..
+echo [3/3] Memulai GUI Launcher...
+start "Smart Attendance Pro - GUI Launcher" /min cmd /c "node app-launcher.js"
 
 echo.
 echo ===================================================
 echo   GUI Launcher berhasil dijalankan!
-echo   Layanan absensi dapat dikontrol dari jendela Launcher.
+echo   Buka browser: http://localhost:8000
+echo   Layanan dapat dikontrol dari jendela Launcher.
 echo ===================================================
 timeout /t 5 >nul
 `;
-    fs.writeFileSync(path.join(patchDir, 'START_APP.bat'), clientBatContent);
+    fs.writeFileSync(path.join(patchDir, 'START_GUI_LAUNCHER.bat'), guiLauncherBat);
 
     // Include AI Engine & Docker Compose for Face Recognition
     if (fs.existsSync(path.join(rootDir, 'ai_bridge'))) {
@@ -194,11 +249,17 @@ Langkah-langkah untuk mengaktifkannya di server klien:
     if (fs.existsSync(path.join(rootDir, 'reset-client-data.js'))) {
       fs.cpSync(path.join(rootDir, 'reset-client-data.js'), path.join(patchDir, 'reset-client-data.js'));
     }
+    if (fs.existsSync(path.join(rootDir, 'Caddyfile.hris.example'))) {
+      fs.cpSync(path.join(rootDir, 'Caddyfile.hris.example'), path.join(patchDir, 'Caddyfile.hris.example'));
+    }
+    if (fs.existsSync(path.join(rootDir, 'set-all-fingered.js'))) {
+      fs.cpSync(path.join(rootDir, 'set-all-fingered.js'), path.join(patchDir, 'set-all-fingered.js'));
+    }
 
     // 3. ZIP THE PATCH
     console.log('\n── [4/4] Membuat File ZIP (Patch_Update.zip) ───────────');
     const output = fs.createWriteStream(patchZipPath);
-    const archive = new archiver.ZipArchive({ zlib: { level: 9 } });
+    const archive = new ZipArchive({ zlib: { level: 9 } });
 
     output.on('close', () => {
       // CLEANUP TEMP FOLDER

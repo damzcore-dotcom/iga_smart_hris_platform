@@ -26,6 +26,7 @@ import {
   X
 } from 'lucide-react';
 import { backupAPI, authAPI } from '../../services/api';
+import { getJakartaTodayString } from '../../utils/dateUtils';
 
 const formatBytes = (b) => {
   if (!b) return '0 B';
@@ -167,20 +168,37 @@ const Backup = () => {
     }
   };
 
+  const handleRestoreServerFile = async (name) => {
+    const confirmMsg = `${t('backup.confirmRestore')}\n\nFile: ${name}`;
+    if (!window.confirm(confirmMsg)) return;
+
+    setIsRestoring(true);
+    setRestoreStatus(t('backup.statusProcessingRestore') || 'Memulihkan database dari file server...');
+    try {
+      const res = await backupAPI.restoreServerFile(name);
+      if (res.success) {
+        alert(t('backup.alertSuccessRestore'));
+        window.location.reload();
+      } else {
+        throw new Error(res.message);
+      }
+    } catch (err) {
+      alert(t('backup.alertRestoreFailed', { message: err.message }));
+      setIsRestoring(false);
+      setRestoreStatus(null);
+    }
+  };
+
   const handleExport = async () => {
     setIsExporting(true);
     setExportStatus(t('backup.statusGeneratingBackup') || 'Generating database backup snapshot...');
     try {
-      const data = await backupAPI.export();
-      
-      const jsonString = JSON.stringify(data, null, 2);
-      
-      const blob = new Blob([jsonString], { type: 'application/json' });
+      const blob = await backupAPI.exportBlob();
       const url = URL.createObjectURL(blob);
       
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', `smart_attendance_backup_${new Date().toISOString().split('T')[0]}.json`);
+      link.setAttribute('download', `smart_attendance_backup_${getJakartaTodayString()}.json`);
       document.body.appendChild(link);
       link.click();
       
@@ -196,6 +214,7 @@ const Backup = () => {
 
   const handleRestore = async (e) => {
     const file = e.target.files[0];
+    e.target.value = '';
     if (!file) return;
 
     const confirm = window.confirm(t('backup.confirmRestore'));
@@ -485,6 +504,15 @@ const Backup = () => {
                     <p className="text-xs font-bold text-foreground truncate">{f.name}</p>
                     <p className="text-[10px] text-foreground/50">{new Date(f.createdAt).toLocaleString('id-ID')} · {formatBytes(f.size)}</p>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => handleRestoreServerFile(f.name)}
+                    disabled={isRestoring}
+                    className="p-2 rounded-lg text-foreground/70 hover:bg-amber-50 hover:text-amber-600 transition-all disabled:opacity-40"
+                    title="Pulihkan (Restore) dari file ini"
+                  >
+                    <RefreshCw className="w-4 h-4" />
+                  </button>
                   <button
                     type="button"
                     onClick={() => handleDownloadServerFile(f.name)}

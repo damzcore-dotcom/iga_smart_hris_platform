@@ -1,45 +1,22 @@
 const prisma = require('../prismaClient');
 const XLSX = require('xlsx');
 const { recordAuditLog } = require('./auditLogController');
-const { parsePenaltySettings, getJakartaTimeParts } = require('../utils/lateCalculator');
-const WIB_OFFSET_H = 7;
-
-
+const { parsePenaltySettings, getShiftEndForDate, isRestDay } = require('../utils/lateCalculator');
+const { parseOvertimeSettings, computeOvertimeHours } = require('../utils/overtimeCalculator');
+const { nonBhlWhere, BHL_TOKENS } = require('../utils/deviceSync');
 const { handleControllerError } = require('../middleware/validate');
-// ─── Helper: Calculate Overtime Hours ────────────
+const { toJakartaDateString, getJakartaParts } = require('../utils/timezoneHelper');
 
-const calculateOvertimeHours = (checkIn, checkOut, shiftEndTime) => {
-  if (!checkIn || !checkOut) return 0;
-
-  const [endH, endM] = (shiftEndTime || '17:00').split(':').map(Number);
-  // Jam selesai shift dibangun EKSPLISIT di WIB (lepas dari TZ proses) pada tanggal checkout.
-  const p = getJakartaTimeParts(checkOut);
-  const shiftEnd = new Date(Date.UTC(p.year, p.month - 1, p.day, endH - WIB_OFFSET_H, endM, 0, 0));
-  const co = new Date(checkOut);
-
-  if (co <= shiftEnd) return 0;
-
-  const hours = (co - shiftEnd) / (1000 * 60 * 60);
-  return Math.round(hours * 100) / 100; // Round to 2 decimal
-};
-
-// Tentukan jenis hari untuk lembur: WORKDAY | WEEKEND | HOLIDAY.
-// HOLIDAY = override kalender HOLIDAY; WORKDAY = hari kerja (atau override WORKDAY); selain itu WEEKEND.
-const resolveDayType = (dateObj, workingDaysOfWeek, calendarMap) => {
-  const dateStr = new Date(dateObj).toISOString().split('T')[0];
+// Tentukan jenis hari untuk lembur: WORKDAY | WEEKEND | HOLIDAY (menghormati shift saturdayType & CompanyCalendar).
+const resolveDayType = (dateObj, workingDaysOfWeek, calendarMap, effectiveShift = null) => {
+  const dObj = new Date(dateObj);
+  const dateStr = toJakartaDateString(dObj);
   const ov = calendarMap[dateStr];
   if (ov === 'HOLIDAY') return 'HOLIDAY';
   if (ov === 'WORKDAY') return 'WORKDAY';
-  const dow = new Date(dateObj).getUTCDay();
-  return workingDaysOfWeek.includes(dow) ? 'WORKDAY' : 'WEEKEND';
+  const rest = isRestDay(dObj, { workingDays: workingDaysOfWeek, calendarOverride: ov ? { type: ov } : null, effectiveShift });
+  return rest ? 'WEEKEND' : 'WORKDAY';
 };
-
-// ─── Helper: Format Currency ─────────────────────
-
-const formatRupiah = (num) => {
-  return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(num);
-};
-
 
 // ─── Helper: Calculate BPJS and PPh 21 ─────────────
 
@@ -47,7 +24,6 @@ const calculateBPJS = (baseSalary, emp, opts = {}) => {
   const maxBpjsKesSalary = opts.bpjsKesMax || 12000000;
   const maxJpSalary = opts.jpMax || 10022900;
 
-  // applyAll = hitung BPJS untuk semua karyawan walau nomor kartu belum diisi (mode 'ALL').
   const hasBPJSKes = opts.applyAll || !!(emp.bpjsKesehatan && emp.bpjsKesehatan.trim());
   const hasBPJSTk = opts.applyAll || !!(emp.bpjsTk && emp.bpjsTk.trim());
 
@@ -78,7 +54,7 @@ const calculateBPJS = (baseSalary, emp, opts = {}) => {
   };
 };
 
-const calculatePPh21 = (baseSalary, proRatedSalary, totalAllowances, overtimePay, bpjsResults, emp, opts = {}) => {
+const calculatePPh21 = (baseSalary, proRatedSalary, taxableAllowances, overtimePay, bpjsResults, emp, opts = {}) => {
   const bjRate = opts.biayaJabatanRate != null ? opts.biayaJabatanRate : 0.05;
   const bjMax = opts.biayaJabatanMax != null ? opts.biayaJabatanMax : 500000;
   const ptkpMap = {
@@ -95,7 +71,7 @@ const calculatePPh21 = (baseSalary, proRatedSalary, totalAllowances, overtimePay
   const status = (emp.ptkpStatus || 'TK/0').toUpperCase().replace(/\s+/g, '');
   const ptkp = ptkpMap[status] || ptkpMap['TK/0'];
 
-  const grossIncome = proRatedSalary + totalAllowances + overtimePay +
+  const grossIncome = proRatedSalary + taxableAllowances + overtimePay +
     bpjsResults.bpjsKesEmployer + bpjsResults.jkkEmployer + bpjsResults.jkmEmployer;
 
   const biayaJabatan = Math.min(grossIncome * bjRate, bjMax);
@@ -144,7 +120,6 @@ const calculatePPh21 = (baseSalary, proRatedSalary, totalAllowances, overtimePay
 
 // ─── Helper: Month Names ─────────────────────────
 
-
 const monthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 
 // ─── List Payrolls ───────────────────────────────
@@ -173,7 +148,7 @@ const getAll = async (req, res) => {
 const getById = async (req, res) => {
   try {
     const payroll = await prisma.payroll.findUnique({
-      where: { id: parseInt(req.params.id) },
+      where: { id: parseInt(req.params.id, 10) },
       include: {
         details: {
           orderBy: { employeeName: 'asc' },
@@ -204,91 +179,100 @@ const generate = async (req, res) => {
     }
 
     const [yearStr, monthStr] = period.split('-');
-    const year = parseInt(yearStr);
-    const month = parseInt(monthStr);
+    const year = parseInt(yearStr, 10);
+    const month = parseInt(monthStr, 10);
     const periodName = `${monthNames[month - 1]} ${year}`;
 
     // Get global settings
     const settingsList = await prisma.settings.findMany();
     const { penaltyRules } = parsePenaltySettings(settingsList);
+    const otSettings = parseOvertimeSettings(settingsList);
     const workingDaysSetting = settingsList.find(s => s.key === 'workingDays')?.value || '[1,2,3,4,5]';
     const workingDaysOfWeek = JSON.parse(workingDaysSetting);
-    
-    // CUT-OFF DATE LOGIC
+    const isSaturdayHalfDay = settingsList.find(s => s.key === 'saturdayHalfDay')?.value === 'true';
+    const satCheckoutTime = settingsList.find(s => s.key === 'saturdayCheckoutTime')?.value || '13:00';
+    const timezoneOffset = parseInt(settingsList.find(s => s.key === 'timezoneOffset')?.value || '420', 10);
+
+    // CUT-OFF DATE LOGIC (clamped aman terhadap bulan pendek: Feb 28/29 & bulan 30 hari)
     const cutoffDateSetting = settingsList.find(s => s.key === 'payrollCutoffDate')?.value || '0';
-    const cutoffDay = parseInt(cutoffDateSetting);
+    const cutoffDay = parseInt(cutoffDateSetting, 10);
 
     let startDate, endDate;
     if (cutoffDay > 0 && cutoffDay <= 31) {
-      // e.g. Cutoff = 25. Period May 2026 is from 26 April to 25 May.
       let prevMonth = month - 1;
       let prevYear = year;
       if (prevMonth === 0) {
         prevMonth = 12;
         prevYear -= 1;
       }
-      startDate = new Date(Date.UTC(prevYear, prevMonth - 1, cutoffDay + 1));
-      endDate = new Date(Date.UTC(year, month - 1, cutoffDay, 23, 59, 59, 999));
+      const daysInPrevMonth = new Date(Date.UTC(prevYear, prevMonth, 0)).getUTCDate();
+      const prevCutoffClamped = Math.min(cutoffDay, daysInPrevMonth);
+      startDate = new Date(Date.UTC(prevYear, prevMonth - 1, prevCutoffClamped + 1));
+
+      const daysInCurrMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+      const currCutoffClamped = Math.min(cutoffDay, daysInCurrMonth);
+      endDate = new Date(Date.UTC(year, month - 1, currCutoffClamped, 23, 59, 59, 999));
     } else {
-      // Default: Date range for attendance (1st to end of month)
       startDate = new Date(Date.UTC(year, month - 1, 1));
       endDate = new Date(Date.UTC(year, month, 0, 23, 59, 59, 999));
     }
 
-    // Calculate total working days in period
-    let totalWorkingDays = 0;
+    const startDateStr = toJakartaDateString(startDate);
+    const endDateStr = toJakartaDateString(endDate);
+
     // Get payroll config
     const payrollConfigs = await prisma.payrollConfig.findMany();
     const configObj = {};
     payrollConfigs.forEach(c => { configObj[c.key] = c.value; });
     const cfgNum = (k, def) => { const v = parseFloat(configObj[k]); return isNaN(v) ? def : v; };
 
+    const umkSalary = cfgNum('umkSalary', 0);
+
     // Kalender perusahaan (libur / hari kerja khusus) untuk periode ini → peta tanggal.
     const calendarEntries = await prisma.companyCalendar.findMany({ where: { date: { gte: startDate, lte: endDate } } });
     const calendarMap = {};
-    calendarEntries.forEach(c => { calendarMap[new Date(c.date).toISOString().split('T')[0]] = c.type; });
+    calendarEntries.forEach(c => { calendarMap[toJakartaDateString(new Date(c.date))] = c.type; });
 
-    // Hari kerja: hitung WORKDAY (sesuai workingDays + override WORKDAY), KECUALIKAN libur.
-    // → Sabtu ikut terhitung bila workingDays menyertakannya (#4); hari libur tidak dihitung (#4/#6).
+    // Hari kerja global periode ini (fallback default)
+    let globalWorkingDays = 0;
+    const periodDates = [];
     for (let d = new Date(startDate); d <= endDate; d.setUTCDate(d.getUTCDate() + 1)) {
-      if (resolveDayType(new Date(d), workingDaysOfWeek, calendarMap) === 'WORKDAY') totalWorkingDays++;
+      const cur = new Date(d);
+      periodDates.push(cur);
+      if (resolveDayType(cur, workingDaysOfWeek, calendarMap) === 'WORKDAY') globalWorkingDays++;
     }
 
-    // Get global settings to respect "Auto-Calculate Overtime" toggle
-    const globalSettings = await prisma.settings.findMany();
-    const isGlobalAutoOtEnabled = globalSettings.find(s => s.key === 'autoCalculateOvertime')?.value !== 'false';
-
     const overtimeEnabled = configObj.overtimeEnabled === 'true';
-    const attendancePenaltyEnabled = configObj.attendancePenaltyEnabled !== 'false'; // default true
+    const attendancePenaltyEnabled = configObj.attendancePenaltyEnabled !== 'false';
     const penaltyPerMinute = parseFloat(configObj.penaltyPerMinute) || 0;
 
-    // If globally disabled, force MANUAL mode so it solely relies on SPL inputs
-    const overtimeMode = (!isGlobalAutoOtEnabled) ? 'MANUAL' : (configObj.overtimeMode || 'AUTO'); // AUTO or MANUAL
+    // Unifikasi overtimeMode: prioritaskan PayrollConfig.overtimeMode → Settings.overtimeMode
+    const overtimeMode = (configObj.overtimeMode || otSettings.overtimeMode || 'AUTO').toUpperCase();
 
-    // ── Konfigurasi lembur ──
-    const overtimeFlatMode = configObj.overtimeFlatMode === 'true'; // true = satu multiplier utk semua hari (samaratakan)
+    const overtimeFlatMode = configObj.overtimeFlatMode === 'true';
     const overtimeFlatMultiplier = cfgNum('overtimeFlatMultiplier', 1.5);
     const otDivisor = cfgNum('overtimeHourlyDivisor', 173) || 173;
 
-    // ── Konfigurasi pajak & iuran (configurable, #6/#2/#9) ──
     const pph21Enabled = configObj.pph21Enabled !== 'false';
     const bpjsOpts = { bpjsKesMax: cfgNum('bpjsKesMaxSalary', 12000000), jpMax: cfgNum('jpMaxSalary', 10022900), applyAll: configObj.bpjsApplyMode === 'ALL' };
     const pphOpts = { biayaJabatanRate: cfgNum('biayaJabatanRate', 0.05), biayaJabatanMax: cfgNum('biayaJabatanMaxMonthly', 500000) };
 
-    // Get overtime rules grouped by day type (WORKDAY/WEEKEND/HOLIDAY)
     const overtimeRules = overtimeEnabled ? await prisma.overtimeRule.findMany({ where: { isActive: true }, orderBy: { hourFrom: 'asc' } }) : [];
     const rulesByType = { WORKDAY: [], WEEKEND: [], HOLIDAY: [] };
     overtimeRules.forEach(r => { const t = (r.dayType || 'WORKDAY').toUpperCase(); if (rulesByType[t]) rulesByType[t].push(r); });
 
-    // Harga lembur 1 hari sesuai JENIS HARI (tiered per jam). Bila flat-mode → satu multiplier untuk semua.
     const priceOvertimeDay = (hours, dayType, baseSalary) => {
       if (hours <= 0 || baseSalary <= 0) return 0;
       const hourlyRate = baseSalary / otDivisor;
       if (overtimeFlatMode) return hours * hourlyRate * overtimeFlatMultiplier;
       const rules = rulesByType[dayType] && rulesByType[dayType].length ? rulesByType[dayType] : null;
       if (!rules) {
-        const m = dayType === 'WORKDAY' ? 1.5 : 2; // fallback wajar bila rule jenis hari belum diisi
-        return hours * hourlyRate * m;
+        if (dayType === 'WORKDAY') {
+          const h1 = Math.min(1, hours);
+          const hRest = Math.max(0, hours - 1);
+          return (h1 * 1.5 + hRest * 2.0) * hourlyRate;
+        }
+        return hours * hourlyRate * 2;
       }
       let remaining = hours, pay = 0;
       for (const rule of rules) {
@@ -298,11 +282,11 @@ const generate = async (req, res) => {
         if (applic > 0) { pay += applic * hourlyRate * rule.multiplier; remaining -= applic; }
         if (remaining <= 0) break;
       }
-      if (remaining > 0) pay += remaining * hourlyRate * rules[rules.length - 1].multiplier; // sisa pakai tier terakhir
+      if (remaining > 0) pay += remaining * hourlyRate * rules[rules.length - 1].multiplier;
       return pay;
     };
 
-    // Get employees: ACTIVE + TERMINATED (who have attendance in this period for pending salary)
+    // Karyawan reguler (pakai nonBhlWhere agar NULL tidak terbuang & kecualikan salary.employmentType HARIAN agar tak dobel bayar)
     const employees = await prisma.employee.findMany({
       where: {
         AND: [
@@ -312,11 +296,12 @@ const generate = async (req, res) => {
               { attendance: { some: { date: { gte: startDate, lte: endDate } } } }
             ]
           },
+          nonBhlWhere(),
           {
-            employmentStatus: { notIn: ['HARIAN', 'Harian', 'BHL', 'DAILY', 'harian', 'bhl', 'daily'] }
-          },
-          {
-            salaryCategory: { notIn: ['HARIAN', 'Harian', 'BHL', 'DAILY', 'harian', 'bhl', 'daily'] }
+            OR: [
+              { salary: null },
+              { salary: { employmentType: { notIn: BHL_TOKENS } } }
+            ]
           }
         ]
       },
@@ -327,26 +312,21 @@ const generate = async (req, res) => {
       },
     });
 
-    // Get all salary components and position allowances
-    const components = await prisma.salaryComponent.findMany({ where: { isActive: true }, orderBy: { sortOrder: 'asc' } });
-    const positionAllowances = await prisma.positionAllowance.findMany();
-
-    // Fetch all approved reimbursement claims that haven't been processed in payroll yet
-    const approvedClaims = await prisma.reimbursementClaim.findMany({
-      where: {
-        employeeId: { in: employees.map(e => e.id) },
-        status: 'APPROVED',
-        payrollId: null
-      }
-    });
-
-    // PRE-FETCH ALL ATTENDANCE (O(1) lookup map to avoid N+1 queries)
-    const allAttendances = await prisma.attendance.findMany({
-      where: {
-        date: { gte: startDate, lte: endDate },
-        employeeId: { in: employees.map(e => e.id) }
-      }
-    });
+    const empIds = employees.map(e => e.id);
+    const [components, positionAllowances, approvedClaims, allAttendances, allShiftOverrides] = await Promise.all([
+      prisma.salaryComponent.findMany({ where: { isActive: true }, orderBy: { sortOrder: 'asc' } }),
+      prisma.positionAllowance.findMany(),
+      prisma.reimbursementClaim.findMany({
+        where: { employeeId: { in: empIds }, status: 'APPROVED', payrollId: null }
+      }),
+      prisma.attendance.findMany({
+        where: { date: { gte: startDate, lte: endDate }, employeeId: { in: empIds } }
+      }),
+      prisma.employeeShiftOverride.findMany({
+        where: { employeeId: { in: empIds }, startDate: { lte: endDate }, endDate: { gte: startDate } },
+        include: { shift: true }
+      }),
+    ]);
 
     const attendanceMap = {};
     allAttendances.forEach(a => {
@@ -354,116 +334,204 @@ const generate = async (req, res) => {
       attendanceMap[a.employeeId].push(a);
     });
 
+    const shiftOvMap = new Map();
+    for (const ov of allShiftOverrides) {
+      let cur = new Date(ov.startDate);
+      const endOv = new Date(ov.endDate);
+      while (cur <= endOv) {
+        shiftOvMap.set(`${ov.employeeId}_${toJakartaDateString(cur)}`, ov.shift);
+        cur.setUTCDate(cur.getUTCDate() + 1);
+      }
+    }
+
     const details = [];
+    const processedClaimIds = [];
     let totalGross = 0, totalDeductions = 0, totalNet = 0, totalOvertimePay = 0;
 
     for (const emp of employees) {
-      const salary = emp.salary;
-      if (!salary) continue; // Skip employees without salary config
+      const normCategory = String(emp.salaryCategory || 'UMK/UMR').trim().toUpperCase();
+      const isUmkCategory = normCategory.includes('UMK') || normCategory.includes('UMR');
+      const isAllIn = normCategory.replace(/\s+/g, '') === 'ALLIN';
 
-      // Get attendance for this employee in the period from Memory Map (O(1))
+      // Hubungkan setting umkSalary untuk karyawan UMK/UMR yang belum di-assign EmployeeSalary
+      let salary = emp.salary;
+      if (!salary) {
+        if (isUmkCategory && umkSalary > 0) {
+          salary = {
+            employmentType: (emp.employmentStatus || '').toUpperCase().includes('KONTRAK') || (emp.employmentStatus || '').toUpperCase().includes('PKWT') ? 'KONTRAK' : 'TETAP',
+            salaryType: 'MONTHLY',
+            baseSalary: umkSalary,
+            dailyRate: null,
+            components: [],
+          };
+        } else {
+          continue; // Skip karyawan tanpa konfigurasi gaji dan tanpa fallback UMK
+        }
+      } else if (isUmkCategory && (!salary.baseSalary || salary.baseSalary <= 0) && umkSalary > 0 && salary.salaryType !== 'DAILY') {
+        salary = { ...salary, baseSalary: umkSalary };
+      }
+
+      const baseSalary = salary.baseSalary || 0;
       const attendanceRecords = attendanceMap[emp.id] || [];
 
-      // Calculate claims reimbursement if any
-      const empClaims = approvedClaims.filter(c => c.employeeId === emp.id);
-      const totalClaimsAmount = empClaims.reduce((sum, c) => sum + c.amount, 0);
+      // Hitung hari kerja efektif per-karyawan (menghormati shift saturdayType, joinDate, dan terminationDate)
+      const joinStr = emp.joinDate ? toJakartaDateString(emp.joinDate) : null;
+      const termStr = emp.terminationDate ? toJakartaDateString(emp.terminationDate) : null;
+      let empPeriodWorkingDays = 0;
+      let empEligibleWorkingDays = 0;
+      for (const curDate of periodDates) {
+        const dStr = toJakartaDateString(curDate);
+        const effShift = shiftOvMap.get(`${emp.id}_${dStr}`) || emp.shift || null;
+        if (resolveDayType(curDate, workingDaysOfWeek, calendarMap, effShift) === 'WORKDAY') {
+          empPeriodWorkingDays++;
+          if ((!joinStr || dStr >= joinStr) && (!termStr || dStr <= termStr)) {
+            empEligibleWorkingDays++;
+          }
+        }
+      }
+      const totalWorkingDays = empPeriodWorkingDays > 0 ? empPeriodWorkingDays : globalWorkingDays;
 
-      // Calculate attendance stats
-      let daysPresent = 0, daysAbsent = 0, daysLate = 0, totalLateMinutes = 0;
+      // Claims hanya dicatat untuk karyawan yang benar-benar diproses masuk payroll!
+      const empClaims = approvedClaims.filter(c => c.employeeId === emp.id);
+      const totalClaimsAmount = empClaims.reduce((sum, c) => sum + Math.round(c.amount || 0), 0);
+      empClaims.forEach(c => processedClaimIds.push(c.id));
+
+      let daysPresent = 0, daysPaidLeave = 0, daysAbsent = 0, daysLate = 0, totalLateMinutes = 0;
       let overtimeHoursTotal = 0;
-      let overtimePay = 0; // dihargai PER HARI sesuai jenis hari (#1)
+      let overtimePay = 0;
 
       attendanceRecords.forEach(a => {
-        const dayType = resolveDayType(a.date, workingDaysOfWeek, calendarMap);
+        const dStr = toJakartaDateString(a.date);
+        // Abaikan absen di luar masa aktif karyawan (sebelum joinDate / sesudah terminationDate)
+        if (joinStr && dStr < joinStr) return;
+        if (termStr && dStr > termStr) return;
+
+        const effShift = shiftOvMap.get(`${emp.id}_${dStr}`) || emp.shift || null;
+        const dayType = resolveDayType(a.date, workingDaysOfWeek, calendarMap, effShift);
         const isWorkingDay = dayType === 'WORKDAY';
 
-        if (['PRESENT', 'LATE'].includes(a.status)) {
+        if (['PRESENT', 'LATE', 'EARLY_DEPARTURE'].includes(a.status)) {
           daysPresent++;
-          if (a.status === 'LATE') {
+          if (a.status === 'LATE' || (a.status === 'EARLY_DEPARTURE' && (a.lateMinutes || 0) > 0)) {
             daysLate++;
             totalLateMinutes += a.lateMinutes || 0;
           }
+        } else if (a.status === 'HALF_DAY') {
+          daysPresent += 0.5;
+        } else if (['SAKIT', 'IZIN', 'CUTI', 'HOLIDAY'].includes(a.status)) {
+          if (isWorkingDay) daysPaidLeave++;
         } else if (a.status === 'MANGKIR') {
-          // Mangkir → potong sesuai setting keterlambatan (Rule 1: tanpa finger masuk, Rule 3: tanpa pulang)
-          const penaltyMinutes = !a.checkIn ? penaltyRules.rule1Minutes : penaltyRules.rule3Minutes;
+          const penaltyMinutes = (a.lateMinutes || 0) > 0
+            ? a.lateMinutes
+            : (!a.checkIn ? penaltyRules.rule1Minutes : penaltyRules.rule3Minutes);
           totalLateMinutes += penaltyMinutes;
           daysLate++;
-        } else if (['ABSENT'].includes(a.status) && isWorkingDay) {
-          daysAbsent++;
+        } else if (a.status === 'ABSENT' && isWorkingDay) {
+          // Jangan hukum placeholder SPL hari non-kerja/pra-scan
+          if (!(a.mode === 'Manual (SPL)' && !a.checkIn && !a.checkOut && (a.overtimeHours || 0) > 0)) {
+            daysAbsent++;
+          }
         }
 
-        // Lembur dihitung & DIHARGAI PER HARI menurut jenis hari (kerja/akhir pekan/libur).
-        if (overtimeEnabled && emp.shift) {
+        // Lembur: ALL IN tidak pernah mendapat upah lembur. SPL manual (a.overtimeHours > 0) tetap berlaku walau emp.shift null.
+        if (overtimeEnabled && !isAllIn) {
           let otHours = 0;
-          const isAllIn = emp.salaryCategory && emp.salaryCategory.replace(/\s+/g, '').toUpperCase() === 'ALLIN';
-
-          if (overtimeMode === 'MANUAL' || a.overtimeHours > 0) {
+          if (overtimeMode === 'MANUAL' || (a.overtimeHours || 0) > 0) {
             otHours = a.overtimeHours || 0;
-          } else if (a.checkOut && !isAllIn && ['PRESENT', 'LATE'].includes(a.status)) {
-            // ALL IN category does not get automatic overtime
-            otHours = calculateOvertimeHours(a.checkIn, a.checkOut, emp.shift.endTime);
+          } else if (a.checkIn && a.checkOut && effShift && ['PRESENT', 'LATE', 'EARLY_DEPARTURE'].includes(a.status)) {
+            const shiftStart = effShift.startTime || '08:00';
+            const shiftEnd = getShiftEndForDate(effShift, new Date(a.date), { isSaturdayHalfDay, satCheckoutTime });
+            otHours = computeOvertimeHours({
+              checkIn: a.checkIn,
+              checkOut: a.checkOut,
+              dateObj: a.date,
+              shiftStart,
+              shiftEnd,
+              restDay: !isWorkingDay,
+              effectiveShift: effShift,
+              otSettings,
+              timezoneOffset,
+              monthSoFar: overtimeHoursTotal,
+            });
           }
           if (otHours > 0) {
             overtimeHoursTotal += otHours;
-            overtimePay += priceOvertimeDay(otHours, dayType, salary.baseSalary || 0);
+            overtimePay += priceOvertimeDay(otHours, dayType, baseSalary);
           }
         }
-        // SAKIT, IZIN, CUTI, HOLIDAY are not penalized
       });
 
-      // Calculate salary
-      let baseSalary = salary.baseSalary || 0;
+      // Hitung Gaji Pokok Pro-Rata
       let proRatedSalary = 0;
-
       if (salary.salaryType === 'DAILY') {
-        // Daily worker: dailyRate × daysPresent
         const rate = salary.dailyRate || 0;
         proRatedSalary = rate * daysPresent;
-      } else {
-        // Monthly worker: full salary if present enough, pro-rata if absent
-        if (emp.status !== 'ACTIVE' && totalWorkingDays > 0) {
-          // Gaji Gantung (Resign/Keluar): Dibayar pro-rata sesuai hari kehadiran aktual
-          proRatedSalary = (baseSalary / totalWorkingDays) * daysPresent;
-        } else if (totalWorkingDays > 0 && daysAbsent > 0) {
-          proRatedSalary = baseSalary * (1 - (daysAbsent / totalWorkingDays));
+      } else if (totalWorkingDays > 0) {
+        if (emp.status !== 'ACTIVE') {
+          // Karyawan keluar/resign: dibayar pro-rata berdasarkan kehadiran + cuti/sakit/libur berbayar
+          const paidDays = Math.min(totalWorkingDays, daysPresent + daysPaidLeave);
+          proRatedSalary = (baseSalary / totalWorkingDays) * paidDays;
+        } else if (joinStr && joinStr > startDateStr && empEligibleWorkingDays < totalWorkingDays) {
+          // Karyawan baru masuk di tengah periode: pro-rata berdasarkan hari wajib kerja pasca joinDate minus alpa
+          const effectiveWorked = Math.max(0, empEligibleWorkingDays - daysAbsent);
+          proRatedSalary = (baseSalary / totalWorkingDays) * effectiveWorked;
+        } else if (daysAbsent > 0) {
+          proRatedSalary = baseSalary * Math.max(0, 1 - (daysAbsent / totalWorkingDays));
         } else {
           proRatedSalary = baseSalary;
         }
+      } else {
+        proRatedSalary = baseSalary;
       }
 
-      // Calculate allowances and deductions from components
-      const empComponents = salary.components || [];
+      const rProRatedSalary = Math.round(proRatedSalary);
+      const rOvertimePay = Math.round(overtimePay);
+
+      // Helper komponen tunjangan/potongan
+      const empComponents = Array.isArray(salary.components) ? salary.components : [];
+      const empAllowances = empComponents.filter(c => {
+        const def = components.find(comp => comp.id === c.componentId || comp.name === c.name);
+        return def ? def.type === 'ALLOWANCE' : c.type === 'ALLOWANCE';
+      });
+      const empDeductionMap = new Map();
+      empComponents.forEach(c => {
+        const def = components.find(comp => comp.id === c.componentId || comp.name === c.name);
+        if (def && def.type === 'DEDUCTION') {
+          empDeductionMap.set(def.name, c);
+        }
+      });
+
       const allowanceList = [];
       const deductionList = [];
-      
+
       const applyComponentLogic = (compDefinition, nominalValue) => {
         let finalValue = nominalValue;
         if (compDefinition.type === 'ALLOWANCE') {
           if (compDefinition.calculationType === 'PER_ATTENDANCE') {
             finalValue = nominalValue * daysPresent;
           } else if (compDefinition.calculationType === 'CONDITIONAL') {
-            // E.g. perfect attendance condition
             if (daysAbsent > 0 || daysLate > 0) finalValue = 0;
           }
         }
-        return finalValue;
+        return Math.round(finalValue);
       };
 
-      // 1. Calculate Allowances
-      if (empComponents.length > 0) {
-        empComponents.forEach(c => {
-          const compDef = components.find(comp => comp.name === c.name);
+      // 1. Allowances (gunakan compDef.isFixed agar tunjangan persentase custom tidak jadi Rp 5)
+      if (empAllowances.length > 0) {
+        empAllowances.forEach(c => {
+          const compDef = components.find(comp => comp.id === c.componentId || comp.name === c.name);
           if (!compDef || compDef.type !== 'ALLOWANCE') return;
 
-          let value = c.isFixed !== false ? (c.value || 0) : (baseSalary * (c.value || 0) / 100);
-          value = applyComponentLogic(compDef, value);
-          allowanceList.push({ name: c.name, value });
+          const rawVal = Number(c.value) || 0;
+          const baseVal = compDef.isFixed ? rawVal : (baseSalary * rawVal / 100);
+          const value = applyComponentLogic(compDef, baseVal);
+          allowanceList.push({ name: compDef.name, value, isTaxable: compDef.isTaxable === true });
         });
       } else {
         components.forEach(c => {
           if (c.type !== 'ALLOWANCE') return;
           let nominalValue = c.isFixed ? c.defaultValue : (baseSalary * c.defaultValue / 100);
-          
+
           if (emp.position) {
             const matrixOverride = positionAllowances.find(pa => pa.position === emp.position && pa.salaryComponentId === c.id);
             if (matrixOverride) {
@@ -472,91 +540,66 @@ const generate = async (req, res) => {
           }
 
           const finalValue = applyComponentLogic(c, nominalValue);
-          allowanceList.push({ name: c.name, value: finalValue });
+          allowanceList.push({ name: c.name, value: finalValue, isTaxable: c.isTaxable === true });
         });
       }
 
-      // 2. Lembur (overtimePay) sudah dihitung PER HARI di loop absensi di atas (sesuai jenis hari).
-
-      // 3. Calculate BPJS and PPh 21 (configurable)
+      // 2. BPJS & PPh 21 (hanya tunjangan isTaxable === true yang masuk penghasilan bruto PPh 21)
       const bpjsResults = calculateBPJS(baseSalary, emp, bpjsOpts);
-      const totalAllowancesExcludingReimbursement = allowanceList.reduce((sum, a) => sum + a.value, 0);
+      const taxableAllowances = allowanceList
+        .filter(a => a.isTaxable)
+        .reduce((sum, a) => sum + a.value, 0);
       const pph21Value = pph21Enabled
-        ? calculatePPh21(baseSalary, proRatedSalary, totalAllowancesExcludingReimbursement, overtimePay, bpjsResults, emp, pphOpts)
+        ? calculatePPh21(baseSalary, rProRatedSalary, taxableAllowances, rOvertimePay, bpjsResults, emp, pphOpts)
         : 0;
 
-      // 4. Calculate Deductions
-      if (empComponents.length > 0) {
-        empComponents.forEach(c => {
-          const compDef = components.find(comp => comp.name === c.name);
-          if (!compDef || compDef.type !== 'DEDUCTION') return;
+      // 3. Deductions — SELALU jalankan komponen potongan global (BPJS Kes, JHT, JP, PPh 21, dll.)
+      // meskipun karyawan memiliki custom allowances di EmployeeSalary.components!
+      components.forEach(compDef => {
+        if (compDef.type !== 'DEDUCTION') return;
+        const customOverride = empDeductionMap.get(compDef.name);
 
-          let value = 0;
-          if (c.name === 'BPJS Kesehatan') {
-            value = bpjsResults.bpjsKesEmployee;
-          } else if (c.name === 'BPJS Ketenagakerjaan (JHT)') {
-            value = bpjsResults.jhtEmployee;
-          } else if (c.name === 'BPJS Ketenagakerjaan (JP)') {
-            value = bpjsResults.jpEmployee;
-          } else if (c.name === 'PPh 21') {
-            value = pph21Value;
-          } else {
-            value = c.isFixed !== false ? (c.value || 0) : (baseSalary * (c.value || 0) / 100);
-            value = applyComponentLogic(compDef, value);
-          }
+        let value = 0;
+        if (compDef.name === 'BPJS Kesehatan') {
+          value = bpjsResults.bpjsKesEmployee;
+        } else if (compDef.name === 'BPJS Ketenagakerjaan (JHT)') {
+          value = bpjsResults.jhtEmployee;
+        } else if (compDef.name === 'BPJS Ketenagakerjaan (JP)') {
+          value = bpjsResults.jpEmployee;
+        } else if (compDef.name === 'PPh 21') {
+          value = pph21Value;
+        } else {
+          const rawVal = customOverride !== undefined ? (Number(customOverride.value) || 0) : compDef.defaultValue;
+          const baseVal = compDef.isFixed ? rawVal : (baseSalary * rawVal / 100);
+          value = applyComponentLogic(compDef, baseVal);
+        }
 
-          deductionList.push({ name: c.name, value });
-        });
-      } else {
-        components.forEach(c => {
-          if (c.type !== 'DEDUCTION') return;
+        deductionList.push({ name: compDef.name, value: Math.round(value) });
+      });
 
-          let value = 0;
-          if (c.name === 'BPJS Kesehatan') {
-            value = bpjsResults.bpjsKesEmployee;
-          } else if (c.name === 'BPJS Ketenagakerjaan (JHT)') {
-            value = bpjsResults.jhtEmployee;
-          } else if (c.name === 'BPJS Ketenagakerjaan (JP)') {
-            value = bpjsResults.jpEmployee;
-          } else if (c.name === 'PPh 21') {
-            value = pph21Value;
-          } else {
-            let nominalValue = c.isFixed ? c.defaultValue : (baseSalary * c.defaultValue / 100);
-            value = applyComponentLogic(c, nominalValue);
-          }
-
-          deductionList.push({ name: c.name, value });
-        });
-      }
-
-      // Append reimbursement to allowances if any
+      // Bersihkan properti internal isTaxable sebelum disimpan ke JSON slip
+      const cleanAllowances = allowanceList.map(({ name, value }) => ({ name, value }));
       if (totalClaimsAmount > 0) {
-        allowanceList.push({ name: 'Reimbursement', value: totalClaimsAmount });
+        cleanAllowances.push({ name: 'Reimbursement', value: totalClaimsAmount });
       }
 
-      const totalAllowances = allowanceList.reduce((sum, a) => sum + a.value, 0);
+      const totalAllowances = cleanAllowances.reduce((sum, a) => sum + a.value, 0);
       const totalDeductionComponents = deductionList.reduce((sum, d) => sum + d.value, 0);
 
-      // Attendance penalty (potongan keterlambatan)
       let attendancePenalty = 0;
       if (attendancePenaltyEnabled && totalLateMinutes > 0 && penaltyPerMinute > 0) {
-        attendancePenalty = totalLateMinutes * penaltyPerMinute;
+        attendancePenalty = Math.round(totalLateMinutes * penaltyPerMinute);
       }
 
-      const grossPay = proRatedSalary + totalAllowances + overtimePay;
-      const totalDeductionAmount = totalDeductionComponents + attendancePenalty;
-      const netPay = Math.max(0, grossPay - totalDeductionAmount); // #7: netto tidak boleh negatif
-
-      // Bulatkan sekali; total diakumulasi dari nilai yang SUDAH dibulatkan (#8: konsisten dgn rincian).
-      const rGross = Math.round(grossPay);
-      const rDeduction = Math.round(totalDeductionAmount);
-      const rNet = Math.round(netPay);
-      const rOvertime = Math.round(overtimePay);
+      // Hitung dari komponen yang sudah bulat agar Gross - Total Potongan === Net Pay persis (nol selisih Rp 1)
+      const rGross = rProRatedSalary + totalAllowances + rOvertimePay;
+      const rDeduction = totalDeductionComponents + attendancePenalty;
+      const rNet = Math.max(0, rGross - rDeduction);
 
       totalGross += rGross;
       totalDeductions += rDeduction;
       totalNet += rNet;
-      totalOvertimePay += rOvertime;
+      totalOvertimePay += rOvertimePay;
 
       details.push({
         employeeId: emp.id,
@@ -566,61 +609,59 @@ const generate = async (req, res) => {
         employmentType: salary.employmentType,
         salaryType: salary.salaryType,
         workingDays: totalWorkingDays,
-        daysPresent,
+        daysPresent: Math.round(daysPresent * 100) / 100,
         daysAbsent,
         daysLate,
         totalLateMinutes,
         baseSalary,
-        proRatedSalary: Math.round(proRatedSalary),
-        allowances: allowanceList,
+        proRatedSalary: rProRatedSalary,
+        allowances: cleanAllowances,
         deductions: deductionList,
-        attendancePenalty: Math.round(attendancePenalty),
-        overtimeHours: overtimeHoursTotal,
-        overtimePay: rOvertime,
+        attendancePenalty,
+        overtimeHours: Math.round(overtimeHoursTotal * 100) / 100,
+        overtimePay: rOvertimePay,
         grossPay: rGross,
         totalDeduction: rDeduction,
         netPay: rNet,
       });
     }
 
-    // Delete existing cancelled payroll if any
-    if (existing && existing.status === 'CANCELLED') {
-      await prisma.reimbursementClaim.updateMany({ where: { payrollId: existing.id }, data: { payrollId: null } });
-      await prisma.payrollDetail.deleteMany({ where: { payrollId: existing.id } });
-      await prisma.payroll.delete({ where: { id: existing.id } });
-    }
+    // Simpan Payroll & tautkan hanya klaim milik karyawan yang benar-benar terproses dalam satu transaksi
+    const payroll = await prisma.$transaction(async (tx) => {
+      if (existing && existing.status === 'CANCELLED') {
+        await tx.reimbursementClaim.updateMany({ where: { payrollId: existing.id }, data: { payrollId: null } });
+        await tx.payrollDetail.deleteMany({ where: { payrollId: existing.id } });
+        await tx.payroll.delete({ where: { id: existing.id } });
+      }
 
-    // Create payroll with details
-    const payroll = await prisma.payroll.create({
-      data: {
-        period,
-        periodName,
-        status: 'DRAFT',
-        totalEmployees: details.length,
-        totalGross: Math.round(totalGross),
-        totalDeductions: Math.round(totalDeductions),
-        totalNet: Math.round(totalNet),
-        totalOvertime: Math.round(totalOvertimePay),
-        generatedBy: req.user?.username || 'System',
-        notes: notes || null,
-        details: {
-          create: details,
-        },
-      },
-      include: { details: true },
-    });
-
-    // Link the processed claims to this payroll
-    if (approvedClaims.length > 0) {
-      await prisma.reimbursementClaim.updateMany({
-        where: {
-          id: { in: approvedClaims.map(c => c.id) }
-        },
+      const created = await tx.payroll.create({
         data: {
-          payrollId: payroll.id
-        }
+          period,
+          periodName,
+          status: 'DRAFT',
+          totalEmployees: details.length,
+          totalGross,
+          totalDeductions,
+          totalNet,
+          totalOvertime: totalOvertimePay,
+          generatedBy: req.user?.username || 'System',
+          notes: notes || null,
+          details: {
+            create: details,
+          },
+        },
+        include: { details: true },
       });
-    }
+
+      if (processedClaimIds.length > 0) {
+        await tx.reimbursementClaim.updateMany({
+          where: { id: { in: processedClaimIds } },
+          data: { payrollId: created.id },
+        });
+      }
+
+      return created;
+    });
 
     res.status(201).json({
       success: true,
@@ -632,7 +673,7 @@ const generate = async (req, res) => {
       recordAuditLog({
         userId: req.user.id, username: req.user.username, role: req.user.role,
         action: 'CREATE', entity: 'Payroll', entityId: payroll.id,
-        details: { period, totalEmployees: details.length, totalNet: Math.round(totalNet) },
+        details: { period, totalEmployees: details.length, totalNet },
         ipAddress: req.ip,
       });
     }
@@ -646,12 +687,13 @@ const generate = async (req, res) => {
 
 const submitForApproval = async (req, res) => {
   try {
-    const payroll = await prisma.payroll.findUnique({ where: { id: parseInt(req.params.id) } });
+    const id = parseInt(req.params.id, 10);
+    const payroll = await prisma.payroll.findUnique({ where: { id } });
     if (!payroll) return res.status(404).json({ success: false, message: 'Payroll not found' });
     if (payroll.status !== 'DRAFT') return res.status(400).json({ success: false, message: 'Only DRAFT payroll can be submitted' });
 
     const updated = await prisma.payroll.update({
-      where: { id: parseInt(req.params.id) },
+      where: { id },
       data: { status: 'AWAITING_APPROVAL' },
     });
 
@@ -665,12 +707,13 @@ const submitForApproval = async (req, res) => {
 
 const approve = async (req, res) => {
   try {
-    const payroll = await prisma.payroll.findUnique({ where: { id: parseInt(req.params.id) } });
+    const id = parseInt(req.params.id, 10);
+    const payroll = await prisma.payroll.findUnique({ where: { id } });
     if (!payroll) return res.status(404).json({ success: false, message: 'Payroll not found' });
     if (payroll.status !== 'AWAITING_APPROVAL') return res.status(400).json({ success: false, message: 'Payroll is not awaiting approval' });
 
     const updated = await prisma.payroll.update({
-      where: { id: parseInt(req.params.id) },
+      where: { id },
       data: {
         status: 'APPROVED',
         approvedBy: req.user?.username || 'Director',
@@ -688,18 +731,27 @@ const approve = async (req, res) => {
 
 const reject = async (req, res) => {
   try {
-    const { rejectionNote } = req.body;
-    const payroll = await prisma.payroll.findUnique({ where: { id: parseInt(req.params.id) } });
+    const id = parseInt(req.params.id, 10);
+    const rejectionNote = req.body.rejectionNote || req.body.note || null;
+    const payroll = await prisma.payroll.findUnique({ where: { id } });
     if (!payroll) return res.status(404).json({ success: false, message: 'Payroll not found' });
     if (payroll.status !== 'AWAITING_APPROVAL') return res.status(400).json({ success: false, message: 'Payroll is not awaiting approval' });
 
-    const updated = await prisma.payroll.update({
-      where: { id: parseInt(req.params.id) },
-      data: {
-        status: 'REJECTED',
-        rejectedBy: req.user?.username || 'Director',
-        rejectionNote: rejectionNote || null,
-      },
+    const updated = await prisma.$transaction(async (tx) => {
+      const upd = await tx.payroll.update({
+        where: { id },
+        data: {
+          status: 'REJECTED',
+          rejectedBy: req.user?.username || 'Director',
+          rejectionNote,
+        },
+      });
+      // Lepaskan klaim reimbursement yang tertaut agar tidak terkunci permanen bila payroll ditolak
+      await tx.reimbursementClaim.updateMany({
+        where: { payrollId: id },
+        data: { payrollId: null },
+      });
+      return upd;
     });
 
     res.json({ success: true, message: 'Payroll rejected', data: updated });
@@ -712,12 +764,13 @@ const reject = async (req, res) => {
 
 const finalize = async (req, res) => {
   try {
-    const payroll = await prisma.payroll.findUnique({ where: { id: parseInt(req.params.id) } });
+    const id = parseInt(req.params.id, 10);
+    const payroll = await prisma.payroll.findUnique({ where: { id } });
     if (!payroll) return res.status(404).json({ success: false, message: 'Payroll not found' });
     if (payroll.status !== 'APPROVED') return res.status(400).json({ success: false, message: 'Only APPROVED payroll can be finalized' });
 
     const updated = await prisma.payroll.update({
-      where: { id: parseInt(req.params.id) },
+      where: { id },
       data: { status: 'COMPLETED' },
     });
 
@@ -731,19 +784,21 @@ const finalize = async (req, res) => {
 
 const cancel = async (req, res) => {
   try {
-    const payroll = await prisma.payroll.findUnique({ where: { id: parseInt(req.params.id) } });
+    const id = parseInt(req.params.id, 10);
+    const payroll = await prisma.payroll.findUnique({ where: { id } });
     if (!payroll) return res.status(404).json({ success: false, message: 'Payroll not found' });
     if (payroll.status === 'COMPLETED') return res.status(400).json({ success: false, message: 'Cannot cancel completed payroll' });
 
-    const updated = await prisma.payroll.update({
-      where: { id: parseInt(req.params.id) },
-      data: { status: 'CANCELLED' },
-    });
-
-    // Unlink any reimbursement claims associated with this cancelled payroll
-    await prisma.reimbursementClaim.updateMany({
-      where: { payrollId: parseInt(req.params.id) },
-      data: { payrollId: null }
+    const updated = await prisma.$transaction(async (tx) => {
+      const upd = await tx.payroll.update({
+        where: { id },
+        data: { status: 'CANCELLED' },
+      });
+      await tx.reimbursementClaim.updateMany({
+        where: { payrollId: id },
+        data: { payrollId: null },
+      });
+      return upd;
     });
 
     res.json({ success: true, message: 'Payroll cancelled', data: updated });
@@ -757,7 +812,7 @@ const cancel = async (req, res) => {
 const exportExcel = async (req, res) => {
   try {
     const payroll = await prisma.payroll.findUnique({
-      where: { id: parseInt(req.params.id) },
+      where: { id: parseInt(req.params.id, 10) },
       include: { details: { orderBy: { department: 'asc' } } },
     });
     if (!payroll) return res.status(404).json({ success: false, message: 'Payroll not found' });
@@ -772,7 +827,6 @@ const exportExcel = async (req, res) => {
 
     const wb = XLSX.utils.book_new();
 
-    // Summary sheet
     const summaryTitle = isIndo ? 'REKAP PAYROLL' : isKo ? '급여 요약 보고서' : isZh ? '薪资汇总表' : 'PAYROLL SUMMARY';
     const summaryData = [
       ...(isDemo ? [watermarkRow, []] : []),
@@ -789,7 +843,6 @@ const exportExcel = async (req, res) => {
     const summarySheet = XLSX.utils.aoa_to_sheet(summaryData);
     XLSX.utils.book_append_sheet(wb, summarySheet, isIndo ? 'Ringkasan' : isKo ? '요약' : isZh ? '摘要' : 'Summary');
 
-    // Detail sheet
     const headerRow = isIndo ? [
       'No', 'NIK', 'Nama', 'Departemen', 'Tipe', 'Hari Kerja', 'Hadir', 'Absen',
       'Terlambat', 'Menit Telat', 'Gaji Pokok', 'Gaji Pro-Rata', 'Tunjangan',
@@ -834,7 +887,6 @@ const exportExcel = async (req, res) => {
     ];
     const detailSheet = XLSX.utils.aoa_to_sheet(detailRows);
 
-    // Set column widths
     detailSheet['!cols'] = [
       { wch: 4 }, { wch: 10 }, { wch: 25 }, { wch: 15 }, { wch: 10 },
       { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 10 },
@@ -863,8 +915,8 @@ const getSlip = async (req, res) => {
 
     const detail = await prisma.payrollDetail.findFirst({
       where: {
-        payrollId: parseInt(id),
-        employeeId: parseInt(empId),
+        payrollId: parseInt(id, 10),
+        employeeId: parseInt(empId, 10),
       },
       include: {
         payroll: true,
@@ -873,7 +925,6 @@ const getSlip = async (req, res) => {
 
     if (!detail) return res.status(404).json({ success: false, message: 'Slip gaji not found' });
 
-    // Get company info
     const settings = await prisma.settings.findMany({
       where: { key: { in: ['companyName', 'companyAddress'] } },
     });
@@ -898,10 +949,9 @@ const getSlip = async (req, res) => {
 
 const getMySlips = async (req, res) => {
   try {
-    const empId = parseInt(req.params.empId);
+    const empId = parseInt(req.params.empId, 10);
 
-    // Security: Validate that the requesting user owns this employee record (unless they are Admin/Accounting)
-    const allowedPrivilegedRoles = ['SUPER_ADMIN', 'ADMIN', 'ACCOUNTING'];
+    const allowedPrivilegedRoles = ['SUPER_ADMIN', 'ADMIN', 'ACCOUNTING', 'DIREKTUR'];
     if (!allowedPrivilegedRoles.includes(req.user.role) && req.user.employeeId !== empId) {
       return res.status(403).json({ success: false, message: 'You can only view your own payslips' });
     }
@@ -925,10 +975,11 @@ const getMySlips = async (req, res) => {
 
 const getPayrollSummary = async (req, res) => {
   try {
-    const now = new Date();
-    const currentPeriod = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-    const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    const lastPeriod = `${lastMonth.getFullYear()}-${String(lastMonth.getMonth() + 1).padStart(2, '0')}`;
+    const nowJ = getJakartaParts(new Date());
+    const currentPeriod = `${nowJ.year}-${String(nowJ.month).padStart(2, '0')}`;
+    const prevY = nowJ.month === 1 ? nowJ.year - 1 : nowJ.year;
+    const prevM = nowJ.month === 1 ? 12 : nowJ.month - 1;
+    const lastPeriod = `${prevY}-${String(prevM).padStart(2, '0')}`;
 
     const [current, previous, pendingApproval] = await Promise.all([
       prisma.payroll.findUnique({ where: { period: currentPeriod } }),

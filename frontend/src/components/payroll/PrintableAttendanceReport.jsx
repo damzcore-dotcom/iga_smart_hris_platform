@@ -16,13 +16,19 @@ const PrintableAttendanceReport = ({ detail, logs, company, config }) => {
   const formatDate = (dateStr) => {
     if (!dateStr) return '-';
     const d = new Date(dateStr);
-    return d.toLocaleDateString('id-ID', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+    if (isNaN(d.getTime())) return String(dateStr);
+    return d.toLocaleDateString('id-ID', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' });
   };
 
   const formatTime = (dateStr) => {
-    if (!dateStr) return '-';
-    const d = new Date(dateStr);
-    return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    if (!dateStr || dateStr === '-' || dateStr === '--:--' || dateStr === '-- : --') return '-';
+    const str = String(dateStr).trim();
+    if (/^\d{1,2}:\d{2}(:\d{2})?(\s?(AM|PM))?$/i.test(str)) {
+      return str.length >= 5 ? str.slice(0, 5) : str;
+    }
+    const d = new Date(str);
+    if (isNaN(d.getTime())) return str;
+    return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' });
   };
 
   return (
@@ -115,7 +121,7 @@ const PrintableAttendanceReport = ({ detail, logs, company, config }) => {
             <tbody>
               {logs.map((log, idx) => (
                 <tr key={idx} className="border-b border-slate-100">
-                  <td className="py-2 px-2">{log.date ? formatDate(log.date) : (log.day ? `${log.weekday}, ${log.day}` : '-')}</td>
+                  <td className="py-2 px-2">{(log.rawDate || log.date) ? formatDate(log.rawDate || log.date) : (log.day ? `${log.weekday}, ${log.day}` : '-')}</td>
                   <td className="py-2 px-2">{log.checkIn ? formatTime(log.checkIn) : (log.in || '-')}</td>
                   <td className="py-2 px-2">{log.checkOut ? formatTime(log.checkOut) : (log.out || '-')}</td>
                   <td className="py-2 px-2 font-semibold">

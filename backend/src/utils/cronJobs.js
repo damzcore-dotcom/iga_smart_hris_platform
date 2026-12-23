@@ -46,10 +46,12 @@ const startCronJobs = () => {
   // dan menit-telat mengikuti shift terbaru. Mencakup hari ini + kemarin (jaga-jaga shift malam).
   cron.schedule('30 23 * * *', async () => {
     try {
-      const today = new Date();
-      const yest = new Date(today); yest.setDate(yest.getDate() - 1);
-      const fmt = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      const r = await recalcRange(fmt(yest), fmt(today));
+      const { getJakartaParts } = require('./timezoneHelper');
+      const p = getJakartaParts(new Date());
+      const todayStr = `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`;
+      const yUtc = new Date(Date.UTC(p.year, p.month - 1, p.day - 1));
+      const yestStr = `${yUtc.getUTCFullYear()}-${String(yUtc.getUTCMonth() + 1).padStart(2, '0')}-${String(yUtc.getUTCDate()).padStart(2, '0')}`;
+      const r = await recalcRange(yestStr, todayStr);
       console.log(`[Cron] Recalc status harian: ${r?.message || 'selesai'}`);
     } catch (err) {
       console.error('[Cron] Recalc harian gagal:', err.message);
@@ -58,9 +60,10 @@ const startCronJobs = () => {
 
   cron.schedule('* * * * *', async () => {
     try {
-      const now = new Date();
-      const currentHourStr = now.getHours().toString().padStart(2, '0');
-      const currentMinuteStr = now.getMinutes().toString().padStart(2, '0');
+      const { getJakartaParts } = require('./timezoneHelper');
+      const p = getJakartaParts(new Date());
+      const currentHourStr = String(p.hour).padStart(2, '0');
+      const currentMinuteStr = String(p.minute).padStart(2, '0');
       const currentTimeStr = `${currentHourStr}:${currentMinuteStr}`;
 
       const devices = await prisma.device.findMany({
@@ -77,10 +80,7 @@ const startCronJobs = () => {
       for (const device of devices) {
         console.log(`[Cron] Auto-syncing attendance for device ID: ${device.id} (${device.name})`);
         try {
-          const zkInstance = new ZKLib(device.ipAddress, device.port, 60000, 30000);
-          await zkInstance.createSocket();
-          const logs = await zkInstance.getAttendances();
-          await zkInstance.disconnect();
+          const { logs } = await deviceSync.fetchAttendancesWithRetry(device.ipAddress, device.port, 3);
 
           if (!logs || !logs.data || logs.data.length === 0) {
             console.log(`[Cron] No new logs found for device ID: ${device.id}`);
@@ -90,7 +90,7 @@ const startCronJobs = () => {
           // Karyawan non-BHL + indeks pencocokan PIN (logika bersama deviceSync)
           const employees = await prisma.employee.findMany({
             where: deviceSync.nonBhlWhere(),
-            include: { shift: true }
+            include: { shift: true, deviceUsers: { select: { deviceId: true, acNo: true } } }
           });
           const index = deviceSync.buildEmployeeIndex(employees);
 
@@ -112,15 +112,16 @@ const startCronJobs = () => {
           const cutoffTime = lastSyncDate && lastSyncDate < backfillStart ? lastSyncDate : backfillStart;
           console.log(`[Cron] Filtering logs newer than: ${cutoffTime.toISOString()} (backfill ${BACKFILL_DAYS} hari)`);
 
-          // Override roster untuk rentang yang diproses (agar konsisten dgn tarik absensi manual)
+          // Override roster & kalender perusahaan untuk rentang yang diproses
           const overrides = await prisma.employeeShiftOverride.findMany({
             where: { startDate: { lte: new Date() }, endDate: { gte: cutoffTime } },
             include: { shift: true }
           });
           const overrideMap = deviceSync.buildOverrideMap(overrides);
+          const calendarMap = await deviceSync.loadCalendarMap(cutoffTime, null);
 
           const { records: recordsToCreate } = deviceSync.buildAttendanceRecords({
-            logs, index, overrideMap, settings: syncSettings, filterStart: cutoffTime, filterEnd: null
+            logs, index, overrideMap, calendarMap, settings: syncSettings, filterStart: cutoffTime, filterEnd: null
           });
 
           const result = await deviceSync.persistAttendanceRecords(recordsToCreate, syncSettings);

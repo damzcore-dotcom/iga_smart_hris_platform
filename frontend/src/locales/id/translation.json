@@ -102,7 +102,11 @@
     "auditLog": "Log Audit",
     "profileRequests": "Persetujuan Profil ESS",
     "kpiEvaluation": "Evaluasi KPI Karyawan",
-    "claimApproval": "Persetujuan Klaim"
+    "claimApproval": "Persetujuan Klaim",
+    "collapseMenu": "Lipat panel menu",
+    "sections": {
+      "scheduleLeave": "JADWAL & CUTI"
+    }
   },
   "login": {
     "title": "Masuk Sistem",
@@ -2905,5 +2909,66 @@
     "slipRate": "Tarif / hari",
     "slipTotal": "TOTAL UPAH",
     "slipNote": "BHL tidak termasuk lembur, potongan keterlambatan, BPJS, maupun PPh."
+  },
+  "themes": {
+    "title": "Tema Tampilan",
+    "presets": "Tema",
+    "switchTheme": "Ganti Tema Tampilan",
+    "lightMode": "Terang",
+    "darkMode": "Gelap",
+    "lightGroup": "Tema Terang",
+    "darkGroup": "Tema Gelap",
+    "switchToLight": "Beralih ke Mode Terang",
+    "switchToDark": "Beralih ke Mode Gelap",
+    "warm": {
+      "name": "IGA Terracotta",
+      "desc": "Identitas khas IGA dengan aksen terracotta hangat dan kanvas ivory lembut."
+    },
+    "royalGold": {
+      "name": "Royal Gold Energetic",
+      "desc": "Kombinasi emas elegan dan aksen amber-coral energik untuk tampilan dinamis dan prestisius."
+    },
+    "clean": {
+      "name": "Crisp Slate",
+      "desc": "Tampilan korporat modern serba rapi dengan biru kobalt dan kontras data tinggi."
+    },
+    "ocean": {
+      "name": "Emerald Factory",
+      "desc": "Nuansa hijau-teal segar yang menenangkan mata untuk operasional HR sepanjang hari."
+    },
+    "meridianLight": {
+      "name": "Meridian Indigo",
+      "desc": "Kanvas putih melayang dengan aksen royal indigo untuk gaya workspace eksekutif."
+    },
+    "goldDark": {
+      "name": "Luxury Gold Dark",
+      "desc": "Mode gelap onyx-charcoal berpadu kilau emas energik yang tegas dan bebas silau."
+    },
+    "emberDark": {
+      "name": "IGA Ember Dark",
+      "desc": "Versi gelap resmi IGA Terracotta dengan latar charcoal espresso yang hangat."
+    },
+    "midnight": {
+      "name": "Midnight Slate",
+      "desc": "Mode gelap biru-navy dengan aksen indigo bercahaya untuk monitoring HR & IT."
+    },
+    "meridianDark": {
+      "name": "Obsidian Carbon",
+      "desc": "Mode gelap karbon netral berkontras tinggi — ideal untuk ruang CCTV dan shift malam."
+    }
+  },
+  "portalLayout": {
+    "managerHub": "Portal Manajer",
+    "executiveAnalytics": "Analitik Eksekutif",
+    "directorMode": "Mode Direktur",
+    "notificationsTitle": "Notifikasi",
+    "noNotifications": "Tidak ada notifikasi baru",
+    "scanDisabled": {
+      "completed": "Presensi hari ini sudah selesai",
+      "early": "Waktu check-in belum dibuka",
+      "guard": "Baru saja check-in, tunggu sebentar",
+      "closed": "Di luar jam kerja — ajukan Koreksi",
+      "default": "Belum ada aksi presensi tersedia"
+    }
   }
 }

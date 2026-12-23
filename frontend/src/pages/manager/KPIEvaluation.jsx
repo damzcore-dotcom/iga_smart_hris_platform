@@ -17,8 +17,11 @@ const STATUS_COLORS = {
 const KPIEvaluation = () => {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const currentYear = new Date().getFullYear();
+  const currentQuarter = Math.floor(new Date().getMonth() / 3) + 1;
+  const periodYears = [currentYear - 1, currentYear, currentYear + 1];
   const [activeTab, setActiveTab] = useState('dashboard'); // 'dashboard' or 'evaluate'
-  const [selectedPeriod, setSelectedPeriod] = useState('2026-Q1');
+  const [selectedPeriod, setSelectedPeriod] = useState(`${currentYear}-Q${currentQuarter}`);
   const [selectedEmpId, setSelectedEmpId] = useState('');
   
   // KPI items state
@@ -429,11 +432,15 @@ const KPIEvaluation = () => {
             onChange={e => setSelectedPeriod(e.target.value)}
             className="bg-card border border-border rounded-xl px-4 py-2.5 text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20"
           >
-            <option value="2026-Q1">{t('kpi.periods.q1')} (2026-Q1)</option>
-            <option value="2026-Q2">{t('kpi.periods.q2')} (2026-Q2)</option>
-            <option value="2026-Q3">{t('kpi.periods.q3')} (2026-Q3)</option>
-            <option value="2026-Q4">{t('kpi.periods.q4')} (2026-Q4)</option>
-            <option value="2026-Annual">{t('kpi.periods.annual')} (2026-Annual)</option>
+            {periodYears.map((yr) => (
+              <optgroup key={yr} label={`Tahun ${yr}`}>
+                <option value={`${yr}-Q1`}>{t('kpi.periods.q1')} ({yr}-Q1)</option>
+                <option value={`${yr}-Q2`}>{t('kpi.periods.q2')} ({yr}-Q2)</option>
+                <option value={`${yr}-Q3`}>{t('kpi.periods.q3')} ({yr}-Q3)</option>
+                <option value={`${yr}-Q4`}>{t('kpi.periods.q4')} ({yr}-Q4)</option>
+                <option value={`${yr}-Annual`}>{t('kpi.periods.annual')} ({yr}-Annual)</option>
+              </optgroup>
+            ))}
           </select>
 
           {(isManager || isAdminOrAccounting) && (

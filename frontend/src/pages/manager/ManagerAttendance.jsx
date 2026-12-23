@@ -11,6 +11,7 @@ import { managerAPI } from '../../services/api';
 import * as XLSX from 'xlsx';
 import { writeFileWithDemo } from '../../utils/xlsxExport';
 import { getStatusColor } from '../../utils/statusUtils';
+import { getJakartaTodayString } from '../../utils/dateUtils';
 
 const isAnomaly = (row) => {
   const hasIn = row.checkIn && row.checkIn !== '-- : --' && row.checkIn !== '--:--' && row.checkIn !== '-';
@@ -63,13 +64,15 @@ const AVATAR_COLORS = [
 ];
 
 const formatTime = (timeStr) => {
-  if (!timeStr || timeStr === '-') return '-';
+  if (!timeStr || timeStr === '-' || timeStr === '-- : --' || timeStr === '--:--') return '-- : --';
   try {
-    if (timeStr.includes('T')) {
-      const date = new Date(timeStr);
-      return date.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false });
+    const s = String(timeStr).trim();
+    if (s.includes('T')) {
+      const date = new Date(s);
+      if (isNaN(date.getTime())) return s;
+      return date.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' });
     }
-    return timeStr.substring(0, 5);
+    return /^\d{2}:\d{2}/.test(s) ? s.slice(0, 5) : s;
   } catch (e) { return timeStr; }
 };
 
@@ -234,6 +237,7 @@ const ManagerAttendance = () => {
           pulangCepat: 0,
           mangkir: 0,
           absent: 0,
+          holiday: 0,
           other: 0,
           totalLateMinutes: 0,
           mangkirDetails: [],
@@ -267,6 +271,12 @@ const ManagerAttendance = () => {
       } else if (status === 'ABSENT' || status === 'Alpa' || status === 'MISSING') {
         g.absent++;
         g.absentDetails.push({ date: row.date, checkIn: row.checkIn, checkOut: row.checkOut });
+      } else if (status === 'DINAS' || status === 'Dinas' || status === 'Dinas Luar') {
+        g.present++;
+      } else if (status === 'HOLIDAY' || status === 'Libur' || status === 'Holiday') {
+        g.holiday++;
+        g.other++;
+        g.otherDetails.push({ date: row.date, status: row.status });
       } else {
         g.other++;
         g.otherDetails.push({ date: row.date, status: row.status });
@@ -294,7 +304,7 @@ const ManagerAttendance = () => {
     else if (label === 'Pulang Cepat') targetStatus = 'EARLY_DEPARTURE';
     else if (label === 'Mangkir') targetStatus = 'MANGKIR';
     else if (label === 'Alpa') targetStatus = 'ABSENT';
-    else if (label === 'Lainnya') targetStatus = 'HOLIDAY';
+    else if (label === 'Lainnya') targetStatus = 'SAKIT,IZIN,CUTI,HOLIDAY';
     
     setAppliedFilters(prev => ({ ...prev, status: targetStatus, page: 1 }));
     setActiveViewTab('DETAIL');
@@ -306,7 +316,7 @@ const ManagerAttendance = () => {
     setAppliedFilters(prev => ({ ...prev, sortBy: key, order: newOrder, page: 1 }));
   };
 
-  const handleExport = () => {
+  const handleExport = async () => {
     try {
       const lang = i18n.language || 'id';
       const isIndo = lang.startsWith('id');
@@ -332,8 +342,8 @@ const ManagerAttendance = () => {
         };
 
         const exportData = rekapData.map((g, idx) => {
-          const totalExcludeOff = g.total - g.other;
-          const rate = totalExcludeOff > 0 ? Math.round((g.present / totalExcludeOff) * 100) : 100;
+          const effectiveDays = g.total - (g.holiday || 0);
+          const rate = effectiveDays > 0 ? Math.round((g.present / effectiveDays) * 100) : 0;
           return {
             [headers.no]: idx + 1,
             [headers.nik]: g.employeeCode || '-',
@@ -355,7 +365,7 @@ const ManagerAttendance = () => {
         const ws = XLSX.utils.json_to_sheet(exportData);
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, isIndo ? 'Rekapitulasi' : isKo ? '부서별 요약' : isZh ? '部门汇总' : 'Recapitulation');
-        writeFileWithDemo(wb, `Rekap_Absensi_Per_Dept_Manager_${new Date().toISOString().split('T')[0]}.xlsx`);
+        writeFileWithDemo(wb, `Rekap_Absensi_Per_Dept_Manager_${getJakartaTodayString()}.xlsx`);
         return;
       }
 
@@ -373,7 +383,12 @@ const ManagerAttendance = () => {
         method: isIndo ? 'Metode' : isKo ? '인증 방식' : isZh ? '打卡方式' : 'Method',
       };
 
-      const sortedRecords = [...records].sort((a, b) => new Date(a.date) - new Date(b.date));
+      let exportSource = records;
+      if (total > records.length) {
+        const allRes = await managerAPI.getAttendance({ ...appliedFilters, page: 1, limit: 99999 });
+        if (Array.isArray(allRes?.data)) exportSource = allRes.data;
+      }
+      const sortedRecords = [...exportSource].sort((a, b) => new Date(a.date) - new Date(b.date));
 
       const rows = sortedRecords.map(r => {
         const statusUpper = (r.status || '').toUpperCase();
@@ -417,7 +432,7 @@ const ManagerAttendance = () => {
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, isIndo ? 'Kehadiran' : isKo ? '일별 근태' : isZh ? '每日考勤' : 'Attendance');
       const filePrefix = isIndo ? 'Laporan_Absensi_Manager' : isKo ? '매니저_근태_보고서' : isZh ? '经理考勤报告' : 'Manager_Attendance_Report';
-      writeFileWithDemo(wb, `${filePrefix}_${new Date().toISOString().split('T')[0]}.xlsx`);
+      writeFileWithDemo(wb, `${filePrefix}_${getJakartaTodayString()}.xlsx`);
     } catch (err) {
       console.error('Export error:', err);
       alert('Gagal export data: ' + err.message);
@@ -467,9 +482,9 @@ const ManagerAttendance = () => {
                 <span className="text-[10px] font-bold text-foreground/50 uppercase tracking-widest block">{t('attendancePage.attendanceRate')}</span>
                 <p className="text-3xl font-black text-foreground tracking-tight mt-1">
                   {(() => {
-                    const totalHadir = (summary.hadir || 0) + (summary.telat || 0);
-                    const totalExcludeOff = (total || 0) - ((summary.holiday || 0) + (summary.cuti || 0) + (summary.sakit || 0) + (summary.izin || 0));
-                    return totalExcludeOff > 0 ? Math.round((totalHadir / totalExcludeOff) * 100) : 100;
+                    const totalHadir = (summary.hadir || 0) + (summary.telat || 0) + (summary.dinas || 0);
+                    const effectiveDays = (summary.total || total || 0) - (summary.holiday || 0);
+                    return effectiveDays > 0 ? Math.round((totalHadir / effectiveDays) * 100) : 0;
                   })()}%
                 </p>
                 <span className="text-[9px] font-bold text-emerald-600 uppercase flex items-center gap-1.5 mt-1">
@@ -489,9 +504,9 @@ const ManagerAttendance = () => {
                   <path
                     className="text-emerald-500 transition-all duration-1000 ease-out"
                     strokeDasharray={`${(() => {
-                      const totalHadir = (summary.hadir || 0) + (summary.telat || 0);
-                      const totalExcludeOff = (total || 0) - ((summary.holiday || 0) + (summary.cuti || 0) + (summary.sakit || 0) + (summary.izin || 0));
-                      return totalExcludeOff > 0 ? Math.round((totalHadir / totalExcludeOff) * 100) : 100;
+                      const totalHadir = (summary.hadir || 0) + (summary.telat || 0) + (summary.dinas || 0);
+                      const effectiveDays = (summary.total || total || 0) - (summary.holiday || 0);
+                      return effectiveDays > 0 ? Math.round((totalHadir / effectiveDays) * 100) : 0;
                     })()}, 100`}
                     strokeWidth="3.5"
                     strokeLinecap="round"
@@ -573,7 +588,7 @@ const ManagerAttendance = () => {
           </div>
 
           {/* KPI Cards Grid */}
-          <div className={`grid grid-cols-2 md:grid-cols-4 lg:grid-cols-${summary.uniqueEmployeeCount === 1 ? '8' : '7'} gap-4`}>
+          <div className={`grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 ${summary.uniqueEmployeeCount === 1 ? 'xl:grid-cols-8' : 'xl:grid-cols-7'} gap-3`}>
             {[
               { key: 'Total Data', label: t('attendancePage.kpiTotal'), value: summary.total || 0, color: 'blue', icon: Filter, desc: t('attendancePage.semua') },
               { key: 'Hadir', label: t('attendancePage.kpiPresent'), value: summary.hadir || 0, color: 'emerald', icon: CheckCircle2, desc: t('attendancePage.presentOnTime') },
@@ -591,7 +606,7 @@ const ManagerAttendance = () => {
                 (item.key === 'Pulang Cepat' && appliedFilters.status === 'EARLY_DEPARTURE') ||
                 (item.key === 'Mangkir' && appliedFilters.status === 'MANGKIR') ||
                 (item.key === 'Alpa' && appliedFilters.status === 'ABSENT') ||
-                (item.key === 'Lainnya' && appliedFilters.status === 'HOLIDAY');
+                (item.key === 'Lainnya' && (appliedFilters.status === 'SAKIT,IZIN,CUTI,HOLIDAY' || appliedFilters.status === 'HOLIDAY'));
 
               return (
                 <div 
@@ -884,7 +899,7 @@ const ManagerAttendance = () => {
           </table>
         </div>
         ) : (
-          <div className="relative overflow-x-auto overflow-y-visible min-h-[400px] pb-48 hide-scrollbar custom-scrollbar animate-in fade-in duration-300">
+          <div className="relative overflow-x-auto overflow-y-visible pb-24 custom-scrollbar animate-in fade-in duration-300">
             <table className="w-full text-left border-separate border-spacing-0">
               <thead className="sticky top-0 z-30 bg-secondary border-b border-border">
                 <tr className="text-foreground/70 text-[10px] font-bold uppercase tracking-wider bg-secondary">
@@ -924,8 +939,8 @@ const ManagerAttendance = () => {
                   </tr>
                 ) : (
                   rekapData.map((row, index) => {
-                    const totalExcludeOff = row.total - row.other;
-                    const rate = totalExcludeOff > 0 ? Math.round((row.present / totalExcludeOff) * 100) : 100;
+                    const effectiveDays = row.total - (row.holiday || 0);
+                    const rate = effectiveDays > 0 ? Math.round((row.present / effectiveDays) * 100) : 0;
                     
                     return (
                       <tr key={index} className="group transition-all duration-300 hover:bg-blue-50/50 bg-card">
@@ -1118,7 +1133,7 @@ const FilterBar = ({ onApply, isLoading, currentSearch, currentStatus }) => {
             </div>
             <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">{t('attendancePage.temporalScope')}</label>
           </div>
-          <div className="flex bg-secondary p-1 rounded-xl border border-border">
+          <div className="flex flex-wrap bg-secondary p-1 rounded-xl border border-border gap-1">
             {['Today', 'This Week', 'This Month', 'Custom'].map((period) => (
               <button
                 key={period}

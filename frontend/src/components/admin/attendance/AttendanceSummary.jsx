@@ -4,6 +4,17 @@ import {
   Filter, Calendar, AlertCircle, XCircle 
 } from 'lucide-react';
 
+// Static color map agar Tailwind tidak mem-purge kelas warna dinamis saat build
+const KPI_COLOR_STYLES = {
+  blue:    { wrap: 'bg-blue-50 border-blue-100',       icon: 'text-blue-600' },
+  emerald: { wrap: 'bg-emerald-50 border-emerald-100', icon: 'text-emerald-600' },
+  amber:   { wrap: 'bg-amber-50 border-amber-100',     icon: 'text-amber-600' },
+  purple:  { wrap: 'bg-purple-50 border-purple-100',   icon: 'text-purple-600' },
+  rose:    { wrap: 'bg-rose-50 border-rose-100',       icon: 'text-rose-600' },
+  red:     { wrap: 'bg-red-50 border-red-100',         icon: 'text-red-600' },
+  slate:   { wrap: 'bg-slate-100 border-slate-200',    icon: 'text-slate-600' },
+};
+
 const formatDuration = (minutes, lang = 'id') => {
   const isIndo = lang.startsWith('id');
   const isKo = lang.startsWith('ko');
@@ -52,10 +63,16 @@ const AttendanceSummary = ({
 
   const calculatedAnomalyCount = anomalyCount ?? dataList.filter(isAnomaly).length;
 
-  // Tingkat kehadiran — null bila tidak ada hari kerja (jangan tampilkan 100% palsu saat 0 data).
-  const totalHadir = (displaySummary.hadir || 0) + (displaySummary.telat || 0);
-  const totalExcludeOff = (displaySummary.total || 0) - ((displaySummary.holiday || 0) + (displaySummary.cuti || 0) + (displaySummary.sakit || 0) + (displaySummary.izin || 0));
-  const attendanceRatePct = totalExcludeOff > 0 ? Math.round((totalHadir / totalExcludeOff) * 100) : null;
+  // Standar Tunggal Tingkat Kehadiran (%) — Opsi A:
+  // (Hadir + Terlambat + Dinas) / (Hari Kerja Efektif: Hadir + Terlambat + Dinas + Tdk Lengkap + Alpa + Sakit + Izin + Cuti)
+  const totalHadir = (displaySummary.hadir || 0) + (displaySummary.telat || 0) + (displaySummary.dinas || 0);
+  const effectiveDays = displaySummary.effectiveDays !== undefined
+    ? displaySummary.effectiveDays
+    : totalHadir + (displaySummary.mangkir || 0) + (displaySummary.absen || 0) + (displaySummary.sakit || 0) + (displaySummary.izin || 0) + (displaySummary.cuti || 0);
+  const attendanceRatePct = effectiveDays > 0
+    ? (displaySummary.attendanceRate !== undefined ? displaySummary.attendanceRate : Math.round((totalHadir / effectiveDays) * 100))
+    : null;
+  const lateRatePct = effectiveDays > 0 ? Math.round(((displaySummary.telat || 0) / effectiveDays) * 100) : 0;
 
   return (
     <div className="space-y-6">
@@ -105,11 +122,7 @@ const AttendanceSummary = ({
               {t('attendancePage.lateRatio')}
             </span>
             <p className="text-3xl font-black text-foreground tracking-tight mt-1">
-              {(() => {
-                const totalLateDays = (displaySummary.telat || 0);
-                const totalDays = (displaySummary.total || 0);
-                return totalDays > 0 ? Math.round((totalLateDays / totalDays) * 100) : 0;
-              })()}%
+              {lateRatePct}%
             </p>
             <span className="text-[9px] font-bold text-amber-600 uppercase flex items-center gap-1.5 mt-1">
               <Clock className="w-3.5 h-3.5 animate-pulse" /> {t('attendancePage.lateArrival')}
@@ -127,11 +140,7 @@ const AttendanceSummary = ({
               />
               <path
                 className="text-amber-500 transition-all duration-1000 ease-out"
-                strokeDasharray={`${(() => {
-                  const totalLateDays = (displaySummary.telat || 0);
-                  const totalDays = (displaySummary.total || 0);
-                  return totalDays > 0 ? Math.round((totalLateDays / totalDays) * 100) : 0;
-                })()}, 100`}
+                strokeDasharray={`${lateRatePct}, 100`}
                 strokeWidth="3.5"
                 strokeLinecap="round"
                 stroke="currentColor"
@@ -179,16 +188,16 @@ const AttendanceSummary = ({
         </div>
       </div>
 
-      <div className={`grid grid-cols-2 md:grid-cols-4 lg:grid-cols-${displaySummary.uniqueEmployeeCount === 1 ? '8' : '7'} gap-4`}>
+      <div className={`grid grid-cols-2 sm:grid-cols-4 ${displaySummary.uniqueEmployeeCount === 1 ? 'xl:grid-cols-8' : 'xl:grid-cols-7'} gap-3`}>
         {[
           { key: 'Total Data', label: t('attendancePage.kpiTotal'), value: displaySummary.total, color: 'blue', icon: Filter, desc: t('attendancePage.semua') },
           { key: 'Hadir', label: t('attendancePage.kpiPresent'), value: displaySummary.hadir, color: 'emerald', icon: CheckCircle2, desc: t('attendancePage.presentOnTime') },
-          { key: 'Terlambat', label: t('attendancePage.kpiLate'), value: displaySummary.telat, color: 'amber', icon: Clock, desc: t('attendancePage.kpiTotal') },
-          { key: 'Pulang Cepat', label: t('attendancePage.kpiEarlyDeparture'), value: displaySummary.pulangCepat || 0, color: 'purple', icon: Clock, desc: t('attendancePage.kpiEarlyDeparture') },
-          { key: 'Mangkir', label: t('attendancePage.kpiMangkir'), value: displaySummary.mangkir, color: 'rose', icon: AlertCircle, desc: t('attendancePage.kpiMangkir') },
+          { key: 'Terlambat', label: t('attendancePage.kpiLate'), value: displaySummary.telat, color: 'amber', icon: Clock, desc: t('attendancePage.lateArrival') },
+          { key: 'Pulang Cepat', label: t('attendancePage.kpiEarlyDeparture'), value: displaySummary.earlyDeparture ?? displaySummary.pulangCepat ?? 0, color: 'purple', icon: Clock, desc: t('attendancePage.kpiEarlyDeparture') },
+          { key: 'Mangkir', label: 'Tdk Lengkap', value: displaySummary.mangkir, color: 'rose', icon: AlertCircle, desc: 'Tanpa Masuk/Pulang' },
           { key: 'Alpa', label: t('attendancePage.kpiAbsent'), value: displaySummary.absen, color: 'red', icon: XCircle, desc: t('attendancePage.kpiAbsent') },
           displaySummary.uniqueEmployeeCount === 1 && { key: 'Total Terlambat', label: t('attendancePage.kpiTotalLate'), value: formatDuration(displaySummary.totalLate || 0, i18n.language), color: 'rose', icon: Clock, desc: t('attendancePage.kpiTotalLate') },
-          { key: 'Lainnya', label: t('attendancePage.kpiOther'), value: (displaySummary.holiday || 0) + (displaySummary.cuti || 0) + (displaySummary.sakit || 0) + (displaySummary.izin || 0), color: 'slate', icon: Calendar, desc: t('attendancePage.kpiOther') },
+          { key: 'Lainnya', label: t('attendancePage.kpiOther'), value: (displaySummary.holiday || 0) + (displaySummary.cuti || 0) + (displaySummary.sakit || 0) + (displaySummary.izin || 0) + (displaySummary.dinas || 0), color: 'slate', icon: Calendar, desc: 'Libur / Cuti / Sakit / Izin' },
         ].filter(Boolean).map((item) => {
           const isActive = 
             (item.key === 'Total Data' && !appliedFilters.status) ||
@@ -197,7 +206,8 @@ const AttendanceSummary = ({
             (item.key === 'Pulang Cepat' && appliedFilters.status === 'EARLY_DEPARTURE') ||
             (item.key === 'Mangkir' && appliedFilters.status === 'MANGKIR') ||
             (item.key === 'Alpa' && appliedFilters.status === 'ABSENT') ||
-            (item.key === 'Lainnya' && appliedFilters.status === 'HOLIDAY');
+            (item.key === 'Lainnya' && (appliedFilters.status === 'SAKIT,IZIN,CUTI,HOLIDAY' || appliedFilters.status === 'HOLIDAY'));
+          const cs = KPI_COLOR_STYLES[item.color] || KPI_COLOR_STYLES.slate;
 
           return (
             <div 
@@ -210,8 +220,8 @@ const AttendanceSummary = ({
               }`}
             >
               <div className="flex justify-between items-start">
-                <div className={`w-8 h-8 rounded-xl bg-${item.color}-50 flex items-center justify-center border border-${item.color}-100 transition-transform group-hover:scale-110 group-hover:-rotate-3`}>
-                  <item.icon className={`w-4 h-4 text-${item.color}-600`} />
+                <div className={`w-8 h-8 rounded-xl border flex items-center justify-center transition-transform group-hover:scale-110 group-hover:-rotate-3 ${cs.wrap}`}>
+                  <item.icon className={`w-4 h-4 ${cs.icon}`} />
                 </div>
                 {isActive && (
                   <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-ping shadow-[0_0_5px_rgba(37,99,235,0.5)]" />
@@ -229,31 +239,57 @@ const AttendanceSummary = ({
         })}
       </div>
 
-      {/* Individual Search Summary Card */}
-      {appliedFilters.search && displaySummary.uniqueEmployeeCount === 1 && displaySummary.totalLate > 0 && (
-        <div className="bg-gradient-to-r from-rose-500 to-orange-600 rounded-2xl p-0.5 shadow-lg shadow-rose-100 animate-in slide-in-from-top-4 duration-500">
-          <div className="bg-card rounded-[14px] p-6 flex items-center justify-between gap-6">
-            <div className="flex items-center gap-6">
-              <div className="w-16 h-16 rounded-2xl bg-rose-50 flex items-center justify-center border border-rose-100 shadow-inner shrink-0 group-hover:rotate-6 transition-transform">
-                <Clock className="w-8 h-8 text-rose-600 animate-pulse" />
+      {/* Individual Employee Executive Report Card (Tampil otomatis saat memeriksa 1 karyawan) */}
+      {appliedFilters.search && displaySummary.uniqueEmployeeCount === 1 && (
+        <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-slate-800 rounded-2xl p-0.5 shadow-md animate-in slide-in-from-top-4 duration-300">
+          <div className="bg-card rounded-[14px] p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <div className="flex items-center gap-4">
+              <div className="w-14 h-14 rounded-2xl bg-blue-50 flex items-center justify-center border border-blue-100 shrink-0 text-blue-600 font-black text-xl">
+                {(employeeName || (dataList[0] && dataList[0].name) || 'K').charAt(0).toUpperCase()}
               </div>
               <div>
-                <h3 className="text-[10px] font-bold text-foreground/50 uppercase tracking-widest">
-                  {t('attendancePage.personalLate')}
-                </h3>
-                <p className="text-3xl font-black text-foreground tracking-tight mt-1">
-                  {formatDuration(displaySummary.totalLate, i18n.language)}
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[10px] font-bold text-blue-600 bg-blue-50 border border-blue-100 px-2 py-0.5 rounded-md uppercase tracking-widest">
+                    Rapor Kehadiran Karyawan
+                  </span>
+                  {dataList[0]?.employeeCode && (
+                    <span className="text-[10px] font-mono font-bold text-foreground/60 bg-secondary px-2 py-0.5 rounded-md">
+                      NIK: {dataList[0].employeeCode}
+                    </span>
+                  )}
+                  {dataList[0]?.dept && (
+                    <span className="text-[10px] font-bold text-foreground/70 bg-secondary px-2 py-0.5 rounded-md uppercase">
+                      {dataList[0].dept}{dataList[0]?.position ? ` • ${dataList[0].position}` : ''}
+                    </span>
+                  )}
+                </div>
+                <p className="text-xl font-black text-foreground uppercase mt-1">
+                  {employeeName || (dataList[0] && dataList[0].name) || '—'}
                 </p>
               </div>
             </div>
-            <div className="hidden lg:block h-16 w-px bg-secondary" />
-            <div className="hidden lg:flex flex-col items-end text-right">
-              <p className="text-[10px] font-bold text-foreground/50 uppercase tracking-widest mb-1">
-                {t('attendancePage.employeeProfile')}
-              </p>
-              <p className="text-2xl font-black text-foreground uppercase">
-                {employeeName || (dataList[0] && dataList[0].name) || '—'}
-              </p>
+
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
+              <div className="bg-emerald-50/70 border border-emerald-100 rounded-xl px-3.5 py-2">
+                <p className="text-[9px] font-bold text-emerald-700 uppercase">Kehadiran</p>
+                <p className="text-base font-black text-emerald-700">{attendanceRatePct === null ? '—' : `${attendanceRatePct}%`}</p>
+              </div>
+              <div className="bg-secondary/70 border border-border rounded-xl px-3.5 py-2">
+                <p className="text-[9px] font-bold text-foreground/60 uppercase">Hadir Tepat</p>
+                <p className="text-base font-black text-foreground">{displaySummary.hadir || 0} hr</p>
+              </div>
+              <div className="bg-amber-50/70 border border-amber-100 rounded-xl px-3.5 py-2">
+                <p className="text-[9px] font-bold text-amber-700 uppercase">Terlambat</p>
+                <p className="text-base font-black text-amber-700">{displaySummary.telat || 0}x ({formatDuration(displaySummary.totalLate || 0, i18n.language)})</p>
+              </div>
+              <div className="bg-rose-50/70 border border-rose-100 rounded-xl px-3.5 py-2">
+                <p className="text-[9px] font-bold text-rose-700 uppercase">Alpa / Mangkir</p>
+                <p className="text-base font-black text-rose-700">{(displaySummary.absen || 0) + (displaySummary.mangkir || 0)} hr</p>
+              </div>
+              <div className="bg-purple-50/70 border border-purple-100 rounded-xl px-3.5 py-2 col-span-2 sm:col-span-1">
+                <p className="text-[9px] font-bold text-purple-700 uppercase">Cuti/Izin/Sakit</p>
+                <p className="text-base font-black text-purple-700">{(displaySummary.cuti || 0) + (displaySummary.izin || 0) + (displaySummary.sakit || 0)} hr</p>
+              </div>
             </div>
           </div>
         </div>

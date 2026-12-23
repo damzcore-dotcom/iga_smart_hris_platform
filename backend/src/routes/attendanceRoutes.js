@@ -1,5 +1,5 @@
 const router = require('express').Router();
-const { getAll, checkIn, checkOut, getSummary, getHistory, importFromExcel, getImportProgress, recalculate, swapDays, getMasterOptions, createManual, downloadTemplate, update, bulkUpdateOvertime, bulkUpdateDailyWorkers, manualCorrectionHRD, getOvertimeSummary, getBhlSummary, getCorrectionHistory, materializeAbsences } = require('../controllers/attendanceController');
+const { getAll, checkIn, checkOut, getSummary, getDeptSummary, getMonthlyMatrix, getHistory, importFromExcel, getImportProgress, recalculate, swapDays, getMasterOptions, createManual, downloadTemplate, update, bulkUpdateOvertime, bulkUpdateDailyWorkers, manualCorrectionHRD, getOvertimeSummary, getBhlSummary, getCorrectionHistory, materializeAbsences } = require('../controllers/attendanceController');
 const { verifyToken, requireAdmin } = require('../middleware/auth');
 const multer = require('multer');
 const path = require('path');
@@ -20,9 +20,11 @@ const upload = multer({
 router.use(verifyToken);
 
 router.get('/', getAll);
+router.get('/monthly-matrix', getMonthlyMatrix);
 router.post('/check-in', checkIn);
 router.post('/check-out', checkOut);
 router.get('/summary', getSummary);
+router.get('/dept-summary', getDeptSummary);
 router.get('/template', downloadTemplate);
 router.get('/overtime-summary', requireAdmin, getOvertimeSummary);
 router.get('/bhl-summary', requireAdmin, getBhlSummary);

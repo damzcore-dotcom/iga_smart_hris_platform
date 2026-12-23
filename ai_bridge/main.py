@@ -27,6 +27,7 @@ from storage.minio_client import MinioStorage
 from ai.face_quality import FaceQualityChecker
 
 # ── Global instances ─────────────────────────────────────────────────────
+bridge = None
 stream_manager = None
 recorder = None
 face_recognizer = None
@@ -49,7 +50,7 @@ ai_metrics = {
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    global stream_manager, recorder, face_recognizer, face_detector, liveness_detector, face_quality_checker
+    global bridge, stream_manager, recorder, face_recognizer, face_detector, liveness_detector, face_quality_checker
 
     print("[AI Engine] Starting up...")
 
@@ -142,6 +143,29 @@ async def cameras_status():
     if not stream_manager:
         return {"cameras": {}}
     return stream_manager.get_status()
+
+
+# ── Reload Cameras from DB (Hot Reload) ──────────────────────────────────
+@app.post("/cameras/reload")
+async def reload_cameras():
+    """Reload and sync active cameras from backend DB dynamically without restarting."""
+    global bridge, stream_manager
+    if not stream_manager or not bridge:
+        raise HTTPException(status_code=500, detail="Stream manager or bridge client not initialized")
+    
+    try:
+        api_cameras = await bridge.get_cameras()
+        active_ids = stream_manager.sync_from_api(api_cameras)
+        print(f"[AI Engine] Hot-reloaded cameras from DB: {len(active_ids)} active: {active_ids}")
+        return {
+            "success": True,
+            "message": f"Successfully synced {len(active_ids)} cameras",
+            "active_cameras": active_ids
+        }
+    except Exception as e:
+        print(f"[AI Engine] Error reloading cameras: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 
 
 # ── Camera Stream (MJPEG) ────────────────────────────────────────────────

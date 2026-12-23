@@ -182,26 +182,30 @@ const deleteDocument = async (req, res) => {
  */
 const getContractAlerts = async (req, res) => {
   try {
-    const today = new Date();
-    today.setHours(0,0,0,0);
-    const limitDate = new Date();
-    limitDate.setDate(today.getDate() + 30);
-    limitDate.setHours(23,59,59,999);
+    const { getUTCToday } = require('../utils/dateHelper');
+    const { nonBhlWhere } = require('../utils/deviceSync');
+    const today = getUTCToday();
+    const limitDate = new Date(today);
+    limitDate.setUTCDate(limitDate.getUTCDate() + 30);
 
     const alerts = await prisma.employee.findMany({
       where: {
         status: 'ACTIVE',
+        terminationDate: null,
+        AND: [
+          nonBhlWhere(),
+          {
+            OR: [
+              { employmentStatus: { contains: 'PKWT', mode: 'insensitive' } },
+              { employmentStatus: { contains: 'KONTRAK', mode: 'insensitive' } }
+            ]
+          }
+        ],
         contractEnd: {
           not: null,
           gte: today,
           lte: limitDate
-        },
-        // Hanya karyawan kontrak (PKWT/KONTRAK) agar konsisten dengan halaman Manajemen Kontrak.
-        // Karyawan Training punya halaman & alert sendiri, jangan dihitung sebagai "PKWT".
-        OR: [
-          { employmentStatus: { contains: 'PKWT', mode: 'insensitive' } },
-          { employmentStatus: { contains: 'KONTRAK', mode: 'insensitive' } }
-        ]
+        }
       },
       include: { department: true },
       orderBy: { contractEnd: 'asc' }

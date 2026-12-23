@@ -1,0 +1,30 @@
+# Contoh konfigurasi Caddy untuk Subdomain HRIS IGA (tambahkan ke Caddyfile utama server Anda)
+# Ganti ekstensi domain (.com / .id / dst.) dan port backend (5000 / 5050) sesuai server Anda.
+
+iga.smarthrisplatform.com {
+    encode zstd gzip
+
+    # Backend API, Upload Foto/Dokumen, dan MinIO CCTV Snapshot
+    handle /api/* {
+        reverse_proxy 127.0.0.1:5000
+    }
+    handle /uploads/* {
+        reverse_proxy 127.0.0.1:5000
+    }
+    handle /minio/* {
+        reverse_proxy 127.0.0.1:5000
+    }
+
+    # Frontend HRIS (pilih salah satu):
+    # Opsi 1: Proxy ke server frontend yang sudah berjalan di port 5173 (START_APP.bat / Launcher)
+    handle {
+        reverse_proxy 127.0.0.1:5173
+    }
+
+    # Opsi 2 (alternatif): Caddy langsung melayani folder frontend/dist secara statis
+    # handle {
+    #     root * "C:/path/ke/smart_attendance_system/frontend/dist"
+    #     try_files {path} /index.html
+    #     file_server
+    # }
+}

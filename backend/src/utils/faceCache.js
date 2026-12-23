@@ -11,6 +11,8 @@ async function initializeFaceCache() {
     console.log('⚡ Initializing Web Face Verification Cache in memory...');
     const employees = await prisma.employee.findMany({
       where: {
+        status: 'ACTIVE',
+        terminationDate: null,
         faceStatus: 'ENROLLED',
         faceDescriptor: { not: null },
         user: { isNot: null }
@@ -18,7 +20,11 @@ async function initializeFaceCache() {
       include: {
         department: true,
         shift: true,
-        user: true
+        user: {
+          include: {
+            permissions: true
+          }
+        }
       }
     });
 
@@ -72,7 +78,7 @@ function getFaceCache() {
  */
 function updateCachedFace(employeeId, faceDescriptor, employeeData) {
   try {
-    if (!faceDescriptor) {
+    if (!faceDescriptor || (employeeData && (employeeData.status === 'TERMINATED' || employeeData.terminationDate))) {
       faceCache.delete(employeeId);
       return;
     }

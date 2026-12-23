@@ -1,24 +1,28 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { attendanceAPI, employeeAPI, settingsAPI, getFileUrl } from '../../services/api';
+import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
+import { attendanceAPI, employeeAPI, settingsAPI, calendarAPI, getFileUrl } from '../../services/api';
 import PrintableAttendanceReport from '../../components/payroll/PrintableAttendanceReport';
 import { 
   Edit2, LayoutDashboard, Clock, RefreshCw, Upload, 
-  FileSpreadsheet, Printer, FileText 
+  FileSpreadsheet, Printer, FileText, Calendar 
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { writeFileWithDemo } from '../../utils/xlsxExport';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { isPresent, isAbsent } from '../../utils/statusUtils';
+import { isPresent, isAbsent, STATUS_CATEGORY, normalizeStatusCategory, getStatusLabel } from '../../utils/statusUtils';
+import { toJakartaDateString, getJakartaTodayString, startOfMonthJakarta, endOfMonthJakarta, eachDateInRange } from '../../utils/dateUtils';
 
 // Import our modular sub-components
 import AttendanceSummary from '../../components/admin/attendance/AttendanceSummary';
 import AttendanceFilters from '../../components/admin/attendance/AttendanceFilters';
 import AttendanceTable from '../../components/admin/attendance/AttendanceTable';
 import AttendanceModals from '../../components/admin/attendance/AttendanceModals';
+import DepartmentSummaryTable from '../../components/admin/attendance/DepartmentSummaryTable';
+import ExportDialog from '../../components/admin/export/ExportDialog';
+import MonthlyMatrix from '../../components/admin/attendance/MonthlyMatrix';
 
 const formatDuration = (minutes, lang = 'id') => {
   const isIndo = lang.startsWith('id');
@@ -51,7 +55,10 @@ const getReportPeriodLabel = (filters, lang = 'id') => {
   ];
 
   let dateObj = new Date();
-  if (filters.startDate) {
+  if (filters.period === 'Last Month' || filters.period === 'LastMonth') {
+    // "Bulan Lalu" tidak punya startDate/endDate → label harus bulan sebelumnya, bukan bulan berjalan
+    dateObj = new Date(dateObj.getFullYear(), dateObj.getMonth() - 1, 1);
+  } else if (filters.startDate) {
     const parsed = new Date(filters.startDate);
     if (!isNaN(parsed.getTime())) {
       dateObj = parsed;
@@ -103,6 +110,8 @@ const translateStatus = (status, lang) => {
     'ALPHA': isIndo ? 'Alpa' : isKo ? '결근' : isZh ? '缺勤' : 'Absent',
     'EARLY_DEPARTURE': isIndo ? 'Pulang Cepat' : isKo ? '조기 퇴근' : isZh ? '早退' : 'Early Departure',
     'PULANG CEPAT': isIndo ? 'Pulang Cepat' : isKo ? '조기 퇴근' : isZh ? '早退' : 'Early Departure',
+    'BELUM_ABSEN': isIndo ? 'Belum Absen' : isKo ? '미출석' : isZh ? '未打卡' : 'Not Clocked In',
+    'TIDAK_HADIR': isIndo ? 'Tidak Hadir' : isKo ? '결근' : isZh ? '未出勤' : 'Absent',
   };
   return map[normalized] || status;
 };
@@ -123,184 +132,250 @@ const translateMethod = (method, lang) => {
   return map[method] || method;
 };
 
+const getRecordTimestamp = (r) => {
+  if (!r) return 0;
+  const iso = toJakartaDateString(r.rawDate || r.date);
+  if (iso) {
+    const [y, m, d] = iso.split('-').map(Number);
+    return Date.UTC(y, m - 1, d);
+  }
+  const fallback = new Date(r.rawDate || r.date).getTime();
+  return isNaN(fallback) ? 0 : fallback;
+};
+
+const parseLocalDateInput = (str) => {
+  const iso = toJakartaDateString(str);
+  if (iso) {
+    const [y, m, d] = iso.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }
+  return new Date(str);
+};
+
 const getPaddedRecords = (rawRecords, summary, appliedFilters, sortConfig) => {
   if (!rawRecords || rawRecords.length === 0) return [];
-  const safeSort = () => {
-    const s = [...rawRecords].sort((a, b) => new Date(a.date) - new Date(b.date));
-    return sortConfig?.order === 'desc' ? s.reverse() : s;
+  const safeSort = (records = rawRecords) => {
+    const dir = sortConfig?.order === 'desc' ? -1 : 1;
+    return [...records].sort((a, b) => {
+      if (sortConfig?.key === 'status') {
+        return (a.status || '').localeCompare(b.status || '') * dir;
+      }
+      if (sortConfig?.key === 'name') {
+        return (a.name || '').localeCompare(b.name || '') * dir;
+      }
+      if (sortConfig?.key === 'dept') {
+        return (a.dept || '').localeCompare(b.dept || '') * dir;
+      }
+      return (getRecordTimestamp(a) - getRecordTimestamp(b)) * dir;
+    });
   };
   try {
-  const uniqueEmployeeCount = summary?.uniqueEmployeeCount || 1;
-
-  if (uniqueEmployeeCount === 1 && appliedFilters.search) {
-    let startDate, endDate;
-    const now = new Date();
-    
-    if (appliedFilters.period === 'This Month') {
-      startDate = new Date(now.getFullYear(), now.getMonth(), 1);
-      endDate = new Date();
-    } else if (appliedFilters.period === 'This Week') {
-      const day = now.getDay();
-      const diff = now.getDate() - (day === 0 ? 6 : day - 1);
-      startDate = new Date(now.getFullYear(), now.getMonth(), diff);
-      endDate = new Date();
-    } else if (appliedFilters.period === 'Custom' && appliedFilters.startDate && appliedFilters.endDate) {
-      startDate = new Date(appliedFilters.startDate);
-      endDate = new Date(appliedFilters.endDate);
-      if (endDate > now) endDate = now;
-    } else {
-      const sorted = [...rawRecords].sort((a, b) => new Date(a.date) - new Date(b.date));
-      return sortConfig?.order === 'desc' ? sorted.reverse() : sorted;
+    // Jika backend sudah mengembalikan data lengkap (termasuk virtual rows dari includeAbsent=true)
+    // atau jika user memfilter status tertentu / menonaktifkan includeAbsent, jangan timpa dengan dummy row frontend
+    if (
+      appliedFilters?.includeAbsent === false ||
+      (appliedFilters?.status && appliedFilters.status !== 'All') ||
+      rawRecords.some(r => r && r.isVirtual !== undefined)
+    ) {
+      return safeSort(rawRecords);
     }
 
-    const padData = [];
-    const dataMap = {};
-    // Pembatas aman: jangan proses lebih dari 20rb record untuk satu karyawan
-    rawRecords.slice(0, 20000).forEach(r => {
-      const parsedObj = new Date(r.date);
-      if (!isNaN(parsedObj.getTime())) {
-        const isoMatch = `${parsedObj.getFullYear()}-${String(parsedObj.getMonth()+1).padStart(2,'0')}-${String(parsedObj.getDate()).padStart(2,'0')}`;
-        dataMap[isoMatch] = r;
-      }
-    });
+    const uniqueEmployeeCount = summary?.uniqueEmployeeCount || 1;
 
-    const empRef = rawRecords[0];
-    const overrides = summary?.calendarOverrides || [];
-    const overrideMap = {};
-    overrides.forEach(c => {
-       if (!c || !c.date) return;
-       const dStr = String(c.date).split('T')[0];
-       overrideMap[dStr] = c.type;
-    });
-    const workingDays = summary?.workingDays || [1,2,3,4,5];
-
-    const start = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
-    const end = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
-    // Pembatas aman: tanggal tak valid / terbalik → jangan padding (cegah freeze)
-    if (isNaN(start.getTime()) || isNaN(end.getTime()) || end < start) {
-      return safeSort();
-    }
-    const MAX_PAD_DAYS = 400; // batas keras iterasi (mis. ±13 bulan) agar tak pernah membeku
-
-    for (let d = new Date(start), guardCount = 0; d <= end && guardCount < MAX_PAD_DAYS; d.setDate(d.getDate() + 1), guardCount++) {
-      const isoKey = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-      const displayDate = d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+    if (uniqueEmployeeCount === 1 && appliedFilters.search) {
+      let startDate, endDate;
+      const now = new Date();
+      const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
       
-      if (dataMap[isoKey]) {
-        padData.push(dataMap[isoKey]);
+      if (appliedFilters.period === 'This Month') {
+        startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+        endDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      } else if (appliedFilters.period === 'Last Month' || appliedFilters.period === 'LastMonth') {
+        startDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+        endDate = new Date(now.getFullYear(), now.getMonth(), 0);
+      } else if (appliedFilters.period === 'This Week') {
+        const day = now.getDay();
+        const diff = now.getDate() - (day === 0 ? 6 : day - 1);
+        startDate = new Date(now.getFullYear(), now.getMonth(), diff);
+        endDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      } else if (appliedFilters.period === '7 days') {
+        startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
+        endDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      } else if (appliedFilters.period === 'Custom' && appliedFilters.startDate && appliedFilters.endDate) {
+        startDate = parseLocalDateInput(appliedFilters.startDate);
+        endDate = parseLocalDateInput(appliedFilters.endDate);
+        if (endDate > todayEnd) endDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       } else {
-        const isoDate = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())).toISOString().split('T')[0];
-        const dayOfWeek = d.getDay();
-        const overrideType = overrideMap[isoDate];
-        
-        let isLibur = false;
-        if (overrideType) {
-           isLibur = overrideType === 'HOLIDAY';
-        } else {
-           isLibur = !workingDays.includes(dayOfWeek);
-        }
-
-        padData.push({
-          id: `pad-${d.getTime()}`,
-          name: empRef.name,
-          employeeCode: empRef.employeeCode,
-          dept: empRef.dept,
-          section: empRef.section,
-          position: empRef.position,
-          date: displayDate,
-          checkIn: '--:--',
-          checkOut: '--:--',
-          status: isLibur ? 'Libur' : 'Alpa',
-          lateMinutes: 0,
-          overtimeHours: 0,
-          mode: '-',
-        });
+        return safeSort(rawRecords);
       }
-    }
-    
-    const sorted = [...padData].sort((a, b) => new Date(a.date) - new Date(b.date));
-    return sortConfig?.order === 'desc' ? sorted.reverse() : sorted;
-  }
 
-  return safeSort();
+      const padData = [];
+      const dataMap = {};
+      // Pembatas aman: gunakan rawDate atau parser tanggal Indonesia agar bulan Mei/Agu/Okt/Des tidak hilang
+      rawRecords.slice(0, 20000).forEach(r => {
+        const isoMatch = toJakartaDateString(r.rawDate || r.date);
+        if (isoMatch) {
+          dataMap[isoMatch] = r;
+        }
+      });
+
+      const empRef = rawRecords[0];
+      const overrides = summary?.calendarOverrides || [];
+      const overrideMap = {};
+      overrides.forEach(c => {
+        if (!c || !c.date) return;
+        const dStr = String(c.date).split('T')[0];
+        overrideMap[dStr] = c.type;
+      });
+      const workingDays = summary?.workingDays || [1,2,3,4,5];
+
+      const start = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+      const end = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
+      // Pembatas aman: tanggal tak valid / terbalik → jangan padding (cegah freeze)
+      if (isNaN(start.getTime()) || isNaN(end.getTime()) || end < start) {
+        return safeSort(rawRecords);
+      }
+      const MAX_PAD_DAYS = 400; // batas keras iterasi (mis. ±13 bulan) agar tak pernah membeku
+
+      for (let d = new Date(start), guardCount = 0; d <= end && guardCount < MAX_PAD_DAYS; d.setDate(d.getDate() + 1), guardCount++) {
+        const isoKey = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+        const displayDate = d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+        
+        if (dataMap[isoKey]) {
+          padData.push(dataMap[isoKey]);
+        } else {
+          const rawUtc = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+          const isoDate = toJakartaDateString(rawUtc);
+          const dayOfWeek = d.getDay();
+          const overrideType = overrideMap[isoDate];
+          
+          let isLibur = false;
+          if (overrideType) {
+            isLibur = overrideType === 'HOLIDAY';
+          } else {
+            isLibur = !workingDays.includes(dayOfWeek);
+          }
+
+          padData.push({
+            id: `pad-${d.getTime()}`,
+            name: empRef.name,
+            employeeCode: empRef.employeeCode,
+            dept: empRef.dept,
+            section: empRef.section,
+            position: empRef.position,
+            date: displayDate,
+            rawDate: rawUtc.toISOString(),
+            checkIn: '--:--',
+            checkOut: '--:--',
+            status: isLibur ? 'Libur' : 'Alpa',
+            statusCategory: isLibur ? STATUS_CATEGORY.LIBUR : STATUS_CATEGORY.ALPA,
+            lateMinutes: 0,
+            overtimeHours: 0,
+            mode: '-',
+            isVirtual: true,
+          });
+        }
+      }
+      
+      return safeSort(padData);
+    }
+
+    return safeSort(rawRecords);
   } catch (e) {
     console.error('getPaddedRecords gagal, fallback ke data apa adanya:', e);
-    return safeSort();
+    return safeSort(rawRecords);
   }
 };
 
 const getPrintPaddedLogs = (rawLogs, emp, selectedMonth, summary) => {
-  const year = parseInt(selectedMonth.split('-')[0]);
-  const monthIdx = parseInt(selectedMonth.split('-')[1]) - 1;
-  const now = new Date();
-  
-  const start = new Date(year, monthIdx, 1);
-  let end = new Date(year, monthIdx + 1, 0);
-  if (year === now.getFullYear() && monthIdx === now.getMonth()) {
-    end = now;
+  const year = parseInt(selectedMonth.split('-')[0], 10);
+  const month = parseInt(selectedMonth.split('-')[1], 10);
+
+  const startDate = startOfMonthJakarta(year, month);
+  let endDate = endOfMonthJakarta(year, month);
+  const todayStr = getJakartaTodayString();
+  if (selectedMonth === todayStr.slice(0, 7) && endDate > todayStr) {
+    endDate = todayStr;
   }
-  
+
   const dataMap = {};
-  rawLogs.slice(0, 20000).forEach(r => {
-    const parsedObj = new Date(r.date);
-    if (!isNaN(parsedObj.getTime())) {
-      const isoMatch = `${parsedObj.getFullYear()}-${String(parsedObj.getMonth()+1).padStart(2,'0')}-${String(parsedObj.getDate()).padStart(2,'0')}`;
-      dataMap[isoMatch] = r;
+  (rawLogs || []).forEach(r => {
+    const dStr = toJakartaDateString(r.rawDate || r.date);
+    if (dStr) {
+      dataMap[dStr] = r;
     }
   });
 
   const overrides = summary?.calendarOverrides || [];
   const overrideMap = {};
   overrides.forEach(c => {
-     if (!c || !c.date) return;
-     const dStr = String(c.date).split('T')[0];
-     overrideMap[dStr] = c.type;
+    if (!c || !c.date) return;
+    const dStr = toJakartaDateString(c.date);
+    overrideMap[dStr] = c.type;
   });
-  const workingDays = summary?.workingDays || [1,2,3,4,5];
+  const workingDays = summary?.workingDays || [1, 2, 3, 4, 5];
 
+  const dateList = eachDateInRange(startDate, endDate);
   const padData = [];
-  const loopStart = new Date(start.getFullYear(), start.getMonth(), start.getDate());
-  const loopEnd = new Date(end.getFullYear(), end.getMonth(), end.getDate());
-  if (isNaN(loopStart.getTime()) || isNaN(loopEnd.getTime()) || loopEnd < loopStart) {
-    return [...rawLogs].sort((a, b) => new Date(a.date) - new Date(b.date));
-  }
 
-  for (let d = new Date(loopStart), guardCount = 0; d <= loopEnd && guardCount < 400; d.setDate(d.getDate() + 1), guardCount++) {
-    const isoKey = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-    const displayDate = d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
-    
-    if (dataMap[isoKey]) {
-      padData.push(dataMap[isoKey]);
+  for (const dStr of dateList) {
+    if (dataMap[dStr]) {
+      padData.push(dataMap[dStr]);
     } else {
-      const isoDate = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())).toISOString().split('T')[0];
-      const dayOfWeek = d.getDay();
-      const overrideType = overrideMap[isoDate];
-      
+      const [y, m, d] = dStr.split('-').map(Number);
+      const utcDate = new Date(Date.UTC(y, m - 1, d));
+      const dayOfWeek = utcDate.getUTCDay();
+      const overrideType = overrideMap[dStr];
+
       let isLibur = false;
       if (overrideType) {
-         isLibur = overrideType === 'HOLIDAY';
+        isLibur = overrideType === 'HOLIDAY';
       } else {
-         isLibur = !workingDays.includes(dayOfWeek);
+        isLibur = !workingDays.includes(dayOfWeek);
       }
 
+      // Check joinDate and terminationDate
+      const joinStr = emp?.joinDate ? toJakartaDateString(emp.joinDate) : null;
+      const termStr = emp?.terminationDate ? toJakartaDateString(emp.terminationDate) : null;
+
+      let status = isLibur ? 'Libur' : 'Alpa';
+      let statusCategory = isLibur ? STATUS_CATEGORY.LIBUR : STATUS_CATEGORY.ALPA;
+
+      if (joinStr && dStr < joinStr) {
+        status = '-';
+        statusCategory = STATUS_CATEGORY.BELUM_JOIN;
+      } else if (termStr && dStr > termStr) {
+        status = '-';
+        statusCategory = STATUS_CATEGORY.SUDAH_KELUAR;
+      }
+
+      const displayDate = utcDate.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
+
       padData.push({
-        id: `pad-${d.getTime()}`,
+        id: `pad-${dStr}`,
         name: emp.name,
-        employeeCode: emp.id,
+        employeeCode: emp.id || emp.employeeCode,
         dept: emp.dept || 'UMUM',
         section: emp.section || '—',
         position: emp.position || '—',
         date: displayDate,
+        rawDate: utcDate,
         checkIn: '--:--',
         checkOut: '--:--',
-        status: isLibur ? 'Libur' : 'Alpa',
+        status,
+        statusCategory,
         lateMinutes: 0,
         overtimeHours: 0,
         mode: '-',
       });
     }
   }
-  return [...padData].sort((a, b) => new Date(a.date) - new Date(b.date));
+
+  return padData.sort((a, b) => {
+    const aTime = a.rawDate ? new Date(a.rawDate).getTime() : 0;
+    const bTime = b.rawDate ? new Date(b.rawDate).getTime() : 0;
+    return aTime - bTime;
+  });
 };
 
 const Attendance = () => {
@@ -308,6 +383,7 @@ const Attendance = () => {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [isImportOpen, setImportOpen] = useState(false);
   const [isRecalcModalOpen, setRecalcModalOpen] = useState(false);
@@ -344,21 +420,46 @@ const Attendance = () => {
   const [isCorrecting, setIsCorrecting] = useState(false);
   const [anomalyFilter, setAnomalyFilter] = useState('ALL');
   const [importProgress, setImportProgress] = useState({ percent: 0, phase: '', detail: '' });
-  const [appliedFilters, setAppliedFilters] = useState({
-    page: 1,
-    period: 'Today',
-    startDate: '',
-    endDate: '',
-    dept: '',
-    section: '',
-    position: '',
-    status: '',
-    search: '',
-    locationId: '',
-    sortBy: 'date',
-    order: 'desc',
-    excludeBhl: true
+  const [appliedFilters, setAppliedFilters] = useState(() => {
+    return {
+      page: parseInt(searchParams.get('page')) || 1,
+      period: searchParams.get('period') || 'Today',
+      startDate: searchParams.get('startDate') || '',
+      endDate: searchParams.get('endDate') || '',
+      dept: searchParams.get('dept') || '',
+      section: searchParams.get('section') || '',
+      position: searchParams.get('position') || '',
+      status: searchParams.get('status') || '',
+      employeeStatus: searchParams.get('employeeStatus') || '',
+      search: searchParams.get('search') || '',
+      locationId: searchParams.get('locationId') || '',
+      sortBy: searchParams.get('sortBy') || 'date',
+      order: searchParams.get('order') || 'desc',
+      excludeBhl: searchParams.get('excludeBhl') !== 'false',
+      includeAbsent: searchParams.get('includeAbsent') !== 'false'
+    };
   });
+
+  // Sync appliedFilters to URL query string (TC-34)
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (appliedFilters.page > 1) params.set('page', appliedFilters.page);
+    if (appliedFilters.period && appliedFilters.period !== 'Today') params.set('period', appliedFilters.period);
+    if (appliedFilters.startDate) params.set('startDate', appliedFilters.startDate);
+    if (appliedFilters.endDate) params.set('endDate', appliedFilters.endDate);
+    if (appliedFilters.dept) params.set('dept', appliedFilters.dept);
+    if (appliedFilters.section) params.set('section', appliedFilters.section);
+    if (appliedFilters.position) params.set('position', appliedFilters.position);
+    if (appliedFilters.status) params.set('status', appliedFilters.status);
+    if (appliedFilters.employeeStatus) params.set('employeeStatus', appliedFilters.employeeStatus);
+    if (appliedFilters.search) params.set('search', appliedFilters.search);
+    if (appliedFilters.locationId) params.set('locationId', appliedFilters.locationId);
+    if (appliedFilters.sortBy && appliedFilters.sortBy !== 'date') params.set('sortBy', appliedFilters.sortBy);
+    if (appliedFilters.order && appliedFilters.order !== 'desc') params.set('order', appliedFilters.order);
+    if (!appliedFilters.includeAbsent) params.set('includeAbsent', 'false');
+
+    setSearchParams(params, { replace: true });
+  }, [appliedFilters, setSearchParams]);
 
   useEffect(() => {
     if (location.state) {
@@ -380,13 +481,22 @@ const Attendance = () => {
   }, [location.state, navigate]);
 
   const [isReportModalOpen, setReportModalOpen] = useState(false);
+  const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
+  const [exportDialogConfig, setExportDialogConfig] = useState(null);
   const [reportEmployees, setReportEmployees] = useState(null);
   const [reportSearch, setReportSearch] = useState('');
   const [reportDept, setReportDept] = useState('');
-  const [selectedMonth, setSelectedMonth] = useState(new Date().toISOString().slice(0, 7));
+  const [selectedMonth, setSelectedMonth] = useState(() => getJakartaTodayString().slice(0, 7));
   const [companySettings, setCompanySettings] = useState({});
   const [attendanceReportConfig, setAttendanceReportConfig] = useState(null);
   const [printReports, setPrintReports] = useState([]);
+
+  const { data: masterOptionsData } = useQuery({
+    queryKey: ['attendance-master-options-export'],
+    queryFn: () => attendanceAPI.getMasterOptions({}),
+    staleTime: 60000,
+  });
+  const availableDepartments = masterOptionsData?.data?.departments || [];
 
   const fetchReportSettings = async () => {
     try {
@@ -409,7 +519,7 @@ const Attendance = () => {
     setReportDept('');
     fetchReportSettings();
     try {
-      const res = await employeeAPI.getAll({ limit: 10000, excludeBhl: true });
+      const res = await employeeAPI.getAll({ limit: 10000, excludeBhl: true, status: 'ACTIVE' });
       setReportEmployees(res.data || []);
     } catch (err) {
       console.error(err);
@@ -436,35 +546,44 @@ const Attendance = () => {
          if(!window.confirm(`Anda akan mencetak ${filteredEmps.length} laporan sekaligus. Proses ini mungkin memakan waktu. Lanjutkan?`)) return;
       }
 
-      const year = parseInt(selectedMonth.split('-')[0]);
-      const monthIdx = parseInt(selectedMonth.split('-')[1]) - 1;
-      const startDate = new Date(year, monthIdx, 1).toISOString().split('T')[0];
-      const endDate = new Date(year, monthIdx + 1, 0).toISOString().split('T')[0];
+      const year = parseInt(selectedMonth.split('-')[0], 10);
+      const month = parseInt(selectedMonth.split('-')[1], 10);
+      const startDate = startOfMonthJakarta(year, month);
+      const endDate = endOfMonthJakarta(year, month);
       const monthNames = ["JANUARI", "FEBRUARI", "MARET", "APRIL", "MEI", "JUNI", "JULI", "AGUSTUS", "SEPTEMBER", "OKTOBER", "NOVEMBER", "DESEMBER"];
-      const periodName = `${monthNames[monthIdx]} ${year}`;
+      const periodName = `${monthNames[month - 1]} ${year}`;
+
+      // Fetch company calendar for that month so holiday overrides are 100% accurate (Bug A3)
+      let calOverrides = data?.summary?.calendarOverrides || [];
+      try {
+        const calRes = await calendarAPI.getAll({ year, month });
+        if (calRes?.data) calOverrides = calRes.data;
+      } catch (e) {
+        console.warn('Failed to fetch calendar overrides for month:', e);
+      }
+      const printSummary = { ...data?.summary, calendarOverrides: calOverrides };
 
       const reportsArray = [];
       for(const emp of filteredEmps) {
         const res = await attendanceAPI.getHistory(emp.dbId, { startDate, endDate });
         const rawLogs = res.data || [];
-        const logs = getPrintPaddedLogs(rawLogs, emp, selectedMonth, data?.summary);
+        const logs = getPrintPaddedLogs(rawLogs, emp, selectedMonth, printSummary);
         
         let daysPresent = 0;
         let daysLate = 0;
         let daysAbsent = 0;
         let totalLateMinutes = 0;
         logs.forEach(log => {
-          const status = (log.status || '').toUpperCase();
-          if (isPresent(log.status)) {
+          const cat = normalizeStatusCategory(log);
+          if (cat === STATUS_CATEGORY.HADIR || cat === STATUS_CATEGORY.TERLAMBAT) {
             daysPresent++;
-            if (status === 'LATE' || status === 'TERLAMBAT') daysLate++;
+            if (cat === STATUS_CATEGORY.TERLAMBAT) daysLate++;
             totalLateMinutes += (log.lateMinutes || 0);
-          } else if (status === 'MANGKIR' || status === 'MISSING') {
-            daysAbsent++;
+          } else if (cat === STATUS_CATEGORY.TIDAK_LENGKAP) {
             const hasLate = (log.lateMinutes || 0) > 0;
             const penalty = !hasLate ? (parseInt(companySettings?.mangkirPenaltyMinutes) || 30) : 0;
             totalLateMinutes += (log.lateMinutes || 0) + penalty;
-          } else if (isAbsent(log.status) || status === 'TANPA KETERANGAN (ALPA)' || status === 'ABSENT' || status === 'ALPA') {
+          } else if (cat === STATUS_CATEGORY.ALPA) {
             daysAbsent++;
           }
         });
@@ -476,7 +595,10 @@ const Attendance = () => {
             employeeCode: emp.id,
             department: emp.dept || 'UMUM',
             employmentType: emp.employmentStatus || 'TETAP',
+            workingDays: logs.filter(l => normalizeStatusCategory(l) !== STATUS_CATEGORY.LIBUR && normalizeStatusCategory(l) !== STATUS_CATEGORY.BELUM_JOIN && normalizeStatusCategory(l) !== STATUS_CATEGORY.SUDAH_KELUAR).length,
             daysPresent,
+            daysLate,
+            daysAbsent,
             totalLateMinutes,
             payroll: { periodName }
           },
@@ -497,36 +619,45 @@ const Attendance = () => {
 
   const handlePrintReport = async (emp) => {
     try {
-      const year = parseInt(selectedMonth.split('-')[0]);
-      const monthIdx = parseInt(selectedMonth.split('-')[1]) - 1;
+      const year = parseInt(selectedMonth.split('-')[0], 10);
+      const month = parseInt(selectedMonth.split('-')[1], 10);
       
-      const startDate = new Date(year, monthIdx, 1).toISOString().split('T')[0];
-      const endDate = new Date(year, monthIdx + 1, 0).toISOString().split('T')[0];
+      const startDate = startOfMonthJakarta(year, month);
+      const endDate = endOfMonthJakarta(year, month);
       
+      let calOverrides = data?.summary?.calendarOverrides || [];
+      try {
+        const calRes = await calendarAPI.getAll({ year, month });
+        if (calRes?.data) calOverrides = calRes.data;
+      } catch (e) {
+        console.warn('Failed to fetch calendar overrides for month:', e);
+      }
+      const printSummary = { ...data?.summary, calendarOverrides: calOverrides };
+
       const res = await attendanceAPI.getHistory(emp.dbId, { startDate, endDate });
       const rawLogs = res.data || [];
-      const logs = getPrintPaddedLogs(rawLogs, emp, selectedMonth, data?.summary);
+      const logs = getPrintPaddedLogs(rawLogs, emp, selectedMonth, printSummary);
       
       let daysPresent = 0;
       let totalLateMinutes = 0;
       
       logs.forEach(log => {
-        const status = (log.status || '').toUpperCase();
-        if (status === 'PRESENT' || status === 'LATE' || status === 'HADIR' || status === 'TERLAMBAT') {
-           daysPresent++;
+        const cat = normalizeStatusCategory(log);
+        if (cat === STATUS_CATEGORY.HADIR || cat === STATUS_CATEGORY.TERLAMBAT) {
+          daysPresent++;
         }
-        if (status === 'LATE' || status === 'TERLAMBAT') {
-           totalLateMinutes += (log.lateMinutes || 0);
+        if (cat === STATUS_CATEGORY.TERLAMBAT) {
+          totalLateMinutes += (log.lateMinutes || 0);
         }
-        if (status === 'MANGKIR' || status === 'MISSING') {
-           const hasLate = (log.lateMinutes || 0) > 0;
-           const penalty = !hasLate ? (parseInt(companySettings?.mangkirPenaltyMinutes) || 30) : 0;
-           totalLateMinutes += (log.lateMinutes || 0) + penalty;
+        if (cat === STATUS_CATEGORY.TIDAK_LENGKAP) {
+          const hasLate = (log.lateMinutes || 0) > 0;
+          const penalty = !hasLate ? (parseInt(companySettings?.mangkirPenaltyMinutes) || 30) : 0;
+          totalLateMinutes += (log.lateMinutes || 0) + penalty;
         }
       });
       
       const monthNames = ["JANUARI", "FEBRUARI", "MARET", "APRIL", "MEI", "JUNI", "JULI", "AGUSTUS", "SEPTEMBER", "OKTOBER", "NOVEMBER", "DESEMBER"];
-      const periodName = `${monthNames[monthIdx]} ${year}`;
+      const periodName = `${monthNames[month - 1]} ${year}`;
 
       const detail = {
         employeeId: emp.dbId,
@@ -589,8 +720,14 @@ const Attendance = () => {
           pulangCepat: 0,
           mangkir: 0,
           absent: 0,
+          sakit: 0,
+          izin: 0,
+          cuti: 0,
+          holiday: 0,
           other: 0,
           totalLateMinutes: 0,
+          effectiveDays: 0,
+          rate: 100,
           mangkirDetails: [],
           absentDetails: [],
           otherDetails: [],
@@ -602,35 +739,78 @@ const Attendance = () => {
       const g = groups[key];
       g.total++;
       
-      const status = row.status;
-      if (status === 'PRESENT' || status === 'Hadir') {
+      const cat = normalizeStatusCategory(row);
+      const rawStatus = row.status;
+
+      if (cat === STATUS_CATEGORY.HADIR) {
         g.present++;
-      } else if (status === 'LATE' || status === 'Terlambat') {
+        if (rawStatus === 'EARLY_DEPARTURE' || rawStatus === 'Pulang Cepat') {
+          g.pulangCepat++;
+          const shiftEnd = row.shiftTime ? row.shiftTime.split(' - ')[1] : '17:00';
+          g.pulangCepatDetails.push({ date: row.date, checkIn: row.checkIn, checkOut: row.checkOut, shiftEnd });
+        }
+      } else if (cat === STATUS_CATEGORY.TERLAMBAT) {
         g.present++;
         g.late++;
         g.totalLateMinutes += (row.lateMinutes || 0);
         g.lateDetails.push({ date: row.date, checkIn: row.checkIn, lateMinutes: row.lateMinutes || 0 });
-      } else if (status === 'EARLY_DEPARTURE' || status === 'Pulang Cepat') {
-        g.present++;
-        g.pulangCepat++;
-        const shiftEnd = row.shiftTime ? row.shiftTime.split(' - ')[1] : '17:00';
-        g.pulangCepatDetails.push({ date: row.date, checkIn: row.checkIn, checkOut: row.checkOut, shiftEnd });
-      } else if (status === 'MANGKIR' || status === 'Mangkir') {
+        if (rawStatus === 'EARLY_DEPARTURE' || rawStatus === 'Pulang Cepat') {
+          g.pulangCepat++;
+          const shiftEnd = row.shiftTime ? row.shiftTime.split(' - ')[1] : '17:00';
+          g.pulangCepatDetails.push({ date: row.date, checkIn: row.checkIn, checkOut: row.checkOut, shiftEnd });
+        }
+      } else if (cat === STATUS_CATEGORY.TIDAK_LENGKAP) {
         g.mangkir++;
         const rule1Enabled = companySettings?.penaltyRule1Enabled !== 'false';
         const rule3Enabled = companySettings?.penaltyRule3Enabled !== 'false';
         const rule1Mins = parseInt(companySettings?.penaltyRule1Minutes || '30', 10);
         const rule3Mins = parseInt(companySettings?.penaltyRule3Minutes || '30', 10);
-        const penaltyVal = !row.checkIn ? (rule1Enabled ? rule1Mins : 0) : (rule3Enabled ? rule3Mins : 0);
+        const hasInTime = Boolean(row.checkIn && row.checkIn !== '-- : --' && row.checkIn !== '--:--' && row.checkIn !== '-');
+        const penaltyVal = !hasInTime ? (rule1Enabled ? rule1Mins : 0) : (rule3Enabled ? rule3Mins : 0);
         const penalty = (row.lateMinutes || 0) === 0 ? penaltyVal : 0;
         g.totalLateMinutes += (row.lateMinutes || 0) + penalty;
         g.mangkirDetails.push({ date: row.date, checkIn: row.checkIn, checkOut: row.checkOut });
-      } else if (status === 'ABSENT' || status === 'Alpa' || status === 'MISSING') {
+      } else if (cat === STATUS_CATEGORY.ALPA) {
         g.absent++;
         g.absentDetails.push({ date: row.date, checkIn: row.checkIn, checkOut: row.checkOut });
-      } else {
+      } else if (cat === STATUS_CATEGORY.SAKIT) {
+        g.sakit++;
         g.other++;
-        g.otherDetails.push({ date: row.date, status: row.status });
+        g.otherDetails.push({ date: row.date, status: row.status || 'SAKIT' });
+      } else if (cat === STATUS_CATEGORY.IZIN) {
+        g.izin++;
+        g.other++;
+        g.otherDetails.push({ date: row.date, status: row.status || 'IZIN' });
+      } else if (cat === STATUS_CATEGORY.CUTI) {
+        g.cuti++;
+        g.other++;
+        g.otherDetails.push({ date: row.date, status: row.status || 'CUTI' });
+      } else if (cat === STATUS_CATEGORY.DINAS) {
+        g.present++;
+      } else if (cat === STATUS_CATEGORY.LIBUR) {
+        g.holiday++;
+      } else if (cat === STATUS_CATEGORY.BELUM_ABSEN) {
+        // Today or future date yet to happen
+      } else if (cat === STATUS_CATEGORY.BELUM_JOIN || cat === STATUS_CATEGORY.SUDAH_KELUAR) {
+        // Outside tenure
+      } else {
+        if (rawStatus === 'ABSENT' || rawStatus === 'Alpa' || rawStatus === 'TIDAK_HADIR' || rawStatus === 'MISSING') {
+          g.absent++;
+          g.absentDetails.push({ date: row.date, checkIn: row.checkIn, checkOut: row.checkOut });
+        } else {
+          g.other++;
+          g.otherDetails.push({ date: row.date, status: row.status });
+        }
+      }
+    });
+
+    Object.values(groups).forEach(g => {
+      const effectiveDays = g.present + g.mangkir + g.absent + g.sakit + g.izin + g.cuti;
+      g.effectiveDays = effectiveDays;
+      if (effectiveDays > 0) {
+        g.rate = Math.round((g.present / effectiveDays) * 100);
+      } else {
+        g.rate = (g.total > 0 && g.present === 0 && (g.absent > 0 || g.mangkir > 0)) ? 0 : 100;
       }
     });
 
@@ -660,33 +840,38 @@ const Attendance = () => {
   if (!isLoading && data?.summary?.uniqueEmployeeCount === 1 && appliedFilters.search && filteredData.length > 0) {
     filteredData = getPaddedRecords(filteredData, data?.summary, appliedFilters, sortConfig);
 
-    displaySummary = {
-      total: filteredData.length,
-      hadir: filteredData.filter(d => d.status === 'Hadir' || d.status === 'PRESENT').length,
-      telat: filteredData.filter(d => d.status === 'Terlambat' || d.status === 'LATE').length,
-      pulangCepat: filteredData.filter(d => d.status === 'Pulang Cepat' || d.status === 'EARLY_DEPARTURE').length,
-      mangkir: filteredData.filter(d => d.status === 'Mangkir' || d.status === 'MANGKIR').length,
-      absen: filteredData.filter(d => d.status === 'Alpa' || d.status === 'ABSENT').length,
-      holiday: filteredData.filter(d => d.status === 'Libur' || d.status === 'HOLIDAY').length,
-      cuti: filteredData.filter(d => d.status === 'Cuti' || d.status === 'CUTI').length,
-      sakit: filteredData.filter(d => d.status === 'Sakit' || d.status === 'SAKIT').length,
-      izin: filteredData.filter(d => d.status === 'Izin' || d.status === 'IZIN').length,
-      totalLate: filteredData.reduce((sum, d) => {
-        const hasLate = (d.lateMinutes || 0) > 0;
-        const isMangkir = d.status === 'Mangkir' || d.status === 'MANGKIR' || d.status === 'MISSING';
-        let penaltyVal = 30;
-        if (isMangkir) {
-          const rule1Enabled = companySettings?.penaltyRule1Enabled !== 'false';
-          const rule3Enabled = companySettings?.penaltyRule3Enabled !== 'false';
-          const rule1Mins = parseInt(companySettings?.penaltyRule1Minutes || '30', 10);
-          const rule3Mins = parseInt(companySettings?.penaltyRule3Minutes || '30', 10);
-          penaltyVal = !d.checkIn ? (rule1Enabled ? rule1Mins : 0) : (rule3Enabled ? rule3Mins : 0);
-        }
-        const penalty = (isMangkir && !hasLate) ? penaltyVal : 0;
-        return sum + (d.lateMinutes || 0) + penalty;
-      }, 0),
-      uniqueEmployeeCount: 1
-    };
+    const hasFrontendPaddedRows = filteredData.some(d => String(d?.id || '').startsWith('pad-'));
+    if (anomalyFilter === 'ANOMALY' || hasFrontendPaddedRows || !displaySummary) {
+      displaySummary = {
+        ...(displaySummary || {}),
+        total: filteredData.length,
+        hadir: filteredData.filter(d => normalizeStatusCategory(d) === STATUS_CATEGORY.HADIR).length,
+        telat: filteredData.filter(d => normalizeStatusCategory(d) === STATUS_CATEGORY.TERLAMBAT).length,
+        pulangCepat: filteredData.filter(d => d.status === 'Pulang Cepat' || d.status === 'EARLY_DEPARTURE').length,
+        mangkir: filteredData.filter(d => normalizeStatusCategory(d) === STATUS_CATEGORY.TIDAK_LENGKAP).length,
+        absen: filteredData.filter(d => normalizeStatusCategory(d) === STATUS_CATEGORY.ALPA).length,
+        holiday: filteredData.filter(d => normalizeStatusCategory(d) === STATUS_CATEGORY.LIBUR).length,
+        cuti: filteredData.filter(d => normalizeStatusCategory(d) === STATUS_CATEGORY.CUTI).length,
+        sakit: filteredData.filter(d => normalizeStatusCategory(d) === STATUS_CATEGORY.SAKIT).length,
+        izin: filteredData.filter(d => normalizeStatusCategory(d) === STATUS_CATEGORY.IZIN).length,
+        totalLate: filteredData.reduce((sum, d) => {
+          const hasLate = (d.lateMinutes || 0) > 0;
+          const isMangkir = d.status === 'Mangkir' || d.status === 'MANGKIR' || d.status === 'MISSING';
+          let penaltyVal = 30;
+          if (isMangkir) {
+            const rule1Enabled = companySettings?.penaltyRule1Enabled !== 'false';
+            const rule3Enabled = companySettings?.penaltyRule3Enabled !== 'false';
+            const rule1Mins = parseInt(companySettings?.penaltyRule1Minutes || '30', 10);
+            const rule3Mins = parseInt(companySettings?.penaltyRule3Minutes || '30', 10);
+            const hasInTime = Boolean(d.checkIn && d.checkIn !== '-- : --' && d.checkIn !== '--:--' && d.checkIn !== '-');
+            penaltyVal = !hasInTime ? (rule1Enabled ? rule1Mins : 0) : (rule3Enabled ? rule3Mins : 0);
+          }
+          const penalty = (isMangkir && !hasLate) ? penaltyVal : 0;
+          return sum + (d.lateMinutes || 0) + penalty;
+        }, 0),
+        uniqueEmployeeCount: 1
+      };
+    }
   }
 
   const handleCardClick = (label) => {
@@ -696,8 +881,9 @@ const Attendance = () => {
     else if (label === 'Total Terlambat') targetStatus = 'LATE,MANGKIR';
     else if (label === 'Pulang Cepat') targetStatus = 'EARLY_DEPARTURE';
     else if (label === 'Mangkir') targetStatus = 'MANGKIR';
-    else if (label === 'Alpa') targetStatus = 'ABSENT';
-    else if (label === 'Lainnya') targetStatus = 'HOLIDAY';
+    else if (label === 'Alpa') targetStatus = 'ABSENT,TIDAK_HADIR,ALPA';
+    else if (label === 'Belum Absen') targetStatus = 'BELUM_ABSEN';
+    else if (label === 'Lainnya') targetStatus = 'SAKIT,IZIN,CUTI,HOLIDAY';
     
     setAppliedFilters(prev => ({ ...prev, status: targetStatus, page: 1 }));
     setActiveViewTab('DETAIL');
@@ -723,17 +909,22 @@ const Attendance = () => {
         lateMinutes: correctionModal.lateMinutes,
         attachment: correctionModal.attachment
       };
-      const isPadded = String(correctionModal.recordId).startsWith('pad-');
+      const recordIdStr = String(correctionModal.recordId || '');
+      const isPadded = recordIdStr.startsWith('pad-') || recordIdStr.startsWith('virtual_');
       if (isPadded && correctionModal.employeeCode && correctionModal.rawDate) {
         payload.employeeCode = correctionModal.employeeCode;
-        const parsed = new Date(correctionModal.rawDate);
-        if (!isNaN(parsed.getTime())) {
-          payload.date = `${parsed.getFullYear()}-${String(parsed.getMonth()+1).padStart(2,'0')}-${String(parsed.getDate()).padStart(2,'0')}`;
+        const isoDate = toJakartaDateString(correctionModal.rawDate);
+        if (isoDate) {
+          payload.date = isoDate;
         }
       }
       await attendanceAPI.update(correctionModal.recordId, payload);
       setCorrectionModal({ isOpen: false, recordId: null, employeeName: '', employeeCode: '', rawDate: '', currentStatus: '', newStatus: 'CUTI', notes: '', overtimeHours: 0, checkInTime: '', checkOutTime: '', lateMinutes: 0, attachment: '' });
-      await queryClient.invalidateQueries({ queryKey: ['attendance'] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['attendance'] }),
+        queryClient.invalidateQueries({ queryKey: ['attendance-monthly-matrix'] }),
+        queryClient.invalidateQueries({ queryKey: ['attendance-full-rekap'] }),
+      ]);
       alert('Status absensi berhasil dikoreksi!');
     } catch (err) {
       alert(`Gagal koreksi data: ${err.message}`);
@@ -759,12 +950,12 @@ const Attendance = () => {
         attachment: ''
       };
       
-      const isPadded = String(row.id).startsWith('pad-');
+      const isPadded = String(row.id || '').startsWith('pad-') || String(row.id || '').startsWith('virtual_');
       if (isPadded) {
         payload.employeeCode = row.employeeCode;
-        const parsed = new Date(row.date);
-        if (!isNaN(parsed.getTime())) {
-          payload.date = `${parsed.getFullYear()}-${String(parsed.getMonth()+1).padStart(2,'0')}-${String(parsed.getDate()).padStart(2,'0')}`;
+        const isoDate = toJakartaDateString(row.rawDate || row.date);
+        if (isoDate) {
+          payload.date = isoDate;
         }
       }
 
@@ -888,7 +1079,7 @@ const Attendance = () => {
 
         const exportData = rekapData.map((g, idx) => {
           const totalExcludeOff = g.total - g.other;
-          const rate = totalExcludeOff > 0 ? `${Math.round((g.present / totalExcludeOff) * 100)}%` : '-';
+          const rate = g.rate !== undefined ? `${g.rate}%` : (totalExcludeOff > 0 ? `${Math.round((g.present / totalExcludeOff) * 100)}%` : '-');
           return {
             [headers.no]: idx + 1,
             [headers.nik]: g.employeeCode || '-',
@@ -910,7 +1101,7 @@ const Attendance = () => {
         const ws = XLSX.utils.json_to_sheet(exportData);
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, isIndo ? 'Rekapitulasi' : isKo ? '부서별 요약' : isZh ? '部门汇总' : 'Recapitulation');
-        writeFileWithDemo(wb, `${isIndo ? 'Rekap_Absensi_Per_Dept' : isKo ? '부서별_근태_요약' : isZh ? '部门考勤汇总' : 'Attendance_Recapitulation'}_${appliedFilters.period}_${new Date().toISOString().split('T')[0]}.xlsx`);
+        writeFileWithDemo(wb, `${isIndo ? 'Rekap_Absensi_Per_Dept' : isKo ? '부서별_근태_요약' : isZh ? '部门考勤汇总' : 'Attendance_Recapitulation'}_${appliedFilters.period}_${getJakartaTodayString()}.xlsx`);
         return;
       }
 
@@ -922,7 +1113,7 @@ const Attendance = () => {
         allRecords = getPaddedRecords(allRecords, allDataResponse?.summary, appliedFilters, { order: 'asc' });
       }
 
-      const sortedData = [...allRecords].sort((a, b) => new Date(a.date) - new Date(b.date));
+      const sortedData = [...allRecords].sort((a, b) => getRecordTimestamp(a) - getRecordTimestamp(b));
 
       const headers = {
         nik: isIndo ? 'NIK' : isKo ? '사원번호' : isZh ? '工号' : 'Employee ID',
@@ -980,7 +1171,7 @@ const Attendance = () => {
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, isIndo ? 'Kehadiran' : isKo ? '일별 근태' : isZh ? '每日考勤' : 'Attendance');
       const filePrefix = isIndo ? 'Laporan_Absensi' : isKo ? '근태_보고서' : isZh ? '考勤报告' : 'Attendance_Report';
-      writeFileWithDemo(wb, `${filePrefix}_${appliedFilters.period}_${new Date().toISOString().split('T')[0]}.xlsx`);
+      writeFileWithDemo(wb, `${filePrefix}_${appliedFilters.period}_${getJakartaTodayString()}.xlsx`);
     } catch (err) {
       console.error('Export error:', err);
       alert('Gagal export data: ' + err.message);
@@ -1079,12 +1270,15 @@ const Attendance = () => {
       doc.text(`${labels.printed}: ${new Date().toLocaleString(localeStr)}`, 14, 33);
 
       const logsForKpis = activeViewTab === 'REKAPITULASI' ? (fullDataForRekap?.data || []) : rawLogs;
-      const totalHadir = logsForKpis.filter(d => d.status === 'Hadir' || d.status === 'PRESENT' || d.status === 'Terlambat' || d.status === 'LATE').length;
-      const totalSakit = logsForKpis.filter(d => d.status === 'Sakit' || d.status === 'SAKIT').length;
-      const totalIzin = logsForKpis.filter(d => d.status === 'Izin' || d.status === 'IZIN').length;
-      const totalCuti = logsForKpis.filter(d => d.status === 'Cuti' || d.status === 'CUTI').length;
-      const totalMangkir = logsForKpis.filter(d => d.status === 'Mangkir' || d.status === 'MANGKIR').length;
-      const totalAlpa = logsForKpis.filter(d => d.status === 'Alpa' || d.status === 'ABSENT').length;
+      const totalHadir = logsForKpis.filter(d => {
+        const cat = normalizeStatusCategory(d);
+        return cat === STATUS_CATEGORY.HADIR || cat === STATUS_CATEGORY.TERLAMBAT;
+      }).length;
+      const totalSakit = logsForKpis.filter(d => normalizeStatusCategory(d) === STATUS_CATEGORY.SAKIT).length;
+      const totalIzin = logsForKpis.filter(d => normalizeStatusCategory(d) === STATUS_CATEGORY.IZIN).length;
+      const totalCuti = logsForKpis.filter(d => normalizeStatusCategory(d) === STATUS_CATEGORY.CUTI).length;
+      const totalMangkir = logsForKpis.filter(d => normalizeStatusCategory(d) === STATUS_CATEGORY.TIDAK_LENGKAP).length;
+      const totalAlpa = logsForKpis.filter(d => normalizeStatusCategory(d) === STATUS_CATEGORY.ALPA).length;
 
       const totalLateMinutes = logsForKpis.reduce((sum, d) => {
         const isMangkir = (d.status === 'Mangkir' || d.status === 'MANGKIR' || d.status === 'MISSING');
@@ -1108,7 +1302,7 @@ const Attendance = () => {
       if (activeViewTab === 'REKAPITULASI') {
         const tableData = rekapData.map((g, idx) => {
           const totalExcludeOff = g.total - g.other;
-          const rate = totalExcludeOff > 0 ? `${Math.round((g.present / totalExcludeOff) * 100)}%` : '-';
+          const rate = g.rate !== undefined ? `${g.rate}%` : (totalExcludeOff > 0 ? `${Math.round((g.present / totalExcludeOff) * 100)}%` : '-');
           return [
             g.employeeCode || '-',
             g.name,
@@ -1144,7 +1338,7 @@ const Attendance = () => {
         return;
       }
 
-      const sortedData = [...rawLogs].sort((a, b) => new Date(a.date) - new Date(b.date));
+      const sortedData = [...rawLogs].sort((a, b) => getRecordTimestamp(a) - getRecordTimestamp(b));
       const tableData = sortedData.map(row => {
         const isMangkir = (row.status === 'MANGKIR' || row.status === 'MISSING' || row.status === 'Mangkir');
         const penalty = (isMangkir && (row.lateMinutes || 0) === 0) ? (allDataResponse?.summary?.mangkirPenalty || displaySummary?.mangkirPenalty || 30) : 0;
@@ -1225,10 +1419,10 @@ const Attendance = () => {
   };
 
   return (
-    <div className="space-y-8 pb-12 animate-in fade-in duration-500">
-      <div className="print:hidden space-y-8">
+    <div className="space-y-5 pb-10 animate-in fade-in duration-500">
+      <div className="print:hidden space-y-5">
         {/* Header */}
-        <div className="px-1 space-y-3">
+        <div className="px-1 space-y-2.5">
           <div className="flex items-center gap-3 text-foreground/70">
             <div className="w-6 h-6 rounded-md bg-card border border-border flex items-center justify-center">
               <LayoutDashboard className="w-3 h-3 text-foreground/50" />
@@ -1238,76 +1432,84 @@ const Attendance = () => {
             <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">{t('attendancePage.syncCenter')}</span>
           </div>
           
-          <div className="flex flex-col md:flex-row md:items-center justify-between w-full gap-4">
-            <h1 className="text-2xl xl:text-3xl font-bold text-foreground tracking-tight flex items-center gap-3 whitespace-nowrap">
+          <div className="flex flex-col xl:flex-row xl:items-center justify-between w-full gap-3">
+            <h1 className="text-2xl font-bold text-foreground tracking-tight flex flex-wrap items-center gap-2.5">
               <span>{t('attendancePage.title')}</span>
-              <div className="px-3 py-1 rounded-lg bg-blue-50 border border-blue-100 text-blue-600 text-[10px] font-bold uppercase tracking-widest flex items-center gap-2">
-                <div className="w-2 h-2 rounded-full bg-blue-600 animate-pulse" />
+              <div className="px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-100 text-blue-600 text-[10px] font-bold uppercase tracking-widest flex items-center gap-1.5">
+                <div className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse" />
                 {t('attendancePage.realtimeData')}
               </div>
             </h1>
 
-            {/* Right Actions */}
-            <div className="flex flex-row flex-wrap md:flex-nowrap items-center gap-3 w-full md:w-auto">
-              <div className="flex items-center gap-2 bg-secondary p-1 rounded-2xl border border-border shadow-sm shrink-0">
+            {/* Right Actions — selalu wrap rapi, tidak pernah terpotong ke kanan */}
+            <div className="flex flex-wrap items-center gap-2 w-full xl:w-auto">
+              <div className="flex flex-wrap items-center gap-1.5 bg-secondary p-1 rounded-2xl border border-border shadow-sm">
                 <button 
                   onClick={() => setRecalcModalOpen(true)}
                   disabled={isRecalculating}
-                  className="group flex items-center gap-2 bg-card px-4 py-2 rounded-xl text-[10px] sm:text-xs font-bold text-foreground/80 hover:text-blue-600 hover:border-blue-200 transition-all border border-border shadow-sm active:scale-95 uppercase tracking-wider"
+                  className="group flex items-center gap-1.5 bg-card px-3 py-1.5 rounded-xl text-[11px] font-bold text-foreground/80 hover:text-blue-600 hover:border-blue-200 transition-all border border-border shadow-sm active:scale-95 uppercase tracking-wider whitespace-nowrap"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isRecalculating ? 'animate-spin' : 'group-hover:rotate-180 transition-transform duration-500'}`} /> 
                   <span>{t('attendancePage.btnSync')}</span>
                 </button>
                 <button 
                   onClick={() => setSwapModalOpen(true)}
-                  className="group flex items-center gap-2 bg-card px-4 py-2 rounded-xl text-[10px] sm:text-xs font-bold text-foreground/80 hover:text-indigo-600 hover:border-indigo-200 transition-all border border-border shadow-sm active:scale-95 uppercase tracking-wider"
+                  className="group flex items-center gap-1.5 bg-card px-3 py-1.5 rounded-xl text-[11px] font-bold text-foreground/80 hover:text-indigo-600 hover:border-indigo-200 transition-all border border-border shadow-sm active:scale-95 uppercase tracking-wider whitespace-nowrap"
                 >
                   <RefreshCw className="w-3.5 h-3.5 group-hover:rotate-90 transition-transform duration-500" /> 
                   <span>{t('attendancePage.btnShift')}</span>
                 </button>
                 <button 
                   onClick={() => setImportOpen(true)}
-                  className="group flex items-center gap-2 bg-card px-4 py-2 rounded-xl text-[10px] sm:text-xs font-bold text-foreground/80 hover:text-emerald-600 hover:border-emerald-200 transition-all border border-border shadow-sm active:scale-95 uppercase tracking-wider"
+                  className="group flex items-center gap-1.5 bg-card px-3 py-1.5 rounded-xl text-[11px] font-bold text-foreground/80 hover:text-emerald-600 hover:border-emerald-200 transition-all border border-border shadow-sm active:scale-95 uppercase tracking-wider whitespace-nowrap"
                 >
                   <Upload className="w-3.5 h-3.5 group-hover:-translate-y-0.5 transition-transform" /> 
                   <span>{t('attendancePage.btnUpload')}</span>
                 </button>
               </div>
               
-              <div className="flex items-center gap-2 bg-secondary p-1 rounded-2xl border border-border shadow-sm">
+              <div className="flex flex-wrap items-center gap-1.5 bg-secondary p-1 rounded-2xl border border-border shadow-sm">
                 <button 
                   onClick={openReportModal}
-                  className="w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center rounded-xl bg-card border border-border hover:bg-emerald-50 hover:border-emerald-200 hover:text-emerald-600 transition-all group shadow-sm"
+                  className="w-8 h-8 flex items-center justify-center rounded-xl bg-card border border-border hover:bg-emerald-50 hover:border-emerald-200 hover:text-emerald-600 transition-all group shadow-sm"
                   title={t('attendancePage.tooltipPrintDetail')}
                 >
-                  <Printer className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-foreground/70 group-hover:text-emerald-600 transition-all" />
+                  <Printer className="w-3.5 h-3.5 text-foreground/70 group-hover:text-emerald-600 transition-all" />
                 </button>
                 <button 
                   onClick={handleExportPDF}
-                  className="w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center rounded-xl bg-card border border-border hover:bg-rose-50 hover:border-rose-200 hover:text-rose-600 transition-all group shadow-sm"
+                  className="w-8 h-8 flex items-center justify-center rounded-xl bg-card border border-border hover:bg-rose-50 hover:border-rose-200 hover:text-rose-600 transition-all group shadow-sm"
                   title={t('attendancePage.tooltipExportPDF')}
                 >
-                  <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-foreground/70 group-hover:text-rose-600 transition-all" />
+                  <FileText className="w-3.5 h-3.5 text-foreground/70 group-hover:text-rose-600 transition-all" />
                 </button>
                 <button 
-                  onClick={handleExportExcel}
-                  className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 sm:px-6 py-2 sm:py-2.5 rounded-xl text-[10px] sm:text-xs font-bold uppercase tracking-wider transition-all shadow-sm active:scale-95 group"
+                  onClick={() => {
+                    if (activeViewTab === 'MATRIKS_BULANAN') {
+                      setExportDialogConfig({ ...appliedFilters, reportType: 'MONTHLY_MATRIX', period: 'THIS_MONTH' });
+                    } else {
+                      setExportDialogConfig(null);
+                    }
+                    setIsExportDialogOpen(true);
+                  }}
+                  className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all shadow-sm active:scale-95 group whitespace-nowrap"
+                  title="Buka dialog Export lengkap"
                 >
-                  <FileSpreadsheet className="w-3.5 h-3.5 sm:w-4 sm:h-4 group-hover:rotate-12 transition-transform" /> 
+                  <FileSpreadsheet className="w-3.5 h-3.5 group-hover:rotate-12 transition-transform" /> 
                   <span>{t('attendancePage.btnExportExcel')}</span>
                 </button>
                 
                 <button 
                   onClick={() => {
-                    let activeDate = new Date().toISOString().split('T')[0];
+                    let activeDate = getJakartaTodayString();
                     if (appliedFilters.period !== 'Today' && appliedFilters.startDate) {
                       activeDate = appliedFilters.startDate;
                     }
                     navigate('/admin/manual-correction', { state: { date: activeDate } });
                   }}
-                  className="flex items-center gap-2 bg-rose-600 hover:bg-rose-700 text-white px-4 sm:px-6 py-2 sm:py-2.5 rounded-xl text-[10px] sm:text-xs font-bold uppercase tracking-wider transition-all shadow-sm active:scale-95 group cursor-pointer"
+                  className="flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all shadow-sm active:scale-95 group cursor-pointer whitespace-nowrap"
                 >
-                  <Edit2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 group-hover:scale-110 transition-transform" /> 
+                  <Edit2 className="w-3.5 h-3.5 group-hover:scale-110 transition-transform" /> 
                   <span>{t('attendancePage.btnBulkCorrection')}</span>
                 </button>
               </div>
@@ -1317,7 +1519,7 @@ const Attendance = () => {
 
         {/* Filter Controls Component */}
         <AttendanceFilters 
-          onApply={setAppliedFilters}
+          onApply={(newFilters) => setAppliedFilters(prev => ({ ...prev, ...newFilters }))}
           isLoading={isLoading}
           currentSearch={appliedFilters.search}
           initialFilters={appliedFilters}
@@ -1334,7 +1536,24 @@ const Attendance = () => {
           dataList={data?.data}
         />
 
-        {/* Navigation Tabs (Detail / Recap) */}
+        {/* Department Summary Table Component (Fase 3.4 & U.3) */}
+        <DepartmentSummaryTable 
+          deptSummary={data?.summary?.deptSummary}
+          selectedDepts={appliedFilters.dept}
+          onSelectDept={(deptName) => {
+            const currentList = (appliedFilters.dept || '').split(',').map(s => s.trim()).filter(Boolean);
+            let nextList;
+            if (currentList.includes(deptName)) {
+              nextList = currentList.filter(d => d !== deptName);
+            } else {
+              nextList = [...currentList, deptName];
+            }
+            setAppliedFilters(prev => ({ ...prev, dept: nextList.join(','), page: 1 }));
+          }}
+          isLoading={isLoading}
+        />
+
+        {/* Navigation Tabs (Detail / Recap / Monthly Matrix) */}
         <div className="flex border-b border-border">
           <button
             onClick={() => setActiveViewTab('DETAIL')}
@@ -1356,29 +1575,78 @@ const Attendance = () => {
           >
             {t('attendancePage.tabDeptRecap')}
           </button>
+          <button
+            onClick={() => setActiveViewTab('MATRIKS_BULANAN')}
+            className={`flex-1 sm:flex-initial px-6 py-3.5 transition-all text-center border-b-2 font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 ${
+              activeViewTab === 'MATRIKS_BULANAN'
+                ? 'border-blue-600 text-blue-600 bg-card'
+                : 'border-transparent text-foreground/70 hover:text-foreground'
+            }`}
+          >
+            <Calendar className="w-3.5 h-3.5" />
+            <span>Matriks Bulanan</span>
+          </button>
         </div>
 
-        {/* Attendance Data Table Component */}
-        <AttendanceTable 
-          activeViewTab={activeViewTab}
-          anomalyFilter={anomalyFilter}
-          setAnomalyFilter={setAnomalyFilter}
-          isLoading={isLoading}
-          isRekapLoading={isRekapLoading}
-          filteredData={filteredData}
-          rekapData={rekapData}
-          appliedFilters={appliedFilters}
-          setAppliedFilters={setAppliedFilters}
-          displaySummary={displaySummary}
-          dataTotal={data?.total}
-          dataTotalPages={data?.totalPages}
-          companySettings={companySettings}
-          sortConfig={sortConfig}
-          handleSort={handleSort}
-          handleQuickWaiver={handleQuickWaiver}
-          setCorrectionModal={setCorrectionModal}
-          setPhotoModal={setPhotoModal}
-        />
+        {/* View Switcher: Monthly Matrix or Table */}
+        {activeViewTab === 'MATRIKS_BULANAN' ? (
+          <div className="p-4 sm:p-5">
+            <MonthlyMatrix 
+              availableDepartments={availableDepartments}
+              initialDept={appliedFilters.dept}
+              onOpenExportDialog={({ reportType, period, scope }) => {
+                setExportDialogConfig({
+                  ...appliedFilters,
+                  reportType: reportType || 'MONTHLY_MATRIX',
+                  dept: scope?.dept !== undefined ? scope.dept : appliedFilters.dept,
+                  search: scope?.search !== undefined ? scope.search : appliedFilters.search,
+                  period: period?.preset || 'THIS_MONTH',
+                  startDate: period?.startDate || appliedFilters.startDate,
+                  endDate: period?.endDate || appliedFilters.endDate
+                });
+                setIsExportDialogOpen(true);
+              }}
+              onOpenCorrection={(employee, dateInfo, cellData) => {
+                setCorrectionModal({
+                  isOpen: true,
+                  recordId: cellData?.recordId || `pad-${employee.nik}-${dateInfo.dateStr}`,
+                  employeeName: employee.name,
+                  employeeCode: employee.nik,
+                  rawDate: dateInfo.dateStr,
+                  currentStatus: cellData?.rawStatus || cellData?.statusCategory || 'ABSENT',
+                  newStatus: 'CUTI',
+                  notes: cellData?.notes || '',
+                  overtimeHours: 0,
+                  checkInTime: cellData?.checkIn ? parseTimeForInput(cellData.checkIn) : '',
+                  checkOutTime: cellData?.checkOut ? parseTimeForInput(cellData.checkOut) : '',
+                  lateMinutes: cellData?.lateMinutes || 0,
+                  attachment: ''
+                });
+              }}
+            />
+          </div>
+        ) : (
+          <AttendanceTable 
+            activeViewTab={activeViewTab}
+            anomalyFilter={anomalyFilter}
+            setAnomalyFilter={setAnomalyFilter}
+            isLoading={isLoading}
+            isRekapLoading={isRekapLoading}
+            filteredData={filteredData}
+            rekapData={rekapData}
+            appliedFilters={appliedFilters}
+            setAppliedFilters={setAppliedFilters}
+            displaySummary={displaySummary}
+            dataTotal={data?.total}
+            dataTotalPages={data?.totalPages}
+            companySettings={companySettings}
+            sortConfig={sortConfig}
+            handleSort={handleSort}
+            handleQuickWaiver={handleQuickWaiver}
+            setCorrectionModal={setCorrectionModal}
+            setPhotoModal={setPhotoModal}
+          />
+        )}
       </div>
 
       {/* Modular Modals Coordinator */}
@@ -1441,6 +1709,17 @@ const Attendance = () => {
           ))}
         </div>
       )}
+
+      {/* Export Dialog (Fase 4: Export Engine Fleksibel) */}
+      <ExportDialog
+        isOpen={isExportDialogOpen}
+        onClose={() => {
+          setIsExportDialogOpen(false);
+          setExportDialogConfig(null);
+        }}
+        initialFilters={exportDialogConfig || appliedFilters}
+        availableDepartments={availableDepartments}
+      />
     </div>
   );
 };

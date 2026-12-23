@@ -1,7 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import Webcam from 'react-webcam';
-import * as faceapi from '@vladmandic/face-api';
+import { loadFaceModels, faceapi } from '../../utils/faceModelLoader';
 import { 
   Camera, 
   Loader2, 
@@ -49,13 +49,8 @@ const AdminFaceCheck = () => {
 
   useEffect(() => {
     const loadModels = async () => {
-      const MODEL_URL = 'https://vladmandic.github.io/face-api/model/';
       try {
-        await Promise.all([
-          faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
-          faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
-          faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
-        ]);
+        await loadFaceModels();
         setModelsLoaded(true);
       } catch (err) {
         console.error('Failed to load face models', err);

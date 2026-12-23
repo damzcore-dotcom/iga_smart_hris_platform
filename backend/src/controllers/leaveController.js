@@ -2,6 +2,9 @@ const prisma = require('../prismaClient');
 const { sendWAMessage } = require('../services/whatsappService');
 const { uploadBase64ToMinio } = require('../utils/minioHelper');
 const { handleControllerError } = require('../middleware/validate');
+const { toJakartaDateString, eachDateInRange, parseJakartaDate } = require('../utils/timezoneHelper');
+const { isRestDay } = require('../utils/lateCalculator');
+const { nonBhlWhere } = require('../utils/deviceSync');
 
 const mapLeaveRequest = (r) => {
   if (!r) return r;
@@ -147,43 +150,59 @@ const review = async (req, res) => {
         data: { status, reviewNote }
       });
 
-      // AUTO ATTENDANCE LOGIC & QUOTA DEDUCTION
+      // AUTO ATTENDANCE LOGIC & QUOTA DEDUCTION (skip hari libur/Sabtu OFF/hari non-kerja)
       if (status === 'APPROVED') {
-        const start = new Date(leave.startDate);
-        const end = new Date(leave.endDate);
-        
-        // Calculate duration in days
-        if (start > end) throw new Error('Invalid date range');
-        const diffTime = end - start;
-        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
-        
-        if (diffDays > 60) throw new Error('Leave quota limits applied. Max duration exceeded.');
+        const startStr = toJakartaDateString(leave.startDate);
+        const endStr = toJakartaDateString(leave.endDate);
+        if (startStr > endStr) throw new Error('Invalid date range');
 
-        // Deduct from quota if type is 'Cuti'
-        if (leave.type === 'Cuti') {
-          const employee = await tx.employee.findUnique({ where: { id: leave.employeeId } });
-          if (employee.remainingLeave < diffDays) {
-            throw new Error(`Insufficient leave quota. Remaining: ${employee.remainingLeave} days.`);
+        const dateRangeList = eachDateInRange(startStr, endStr);
+        if (dateRangeList.length > 60) throw new Error('Leave quota limits applied. Max duration exceeded.');
+
+        const rangeStart = parseJakartaDate(startStr);
+        const rangeEnd = parseJakartaDate(endStr);
+        const [wdSetting, calRows, shiftOverrides, empFull] = await Promise.all([
+          tx.settings.findUnique({ where: { key: 'workingDays' } }),
+          tx.companyCalendar.findMany({ where: { date: { gte: rangeStart, lte: rangeEnd } } }),
+          tx.employeeShiftOverride.findMany({
+            where: { employeeId: leave.employeeId, startDate: { lte: rangeEnd }, endDate: { gte: rangeStart } },
+            include: { shift: true }
+          }),
+          tx.employee.findUnique({ where: { id: leave.employeeId }, include: { shift: true } })
+        ]);
+        const workingDays = (() => { try { return JSON.parse(wdSetting?.value || '[1,2,3,4,5]'); } catch { return [1, 2, 3, 4, 5]; } })();
+        const calMap = new Map(calRows.map(c => [toJakartaDateString(c.date), c]));
+
+        const chargeableDates = dateRangeList.filter(dStr => {
+          const dObj = parseJakartaDate(dStr);
+          const ovShift = shiftOverrides.find(o => dStr >= toJakartaDateString(o.startDate) && dStr <= toJakartaDateString(o.endDate))?.shift || null;
+          const effShift = ovShift || empFull?.shift || null;
+          return !isRestDay(dObj, { workingDays, calendarOverride: calMap.get(dStr) || null, effectiveShift: effShift });
+        });
+
+        const normLeaveType = String(leave.type || '').trim().toUpperCase();
+        // Potong kuota hanya untuk hari kerja efektif bila jenis = CUTI (case-insensitive)
+        if (normLeaveType === 'CUTI' && chargeableDates.length > 0) {
+          if (!empFull || empFull.remainingLeave < chargeableDates.length) {
+            throw new Error(`Kuota cuti tidak mencukupi. Sisa: ${empFull?.remainingLeave ?? 0} hari, dibutuhkan: ${chargeableDates.length} hari kerja.`);
           }
 
           await tx.employee.update({
             where: { id: leave.employeeId },
-            data: { remainingLeave: { decrement: diffDays } }
+            data: { remainingLeave: { decrement: chargeableDates.length } }
           });
         }
 
-        // Mapping leave type to database AttStatus enum
         const statusMap = {
           'CUTI': 'CUTI',
           'SAKIT': 'SAKIT',
           'IZIN': 'IZIN'
         };
-        const attStatus = statusMap[leave.type.toUpperCase()] || 'IZIN';
+        const attStatus = statusMap[normLeaveType] || 'IZIN';
 
-        let curr = new Date(start);
-        while (curr <= end) {
-          const dateKey = new Date(curr);
-          dateKey.setHours(0, 0, 0, 0);
+        const targetDates = chargeableDates.length > 0 ? chargeableDates : dateRangeList;
+        for (const dStr of targetDates) {
+          const dateKey = parseJakartaDate(dStr);
 
           const existingAtt = await tx.attendance.findUnique({
             where: { 
@@ -196,6 +215,10 @@ const review = async (req, res) => {
 
           const attData = {
             status: attStatus,
+            checkIn: null,
+            checkOut: null,
+            lateMinutes: 0,
+            overtimeHours: 0,
             mode: 'Leave System',
             notes: `Approved ${leave.type}: ${leave.reason}`
           };
@@ -214,8 +237,6 @@ const review = async (req, res) => {
               }
             });
           }
-
-          curr.setDate(curr.getDate() + 1);
         }
       }
 
@@ -311,10 +332,19 @@ const massApply = async (req, res) => {
     const employees = await prisma.employee.findMany({ 
       where: { 
         status: 'ACTIVE',
-        employmentStatus: { notIn: ['HARIAN', 'Harian', 'BHL', 'DAILY', 'harian', 'bhl', 'daily'] },
-        salaryCategory: { notIn: ['HARIAN', 'Harian', 'BHL', 'DAILY', 'harian', 'bhl', 'daily'] }
-      } 
+        ...nonBhlWhere()
+      },
+      include: { shift: true }
     });
+
+    const massDates = eachDateInRange(toJakartaDateString(start), toJakartaDateString(end));
+    const [wdSetting, calRows] = await Promise.all([
+      prisma.settings.findUnique({ where: { key: 'workingDays' } }),
+      prisma.companyCalendar.findMany({ where: { date: { gte: parseJakartaDate(massDates[0]), lte: parseJakartaDate(massDates[massDates.length - 1]) } } })
+    ]);
+    const workingDays = (() => { try { return JSON.parse(wdSetting?.value || '[1,2,3,4,5]'); } catch { return [1, 2, 3, 4, 5]; } })();
+    const calMap = new Map(calRows.map(c => [toJakartaDateString(c.date), c]));
+    const normMassType = String(type || '').trim().toUpperCase();
 
     // Transaction for safety
     await prisma.$transaction(async (tx) => {
@@ -329,39 +359,46 @@ const massApply = async (req, res) => {
       });
 
       for (const emp of employees) {
-        // 1. Deduct Quota if needed
-        if (deductQuota && type === 'Cuti') {
-          if (emp.remainingLeave >= diffDays) {
-            await tx.employee.update({
-              where: { id: emp.id },
-              data: { remainingLeave: { decrement: diffDays } }
-            });
-          }
+        const empWorkDates = normMassType === 'CUTI'
+          ? massDates.filter(dStr => !isRestDay(parseJakartaDate(dStr), { workingDays, calendarOverride: calMap.get(dStr) || null, effectiveShift: emp.shift }))
+          : massDates;
+
+        // 1. Deduct Quota (case-insensitive & potong sisa kuota proporsional, jangan dilewati diam-diam saat 0 < sisa < hari)
+        if (deductQuota && normMassType === 'CUTI' && emp.remainingLeave > 0 && empWorkDates.length > 0) {
+          const toDeduct = Math.min(emp.remainingLeave, empWorkDates.length);
+          await tx.employee.update({
+            where: { id: emp.id },
+            data: { remainingLeave: { decrement: toDeduct } }
+          });
         }
 
-        // 2. Create Attendance Records
-        let curr = new Date(start);
-        while (curr <= end) {
-          const dateKey = new Date(curr);
-          dateKey.setHours(0, 0, 0, 0);
+        // 2. Create Attendance Records (UTC midnight aman untuk semua timezone)
+        for (const dStr of empWorkDates) {
+          const dateKey = parseJakartaDate(dStr);
 
           await tx.attendance.upsert({
             where: { employeeId_date: { employeeId: emp.id, date: dateKey } },
             update: {
-              status: type.toUpperCase() === 'CUTI' ? 'CUTI' : 'HOLIDAY',
+              status: normMassType === 'CUTI' ? 'CUTI' : 'HOLIDAY',
+              checkIn: null,
+              checkOut: null,
+              lateMinutes: 0,
+              overtimeHours: 0,
               mode: 'Mass Leave',
               notes: `[Mass Leave] ${reason}`
             },
             create: {
               employeeId: emp.id,
               date: dateKey,
-              status: type.toUpperCase() === 'CUTI' ? 'CUTI' : 'HOLIDAY',
+              status: normMassType === 'CUTI' ? 'CUTI' : 'HOLIDAY',
+              checkIn: null,
+              checkOut: null,
+              lateMinutes: 0,
+              overtimeHours: 0,
               mode: 'Mass Leave',
               notes: `[Mass Leave] ${reason}`
             }
           });
-
-          curr.setDate(curr.getDate() + 1);
         }
       }
     });

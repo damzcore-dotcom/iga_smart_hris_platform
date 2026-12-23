@@ -1,26 +1,31 @@
 const prisma = require('../prismaClient');
-const { resolveStatus, parsePenaltySettings } = require('../utils/lateCalculator');
+const { resolveStatus, parsePenaltySettings, getShiftEndForDate, isRestDay } = require('../utils/lateCalculator');
 const { handleControllerError } = require('../middleware/validate');
+const { toJakartaDateString } = require('../utils/timezoneHelper');
+const { getUTCToday, getUTCStartOfWeek, getUTCStartOfMonth, getUTCEndOfDay, parseUTCDate } = require('../utils/dateHelper');
+const { nonBhlWhere } = require('../utils/deviceSync');
 
-// GET /api/direktur/stats — Summary statistics
+// GET /api/direktur/stats — Summary statistics (eksklusif karyawan reguler aktif, timezone Asia/Jakarta)
 const getStats = async (req, res) => {
   try {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const todayEnd = new Date(today);
-    todayEnd.setHours(23, 59, 59, 999);
+    const today = getUTCToday();
+    const todayEnd = getUTCEndOfDay(today);
+    const activeRegularWhere = { status: 'ACTIVE', ...nonBhlWhere() };
 
-    const [totalEmployees, presentToday, lateToday, pendingLeave, absentToday] = await Promise.all([
-      prisma.employee.count({ where: { status: 'ACTIVE' } }),
-      prisma.attendance.count({ where: { date: { gte: today, lte: todayEnd }, status: { in: ['PRESENT', 'LATE'] } } }),
-      prisma.attendance.count({ where: { date: { gte: today, lte: todayEnd }, status: 'LATE' } }),
-      prisma.leaveRequest.count({ where: { status: 'PENDING' } }),
-      prisma.attendance.count({ where: { date: { gte: today, lte: todayEnd }, status: { in: ['ABSENT', 'MANGKIR'] } } }),
+    const [totalEmployees, presentToday, lateToday, pendingLeave, leaveToday, absentRecordsToday] = await Promise.all([
+      prisma.employee.count({ where: activeRegularWhere }),
+      prisma.attendance.count({ where: { date: { gte: today, lte: todayEnd }, status: { in: ['PRESENT', 'LATE', 'EARLY_DEPARTURE', 'HALF_DAY'] }, employee: activeRegularWhere } }),
+      prisma.attendance.count({ where: { date: { gte: today, lte: todayEnd }, status: 'LATE', employee: activeRegularWhere } }),
+      prisma.leaveRequest.count({ where: { status: 'PENDING', employee: activeRegularWhere } }),
+      prisma.attendance.count({ where: { date: { gte: today, lte: todayEnd }, status: { in: ['CUTI', 'SAKIT', 'IZIN'] }, employee: activeRegularWhere } }),
+      prisma.attendance.count({ where: { date: { gte: today, lte: todayEnd }, status: { in: ['ABSENT', 'MANGKIR'] }, employee: activeRegularWhere } }),
     ]);
+
+    const absentToday = Math.max(absentRecordsToday, Math.max(0, totalEmployees - presentToday - leaveToday));
 
     res.json({
       success: true,
-      data: { totalEmployees, presentToday, lateToday, pendingLeave, absentToday }
+      data: { totalEmployees, presentToday, lateToday, pendingLeave, leaveToday, absentToday }
     });
   } catch (err) {
     handleControllerError(res, err, 'direkturController.getStats');
@@ -30,47 +35,44 @@ const getStats = async (req, res) => {
 // GET /api/direktur/attendance — All attendance records (read-only)
 const getAttendance = async (req, res) => {
   try {
-    const { 
-      period = 'today', dept, status, search, section, position, 
+    const {
+      period = 'today', dept, status, search, section, position,
       startDate, endDate, page = 1, limit = 50,
       sortBy = 'date', order = 'desc'
     } = req.query;
 
     let dateFilter = {};
     const now = new Date();
-    if (period === 'today') {
-      const start = new Date(now); start.setHours(0,0,0,0);
-      const end = new Date(now); end.setHours(23,59,59,999);
-      dateFilter = { gte: start, lte: end };
-    } else if (period === 'week') {
-      const day = now.getDay();
-      const diff = now.getDate() - (day === 0 ? 6 : day - 1);
-      const start = new Date(now.getFullYear(), now.getMonth(), diff);
-      start.setHours(0,0,0,0);
-      const end = new Date(now); end.setHours(23,59,59,999);
-      dateFilter = { gte: start, lte: end };
-    } else if (period === 'month') {
-      const start = new Date(now.getFullYear(), now.getMonth(), 1);
-      const end = new Date(now); end.setHours(23,59,59,999);
-      dateFilter = { gte: start, lte: end };
-    } else if (period === 'custom' && startDate && endDate) {
-      dateFilter = { gte: new Date(startDate), lte: new Date(new Date(endDate).setHours(23,59,59,999)) };
+    const normPeriod = String(period || 'today').toLowerCase();
+    const todayUtc = getUTCToday();
+    if (normPeriod === 'today') {
+      dateFilter = { gte: todayUtc, lte: getUTCEndOfDay(todayUtc) };
+    } else if (normPeriod === 'week') {
+      dateFilter = { gte: getUTCStartOfWeek(now), lte: getUTCEndOfDay(todayUtc) };
+    } else if (normPeriod === 'month') {
+      dateFilter = { gte: getUTCStartOfMonth(now), lte: getUTCEndOfDay(todayUtc) };
+    } else if (normPeriod === 'custom' && startDate && endDate) {
+      dateFilter = { gte: parseUTCDate(startDate), lte: getUTCEndOfDay(parseUTCDate(endDate)) };
     }
 
-    const empWhere = { status: 'ACTIVE' };
-    if (dept) empWhere.department = { name: dept };
-    if (section) empWhere.section = section;
-    if (position) empWhere.position = position;
+    const empWhere = { status: 'ACTIVE', ...nonBhlWhere() };
+    if (dept && dept !== 'All' && dept !== 'ALL') empWhere.department = { name: dept };
+    if (section && section !== 'All') empWhere.section = section;
+    if (position && position !== 'All') empWhere.position = position;
     if (search) {
-      empWhere.OR = [
-        { name: { contains: search, mode: 'insensitive' } },
-        { employeeCode: { contains: search, mode: 'insensitive' } },
+      empWhere.AND = [
+        ...(empWhere.AND || []),
+        {
+          OR: [
+            { name: { contains: search, mode: 'insensitive' } },
+            { employeeCode: { contains: search, mode: 'insensitive' } },
+          ]
+        }
       ];
     }
 
-    const skip = (parseInt(page) - 1) * parseInt(limit);
+    const skip = (parseInt(page, 10) - 1) * parseInt(limit, 10);
 
-    // Build orderBy
     let orderBy = [];
     if (sortBy === 'name') orderBy.push({ employee: { name: order } });
     else if (sortBy === 'nik') orderBy.push({ employee: { employeeCode: order } });
@@ -81,7 +83,6 @@ const getAttendance = async (req, res) => {
     else if (sortBy === 'status') orderBy.push({ status: order });
     else orderBy.push({ date: 'desc' }, { employee: { name: 'asc' } });
 
-    // Logic for Mangkir (Absent)
     if (status === 'Absent' || status === 'ABSENT') {
       const allEmployees = await prisma.employee.findMany({
         where: empWhere,
@@ -89,13 +90,12 @@ const getAttendance = async (req, res) => {
       });
 
       const attendedIds = (await prisma.attendance.findMany({
-        where: { date: dateFilter, employee: empWhere },
+        where: { ...(Object.keys(dateFilter).length ? { date: dateFilter } : {}), employee: empWhere, status: { not: 'ABSENT' } },
         select: { employeeId: true }
       })).map(a => a.employeeId);
 
-      let absentList = allEmployees.filter(e => !attendedIds.includes(e.id));
-      
-      // Sort absentList in memory
+      const absentList = allEmployees.filter(e => !attendedIds.includes(e.id));
+
       if (sortBy === 'name') {
         absentList.sort((a, b) => order === 'asc' ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name));
       } else if (sortBy === 'nik') {
@@ -109,25 +109,27 @@ const getAttendance = async (req, res) => {
       }
 
       const total = absentList.length;
-      const paginated = absentList.slice(skip, skip + parseInt(limit));
+      const paginated = absentList.slice(skip, skip + parseInt(limit, 10));
 
       const finalData = paginated.map(e => ({
         id: `absent-${e.id}`,
-        date: dateFilter.gte || new Date(),
+        date: dateFilter.gte || todayUtc,
+        employeeCode: e.employeeCode,
         nik: e.employeeCode,
         name: e.name,
         dept: e.department?.name || '-',
         section: e.section || '-',
         position: e.position || '-',
-        checkIn: '-',
-        checkOut: '-',
+        checkIn: null,
+        checkOut: null,
         status: 'ABSENT',
+        displayStatus: 'Alpa',
         lateMinutes: 0,
         mode: '-',
-        source: 'manual'
+        source: 'system'
       }));
 
-      return res.json({ success: true, data: finalData, total, totalPages: Math.ceil(total / limit) });
+      return res.json({ success: true, data: finalData, total, page: parseInt(page, 10), totalPages: Math.ceil(total / parseInt(limit, 10)) });
     }
 
     const where = {
@@ -161,11 +163,11 @@ const getAttendance = async (req, res) => {
       }
     }
 
-    const [records, total, calendarOverrides, rosterOverrides] = await Promise.all([
+    const [records, total, calendarOverrides, rosterOverrides, allRecordsForSummary, settings] = await Promise.all([
       prisma.attendance.findMany({
         where,
         skip,
-        take: parseInt(limit),
+        take: parseInt(limit, 10),
         orderBy,
         include: {
           employee: {
@@ -197,103 +199,64 @@ const getAttendance = async (req, res) => {
             }
           }
         }
-      })
+      }),
+      prisma.attendance.findMany({
+        where,
+        include: { employee: { include: { shift: true } } }
+      }),
+      prisma.settings.findMany(),
     ]);
 
     const overrideMap = {};
-    if (calendarOverrides) {
-      calendarOverrides.forEach(c => {
-        overrideMap[c.date.toISOString().split('T')[0]] = c;
-      });
-    }
+    calendarOverrides.forEach(c => { overrideMap[toJakartaDateString(c.date)] = c; });
 
     const rosterMap = new Map();
-    if (rosterOverrides) {
-      for (const ov of rosterOverrides) {
-        let d = new Date(ov.startDate);
-        const endD = new Date(ov.endDate);
-        while (d <= endD) {
-          const dStr = `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`;
-          rosterMap.set(`${ov.employeeId}_${dStr}`, ov.shift);
-          d.setUTCDate(d.getUTCDate() + 1);
-        }
+    for (const ov of rosterOverrides) {
+      let d = new Date(ov.startDate);
+      const endD = new Date(ov.endDate);
+      while (d <= endD) {
+        const dStr = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+        rosterMap.set(`${ov.employeeId}_${dStr}`, ov.shift);
+        d.setUTCDate(d.getUTCDate() + 1);
       }
     }
 
-    // Standardized summary calculation to match Admin portal
-    const allRecordsForSummary = await prisma.attendance.findMany({
-      where,
-      include: {
-        employee: {
-          include: {
-            shift: true
-          }
-        }
-      }
-    });
-
-    // Fetch working days and penalty settings
-    const settings = await prisma.settings.findMany();
     const { penaltyRules } = parsePenaltySettings(settings);
-    const workingDaysSetting = settings.find(s => s.key === 'workingDays');
-    const workingDays = workingDaysSetting ? JSON.parse(workingDaysSetting.value) : [1, 2, 3, 4, 5];
+    const workingDays = (() => { try { return JSON.parse(settings.find(s => s.key === 'workingDays')?.value || '[1,2,3,4,5]'); } catch { return [1, 2, 3, 4, 5]; } })();
     const isSaturdayHalfDay = settings.find(s => s.key === 'saturdayHalfDay')?.value === 'true';
     const satCheckoutTime = settings.find(s => s.key === 'saturdayCheckoutTime')?.value || '13:00';
+
+    const resolveRecordStatus = (r) => {
+      const dateStr = toJakartaDateString(r.date);
+      const rosterShift = rosterMap.get(`${r.employeeId}_${dateStr}`);
+      const effectiveShift = rosterShift || r.employee?.shift || null;
+      const shiftStart = effectiveShift?.startTime || '08:00';
+      const shiftEnd = getShiftEndForDate(effectiveShift, r.date, { isSaturdayHalfDay, satCheckoutTime });
+      let resolved = resolveStatus(r.checkIn, r.checkOut, r.status, r.date, penaltyRules, shiftEnd, shiftStart);
+
+      if (resolved === 'MANGKIR' || resolved === 'ABSENT' || resolved === 'HOLIDAY') {
+        const override = overrideMap[dateStr] || null;
+        if (isRestDay(r.date, { workingDays, calendarOverride: override, effectiveShift })) {
+          resolved = 'HOLIDAY';
+        }
+      }
+      return resolved;
+    };
 
     const summary = {
       total: allRecordsForSummary.length,
       hadir: 0, telat: 0, mangkir: 0, absen: 0, holiday: 0, cuti: 0, sakit: 0, izin: 0, earlyDeparture: 0, totalLate: 0, uniqueEmployeeCount: 0
     };
-
     const uniqueEmps = new Set();
 
     allRecordsForSummary.forEach(r => {
-      const empShift = r.employee?.shift;
-      const shiftStart = empShift?.startTime || '08:00';
-      let shiftEnd = empShift?.endTime || '17:00';
-      const recordDay = r.date.getUTCDay();
-      
-      // Apply Saturday shift end time override
-      if (recordDay === 6) {
-        const satType = empShift?.saturdayType || (isSaturdayHalfDay ? 'HALF_DAY' : 'FULL_DAY');
-        if (satType === 'HALF_DAY') {
-          shiftEnd = empShift?.saturdayEndTime || satCheckoutTime;
-        }
-      }
-
-      let resolved = resolveStatus(r.checkIn, r.checkOut, r.status, r.date, penaltyRules, shiftEnd, shiftStart);
-
-      // Apply HOLIDAY override logic
-      if (resolved === 'MANGKIR' || resolved === 'ABSENT' || resolved === 'HOLIDAY') {
-        const dateStr = r.date.toISOString().split('T')[0];
-        const override = overrideMap[dateStr];
-        
-        const rosterShift = rosterMap.get(`${r.employeeId}_${dateStr}`);
-        const effectiveShift = rosterShift || r.employee?.shift || null;
-        
-        let isLibur = false;
-        if (override) {
-           if (override.type === 'HOLIDAY') isLibur = true;
-           if (override.type === 'WORKDAY') isLibur = false;
-        } else {
-           if (recordDay === 6 && effectiveShift) {
-             isLibur = effectiveShift.saturdayType === 'OFF';
-           } else {
-             isLibur = !workingDays.includes(recordDay);
-           }
-        }
-        
-        if (isLibur) {
-           resolved = 'HOLIDAY';
-        }
-      }
-
+      const resolved = resolveRecordStatus(r);
       if (resolved === 'PRESENT') summary.hadir++;
       else if (resolved === 'LATE') { summary.telat++; summary.totalLate += (r.lateMinutes || 0); }
-      else if (resolved === 'MANGKIR') { 
-        summary.mangkir++; 
+      else if (resolved === 'MANGKIR') {
+        summary.mangkir++;
         const penalty = ((r.lateMinutes || 0) > 0 ? r.lateMinutes : (!r.checkIn ? penaltyRules.rule1Minutes : penaltyRules.rule3Minutes));
-        summary.totalLate += penalty; 
+        summary.totalLate += penalty;
       }
       else if (resolved === 'HOLIDAY') summary.holiday++;
       else if (resolved === 'CUTI') summary.cuti++;
@@ -301,7 +264,7 @@ const getAttendance = async (req, res) => {
       else if (resolved === 'IZIN') summary.izin++;
       else if (resolved === 'EARLY_DEPARTURE') { summary.earlyDeparture++; summary.totalLate += (r.lateMinutes || 0); }
       else summary.absen++;
-      
+
       uniqueEmps.add(r.employeeId);
     });
     summary.uniqueEmployeeCount = uniqueEmps.size;
@@ -309,47 +272,9 @@ const getAttendance = async (req, res) => {
     res.json({
       success: true,
       data: records.map(att => {
-        const empShift = att.employee?.shift;
-        const shiftStart = empShift?.startTime || '08:00';
-        let shiftEnd = empShift?.endTime || '17:00';
-        const recordDay = att.date.getUTCDay();
+        const resolved = resolveRecordStatus(att);
+        const lateMins = resolved === 'HOLIDAY' ? 0 : (att.lateMinutes || 0);
 
-        // Apply Saturday shift end time override
-        if (recordDay === 6) {
-          const satType = empShift?.saturdayType || (isSaturdayHalfDay ? 'HALF_DAY' : 'FULL_DAY');
-          if (satType === 'HALF_DAY') {
-            shiftEnd = empShift?.saturdayEndTime || satCheckoutTime;
-          }
-        }
-
-        let resolved = resolveStatus(att.checkIn, att.checkOut, att.status, att.date, penaltyRules, shiftEnd, shiftStart);
-
-        // Apply HOLIDAY override logic
-        if (resolved === 'MANGKIR' || resolved === 'ABSENT' || resolved === 'HOLIDAY') {
-          const dateStr = att.date.toISOString().split('T')[0];
-          const override = overrideMap[dateStr];
-          
-          const rosterShift = rosterMap.get(`${att.employee.id}_${dateStr}`);
-          const effectiveShift = rosterShift || att.employee?.shift || null;
-          
-          let isLibur = false;
-          if (override) {
-             if (override.type === 'HOLIDAY') isLibur = true;
-             if (override.type === 'WORKDAY') isLibur = false;
-          } else {
-             if (recordDay === 6 && effectiveShift) {
-               isLibur = effectiveShift.saturdayType === 'OFF';
-             } else {
-               isLibur = !workingDays.includes(recordDay);
-             }
-          }
-          
-          if (isLibur) {
-             resolved = 'HOLIDAY';
-             att.lateMinutes = 0;
-          }
-        }
-        
         let displayStatus = 'Alpa';
         if (resolved === 'PRESENT') displayStatus = 'Present';
         else if (resolved === 'LATE') displayStatus = 'Late';
@@ -365,22 +290,22 @@ const getAttendance = async (req, res) => {
           id: att.id,
           name: att.employee.name,
           employeeCode: att.employee.employeeCode,
-          dept: att.employee.department?.name,
+          dept: att.employee.department?.name || '-',
           section: att.employee.section,
           position: att.employee.position,
           date: att.date,
           checkIn: att.checkIn,
           checkOut: att.checkOut,
           status: resolved,
-          displayStatus: displayStatus,
-          lateMinutes: att.lateMinutes,
+          displayStatus,
+          lateMinutes: lateMins,
           mode: att.mode,
           source: att.source,
         };
       }),
       total,
-      page: parseInt(page),
-      totalPages: Math.ceil(total / parseInt(limit)),
+      page: parseInt(page, 10),
+      totalPages: Math.ceil(total / parseInt(limit, 10)),
       summary
     });
   } catch (err) {
@@ -391,16 +316,31 @@ const getAttendance = async (req, res) => {
 // GET /api/direktur/leave — All leave requests (read-only)
 const getLeave = async (req, res) => {
   try {
-    const { status, dept, type, page = 1, limit = 50, sortBy = 'createdAt', order = 'desc' } = req.query;
-    const skip = (parseInt(page) - 1) * parseInt(limit);
+    const { status, dept, type, search, page = 1, limit = 50, sortBy = 'createdAt', order = 'desc' } = req.query;
+    const skip = (parseInt(page, 10) - 1) * parseInt(limit, 10);
+
+    const empFilter = {};
+    if (dept && dept !== 'ALL' && dept !== 'All') {
+      const numericDeptId = parseInt(dept, 10);
+      if (!isNaN(numericDeptId) && String(numericDeptId) === String(dept).trim()) {
+        empFilter.departmentId = numericDeptId;
+      } else {
+        empFilter.department = { name: dept };
+      }
+    }
+    if (search && String(search).trim()) {
+      empFilter.OR = [
+        { name: { contains: String(search).trim(), mode: 'insensitive' } },
+        { employeeCode: { contains: String(search).trim(), mode: 'insensitive' } },
+      ];
+    }
 
     const where = {
       ...(status && status !== 'ALL' && { status }),
       ...(type && type !== 'ALL' && { type }),
-      ...(dept && { employee: { department: { name: dept } } }),
+      ...(Object.keys(empFilter).length > 0 && { employee: empFilter }),
     };
 
-    // Build orderBy
     let orderBy = {};
     if (sortBy === 'name') orderBy = { employee: { name: order } };
     else if (sortBy === 'nik') orderBy = { employee: { employeeCode: order } };
@@ -414,7 +354,7 @@ const getLeave = async (req, res) => {
       prisma.leaveRequest.findMany({
         where,
         skip,
-        take: parseInt(limit),
+        take: parseInt(limit, 10),
         orderBy,
         include: {
           employee: {
@@ -439,76 +379,68 @@ const getLeave = async (req, res) => {
       type: r.type,
       startDate: r.startDate,
       endDate: r.endDate,
-      duration: Math.ceil((new Date(r.endDate) - new Date(r.startDate)) / (1000*60*60*24)) + 1,
+      duration: Math.ceil((new Date(r.endDate) - new Date(r.startDate)) / (1000 * 60 * 60 * 24)) + 1,
       reason: r.reason,
       status: r.status,
       reviewNote: r.reviewNote || '-',
-      medicalAttachment: r.medicalAttachment,
+      medicalAttachment: r.medicalAttachment && r.medicalAttachment.startsWith('leave-attachments/')
+        ? `/minio/${r.medicalAttachment}`
+        : r.medicalAttachment,
       createdAt: r.createdAt,
     }));
 
-    res.json({ success: true, data: formatted, total, page: parseInt(page), totalPages: Math.ceil(total / parseInt(limit)) });
+    res.json({ success: true, data: formatted, total, page: parseInt(page, 10), totalPages: Math.ceil(total / parseInt(limit, 10)) });
   } catch (err) {
     handleControllerError(res, err, 'direkturController.getLeave');
   }
 };
 
-// GET /api/direktur/attendance-options — dynamic organizational options based on filters
+// GET /api/direktur/attendance-options
 const getAttendanceOptions = async (req, res) => {
   try {
     const { period, date, startDate, endDate, dept, search } = req.query;
     const where = {};
 
-    // Date filtering (matching logic in /attendance)
     const now = new Date();
-    if (period === 'today' || (!period && !date && !startDate)) {
-      const start = new Date(now); start.setHours(0,0,0,0);
-      const end = new Date(now); end.setHours(23,59,59,999);
-      where.date = { gte: start, lte: end };
-    } else if (period === 'week') {
-      const start = new Date(now); start.setDate(now.getDate() - now.getDay());  start.setHours(0,0,0,0);
-      const end = new Date(now); end.setHours(23,59,59,999);
-      where.date = { gte: start, lte: end };
-    } else if (period === 'month') {
-      const start = new Date(now.getFullYear(), now.getMonth(), 1);
-      const end = new Date(now); end.setHours(23,59,59,999);
-      where.date = { gte: start, lte: end };
-    } else if (period === 'custom' && startDate && endDate) {
-      where.date = { gte: new Date(startDate), lte: new Date(new Date(endDate).setHours(23,59,59,999)) };
+    const normPeriod = String(period || 'today').toLowerCase();
+    const todayUtc = getUTCToday();
+    if (normPeriod === 'today' || (!period && !date && !startDate)) {
+      where.date = { gte: todayUtc, lte: getUTCEndOfDay(todayUtc) };
+    } else if (normPeriod === 'week') {
+      where.date = { gte: getUTCStartOfWeek(now), lte: getUTCEndOfDay(todayUtc) };
+    } else if (normPeriod === 'month') {
+      where.date = { gte: getUTCStartOfMonth(now), lte: getUTCEndOfDay(todayUtc) };
+    } else if (normPeriod === 'custom' && startDate && endDate) {
+      where.date = { gte: parseUTCDate(startDate), lte: getUTCEndOfDay(parseUTCDate(endDate)) };
     } else if (date) {
-      const d = new Date(date);
-      where.date = { gte: d, lt: new Date(new Date(d).setDate(d.getDate() + 1)) };
+      const d = parseUTCDate(date);
+      where.date = { gte: d, lte: getUTCEndOfDay(d) };
     }
 
-    const employeeWhere = {};
-    if (dept && dept !== '') {
+    const employeeWhere = { status: 'ACTIVE', ...nonBhlWhere() };
+    if (dept && dept !== '' && dept !== 'All') {
       employeeWhere.department = { name: dept };
     }
     if (search && search.trim()) {
-      employeeWhere.OR = [
-        { name: { contains: search.trim(), mode: 'insensitive' } },
-        { employeeCode: { contains: search.trim(), mode: 'insensitive' } },
+      employeeWhere.AND = [
+        ...(employeeWhere.AND || []),
+        {
+          OR: [
+            { name: { contains: search.trim(), mode: 'insensitive' } },
+            { employeeCode: { contains: search.trim(), mode: 'insensitive' } },
+          ]
+        }
       ];
     }
-
-    const settingsList = await prisma.settings.findMany();
-    const { penaltyRules } = parsePenaltySettings(settingsList);
-    const isSaturdayHalfDay = settingsList.find(s => s.key === 'saturdayHalfDay')?.value === 'true';
-    const satCheckoutTime = settingsList.find(s => s.key === 'saturdayCheckoutTime')?.value || '13:00';
 
     const records = await prisma.attendance.findMany({
       where: { ...where, employee: employeeWhere },
       select: {
-        checkIn: true,
-        checkOut: true,
-        status: true,
-        date: true,
         employee: {
           select: {
             department: { select: { id: true, name: true } },
             section: true,
             position: true,
-            shift: true
           }
         }
       }
@@ -517,7 +449,6 @@ const getAttendanceOptions = async (req, res) => {
     const departments = new Map();
     const sections = new Set();
     const positions = new Set();
-    const statuses = new Set();
 
     records.forEach(r => {
       if (r.employee.department) {
@@ -525,26 +456,6 @@ const getAttendanceOptions = async (req, res) => {
       }
       if (r.employee.section) sections.add(r.employee.section);
       if (r.employee.position) positions.add(r.employee.position);
-      
-      // Resolve status for the list
-      const empShift = r.employee?.shift;
-      const shiftStart = empShift?.startTime || '08:00';
-      let shiftEnd = empShift?.endTime || '17:00';
-      const recordDay = r.date.getUTCDay();
-
-      // Apply Saturday shift end time override
-      if (recordDay === 6) {
-        const satType = empShift?.saturdayType || (isSaturdayHalfDay ? 'HALF_DAY' : 'FULL_DAY');
-        if (satType === 'HALF_DAY') {
-          shiftEnd = empShift?.saturdayEndTime || satCheckoutTime;
-        }
-      }
-
-      const s = resolveStatus(r.checkIn, r.checkOut, r.status, r.date, penaltyRules, shiftEnd, shiftStart);
-      if (s === 'PRESENT') statuses.add('Present');
-      else if (s === 'LATE') statuses.add('Late');
-      else if (s === 'MANGKIR') statuses.add('Mangkir');
-      else statuses.add('Absent');
     });
 
     res.json({
@@ -564,40 +475,33 @@ const getAttendanceOptions = async (req, res) => {
 // GET /api/direktur/weekly-trends
 const getWeeklyTrends = async (req, res) => {
   try {
-    const now = new Date();
     const dayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-    const weekStart = new Date(now);
-    weekStart.setDate(weekStart.getDate() - 6);
-    weekStart.setHours(0, 0, 0, 0);
-    const weekEnd = new Date(now);
-    weekEnd.setDate(weekEnd.getDate() + 1);
-    weekEnd.setHours(0, 0, 0, 0);
+    const todayUtc = getUTCToday();
+    const weekStart = new Date(todayUtc);
+    weekStart.setUTCDate(weekStart.getUTCDate() - 6);
+    const weekEnd = new Date(todayUtc);
+    weekEnd.setUTCDate(weekEnd.getUTCDate() + 1);
 
     const records = await prisma.attendance.findMany({
-      where: { 
+      where: {
         date: { gte: weekStart, lt: weekEnd },
-        employee: {
-          employmentStatus: { notIn: ['HARIAN', 'Harian', 'BHL', 'DAILY', 'harian', 'bhl', 'daily'] },
-          salaryCategory: { notIn: ['HARIAN', 'Harian', 'BHL', 'DAILY', 'harian', 'bhl', 'daily'] }
-        }
+        employee: { status: 'ACTIVE', ...nonBhlWhere() }
       },
       select: { date: true, status: true },
     });
 
     const dayMap = {};
     for (let i = 6; i >= 0; i--) {
-      const d = new Date(now);
-      d.setDate(d.getDate() - i);
-      const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-      dayMap[key] = { name: dayLabels[d.getDay()], present: 0, late: 0, leave: 0 };
+      const d = new Date(todayUtc);
+      d.setUTCDate(d.getUTCDate() - i);
+      const key = toJakartaDateString(d);
+      dayMap[key] = { name: dayLabels[d.getUTCDay()], present: 0, late: 0, leave: 0 };
     }
 
     records.forEach(r => {
-      const localD = new Date(r.date.getUTCFullYear(), r.date.getUTCMonth(), r.date.getUTCDate());
-      const key = `${localD.getFullYear()}-${localD.getMonth()}-${localD.getDate()}`;
+      const key = toJakartaDateString(r.date);
       if (dayMap[key]) {
-        if (r.status === 'PRESENT') dayMap[key].present++;
+        if (['PRESENT', 'EARLY_DEPARTURE', 'HALF_DAY'].includes(r.status)) dayMap[key].present++;
         else if (r.status === 'LATE') dayMap[key].late++;
         else if (['IZIN', 'SAKIT', 'CUTI'].includes(r.status)) dayMap[key].leave++;
       }
@@ -613,12 +517,9 @@ const getWeeklyTrends = async (req, res) => {
 const getRecentLate = async (req, res) => {
   try {
     const records = await prisma.attendance.findMany({
-      where: { 
+      where: {
         status: 'LATE',
-        employee: {
-          employmentStatus: { notIn: ['HARIAN', 'Harian', 'BHL', 'DAILY', 'harian', 'bhl', 'daily'] },
-          salaryCategory: { notIn: ['HARIAN', 'Harian', 'BHL', 'DAILY', 'harian', 'bhl', 'daily'] }
-        }
+        employee: { status: 'ACTIVE', ...nonBhlWhere() }
       },
       include: { employee: { include: { department: true } } },
       orderBy: { checkIn: 'desc' },
@@ -629,9 +530,9 @@ const getRecentLate = async (req, res) => {
       success: true,
       data: records.map(r => ({
         name: r.employee.name,
-        dept: r.employee.department.name,
+        dept: r.employee.department?.name || '-',
         lateMinutes: r.lateMinutes,
-        checkIn: r.checkIn?.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+        checkIn: r.checkIn ? r.checkIn.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta', hour12: false }) : '--:--',
         avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${r.employee.name}`,
       })),
     });
@@ -640,7 +541,7 @@ const getRecentLate = async (req, res) => {
   }
 };
 
-// GET /api/direktur/departments — for backwards compatibility or simple list
+// GET /api/direktur/departments
 const getDepartments = async (req, res) => {
   try {
     const depts = await prisma.department.findMany({ orderBy: { name: 'asc' } });

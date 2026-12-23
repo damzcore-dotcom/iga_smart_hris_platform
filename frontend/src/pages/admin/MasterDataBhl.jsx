@@ -5,9 +5,10 @@ import {
   UserPlus, Search, Edit2, Trash2, X, AlertCircle, Loader2,
   FileSpreadsheet, Upload, Download, HardHat, ShieldCheck, BadgeDollarSign 
 } from 'lucide-react';
-import api, { employeeAPI, settingsAPI, payrollAPI } from '../../services/api';
+import api, { employeeAPI, settingsAPI, payrollAPI, bhlTargetAPI } from '../../services/api';
 import * as XLSX from 'xlsx';
 import { writeFileWithDemo } from '../../utils/xlsxExport';
+import { toJakartaDateString, getJakartaTodayString } from '../../utils/dateUtils';
 
 export default function MasterDataBhl() {
   const { t, i18n } = useTranslation();
@@ -22,7 +23,64 @@ export default function MasterDataBhl() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [newBhl, setNewBhl] = useState({
     name: '', employeeCode: '', dept: '', section: '', position: '', 
-    idNumber: '', phone: '', joinDate: '', dailyWage: '', shiftId: '', status: 'ACTIVE'
+    idNumber: '', phone: '', joinDate: '', dailyWage: '', shiftId: '', status: 'ACTIVE',
+    bhlType: 'FLAT', bhlJobRateId: ''
+  });
+
+  // Quick Shift Modal State
+  const [isQuickShiftOpen, setIsQuickShiftOpen] = useState(false);
+  const [quickShift, setQuickShift] = useState({
+    name: '',
+    startTime: '08:00',
+    endTime: '16:00',
+    breakStart: '12:00',
+    breakEnd: '13:00'
+  });
+
+  // Quick Job Rate Modal State
+  const [isQuickJobOpen, setIsQuickJobOpen] = useState(false);
+  const [quickJob, setQuickJob] = useState({
+    jobCode: '',
+    jobName: '',
+    unit: 'PCS',
+    defaultTarget: 1000,
+    targetWage: 50000
+  });
+
+  const { data: jobRatesData } = useQuery({
+    queryKey: ['bhl-job-rates'],
+    queryFn: bhlTargetAPI.getRates,
+  });
+  const jobRates = jobRatesData?.data || [];
+
+  const createShiftMutation = useMutation({
+    mutationFn: settingsAPI.createShift,
+    onSuccess: (res) => {
+      queryClient.invalidateQueries(['shifts']);
+      if (res?.data?.id) {
+        setNewBhl(prev => ({ ...prev, shiftId: res.data.id }));
+      }
+      setIsQuickShiftOpen(false);
+      setQuickShift({ name: '', startTime: '08:00', endTime: '16:00', breakStart: '12:00', breakEnd: '13:00' });
+    },
+    onError: (err) => alert('Gagal membuat jam kerja: ' + (err.message || 'Error'))
+  });
+
+  const createJobRateMutation = useMutation({
+    mutationFn: bhlTargetAPI.upsertRate,
+    onSuccess: (res) => {
+      queryClient.invalidateQueries(['bhl-job-rates']);
+      if (res?.data?.id) {
+        setNewBhl(prev => ({ 
+          ...prev, 
+          bhlJobRateId: res.data.id,
+          dailyWage: res.data.targetWage || prev.dailyWage
+        }));
+      }
+      setIsQuickJobOpen(false);
+      setQuickJob({ jobCode: '', jobName: '', unit: 'PCS', defaultTarget: 1000, targetWage: 50000 });
+    },
+    onError: (err) => alert('Gagal membuat pekerjaan target: ' + (err.message || 'Error'))
   });
 
   const { data: settingsData } = useQuery({
@@ -66,14 +124,16 @@ export default function MasterDataBhl() {
 
   const addMutation = useMutation({
     mutationFn: async (payload) => {
-      const { dailyWage, ...empData } = payload;
+      const { dailyWage, bhlType, bhlJobRateId, ...empData } = payload;
       const res = await employeeAPI.create(empData);
-      if (res.data && dailyWage) {
+      if (res.data) {
         await payrollAPI.setEmployeeSalary(res.data.id, { 
-          baseSalary: Number(dailyWage),
-          dailyRate: Number(dailyWage),
+          baseSalary: Number(dailyWage || 0),
+          dailyRate: Number(dailyWage || 0),
           employmentType: 'HARIAN',
-          salaryType: 'DAILY'
+          salaryType: 'DAILY',
+          bhlType: bhlType || 'FLAT',
+          bhlJobRateId: bhlJobRateId ? Number(bhlJobRateId) : null,
         }).catch(e => console.error("Failed to save salary", e));
       }
       return res;
@@ -91,16 +151,16 @@ export default function MasterDataBhl() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: async ({ id, data, dailyWage }) => {
+    mutationFn: async ({ id, data, dailyWage, bhlType, bhlJobRateId }) => {
       const res = await employeeAPI.update(id, data);
-      if (dailyWage !== undefined && dailyWage !== '') {
-        await payrollAPI.setEmployeeSalary(id, { 
-          baseSalary: Number(dailyWage),
-          dailyRate: Number(dailyWage),
-          employmentType: 'HARIAN',
-          salaryType: 'DAILY'
-        }).catch(e => console.error("Failed to update salary", e));
-      }
+      await payrollAPI.setEmployeeSalary(id, { 
+        baseSalary: Number(dailyWage || 0),
+        dailyRate: Number(dailyWage || 0),
+        employmentType: 'HARIAN',
+        salaryType: 'DAILY',
+        bhlType: bhlType || 'FLAT',
+        bhlJobRateId: bhlJobRateId ? Number(bhlJobRateId) : null,
+      }).catch(e => console.error("Failed to update salary", e));
       return res;
     },
     onSuccess: () => {
@@ -130,7 +190,7 @@ export default function MasterDataBhl() {
 
   const handleSave = (e) => {
     e.preventDefault();
-    const { dailyWage, status, ...restBhl } = newBhl;
+    const { dailyWage, status, bhlType, bhlJobRateId, ...restBhl } = newBhl;
     const payload = {
       ...restBhl,
       employmentStatus: 'HARIAN',
@@ -140,19 +200,23 @@ export default function MasterDataBhl() {
     };
 
     if (newBhl.dbId) {
-      updateMutation.mutate({ id: newBhl.dbId, data: payload, dailyWage });
+      updateMutation.mutate({ id: newBhl.dbId, data: payload, dailyWage, bhlType, bhlJobRateId });
     } else {
-      addMutation.mutate({ ...payload, dailyWage });
+      addMutation.mutate({ ...payload, dailyWage, bhlType, bhlJobRateId });
     }
   };
 
   const handleEdit = async (emp) => {
     let currentWage = '';
+    let bhlType = 'FLAT';
+    let bhlJobRateId = '';
     try {
       const sal = await payrollAPI.getEmployeeSalary(emp.dbId);
       const salaryObj = sal?.data?.salary;
       if (salaryObj) {
         currentWage = salaryObj.dailyRate || salaryObj.baseSalary || '';
+        bhlType = salaryObj.bhlType || 'FLAT';
+        bhlJobRateId = salaryObj.bhlJobRateId || '';
       }
     } catch(e) {}
 
@@ -165,11 +229,13 @@ export default function MasterDataBhl() {
       position: emp.position || '',
       idNumber: emp.idNumber || '',
       phone: emp.phone || '',
-      joinDate: emp.joinDate ? new Date(emp.joinDate).toISOString().split('T')[0] : '',
+      joinDate: emp.joinDate ? toJakartaDateString(new Date(emp.joinDate)) : '',
       email: emp.email,
       dailyWage: currentWage,
       shiftId: emp.shiftId || '',
       status: emp.status === 'Active' ? 'ACTIVE' : emp.status === 'On Leave' ? 'ON_LEAVE' : 'TERMINATED',
+      bhlType,
+      bhlJobRateId
     });
     setIsModalOpen(true);
   };
@@ -181,7 +247,8 @@ export default function MasterDataBhl() {
     }
     setNewBhl({ 
       name: '', employeeCode: '', dept: '', section: '', position: '', 
-      idNumber: '', phone: '', joinDate: '', dailyWage: defaultWage, shiftId: '', status: 'ACTIVE' 
+      idNumber: '', phone: '', joinDate: '', dailyWage: defaultWage, shiftId: '', status: 'ACTIVE',
+      bhlType: 'FLAT', bhlJobRateId: ''
     });
     setIsModalOpen(true);
   };
@@ -279,7 +346,7 @@ export default function MasterDataBhl() {
       ws['!cols'] = wscols;
 
       const filePrefix = isIndo ? 'Master_Data_BHL' : isKo ? 'BHL_마스터_데이터' : isZh ? 'BHL_主数据' : 'Master_Data_BHL';
-      writeFileWithDemo(wb, `${filePrefix}_${new Date().toISOString().split('T')[0]}.xlsx`);
+      writeFileWithDemo(wb, `${filePrefix}_${getJakartaTodayString()}.xlsx`);
     } catch (error) {
       alert(t("masterDataBhl.alerts.exportFailed") + error.message);
     }
@@ -546,7 +613,16 @@ export default function MasterDataBhl() {
                   <input type="date" value={newBhl.joinDate} onChange={e => setNewBhl({...newBhl, joinDate: e.target.value})} className="w-full px-4 py-2.5 bg-card border border-border rounded-xl text-xs focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all" />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold text-foreground/70 uppercase tracking-wider mb-1.5">{t('masterDataBhl.modal.shiftField')}</label>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="block text-[10px] font-bold text-foreground/70 uppercase tracking-wider">{t('masterDataBhl.modal.shiftField')}</label>
+                    <button 
+                      type="button" 
+                      onClick={() => setIsQuickShiftOpen(true)}
+                      className="text-[10px] font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                    >
+                      + Buat Shift Baru
+                    </button>
+                  </div>
                   <select value={newBhl.shiftId} onChange={e => setNewBhl({...newBhl, shiftId: e.target.value})} className="w-full px-4 py-2.5 bg-card border border-border rounded-xl text-xs focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all cursor-pointer">
                     <option value="">{t('masterDataBhl.modal.selectShiftPlaceholder')}</option>
                     {shiftsList.map(shift => (
@@ -562,9 +638,89 @@ export default function MasterDataBhl() {
                     <option value="TERMINATED">{t('masterDataBhl.modal.statusTerminatedOption')}</option>
                   </select>
                 </div>
+                <div className="col-span-2 space-y-3 bg-secondary/50 p-4 rounded-xl border border-border">
+                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block">
+                    Skema Upah BHL <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className={`flex items-center gap-2 p-3 rounded-xl border cursor-pointer transition-all ${
+                      newBhl.bhlType === 'FLAT' ? 'bg-primary-light border-primary text-primary font-bold' : 'bg-card border-border text-foreground/70'
+                    }`}>
+                      <input
+                        type="radio"
+                        name="bhlType"
+                        value="FLAT"
+                        checked={newBhl.bhlType === 'FLAT'}
+                        onChange={() => setNewBhl({ ...newBhl, bhlType: 'FLAT' })}
+                        className="accent-primary"
+                      />
+                      <div>
+                        <div className="text-xs">Harian Flat</div>
+                        <div className="text-[9px] font-normal opacity-70">Maintenance, WWTP, Helper</div>
+                      </div>
+                    </label>
+
+                    <label className={`flex items-center gap-2 p-3 rounded-xl border cursor-pointer transition-all ${
+                      newBhl.bhlType === 'TARGET' ? 'bg-amber-50 border-amber-500 text-amber-900 font-bold' : 'bg-card border-border text-foreground/70'
+                    }`}>
+                      <input
+                        type="radio"
+                        name="bhlType"
+                        value="TARGET"
+                        checked={newBhl.bhlType === 'TARGET'}
+                        onChange={() => setNewBhl({ ...newBhl, bhlType: 'TARGET' })}
+                        className="accent-amber-600"
+                      />
+                      <div>
+                        <div className="text-xs">Berbasis Target Output</div>
+                        <div className="text-[9px] font-normal opacity-70">Buang Benang, Finishing, Borongan</div>
+                      </div>
+                    </label>
+                  </div>
+
+                  {newBhl.bhlType === 'TARGET' && (
+                    <div className="pt-2 animate-in fade-in duration-200">
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block">
+                          Pekerjaan Target Default
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => setIsQuickJobOpen(true)}
+                          className="text-[10px] font-bold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
+                        >
+                          + Buat Pekerjaan Target Baru
+                        </button>
+                      </div>
+                      <select
+                        value={newBhl.bhlJobRateId || ''}
+                        onChange={(e) => {
+                          const selId = e.target.value;
+                          const found = jobRates.find(jr => String(jr.id) === String(selId));
+                          setNewBhl({ 
+                            ...newBhl, 
+                            bhlJobRateId: selId,
+                            dailyWage: found ? found.targetWage : newBhl.dailyWage
+                          });
+                        }}
+                        className="w-full px-4 py-2.5 bg-card border border-border rounded-xl text-xs font-semibold text-foreground outline-none cursor-pointer"
+                      >
+                        <option value="">Pilih Jenis Pekerjaan Target...</option>
+                        {jobRates.map(jr => (
+                          <option key={jr.id} value={jr.id}>
+                            {jr.jobName} (Target: {jr.defaultTarget} {jr.unit} = Rp {jr.targetWage.toLocaleString('id-ID')})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                </div>
+
                 <div className="col-span-2">
-                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider mb-1.5 block">{t('masterDataBhl.modal.wageField')}</label>
-                  <input type="number" value={newBhl.dailyWage} onChange={e => setNewBhl({...newBhl, dailyWage: e.target.value})} className="w-full px-4 py-2.5 bg-card border border-border rounded-xl text-xs focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all" placeholder={t('masterDataBhl.modal.wagePlaceholder')} />
+                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider mb-1.5 block">
+                    {newBhl.bhlType === 'TARGET' ? 'Upah Standar Target / Hari (Rp)' : t('masterDataBhl.modal.wageField')}
+                  </label>
+                  <input type="number" value={newBhl.dailyWage} onChange={e => setNewBhl({...newBhl, dailyWage: e.target.value})} className="w-full px-4 py-2.5 bg-card border border-border rounded-xl text-xs focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-bold text-foreground" placeholder={t('masterDataBhl.modal.wagePlaceholder')} />
                 </div>
               </div>
               
@@ -575,6 +731,184 @@ export default function MasterDataBhl() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* QUICK SHIFT MODAL */}
+      {isQuickShiftOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in">
+          <div className="bg-card border border-border rounded-2xl p-6 w-full max-w-md shadow-2xl space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-border">
+              <h4 className="text-sm font-bold text-foreground">Buat Jam Kerja (Shift) Baru</h4>
+              <button onClick={() => setIsQuickShiftOpen(false)} className="text-muted-foreground hover:text-foreground">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="space-y-3">
+              <div>
+                <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1">Nama Shift / Jam Kerja *</label>
+                <input
+                  type="text"
+                  placeholder="Contoh: Shift Pagi BHL, WWTP Pagi"
+                  value={quickShift.name}
+                  onChange={e => setQuickShift({ ...quickShift, name: e.target.value })}
+                  className="w-full px-3 py-2 bg-card border border-border rounded-xl text-xs font-semibold outline-none focus:border-blue-500"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1">Jam Masuk *</label>
+                  <input
+                    type="time"
+                    value={quickShift.startTime}
+                    onChange={e => setQuickShift({ ...quickShift, startTime: e.target.value })}
+                    className="w-full px-3 py-2 bg-card border border-border rounded-xl text-xs font-bold outline-none focus:border-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1">Jam Pulang *</label>
+                  <input
+                    type="time"
+                    value={quickShift.endTime}
+                    onChange={e => setQuickShift({ ...quickShift, endTime: e.target.value })}
+                    className="w-full px-3 py-2 bg-card border border-border rounded-xl text-xs font-bold outline-none focus:border-blue-500"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1">Mulai Istirahat</label>
+                  <input
+                    type="time"
+                    value={quickShift.breakStart}
+                    onChange={e => setQuickShift({ ...quickShift, breakStart: e.target.value })}
+                    className="w-full px-3 py-2 bg-card border border-border rounded-xl text-xs font-bold outline-none focus:border-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1">Selesai Istirahat</label>
+                  <input
+                    type="time"
+                    value={quickShift.breakEnd}
+                    onChange={e => setQuickShift({ ...quickShift, breakEnd: e.target.value })}
+                    className="w-full px-3 py-2 bg-card border border-border rounded-xl text-xs font-bold outline-none focus:border-blue-500"
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-3 border-t border-border">
+              <button
+                type="button"
+                onClick={() => setIsQuickShiftOpen(false)}
+                className="px-4 py-2 text-xs font-bold text-muted-foreground hover:bg-secondary rounded-xl"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={!quickShift.name || !quickShift.startTime || !quickShift.endTime || createShiftMutation.isPending}
+                onClick={() => createShiftMutation.mutate(quickShift)}
+                className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl disabled:opacity-50"
+              >
+                {createShiftMutation.isPending ? 'Menyimpan...' : 'Simpan Shift'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* QUICK JOB RATE MODAL */}
+      {isQuickJobOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in">
+          <div className="bg-card border border-border rounded-2xl p-6 w-full max-w-md shadow-2xl space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-border">
+              <h4 className="text-sm font-bold text-foreground">Buat Pekerjaan Target Baru</h4>
+              <button onClick={() => setIsQuickJobOpen(false)} className="text-muted-foreground hover:text-foreground">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="space-y-3">
+              <div>
+                <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1">Nama Pekerjaan *</label>
+                <input
+                  type="text"
+                  placeholder="Contoh: Buang Benang Kaos, Finishing"
+                  value={quickJob.jobName}
+                  onChange={e => {
+                    const name = e.target.value;
+                    const code = 'JOB-' + name.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+                    setQuickJob({ ...quickJob, jobName: name, jobCode: quickJob.jobCode || code });
+                  }}
+                  className="w-full px-3 py-2 bg-card border border-border rounded-xl text-xs font-semibold outline-none focus:border-amber-500"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1">Kode Pekerjaan</label>
+                  <input
+                    type="text"
+                    placeholder="TRIM-01"
+                    value={quickJob.jobCode}
+                    onChange={e => setQuickJob({ ...quickJob, jobCode: e.target.value.toUpperCase() })}
+                    className="w-full px-3 py-2 bg-card border border-border rounded-xl text-xs font-mono font-bold outline-none focus:border-amber-500"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1">Satuan Unit</label>
+                  <select
+                    value={quickJob.unit}
+                    onChange={e => setQuickJob({ ...quickJob, unit: e.target.value })}
+                    className="w-full px-3 py-2 bg-card border border-border rounded-xl text-xs font-bold outline-none focus:border-amber-500 cursor-pointer"
+                  >
+                    <option value="PCS">PCS</option>
+                    <option value="LUSIN">LUSIN</option>
+                    <option value="LEMBAR">LEMBAR</option>
+                    <option value="SET">SET</option>
+                  </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1">Target Harian *</label>
+                  <input
+                    type="number"
+                    value={quickJob.defaultTarget}
+                    onChange={e => setQuickJob({ ...quickJob, defaultTarget: Number(e.target.value) || 0 })}
+                    className="w-full px-3 py-2 bg-card border border-border rounded-xl text-xs font-bold outline-none focus:border-amber-500"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block mb-1">Upah Target (Rp) *</label>
+                  <input
+                    type="number"
+                    value={quickJob.targetWage}
+                    onChange={e => setQuickJob({ ...quickJob, targetWage: Number(e.target.value) || 0 })}
+                    className="w-full px-3 py-2 bg-card border border-border rounded-xl text-xs font-bold outline-none focus:border-amber-500"
+                  />
+                </div>
+              </div>
+              <div className="bg-amber-500/10 border border-amber-500/20 p-2.5 rounded-xl text-[11px] text-amber-700 dark:text-amber-400">
+                Tarif Dihitung: <strong>Rp {quickJob.defaultTarget > 0 ? (quickJob.targetWage / quickJob.defaultTarget).toLocaleString('id-ID') : 0} / {quickJob.unit}</strong>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-3 border-t border-border">
+              <button
+                type="button"
+                onClick={() => setIsQuickJobOpen(false)}
+                className="px-4 py-2 text-xs font-bold text-muted-foreground hover:bg-secondary rounded-xl"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={!quickJob.jobName || !quickJob.defaultTarget || !quickJob.targetWage || createJobRateMutation.isPending}
+                onClick={() => createJobRateMutation.mutate(quickJob)}
+                className="px-5 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl disabled:opacity-50"
+              >
+                {createJobRateMutation.isPending ? 'Menyimpan...' : 'Simpan Pekerjaan'}
+              </button>
+            </div>
           </div>
         </div>
       )}

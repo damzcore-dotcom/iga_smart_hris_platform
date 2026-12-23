@@ -26,18 +26,19 @@ export function getEffectiveShiftEnd(shift, now = new Date()) {
   return shift.endTime || '17:00';
 }
 
-/** Parse string jam dari API ("09:39 AM" / "21:39") menjadi Date pada tanggal `now`. */
+/** Parse string jam dari API ("07:15:23" / "09:39 AM" / "21:39") menjadi Date pada tanggal `now`. */
 export function parseClockToday(timeStr, now = new Date()) {
-  if (!timeStr || timeStr === '-- : --') return null;
-  const match = String(timeStr).trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+  if (!timeStr || timeStr === '-- : --' || timeStr === '--:--') return null;
+  const match = String(timeStr).trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?$/i);
   if (!match) return null;
   let h = parseInt(match[1], 10);
   const min = parseInt(match[2], 10);
-  const ap = match[3] ? match[3].toUpperCase() : null;
+  const sec = match[3] ? parseInt(match[3], 10) : 0;
+  const ap = match[4] ? match[4].toUpperCase() : null;
   if (ap === 'PM' && h < 12) h += 12;
   if (ap === 'AM' && h === 12) h = 0;
   const d = new Date(now);
-  d.setHours(h, min, 0, 0);
+  d.setHours(h, min, sec, 0);
   return d;
 }
 

@@ -59,7 +59,7 @@ const FaceCheck = () => {
   }, []);
 
   const saveBiometricsMutation = useMutation({
-    mutationFn: (data) => userAPI.updateBiometrics(user.id, data),
+    mutationFn: (data) => userAPI.updateBiometrics(user?.id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['me'] });
       alert(t('employee.faceCheckPage.toastEnrollSuccess', 'Face ID Enrollment Sukses!'));
@@ -117,7 +117,7 @@ const FaceCheck = () => {
         setError(t('employee.faceCheckPage.failedDetectFace', 'Gagal mendeteksi wajah. Silakan coba lagi.'));
       }
     }
-  }, [modelsLoaded, user.id]);
+  }, [modelsLoaded, user?.id]);
 
   // Phase 5: Real-time face guide loop - runs when camera is active & idle
   useEffect(() => {
@@ -261,10 +261,15 @@ const FaceCheck = () => {
               <Webcam
                 audio={false}
                 ref={webcamRef}
+                mirrored={true}
                 screenshotFormat="image/jpeg"
                 className="w-full h-full object-cover"
                 videoConstraints={{ facingMode: "user", width: 640, height: 480, frameRate: { ideal: 30 } }}
-                screenshotQuality={0.92}
+                screenshotQuality={0.82}
+                onUserMediaError={() => {
+                  setScanStatus('error');
+                  setError('Gagal membuka kamera. Pastikan izin kamera aktif dan dibuka melalui HTTPS.');
+                }}
               />
             )}
 

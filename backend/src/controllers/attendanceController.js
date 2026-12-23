@@ -1,16 +1,50 @@
 const prisma = require('../prismaClient');
 const { calculateLateness, resolveStatus, parsePenaltySettings, getJakartaTimeParts, getShiftEndForDate, isRestDay, evaluateAttendance } = require('../utils/lateCalculator');
 const { parseOvertimeSettings, computeOvertimeHours } = require('../utils/overtimeCalculator');
-const { toUTCMidnight, parseUTCDate, getUTCToday, getUTCYesterday, getUTCStartOfWeek, getUTCStartOfMonth, getUTCEndOfDay, VALID_STATUSES, MANGKIR_PENALTY_MINUTES } = require('../utils/dateHelper');
+const { toUTCMidnight, parseUTCDate, getUTCToday, getUTCYesterday, getUTCStartOfWeek, getUTCStartOfMonth, getUTCEndOfDay, VALID_STATUSES, MANGKIR_PENALTY_MINUTES, toJakartaDateString, getJakartaTodayString, getJakartaParts, startOfMonthJakarta, endOfMonthJakarta, eachDateInRange, parseJakartaDate } = require('../utils/dateHelper');
+const { determineStatusCategory, STATUS_CATEGORY, calculateAttendanceRate } = require('../utils/attendanceStatus');
+const { nonBhlWhere, BHL_TOKENS, isProtected: isProtectedAttendance } = require('../utils/deviceSync');
 const { getDistance } = require('../utils/geo');
+const { validateGeofence, checkImpossibleTravel, DEFAULT_MAX_GPS_ACCURACY, DEFAULT_GPS_ACCURACY_TOLERANCE } = require('../utils/geofence');
+const { verifyFaceVerificationToken } = require('../middleware/auth');
 const XLSX = require('xlsx');
 const fs = require('fs');
 const path = require('path');
 const { recordAuditLog } = require('./auditLogController');
 const { uploadBase64ToMinio } = require('../utils/minioHelper');
 
-
 const { handleControllerError } = require('../middleware/validate');
+
+/**
+ * Simpan foto selfie absensi (base64 data URI) ke disk lokal public/uploads/attendance
+ * agar tidak membengkakkan ukuran tabel PostgreSQL.
+ */
+const saveAttendanceSelfie = (photoData, employeeCode, type = 'in') => {
+  if (!photoData || typeof photoData !== 'string') return null;
+  if (photoData.startsWith('/') || photoData.startsWith('http://') || photoData.startsWith('https://')) {
+    return photoData;
+  }
+  const match = photoData.match(/^data:image\/(jpeg|jpg|png|webp);base64,(.+)$/i);
+  if (!match) return null;
+
+  const rawExt = match[1].toLowerCase();
+  const ext = rawExt === 'jpeg' ? 'jpg' : rawExt;
+  const buffer = Buffer.from(match[2], 'base64');
+  // Batas wajar selfie terkompresi: maks 2 MB
+  if (buffer.length === 0 || buffer.length > 2 * 1024 * 1024) {
+    return null;
+  }
+
+  const uploadDir = path.join(process.cwd(), 'public', 'uploads', 'attendance');
+  if (!fs.existsSync(uploadDir)) {
+    fs.mkdirSync(uploadDir, { recursive: true });
+  }
+  const safeCode = String(employeeCode || 'emp').replace(/[^a-zA-Z0-9_-]/g, '');
+  const dateTag = toJakartaDateString(new Date()).replace(/-/g, '');
+  const filename = `${type}_${safeCode}_${dateTag}_${Date.now()}.${ext}`;
+  fs.writeFileSync(path.join(uploadDir, filename), buffer);
+  return `/uploads/attendance/${filename}`;
+};
 
 // ─── Overtime helpers ─────────────────────────────────────────────
 // isRestDay & getShiftEndForDate → utils/lateCalculator.
@@ -33,20 +67,26 @@ const getAll = async (req, res) => {
 
     const where = {};
 
-    if (locationId && locationId !== 'All' && locationId !== '') {
-      // Dibungkus AND agar tidak menimpa OR filter lain (mis. onlyBhl) di where.employee.
+    // Multi-select parser helper
+    const parseMulti = (val) => {
+      if (!val || val === 'All') return [];
+      if (Array.isArray(val)) return val.map(s => String(s).trim()).filter(Boolean);
+      return String(val).split(',').map(s => s.trim()).filter(Boolean);
+    };
+
+    const locationList = parseMulti(locationId);
+    if (locationList.length > 0) {
+      const locConditions = locationList.flatMap(loc => [
+        { locationId: { equals: loc } },
+        { locationId: { startsWith: `${loc},` } },
+        { locationId: { endsWith: `,${loc}` } },
+        { locationId: { contains: `,${loc},` } }
+      ]);
       where.employee = {
         ...where.employee,
         AND: [
           ...(where.employee?.AND || []),
-          {
-            OR: [
-              { locationId: { equals: locationId } },
-              { locationId: { startsWith: `${locationId},` } },
-              { locationId: { endsWith: `,${locationId}` } },
-              { locationId: { contains: `,${locationId},` } }
-            ]
-          }
+          { OR: locConditions }
         ]
       };
     }
@@ -60,13 +100,32 @@ const getAll = async (req, res) => {
       where.date = { gte: today, lt: tomorrow };
     } else if (period === 'This Week') {
       const startOfWeek = getUTCStartOfWeek(now);
-      where.date = { gte: startOfWeek, lte: toUTCMidnight(now) };
+      where.date = { gte: startOfWeek, lte: getUTCEndOfDay(toUTCMidnight(now)) };
+    } else if (period === '7 days' || period === 'Last 7 Days' || period === '7Days') {
+      const today = getUTCToday();
+      const sevenDaysAgo = new Date(today);
+      sevenDaysAgo.setUTCDate(sevenDaysAgo.getUTCDate() - 6);
+      where.date = { gte: sevenDaysAgo, lte: getUTCEndOfDay(today) };
     } else if (period === 'This Month') {
       const startOfMonth = getUTCStartOfMonth(now);
-      where.date = { gte: startOfMonth, lte: toUTCMidnight(now) };
+      where.date = { gte: startOfMonth, lte: getUTCEndOfDay(toUTCMidnight(now)) };
+    } else if (period === 'Last Month' || period === 'LastMonth') {
+      const nowJakarta = getJakartaParts(now);
+      let lmYear = nowJakarta.year;
+      let lmMonth = nowJakarta.month - 1;
+      if (lmMonth === 0) {
+        lmMonth = 12;
+        lmYear -= 1;
+      }
+      const lmStartStr = startOfMonthJakarta(lmYear, lmMonth);
+      const lmEndStr = endOfMonthJakarta(lmYear, lmMonth);
+      const startOfLastMonth = parseJakartaDate(lmStartStr);
+      const endOfLastMonth = parseJakartaDate(lmEndStr);
+      where.date = { gte: startOfLastMonth, lte: getUTCEndOfDay(endOfLastMonth) };
     } else if (period === 'Custom' && startDate && endDate) {
-      const start = toUTCMidnight(new Date(startDate));
-      const end = getUTCEndOfDay(toUTCMidnight(new Date(endDate)));
+      const start = parseJakartaDate(startDate) || toUTCMidnight(new Date(startDate));
+      const endBase = parseJakartaDate(endDate) || toUTCMidnight(new Date(endDate));
+      const end = getUTCEndOfDay(endBase);
       where.date = { gte: start, lte: end };
     } else if (date) {
       const d = new Date(date);
@@ -76,15 +135,36 @@ const getAll = async (req, res) => {
       where.date = { gte: start, lt: next };
     }
 
-    // Organizational filters
-    if (dept && dept !== 'All') {
-      where.employee = { ...where.employee, department: { name: dept } };
+    // Organizational filters (supports multi-select with case-insensitive matching)
+    const deptList = parseMulti(dept);
+    if (deptList.length === 1) {
+      where.employee = { ...where.employee, department: { name: { equals: deptList[0], mode: 'insensitive' } } };
+    } else if (deptList.length > 1) {
+      where.employee = { ...where.employee, department: { name: { in: deptList, mode: 'insensitive' } } };
     }
-    if (section && section !== 'All') {
-      where.employee = { ...where.employee, section: section };
+
+    const sectionList = parseMulti(section);
+    if (sectionList.length === 1) {
+      where.employee = { ...where.employee, section: { equals: sectionList[0], mode: 'insensitive' } };
+    } else if (sectionList.length > 1) {
+      where.employee = { ...where.employee, section: { in: sectionList, mode: 'insensitive' } };
     }
-    if (position && position !== 'All') {
-      where.employee = { ...where.employee, position: position };
+
+    const positionList = parseMulti(position);
+    if (positionList.length === 1) {
+      where.employee = { ...where.employee, position: { equals: positionList[0], mode: 'insensitive' } };
+    } else if (positionList.length > 1) {
+      where.employee = { ...where.employee, position: { in: positionList, mode: 'insensitive' } };
+    }
+
+    // Employee status filter (ACTIVE, ON_LEAVE, TERMINATED)
+    const empStatusList = parseMulti(req.query.employeeStatus);
+    if (empStatusList.length > 0) {
+      const uppercaseStatuses = empStatusList.map(s => s.toUpperCase());
+      where.employee = {
+        ...where.employee,
+        status: uppercaseStatuses.length === 1 ? uppercaseStatuses[0] : { in: uppercaseStatuses }
+      };
     }
 
     // Search: cocokkan nama (contains) ATAU NIK/employeeCode (persis) — agar klik nama
@@ -111,12 +191,14 @@ const getAll = async (req, res) => {
       }
     }
 
-    // BHL Isolation Filters
+    // BHL Isolation Filters (pakai nonBhlWhere agar karyawan dengan employmentStatus/salaryCategory NULL tidak ikut hilang di SQL NOT IN)
     if (req.query.excludeBhl === 'true') {
       where.employee = {
         ...where.employee,
-        employmentStatus: { notIn: ['HARIAN', 'Harian', 'BHL', 'DAILY', 'harian', 'bhl', 'daily'] },
-        salaryCategory: { notIn: ['HARIAN', 'Harian', 'BHL', 'DAILY', 'harian', 'bhl', 'daily'] }
+        AND: [
+          ...(where.employee?.AND || []),
+          nonBhlWhere()
+        ]
       };
     }
 
@@ -128,8 +210,8 @@ const getAll = async (req, res) => {
           ...(where.employee?.AND || []),
           {
             OR: [
-              { employmentStatus: { in: ['HARIAN', 'Harian', 'BHL', 'DAILY', 'harian', 'bhl', 'daily'] } },
-              { salaryCategory: { in: ['HARIAN', 'Harian', 'BHL', 'DAILY', 'harian', 'bhl', 'daily'] } }
+              { employmentStatus: { in: BHL_TOKENS } },
+              { salaryCategory: { in: BHL_TOKENS } }
             ]
           }
         ]
@@ -153,6 +235,542 @@ const getAll = async (req, res) => {
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 50;
     const skip = (page - 1) * limit;
+
+    const includeAbsent = req.query.includeAbsent === 'true';
+
+    if (includeAbsent) {
+      // 1. Resolve date list (max 31 days) in Jakarta calendar
+      const todayStr = getJakartaTodayString();
+      const today = parseJakartaDate(todayStr);
+      let startD = where.date?.gte ? new Date(where.date.gte) : (where.date?.equals ? new Date(where.date.equals) : today);
+      let endD = where.date?.lte ? new Date(where.date.lte) : (where.date?.lt ? new Date(new Date(where.date.lt).getTime() - 86400000) : new Date(startD));
+
+      const maxRangeDays = (search || dept) ? 366 : 92;
+      const diffMs = endD.getTime() - startD.getTime();
+      if (diffMs > maxRangeDays * 86400000) {
+        endD = new Date(startD.getTime() + maxRangeDays * 86400000);
+      }
+      if (endD < startD) endD = new Date(startD);
+
+      const dateList = [];
+      for (let curr = new Date(startD); curr <= endD; curr.setUTCDate(curr.getUTCDate() + 1)) {
+        dateList.push(new Date(curr));
+      }
+
+      // 2. Fetch active and period-relevant employees matching organizational filters
+      const empWhere = {
+        ...(where.employee || {})
+      };
+      const explicitEmpStatus = parseMulti(req.query.employeeStatus);
+      if (explicitEmpStatus.length > 0) {
+        const uppercaseStatuses = explicitEmpStatus.map(s => s.toUpperCase());
+        empWhere.status = uppercaseStatuses.length === 1 ? uppercaseStatuses[0] : { in: uppercaseStatuses };
+      } else if (!empWhere.status) {
+        empWhere.OR = [
+          { status: { in: ['ACTIVE', 'ON_LEAVE'] } },
+          {
+            AND: [
+              { status: 'TERMINATED' },
+              {
+                OR: [
+                  { terminationDate: null },
+                  { terminationDate: { gte: startD } }
+                ]
+              }
+            ]
+          }
+        ];
+      }
+      if (req.query.onlyBhl !== 'true') {
+        empWhere.AND = [
+          ...(empWhere.AND || []),
+          nonBhlWhere()
+        ];
+      }
+
+      // CRITICAL FIX: JANGAN pasang filter `status` ke dbWhere saat includeAbsent=true!
+      // Jika dipasang di sini, baris PRESENT/LATE tidak ikut ditarik dari DB sehingga loop di bawah
+      // mengira karyawan yang hadir tidak punya absensi lalu membuat baris virtual ALPA palsu!
+      const dbWhere = { ...where };
+      delete dbWhere.status;
+      if (req.query.onlyBhl !== 'true') {
+        dbWhere.employee = {
+          ...(dbWhere.employee || {}),
+          AND: [
+            ...(dbWhere.employee?.AND || []),
+            nonBhlWhere()
+          ]
+        };
+      }
+
+      const isSaturdayHalfDay = settingsList.find(s => s.key === 'saturdayHalfDay')?.value === 'true';
+      const satCheckoutTime = settingsList.find(s => s.key === 'saturdayCheckoutTime')?.value || '13:00';
+
+      const [activeEmployees, existingAttendanceList, calendarOverrides, rosterOverrides, approvedLeaves] = await Promise.all([
+        prisma.employee.findMany({
+          where: empWhere,
+          include: { department: true, shift: true }
+        }),
+        prisma.attendance.findMany({
+          where: {
+            ...dbWhere,
+            date: { gte: startD, lte: getUTCEndOfDay(endD) }
+          },
+          include: { employee: { include: { department: true, shift: true } } }
+        }),
+        prisma.companyCalendar.findMany({
+          where: { date: { gte: startD, lte: getUTCEndOfDay(endD) } }
+        }),
+        prisma.employeeShiftOverride.findMany({
+          where: {
+            startDate: { lte: getUTCEndOfDay(endD) },
+            endDate: { gte: startD }
+          },
+          include: { shift: true }
+        }),
+        prisma.leaveRequest.findMany({
+          where: {
+            status: 'APPROVED',
+            startDate: { lte: getUTCEndOfDay(endD) },
+            endDate: { gte: startD }
+          }
+        })
+      ]);
+
+      const overrideMap = {};
+      calendarOverrides.forEach(c => {
+        overrideMap[toJakartaDateString(c.date)] = c;
+      });
+
+      const rosterMap = new Map();
+      for (const ov of rosterOverrides) {
+        let d = new Date(ov.startDate);
+        const endOv = new Date(ov.endDate);
+        while (d <= endOv) {
+          const dStr = toJakartaDateString(d);
+          rosterMap.set(`${ov.employeeId}_${dStr}`, ov.shift);
+          d.setUTCDate(d.getUTCDate() + 1);
+        }
+      }
+
+      const leaveMap = new Map();
+      approvedLeaves.forEach(l => {
+        let cur = new Date(Math.max(new Date(l.startDate).getTime(), startD.getTime()));
+        const endL = new Date(Math.min(new Date(l.endDate).getTime(), endD.getTime()));
+        while (cur <= endL) {
+          const dStr = toJakartaDateString(cur);
+          leaveMap.set(`${l.employeeId}_${dStr}`, l.type || 'CUTI');
+          cur.setUTCDate(cur.getUTCDate() + 1);
+        }
+      });
+
+      // Quick lookup for existing attendance
+      const attendanceMap = new Map();
+      existingAttendanceList.forEach(r => {
+        const dStr = toJakartaDateString(r.date);
+        attendanceMap.set(`${r.employeeId}_${dStr}`, r);
+      });
+
+      // Assemble all rows
+      const allRows = [];
+      const activeEmpMap = new Map();
+      activeEmployees.forEach(e => activeEmpMap.set(e.id, e));
+
+      // For every date & every active employee
+      for (const dObj of dateList) {
+        const dStr = toJakartaDateString(dObj);
+        const recordDay = dObj.getUTCDay();
+        const calOverride = overrideMap[dStr];
+
+        for (const emp of activeEmployees) {
+          const existing = attendanceMap.get(`${emp.id}_${dStr}`);
+          const rosterShift = rosterMap.get(`${emp.id}_${dStr}`);
+          const effectiveShift = rosterShift || emp.shift || null;
+          const approvedLeaveType = leaveMap.get(`${emp.id}_${dStr}`);
+
+          let isLibur = false;
+          if (calOverride) {
+            if (calOverride.type === 'HOLIDAY') isLibur = true;
+            if (calOverride.type === 'WORKDAY') isLibur = false;
+          } else {
+            if (recordDay === 6 && effectiveShift) {
+              isLibur = effectiveShift.saturdayType === 'OFF';
+            } else {
+              isLibur = !workingDays.includes(recordDay);
+            }
+          }
+
+          if (existing) {
+            // Already clocked in / has DB record
+            let resolved = existing.status;
+            if (resolved === 'MANGKIR' || resolved === 'ABSENT' || resolved === 'HOLIDAY') {
+              if (isLibur) {
+                resolved = 'HOLIDAY';
+                existing.lateMinutes = 0;
+              }
+            }
+
+            const statusCategory = determineStatusCategory({
+              dateStr: dStr,
+              joinDate: emp.joinDate,
+              terminationDate: emp.terminationDate,
+              isTerminated: (emp.status || '').toUpperCase() === 'TERMINATED',
+              approvedLeaveType,
+              isHoliday: isLibur,
+              checkIn: existing.checkIn,
+              checkOut: existing.checkOut,
+              lateMinutes: existing.lateMinutes || 0,
+              rawStatus: resolved,
+              shiftStartTime: effectiveShift?.startTime || '08:00',
+              shiftEndTime: effectiveShift?.endTime || '17:00',
+              todayStrOverride: todayStr
+            });
+
+            allRows.push({
+              id: existing.id,
+              name: emp.name,
+              employeeCode: emp.employeeCode,
+              employeeId: emp.id,
+              dept: emp.department?.name || 'UMUM',
+              section: emp.section,
+              position: emp.position,
+              date: existing.date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' }),
+              rawDate: existing.date,
+              checkIn: existing.checkIn ? existing.checkIn.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Jakarta', hour12: false }) : '-- : --',
+              checkOut: existing.checkOut ? existing.checkOut.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Jakarta', hour12: false }) : '-- : --',
+              status: resolved,
+              statusCategory,
+              lateMinutes: existing.lateMinutes || 0,
+              overtimeHours: existing.overtimeHours || 0,
+              mode: existing.mode || '-',
+              source: existing.source || 'DEVICE',
+              checkinPhotoUrl: existing.checkinPhotoUrl ? (existing.checkinPhotoUrl.startsWith('/') || existing.checkinPhotoUrl.startsWith('http') || existing.checkinPhotoUrl.startsWith('data:') ? existing.checkinPhotoUrl : `/minio/${existing.checkinPhotoUrl}`) : null,
+              checkoutPhotoUrl: existing.checkoutPhotoUrl ? (existing.checkoutPhotoUrl.startsWith('/') || existing.checkoutPhotoUrl.startsWith('http') || existing.checkoutPhotoUrl.startsWith('data:') ? existing.checkoutPhotoUrl : `/minio/${existing.checkoutPhotoUrl}`) : null,
+              overtimeAttachment: existing.overtimeAttachment ? (existing.overtimeAttachment.startsWith('/') || existing.overtimeAttachment.startsWith('http') || existing.overtimeAttachment.startsWith('data:') ? existing.overtimeAttachment : `/minio/${existing.overtimeAttachment}`) : null,
+              checkinSimilarity: existing.checkinSimilarity,
+              checkoutSimilarity: existing.checkoutSimilarity,
+              checkinCameraId: existing.checkinCameraId,
+              checkoutCameraId: existing.checkoutCameraId,
+              checkInLat: existing.checkInLat ?? null,
+              checkInLng: existing.checkInLng ?? null,
+              checkInAccuracy: existing.checkInAccuracy ?? null,
+              checkOutLat: existing.checkOutLat ?? null,
+              checkOutLng: existing.checkOutLng ?? null,
+              checkOutAccuracy: existing.checkOutAccuracy ?? null,
+              gpsFlag: existing.gpsFlag ?? null,
+              shiftName: effectiveShift?.name || 'Default Shift',
+              shiftTime: effectiveShift ? `${effectiveShift.startTime} - ${effectiveShift.endTime}` : '08:00 - 17:00',
+              isVirtual: false
+            });
+          } else {
+            // Virtual row
+            const effShiftEnd = getShiftEndForDate(effectiveShift, dObj, { isSaturdayHalfDay, satCheckoutTime });
+            const statusCategory = determineStatusCategory({
+              dateStr: dStr,
+              joinDate: emp.joinDate,
+              terminationDate: emp.terminationDate,
+              isTerminated: (emp.status || '').toUpperCase() === 'TERMINATED',
+              approvedLeaveType,
+              isHoliday: isLibur,
+              checkIn: null,
+              checkOut: null,
+              lateMinutes: 0,
+              shiftStartTime: effectiveShift?.startTime || '08:00',
+              shiftEndTime: effShiftEnd,
+              todayStrOverride: todayStr
+            });
+
+            let virtualStatus = 'BELUM_ABSEN';
+            if (statusCategory === STATUS_CATEGORY.BELUM_JOIN || statusCategory === STATUS_CATEGORY.SUDAH_KELUAR) {
+              virtualStatus = '-';
+            } else if (statusCategory === STATUS_CATEGORY.LIBUR) {
+              virtualStatus = 'HOLIDAY';
+            } else if (statusCategory === STATUS_CATEGORY.ALPA) {
+              virtualStatus = 'TIDAK_HADIR';
+            } else if (statusCategory === STATUS_CATEGORY.BELUM_ABSEN) {
+              virtualStatus = 'BELUM_ABSEN';
+            } else {
+              virtualStatus = statusCategory;
+            }
+
+            allRows.push({
+              id: `virtual_${emp.id}_${dStr}`,
+              name: emp.name,
+              employeeCode: emp.employeeCode,
+              employeeId: emp.id,
+              dept: emp.department?.name || 'UMUM',
+              section: emp.section,
+              position: emp.position,
+              date: dObj.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' }),
+              rawDate: dObj,
+              checkIn: '-- : --',
+              checkOut: '-- : --',
+              status: virtualStatus,
+              statusCategory,
+              lateMinutes: 0,
+              overtimeHours: 0,
+              mode: '-',
+              source: 'SYSTEM',
+              checkinPhotoUrl: null,
+              checkoutPhotoUrl: null,
+              overtimeAttachment: null,
+              checkinSimilarity: null,
+              checkoutSimilarity: null,
+              checkinCameraId: null,
+              checkoutCameraId: null,
+              shiftName: effectiveShift?.name || 'Default Shift',
+              shiftTime: effectiveShift ? `${effectiveShift.startTime} - ${effectiveShift.endTime}` : '08:00 - 17:00',
+              isVirtual: true
+            });
+          }
+        }
+      }
+
+      // Also include any attendance of employees outside activeEmployees
+      existingAttendanceList.forEach(existing => {
+        if (!activeEmpMap.has(existing.employeeId)) {
+          const dStr = toJakartaDateString(existing.date);
+          const statusCategory = determineStatusCategory({
+            dateStr: dStr,
+            joinDate: existing.employee?.joinDate,
+            terminationDate: existing.employee?.terminationDate,
+            isTerminated: (existing.employee?.status || '').toUpperCase() === 'TERMINATED',
+            checkIn: existing.checkIn,
+            checkOut: existing.checkOut,
+            lateMinutes: existing.lateMinutes || 0,
+            rawStatus: existing.status,
+            shiftStartTime: existing.employee?.shift?.startTime || '08:00',
+            shiftEndTime: existing.employee?.shift?.endTime || '17:00',
+            todayStrOverride: todayStr
+          });
+
+          allRows.push({
+            id: existing.id,
+            name: existing.employee?.name || 'Unknown',
+            employeeCode: existing.employee?.employeeCode || '',
+            employeeId: existing.employeeId,
+            dept: existing.employee?.department?.name || 'UMUM',
+            section: existing.employee?.section,
+            position: existing.employee?.position,
+            date: existing.date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' }),
+            rawDate: existing.date,
+            checkIn: existing.checkIn ? existing.checkIn.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Jakarta', hour12: false }) : '-- : --',
+            checkOut: existing.checkOut ? existing.checkOut.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Jakarta', hour12: false }) : '-- : --',
+            status: existing.status,
+            statusCategory,
+            lateMinutes: existing.lateMinutes || 0,
+            overtimeHours: existing.overtimeHours || 0,
+            mode: existing.mode || '-',
+            source: existing.source || 'DEVICE',
+            checkinPhotoUrl: existing.checkinPhotoUrl,
+            checkoutPhotoUrl: existing.checkoutPhotoUrl,
+            overtimeAttachment: existing.overtimeAttachment,
+            checkinSimilarity: existing.checkinSimilarity,
+            checkoutSimilarity: existing.checkoutSimilarity,
+            checkinCameraId: existing.checkinCameraId,
+            checkoutCameraId: existing.checkoutCameraId,
+            checkInLat: existing.checkInLat ?? null,
+            checkInLng: existing.checkInLng ?? null,
+            checkInAccuracy: existing.checkInAccuracy ?? null,
+            checkOutLat: existing.checkOutLat ?? null,
+            checkOutLng: existing.checkOutLng ?? null,
+            checkOutAccuracy: existing.checkOutAccuracy ?? null,
+            gpsFlag: existing.gpsFlag ?? null,
+            shiftName: existing.employee?.shift?.name || 'Default Shift',
+            shiftTime: existing.employee?.shift ? `${existing.employee.shift.startTime} - ${existing.employee.shift.endTime}` : '08:00 - 17:00',
+            isVirtual: false
+          });
+        }
+      });
+
+      // Filter by status if requested
+      let filteredRows = allRows;
+      if (status && status !== 'All') {
+        const statusValues = status.split(',').map(s => s.trim().toUpperCase());
+        filteredRows = allRows.filter(r => {
+          const rCat = (r.statusCategory || '').toUpperCase();
+          const rStat = (r.status || '').toUpperCase();
+          return statusValues.includes(rCat) || statusValues.includes(rStat) ||
+            ((statusValues.includes('ABSENT') || statusValues.includes('ALPA')) && (rCat === 'ALPA' || rStat === 'TIDAK_HADIR' || rStat === 'ABSENT' || rStat === 'ALPA')) ||
+            ((statusValues.includes('PRESENT') || statusValues.includes('HADIR')) && (rCat === 'HADIR' || rCat === 'TERLAMBAT' || rStat === 'PRESENT' || rStat === 'LATE'));
+        });
+      }
+
+      // Compute KPI & Summary on allRows using statusCategory
+      let hadirCount = 0, telatCount = 0, mangkirCount = 0, absenCount = 0, holidayCount = 0;
+      let cutiCount = 0, sakitCount = 0, izinCount = 0, dinasCount = 0, earlyDepartureCount = 0, belumAbsenCount = 0, belumJoinCount = 0, sudahKeluarCount = 0, totalLate = 0;
+
+      allRows.forEach(r => {
+        const cat = r.statusCategory;
+        if (cat === STATUS_CATEGORY.HADIR) hadirCount++;
+        else if (cat === STATUS_CATEGORY.TERLAMBAT) { telatCount++; totalLate += (r.lateMinutes || 0); }
+        else if (cat === STATUS_CATEGORY.TIDAK_LENGKAP) {
+          mangkirCount++;
+          const noCheckIn = !r.checkIn || r.checkIn === '-- : --' || r.checkIn === '-';
+          const fallbackPenalty = noCheckIn ? penaltyRules.rule1Minutes : penaltyRules.rule3Minutes;
+          totalLate += (r.lateMinutes || fallbackPenalty);
+        }
+        else if (cat === STATUS_CATEGORY.ALPA) absenCount++;
+        else if (cat === STATUS_CATEGORY.SAKIT) sakitCount++;
+        else if (cat === STATUS_CATEGORY.IZIN) izinCount++;
+        else if (cat === STATUS_CATEGORY.CUTI) cutiCount++;
+        else if (cat === STATUS_CATEGORY.DINAS) dinasCount++;
+        else if (cat === STATUS_CATEGORY.LIBUR) holidayCount++;
+        else if (cat === STATUS_CATEGORY.BELUM_ABSEN) belumAbsenCount++;
+        else if (cat === STATUS_CATEGORY.BELUM_JOIN) belumJoinCount++;
+        else if (cat === STATUS_CATEGORY.SUDAH_KELUAR) sudahKeluarCount++;
+        else {
+          const s = r.status;
+          if (s === 'PRESENT') hadirCount++;
+          else if (s === 'LATE') { telatCount++; totalLate += (r.lateMinutes || 0); }
+          else if (s === 'MANGKIR') { mangkirCount++; totalLate += (r.lateMinutes || mangkirPenalty); }
+          else if (s === 'HOLIDAY') holidayCount++;
+          else if (s === 'CUTI') cutiCount++;
+          else if (s === 'SAKIT') sakitCount++;
+          else if (s === 'IZIN') izinCount++;
+          else if (s === 'EARLY_DEPARTURE') earlyDepartureCount++;
+          else if (s === 'BELUM_ABSEN') belumAbsenCount++;
+          else if (s === 'TIDAK_HADIR' || s === 'ABSENT' || s === 'ALPA') absenCount++;
+          else absenCount++;
+        }
+        if (r.status === 'EARLY_DEPARTURE') earlyDepartureCount++;
+      });
+
+      // Sort
+      const sortDir = order === 'asc' ? 1 : -1;
+      filteredRows.sort((a, b) => {
+        if (sortBy === 'name') {
+          return (a.name || '').localeCompare(b.name || '') * sortDir;
+        } else if (sortBy === 'dept') {
+          return (a.dept || '').localeCompare(b.dept || '') * sortDir;
+        } else if (sortBy === 'status') {
+          return (a.status || '').localeCompare(b.status || '') * sortDir;
+        } else {
+          const aTime = a.rawDate ? new Date(a.rawDate).getTime() : 0;
+          const bTime = b.rawDate ? new Date(b.rawDate).getTime() : 0;
+          const dateDiff = (aTime - bTime) * sortDir;
+          if (dateDiff !== 0) return dateDiff;
+          return (a.name || '').localeCompare(b.name || '');
+        }
+      });
+
+      const total = filteredRows.length;
+      const paginatedData = filteredRows.slice(skip, skip + limit);
+
+      // Compute Department Summary (Standar Tunggal Opsi A: (Hadir + Telat + Dinas) / Hari Kerja Efektif)
+      const deptMap = {};
+      const uniqueEmpIdSet = new Set();
+      allRows.forEach(row => {
+        if (row.employeeId) uniqueEmpIdSet.add(row.employeeId);
+        const rawDept = (row.dept || 'UMUM').trim();
+        const normKey = rawDept.toUpperCase();
+        if (!deptMap[normKey]) {
+          deptMap[normKey] = {
+            name: rawDept,
+            total: 0,
+            hadir: 0,
+            telat: 0,
+            dinas: 0,
+            mangkir: 0,
+            alpa: 0,
+            sakit: 0,
+            izin: 0,
+            cuti: 0,
+            holiday: 0,
+            employees: new Set()
+          };
+        }
+        const dm = deptMap[normKey];
+        dm.total++;
+        if (row.employeeId) dm.employees.add(row.employeeId);
+        const cat = row.statusCategory || row.status;
+        if (cat === STATUS_CATEGORY.HADIR) dm.hadir++;
+        else if (cat === STATUS_CATEGORY.TERLAMBAT) dm.telat++;
+        else if (cat === STATUS_CATEGORY.DINAS) dm.dinas++;
+        else if (cat === STATUS_CATEGORY.TIDAK_LENGKAP) dm.mangkir++;
+        else if (cat === STATUS_CATEGORY.ALPA) dm.alpa++;
+        else if (cat === STATUS_CATEGORY.SAKIT) dm.sakit++;
+        else if (cat === STATUS_CATEGORY.IZIN) dm.izin++;
+        else if (cat === STATUS_CATEGORY.CUTI) dm.cuti++;
+        else if (cat === STATUS_CATEGORY.LIBUR) dm.holiday++;
+      });
+
+      const deptSummary = Object.values(deptMap).map(dm => {
+        const rateObj = calculateAttendanceRate({
+          hadirCount: dm.hadir,
+          telatCount: dm.telat,
+          dinasCount: dm.dinas,
+          tidakLengkapCount: dm.mangkir,
+          alpaCount: dm.alpa,
+          sakitCount: dm.sakit,
+          izinCount: dm.izin,
+          cutiCount: dm.cuti,
+        });
+        return {
+          name: dm.name,
+          employeeCount: dm.employees.size,
+          total: dm.total,
+          hadir: dm.hadir + dm.telat + dm.dinas,
+          hadirTepat: dm.hadir,
+          telat: dm.telat,
+          dinas: dm.dinas,
+          mangkir: dm.mangkir,
+          alpa: dm.alpa,
+          sakit: dm.sakit,
+          izin: dm.izin,
+          cuti: dm.cuti,
+          effectiveDays: rateObj.effectiveDays,
+          rate: rateObj.percentage
+        };
+      }).sort((a, b) => a.name.localeCompare(b.name));
+
+      const overallRateObj = calculateAttendanceRate({
+        hadirCount,
+        telatCount,
+        dinasCount,
+        tidakLengkapCount: mangkirCount,
+        alpaCount: absenCount,
+        sakitCount,
+        izinCount,
+        cutiCount,
+      });
+
+      const summary = {
+        total: allRows.length,
+        hadir: hadirCount,
+        telat: telatCount,
+        mangkir: mangkirCount,
+        absen: absenCount,
+        belumAbsen: belumAbsenCount,
+        holiday: holidayCount,
+        cuti: cutiCount,
+        sakit: sakitCount,
+        izin: izinCount,
+        dinas: dinasCount,
+        belumJoin: belumJoinCount,
+        sudahKeluar: sudahKeluarCount,
+        earlyDeparture: earlyDepartureCount,
+        effectiveDays: overallRateObj.effectiveDays,
+        attendanceRate: overallRateObj.percentage,
+        totalLate: Math.max(0, totalLate),
+        uniqueEmployeeCount: uniqueEmpIdSet.size || activeEmployees.length,
+        deptSummary,
+        calendarOverrides,
+        workingDays,
+        mangkirPenalty,
+        penaltyRules,
+        roundingConfig
+      };
+
+      return res.json({
+        success: true,
+        total,
+        page,
+        totalPages: Math.ceil(total / limit),
+        summary,
+        data: paginatedData
+      });
+    }
 
     // 3. Optimized Summary Calculation (O(1) Memory footprint via DB Aggregation)
     const [total, records, groupStats, uniqueEmpRecords, absentRecords, calendarOverrides, rosterOverrides, mangkirNoInCount, mangkirNoOutCount] = await Promise.all([
@@ -255,28 +873,30 @@ const getAll = async (req, res) => {
     const overrideMap = {};
     if (calendarOverrides) {
       calendarOverrides.forEach(c => {
-        overrideMap[c.date.toISOString().split('T')[0]] = c;
+        overrideMap[toJakartaDateString(c.date)] = c;
       });
     }
 
     const rosterMap = new Map();
     if (rosterOverrides) {
       for (const ov of rosterOverrides) {
-        let d = new Date(ov.startDate);
-        const endD = new Date(ov.endDate);
-        while (d <= endD) {
-          const dStr = `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`;
+        const startStr = toJakartaDateString(ov.startDate);
+        const endStr = toJakartaDateString(ov.endDate);
+        const curDate = parseJakartaDate(startStr);
+        const endDateObj = parseJakartaDate(endStr);
+        while (curDate <= endDateObj) {
+          const dStr = toJakartaDateString(curDate);
           rosterMap.set(`${ov.employeeId}_${dStr}`, ov.shift);
-          d.setUTCDate(d.getUTCDate() + 1);
+          curDate.setDate(curDate.getDate() + 1);
         }
       }
     }
 
     // Dynamically resolve HOLIDAY for ABSENT records based on working days settings & Calendar overrides & shift Saturday OFF rules
     absentRecords.forEach(r => {
-      const dateStr = r.date.toISOString().split('T')[0];
+      const dateStr = toJakartaDateString(r.date);
       const override = overrideMap[dateStr];
-      const recordDay = r.date.getUTCDay();
+      const recordDay = parseJakartaDate(dateStr).getUTCDay();
       
       const rosterShift = rosterMap.get(`${r.employeeId}_${dateStr}`);
       const effectiveShift = rosterShift || r.employee?.shift || null;
@@ -329,6 +949,7 @@ const getAll = async (req, res) => {
       mangkirPenalty: mangkirPenalty, // Send penalty value to frontend
       penaltyRules: penaltyRules, // Send all penalty rules
       roundingConfig: roundingConfig, // Send rounding config
+      deptSummary: [],
     };
 
     res.json({
@@ -341,17 +962,17 @@ const getAll = async (req, res) => {
         // Use DB status directly — don't re-resolve, as resolveStatus can
         // incorrectly change LATE→MANGKIR when checkOut is missing mid-day
         let resolved = r.status;
+        let isLibur = false; // dideklarasikan di luar blok if agar tidak ReferenceError di determineStatusCategory
         
         // Only apply HOLIDAY override logic
         if (resolved === 'MANGKIR' || resolved === 'ABSENT' || resolved === 'HOLIDAY') {
-          const dateStr = r.date.toISOString().split('T')[0];
+          const dateStr = toJakartaDateString(r.date);
           const override = overrideMap[dateStr];
           const recordDay = r.date.getUTCDay();
           
           const rosterShift = rosterMap.get(`${r.employee.id}_${dateStr}`);
           const effectiveShift = rosterShift || r.employee?.shift || null;
           
-          let isLibur = false;
           if (override) {
              if (override.type === 'HOLIDAY') isLibur = true;
              if (override.type === 'WORKDAY') isLibur = false;
@@ -369,6 +990,26 @@ const getAll = async (req, res) => {
           }
         }
 
+        const dStr = toJakartaDateString(r.date);
+        const rosterShiftForRow = rosterMap.get(`${r.employee?.id}_${dStr}`);
+        const effShiftForRow = rosterShiftForRow || r.employee?.shift || null;
+        const isSatHalf = settingsList.find(s => s.key === 'saturdayHalfDay')?.value === 'true';
+        const satCo = settingsList.find(s => s.key === 'saturdayCheckoutTime')?.value || '13:00';
+        const effEndForRow = getShiftEndForDate(effShiftForRow, r.date, { isSaturdayHalfDay: isSatHalf, satCheckoutTime: satCo });
+        const statusCategory = determineStatusCategory({
+          dateStr: dStr,
+          joinDate: r.employee?.joinDate,
+          terminationDate: r.employee?.terminationDate,
+          isTerminated: (r.employee?.status || '').toUpperCase() === 'TERMINATED',
+          isHoliday: isLibur,
+          checkIn: r.checkIn,
+          checkOut: r.checkOut,
+          lateMinutes: r.lateMinutes || 0,
+          rawStatus: resolved,
+          shiftStartTime: effShiftForRow?.startTime || '08:00',
+          shiftEndTime: effEndForRow
+        });
+
         return {
           id: r.id,
           name: r.employee.name,
@@ -377,10 +1018,12 @@ const getAll = async (req, res) => {
           dept: r.employee.department.name,
           section: r.employee.section,
           position: r.employee.position,
-          date: r.date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }),
-          checkIn: r.checkIn ? r.checkIn.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Jakarta' }) : '-- : --',
-          checkOut: r.checkOut ? r.checkOut.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Jakarta' }) : '-- : --',
+          date: r.date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' }),
+          rawDate: r.date,
+          checkIn: r.checkIn ? r.checkIn.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Jakarta', hour12: false }) : '-- : --',
+          checkOut: r.checkOut ? r.checkOut.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Jakarta', hour12: false }) : '-- : --',
           status: resolved,
+          statusCategory,
           lateMinutes: r.lateMinutes,
           overtimeHours: r.overtimeHours,
           mode: r.mode,
@@ -392,6 +1035,13 @@ const getAll = async (req, res) => {
           checkoutSimilarity: r.checkoutSimilarity,
           checkinCameraId: r.checkinCameraId,
           checkoutCameraId: r.checkoutCameraId,
+          checkInLat: r.checkInLat ?? null,
+          checkInLng: r.checkInLng ?? null,
+          checkInAccuracy: r.checkInAccuracy ?? null,
+          checkOutLat: r.checkOutLat ?? null,
+          checkOutLng: r.checkOutLng ?? null,
+          checkOutAccuracy: r.checkOutAccuracy ?? null,
+          gpsFlag: r.gpsFlag ?? null,
           shiftName: r.employee.shift?.name || 'Default Shift',
           shiftTime: r.employee.shift ? `${r.employee.shift.startTime} - ${r.employee.shift.endTime}` : '08:00 - 17:00',
         };
@@ -407,11 +1057,12 @@ const getAll = async (req, res) => {
  */
 const checkIn = async (req, res) => {
   try {
-    const { mode, lat, lng, photoData } = req.body;
+    const { mode, lat, lng, accuracy, timestamp, isOfflineSync, photoData, faceVerificationToken } = req.body;
     let employeeId = req.body.employeeId;
+    const isAdminActor = req.user.role === 'ADMIN' || req.user.role === 'SUPER_ADMIN';
 
     // Security: Validate employeeId from JWT token for non-admin users to prevent IDOR
-    if (req.user.role !== 'ADMIN' && req.user.role !== 'SUPER_ADMIN') {
+    if (!isAdminActor) {
       employeeId = req.user.employeeId;
       if (!employeeId) {
         // Fallback for stale JWT token without employeeId
@@ -431,6 +1082,22 @@ const checkIn = async (req, res) => {
       });
     }
 
+    // Security F1: Wajib ada bukti verifikasi wajah bertanda tangan JWT (kecuali aksi admin manual)
+    let checkinSimilarity = null;
+    if (!isAdminActor || faceVerificationToken) {
+      const faceCheck = verifyFaceVerificationToken(faceVerificationToken, employeeId);
+      if (!faceCheck.valid) {
+        return res.status(403).json({
+          success: false,
+          code: 'FACE_PROOF_INVALID',
+          message: faceCheck.reason
+        });
+      }
+      if (Number.isFinite(Number(faceCheck.payload?.confidence))) {
+        checkinSimilarity = parseFloat((Number(faceCheck.payload.confidence) / 100).toFixed(4));
+      }
+    }
+
     const employee = await prisma.employee.findUnique({
       where: { id: employeeId },
       include: { shift: true },
@@ -440,61 +1107,55 @@ const checkIn = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Employee not found' });
     }
 
-    // Geofencing Check
+    // Geofencing Check (Single Source of Truth: validateGeofence)
     const settings = await prisma.settings.findMany();
     const isStrict = settings.find(s => s.key === 'strictGeofencing')?.value === 'true';
+    const maxGpsAccuracy = parseInt(settings.find(s => s.key === 'maxGpsAccuracy')?.value || String(DEFAULT_MAX_GPS_ACCURACY), 10);
+    const gpsAccuracyTolerance = parseInt(settings.find(s => s.key === 'gpsAccuracyTolerance')?.value || String(DEFAULT_GPS_ACCURACY_TOLERANCE), 10);
+
+    let gpsFlag = null;
+    const parsedLat = lat !== undefined && lat !== null && lat !== '' && Number.isFinite(Number(lat)) ? Number(lat) : null;
+    const parsedLng = lng !== undefined && lng !== null && lng !== '' && Number.isFinite(Number(lng)) ? Number(lng) : null;
+    const parsedAcc = accuracy !== undefined && accuracy !== null && accuracy !== '' && Number.isFinite(Number(accuracy)) ? Number(accuracy) : null;
 
     if (isStrict) {
-      const { lat, lng, accuracy, timestamp } = req.body;
-
-      if (!lat || !lng) {
-        return res.status(400).json({ success: false, message: 'GPS location is required for check-in' });
-      }
-
-      // 1. Accuracy Check (Max 500m — indoor GPS is often low accuracy)
-      if (accuracy && accuracy > 500) {
-        return res.status(403).json({ 
-          success: false, 
-          message: `GPS accuracy too low (${Math.round(accuracy)}m). Please turn off mock locations or move to an open area.` 
-        });
-      }
-
-      // 2. Freshness Check (Max 5 minutes old)
-      if (timestamp) {
-        const age = Date.now() - timestamp;
-        if (age > 5 * 60 * 1000) { // 5 minutes
-          return res.status(403).json({ success: false, message: 'GPS location data is stale. Please refresh and try again.' });
-        }
-      }
-
       const assignedIds = (employee.locationId || '').split(',').map(s => s.trim()).filter(Boolean);
       let targetLocations = [];
       if (assignedIds.length > 0) {
         targetLocations = await prisma.location.findMany({
-          where: { id: { in: assignedIds.map(Number) } }
+          where: { id: { in: assignedIds.map(Number).filter(Number.isFinite) } }
         });
-      } else {
+      }
+      if (targetLocations.length === 0) {
         targetLocations = await prisma.location.findMany();
       }
 
-      let isInside = false;
-      let nearestDist = Infinity;
+      const geoResult = validateGeofence({
+        lat,
+        lng,
+        accuracy,
+        timestamp,
+        isOfflineSync: !!isOfflineSync,
+        locations: targetLocations,
+        maxAccuracy: maxGpsAccuracy,
+        accuracyTolerance: gpsAccuracyTolerance,
+      });
 
-      for (const loc of targetLocations) {
-        const dist = getDistance(parseFloat(lat), parseFloat(lng), loc.lat, loc.lng);
-        if (dist <= loc.radius) {
-          isInside = true;
-          break;
-        }
-        if (dist < nearestDist) nearestDist = dist;
-      }
-
-      if (!isInside) {
-        return res.status(403).json({ 
-          success: false, 
-          message: `You are outside the office radius (Nearest: ${Math.round(nearestDist)}m away)` 
+      if (!geoResult.valid) {
+        return res.status(geoResult.status || 403).json({
+          success: false,
+          code: geoResult.code,
+          message: geoResult.reason,
+          gps: {
+            distance: geoResult.distance ?? null,
+            effectiveRadius: geoResult.effectiveRadius ?? null,
+            accuracy: geoResult.accuracy ?? null,
+          }
         });
       }
+      gpsFlag = geoResult.flag || null;
+    } else if (parsedLat === null || parsedLng === null) {
+      gpsFlag = 'NO_GPS';
     }
 
     const now = new Date();
@@ -514,16 +1175,12 @@ const checkIn = async (req, res) => {
     const isSaturdayHalfDay = settings.find(s => s.key === 'saturdayHalfDay')?.value === 'true';
     const satCheckoutTime = settings.find(s => s.key === 'saturdayCheckoutTime')?.value || '13:00';
 
-    // Fetch shift overrides for today
-    const dateStart = new Date(now);
-    dateStart.setHours(0, 0, 0, 0);
-    const dateEnd = new Date(now);
-    dateEnd.setHours(23, 59, 59, 999);
+    // Fetch shift overrides for today (gunakan UTC-midnight tanggal Jakarta agar tidak tarik override kemarin yang kadaluarsa)
     const override = await prisma.employeeShiftOverride.findFirst({
       where: {
         employeeId,
-        startDate: { lte: dateEnd },
-        endDate: { gte: dateStart }
+        startDate: { lte: today },
+        endDate: { gte: today }
       },
       include: { shift: true }
     });
@@ -534,6 +1191,7 @@ const checkIn = async (req, res) => {
     // Jam pulang efektif (aturan Sabtu shift) — sumber tunggal di lateCalculator.
     const shiftEnd = getShiftEndForDate(effectiveShift, today, { isSaturdayHalfDay, satCheckoutTime });
     const gracePeriod = effectiveShift ? effectiveShift.gracePeriod : globalGracePeriod;
+    const timezoneOffset = parseInt(settings.find(s => s.key === 'timezoneOffset')?.value || '420', 10);
 
     // Hari libur (Sabtu OFF / di luar hari kerja / override kalender) → tanpa penalti keterlambatan.
     const workingDays = (() => {
@@ -543,26 +1201,23 @@ const checkIn = async (req, res) => {
     const calendarOverride = await prisma.companyCalendar.findFirst({ where: { date: today } });
     const restDay = isRestDay(today, { workingDays, calendarOverride, effectiveShift });
 
-    // Aturan Presensi: jendela check-in [jam masuk - checkinEarlyMinutes, jam pulang efektif].
+    // Aturan Presensi: jendela check-in [jam masuk - checkinEarlyMinutes, jam pulang efektif] dalam Asia/Jakarta (WIB).
     // Admin/Super Admin dikecualikan agar tetap bisa melakukan koreksi/uji coba manual.
-    if (req.user.role !== 'ADMIN' && req.user.role !== 'SUPER_ADMIN') {
+    if (!isAdminActor) {
       const checkinEarlyMinutes = parseInt(settings.find(s => s.key === 'checkinEarlyMinutes')?.value || '120', 10);
       const [sH, sM] = shiftStart.split(':').map(Number);
       const [eH, eM] = shiftEnd.split(':').map(Number);
-      const crossesMidnight = (eH * 60 + eM) <= (sH * 60 + sM); // shift malam
+      const startMins = sH * 60 + sM;
+      let endMins = eH * 60 + eM;
+      if (endMins <= startMins) endMins += 24 * 60; // shift malam
 
-      const windowOpen = new Date(now);
-      windowOpen.setHours(sH, sM, 0, 0);
-      windowOpen.setTime(windowOpen.getTime() - checkinEarlyMinutes * 60000);
-
-      const windowClose = new Date(now);
-      windowClose.setHours(eH, eM, 0, 0);
-      if (crossesMidnight) windowClose.setDate(windowClose.getDate() + 1);
+      const windowOpen = new Date(today.getTime() + (startMins - checkinEarlyMinutes - timezoneOffset) * 60000);
+      const windowClose = new Date(today.getTime() + (endMins - timezoneOffset) * 60000);
 
       if (now < windowOpen) {
         return res.status(403).json({
           success: false,
-          message: `Check-in belum dibuka. Jendela check-in dimulai pukul ${windowOpen.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}.`
+          message: `Check-in belum dibuka. Jendela check-in dimulai pukul ${windowOpen.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta', hour12: false })} WIB.`
         });
       }
       if (now > windowClose) {
@@ -578,10 +1233,41 @@ const checkIn = async (req, res) => {
       shiftStart, shiftEnd, gracePeriod, penaltyRules, roundingConfig, restDay,
     });
 
+    // Simpan foto selfie check-in sebagai file di disk (bukan base64 mentah di DB)
+    const savedPhotoPath = saveAttendanceSelfie(photoData, employee.employeeCode, 'in');
+
     const attendance = await prisma.attendance.upsert({
       where: { employeeId_date: { employeeId, date: today } },
-      update: { checkIn: now, status, lateMinutes, mode, photoUrl: photoData || existing?.photoUrl, source: 'face_web' },
-      create: { employeeId, date: today, checkIn: now, status, lateMinutes, mode, photoUrl: photoData || null, source: 'face_web' },
+      update: {
+        checkIn: now,
+        status,
+        lateMinutes,
+        mode,
+        photoUrl: savedPhotoPath || existing?.photoUrl || null,
+        checkinPhotoUrl: savedPhotoPath || existing?.checkinPhotoUrl || null,
+        checkinSimilarity: checkinSimilarity ?? existing?.checkinSimilarity ?? null,
+        checkInLat: parsedLat,
+        checkInLng: parsedLng,
+        checkInAccuracy: parsedAcc,
+        gpsFlag: gpsFlag || existing?.gpsFlag || null,
+        source: 'face_web'
+      },
+      create: {
+        employeeId,
+        date: today,
+        checkIn: now,
+        status,
+        lateMinutes,
+        mode,
+        photoUrl: savedPhotoPath || null,
+        checkinPhotoUrl: savedPhotoPath || null,
+        checkinSimilarity,
+        checkInLat: parsedLat,
+        checkInLng: parsedLng,
+        checkInAccuracy: parsedAcc,
+        gpsFlag,
+        source: 'face_web'
+      },
     });
 
     // Create notification if late
@@ -610,11 +1296,12 @@ const checkIn = async (req, res) => {
  */
 const checkOut = async (req, res) => {
   try {
-    const { photoData, lat, lng } = req.body;
+    const { photoData, lat, lng, accuracy, timestamp, isOfflineSync, faceVerificationToken, mode } = req.body;
     let employeeId = req.body.employeeId;
+    const isAdminActor = req.user.role === 'ADMIN' || req.user.role === 'SUPER_ADMIN';
 
     // Security: Validate employeeId from JWT token for non-admin users to prevent IDOR
-    if (req.user.role !== 'ADMIN' && req.user.role !== 'SUPER_ADMIN') {
+    if (!isAdminActor) {
       employeeId = req.user.employeeId;
       if (!employeeId) {
         // Fallback for stale JWT token without employeeId
@@ -627,11 +1314,20 @@ const checkOut = async (req, res) => {
       return res.status(403).json({ success: false, message: 'No employee linked to this account' });
     }
 
-    // H5 Fix: Log warning if GPS is not available during check-out
-    if (!lat || !lng) {
-      console.warn(`⚠️ [Security Warning] Employee ID ${employeeId} checked out WITHOUT GPS coordinates.`);
-    } else {
-      console.log(`[Checkout Log] Employee ID ${employeeId} checked out with GPS: lat=${lat}, lng=${lng}`);
+    // Security F1: Check-out karyawan lewat web/HP wajib menyertakan bukti verifikasi wajah JWT
+    let checkoutSimilarity = null;
+    if (!isAdminActor || mode === 'Face ID' || faceVerificationToken) {
+      const faceCheck = verifyFaceVerificationToken(faceVerificationToken, employeeId);
+      if (!faceCheck.valid) {
+        return res.status(403).json({
+          success: false,
+          code: 'FACE_PROOF_INVALID',
+          message: faceCheck.reason
+        });
+      }
+      if (Number.isFinite(Number(faceCheck.payload?.confidence))) {
+        checkoutSimilarity = parseFloat((Number(faceCheck.payload.confidence) / 100).toFixed(4));
+      }
     }
 
     const now = new Date();
@@ -662,15 +1358,98 @@ const checkOut = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Already checked out today' });
     }
 
-    // Fetch Settings to check for Saturday Half-Day rules
+    // Fetch Settings
     const settingsList = await prisma.settings.findMany();
+    const isStrict = settingsList.find(s => s.key === 'strictGeofencing')?.value === 'true';
+    const geofenceOnCheckOut = settingsList.find(s => s.key === 'geofenceOnCheckOut')?.value !== 'false';
+    const maxGpsAccuracy = parseInt(settingsList.find(s => s.key === 'maxGpsAccuracy')?.value || String(DEFAULT_MAX_GPS_ACCURACY), 10);
+    const gpsAccuracyTolerance = parseInt(settingsList.find(s => s.key === 'gpsAccuracyTolerance')?.value || String(DEFAULT_GPS_ACCURACY_TOLERANCE), 10);
+
+    const parsedLat = lat !== undefined && lat !== null && lat !== '' && Number.isFinite(Number(lat)) ? Number(lat) : null;
+    const parsedLng = lng !== undefined && lng !== null && lng !== '' && Number.isFinite(Number(lng)) ? Number(lng) : null;
+    const parsedAcc = accuracy !== undefined && accuracy !== null && accuracy !== '' && Number.isFinite(Number(accuracy)) ? Number(accuracy) : null;
+    let gpsFlag = attendance.gpsFlag || null;
+
+    // G3 Fix: Validasi Geofencing juga saat Check-Out (aktif bila strictGeofencing=true & geofenceOnCheckOut!=false)
+    if (isStrict && geofenceOnCheckOut && !isAdminActor) {
+      const assignedIds = (attendance.employee?.locationId || '').split(',').map(s => s.trim()).filter(Boolean);
+      let targetLocations = [];
+      if (assignedIds.length > 0) {
+        targetLocations = await prisma.location.findMany({
+          where: { id: { in: assignedIds.map(Number).filter(Number.isFinite) } }
+        });
+      }
+      if (targetLocations.length === 0) {
+        targetLocations = await prisma.location.findMany();
+      }
+
+      const geoResult = validateGeofence({
+        lat,
+        lng,
+        accuracy,
+        timestamp,
+        isOfflineSync: !!isOfflineSync,
+        locations: targetLocations,
+        maxAccuracy: maxGpsAccuracy,
+        accuracyTolerance: gpsAccuracyTolerance,
+      });
+
+      if (!geoResult.valid) {
+        return res.status(geoResult.status || 403).json({
+          success: false,
+          code: geoResult.code,
+          message: geoResult.reason,
+          gps: {
+            distance: geoResult.distance ?? null,
+            effectiveRadius: geoResult.effectiveRadius ?? null,
+            accuracy: geoResult.accuracy ?? null,
+          }
+        });
+      }
+      if (geoResult.flag) gpsFlag = geoResult.flag;
+    } else if (parsedLat === null || parsedLng === null) {
+      console.warn(`⚠️ [Security Warning] Employee ID ${employeeId} checked out WITHOUT GPS coordinates.`);
+      if (!gpsFlag) gpsFlag = 'NO_GPS';
+    }
+
+    // G4 Fix: Server-side Impossible Travel detection (bandingkan lokasi check-in vs check-out)
+    if (attendance.checkInLat !== null && attendance.checkInLng !== null && parsedLat !== null && parsedLng !== null) {
+      const travel = checkImpossibleTravel({
+        prevLat: attendance.checkInLat,
+        prevLng: attendance.checkInLng,
+        prevTime: attendance.checkIn,
+        currLat: parsedLat,
+        currLng: parsedLng,
+        currTime: now,
+      });
+      if (travel.suspicious) {
+        gpsFlag = 'IMPOSSIBLE_TRAVEL';
+        recordAuditLog({
+          userId: req.user.id,
+          username: req.user.username,
+          role: req.user.role,
+          action: 'GPS_ANOMALY',
+          entity: 'Attendance',
+          entityId: attendance.id,
+          details: {
+            type: 'IMPOSSIBLE_TRAVEL',
+            distanceMeters: travel.distanceMeters,
+            speedKmh: travel.speedKmh,
+            checkIn: { lat: attendance.checkInLat, lng: attendance.checkInLng },
+            checkOut: { lat: parsedLat, lng: parsedLng }
+          },
+          ipAddress: req.ip
+        }).catch(() => {});
+      }
+    }
+
     const isSaturdayHalfDay = settingsList.find(s => s.key === 'saturdayHalfDay')?.value === 'true';
     const satCheckoutTime = settingsList.find(s => s.key === 'saturdayCheckoutTime')?.value || '13:00';
     const timezoneOffset = parseInt(settingsList.find(s => s.key === 'timezoneOffset')?.value || '420', 10);
 
     // Guard anti salah-pencet: check-out baru boleh setelah (check-in + checkoutGuardMinutes).
     // Admin/Super Admin dikecualikan agar tetap bisa melakukan koreksi/uji coba manual.
-    if (req.user.role !== 'ADMIN' && req.user.role !== 'SUPER_ADMIN') {
+    if (!isAdminActor) {
       const checkoutGuardMinutes = parseInt(settingsList.find(s => s.key === 'checkoutGuardMinutes')?.value || '30', 10);
       const readyAt = new Date(attendance.checkIn.getTime() + checkoutGuardMinutes * 60000);
       if (now < readyAt) {
@@ -681,17 +1460,14 @@ const checkOut = async (req, res) => {
       }
     }
 
-    // Fetch shift overrides for the attendance date
+    // Fetch shift overrides for the attendance date (pakai UTC-midnight tanggal absen agar akurat di semua TZ)
     const attendanceDate = new Date(attendance.date);
-    const dateStart = new Date(attendanceDate);
-    dateStart.setHours(0, 0, 0, 0);
-    const dateEnd = new Date(attendanceDate);
-    dateEnd.setHours(23, 59, 59, 999);
+    const calDate = new Date(Date.UTC(attendanceDate.getUTCFullYear(), attendanceDate.getUTCMonth(), attendanceDate.getUTCDate()));
     const override = await prisma.employeeShiftOverride.findFirst({
       where: {
         employeeId,
-        startDate: { lte: dateEnd },
-        endDate: { gte: dateStart }
+        startDate: { lte: calDate },
+        endDate: { gte: calDate }
       },
       include: { shift: true }
     });
@@ -699,37 +1475,37 @@ const checkOut = async (req, res) => {
 
     // Working days + calendar override (untuk logika lembur hari libur)
     const workingDays = JSON.parse(settingsList.find(s => s.key === 'workingDays')?.value || '[1,2,3,4,5]');
-    const calDate = new Date(Date.UTC(attendanceDate.getUTCFullYear(), attendanceDate.getUTCMonth(), attendanceDate.getUTCDate()));
     const calendarOverride = await prisma.companyCalendar.findFirst({ where: { date: calDate } });
 
     // Recalculate status now that we have both checkIn and checkOut
     const shiftStart = effectiveShift?.startTime || '08:00';
     // Jam pulang efektif (aturan Sabtu shift) — sumber tunggal di lateCalculator.
-    const shiftEnd = getShiftEndForDate(effectiveShift, attendanceDate, { isSaturdayHalfDay, satCheckoutTime });
+    const shiftEnd = getShiftEndForDate(effectiveShift, calDate, { isSaturdayHalfDay, satCheckoutTime });
     const gracePeriod = effectiveShift ? effectiveShift.gracePeriod : (parseInt(settingsList.find(s => s.key === 'gracePeriod')?.value || '15', 10));
 
     // Hari libur (Sabtu OFF / di luar hari kerja / override kalender) → tanpa penalti keterlambatan
     // sekaligus dihitung sebagai lembur hari libur di blok bawah.
-    const restDay = isRestDay(attendanceDate, { workingDays, calendarOverride, effectiveShift });
+    const restDay = isRestDay(calDate, { workingDays, calendarOverride, effectiveShift });
 
     const { penaltyRules, roundingConfig } = parsePenaltySettings(settingsList);
     const { lateMinutes, status: finalStatus } = evaluateAttendance({
-      checkIn: attendance.checkIn, checkOut: now, dateObj: attendance.date,
+      checkIn: attendance.checkIn, checkOut: now, dateObj: calDate,
       shiftStart, shiftEnd, gracePeriod, penaltyRules, roundingConfig, restDay,
     });
 
     // ─── Hitung Lembur sesuai Pengaturan Lembur perusahaan (engine bersama) ───
     const otSettings = parseOvertimeSettings(settingsList);
+    const isAllIn = String(attendance.employee?.salaryCategory || '').trim().toUpperCase() === 'ALL IN';
     let overtimeHours;
 
-    if (otSettings.overtimeMode === 'MANUAL') {
-      // Mode Manual: lembur diinput via SPL (bulk-overtime). Jangan timpa di sini.
-      overtimeHours = attendance.overtimeHours || 0;
+    if (otSettings.overtimeMode === 'MANUAL' || isAllIn) {
+      // Mode Manual atau karyawan ALL IN: jangan auto-hitung lembur (pertahankan nilai SPL jika ada, atau 0 untuk ALL IN)
+      overtimeHours = isAllIn ? 0 : (attendance.overtimeHours || 0);
     } else {
       // Mode Otomatis — batas per-bulan butuh total lembur bulan berjalan di luar record ini.
       let monthSoFar = 0;
       if (otSettings.otMaxPerMonth > 0) {
-        const monthStart = getUTCStartOfMonth(attendanceDate);
+        const monthStart = new Date(Date.UTC(calDate.getUTCFullYear(), calDate.getUTCMonth(), 1));
         const monthEnd = new Date(monthStart);
         monthEnd.setUTCMonth(monthEnd.getUTCMonth() + 1);
         const monthAgg = await prisma.attendance.aggregate({
@@ -739,19 +1515,28 @@ const checkOut = async (req, res) => {
         monthSoFar = monthAgg._sum.overtimeHours || 0;
       }
       overtimeHours = computeOvertimeHours({
-        checkIn: attendance.checkIn, checkOut: now, dateObj: attendance.date,
+        checkIn: attendance.checkIn, checkOut: now, dateObj: calDate,
         shiftStart, shiftEnd, restDay, effectiveShift, otSettings, timezoneOffset, monthSoFar,
       });
     }
+
+    // Simpan foto selfie check-out terpisah (tidak menimpa checkinPhotoUrl / photoUrl masuk!)
+    const savedCheckoutPhoto = saveAttendanceSelfie(photoData, attendance.employee?.employeeCode || employeeId, 'out');
 
     const updated = await prisma.attendance.update({
       where: { id: attendance.id },
       data: {
         checkOut: now,
         status: finalStatus,
+        lateMinutes,
         overtimeHours,
-        photoUrl: photoData || attendance.photoUrl,
-        source: 'face_web'
+        checkoutPhotoUrl: savedCheckoutPhoto || attendance.checkoutPhotoUrl || null,
+        checkoutSimilarity: checkoutSimilarity ?? attendance.checkoutSimilarity ?? null,
+        checkOutLat: parsedLat,
+        checkOutLng: parsedLng,
+        checkOutAccuracy: parsedAcc,
+        gpsFlag,
+        source: attendance.source || 'face_web'
       },
     });
 
@@ -778,18 +1563,25 @@ const checkOut = async (req, res) => {
  */
 const getSummary = async (req, res) => {
   try {
-    const now = new Date();
     const today = getUTCToday();
     const tomorrow = new Date(today);
     tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
 
-    const totalEmployees = await prisma.employee.count({ where: { status: 'ACTIVE' } });
+    const regularActiveWhere = {
+      status: 'ACTIVE',
+      ...nonBhlWhere(),
+    };
+
+    const totalEmployees = await prisma.employee.count({ where: regularActiveWhere });
 
     const todayRecords = await prisma.attendance.findMany({
-      where: { date: { gte: today, lt: tomorrow } },
+      where: {
+        date: { gte: today, lt: tomorrow },
+        employee: regularActiveWhere,
+      },
     });
 
-    const present = todayRecords.filter(r => r.status === 'PRESENT').length;
+    const present = todayRecords.filter(r => ['PRESENT', 'EARLY_DEPARTURE', 'HALF_DAY'].includes(r.status)).length;
     const late = todayRecords.filter(r => r.status === 'LATE').length;
     const mangkir = todayRecords.filter(r => r.status === 'MANGKIR').length;
     const cuti = todayRecords.filter(r => r.status === 'CUTI').length;
@@ -798,12 +1590,12 @@ const getSummary = async (req, res) => {
     const holiday = todayRecords.filter(r => r.status === 'HOLIDAY').length;
     const absent = Math.max(0, totalEmployees - present - late - mangkir - cuti - sakit - izin - holiday);
     const avgLateMinutes = late > 0
-      ? Math.round(todayRecords.filter(r => r.status === 'LATE').reduce((sum, r) => sum + r.lateMinutes, 0) / late)
+      ? Math.round(todayRecords.filter(r => r.status === 'LATE').reduce((sum, r) => sum + (r.lateMinutes || 0), 0) / late)
       : 0;
 
     res.json({
       success: true,
-      data: { totalEmployees, present, late, mangkir, absent, avgLateMinutes },
+      data: { totalEmployees, present, late, mangkir, cuti, sakit, izin, holiday, absent, avgLateMinutes },
     });
   } catch (err) {
     handleControllerError(res, err, 'attendanceController');
@@ -816,7 +1608,7 @@ const getSummary = async (req, res) => {
 const getHistory = async (req, res) => {
   try {
     const empId = parseInt(req.params.empId);
-    const { month, year } = req.query;
+    const { month, year, startDate, endDate } = req.query;
 
     // Security: Prevent IDOR on history endpoint for non-admin/manager users
     if (req.user.role !== 'ADMIN' && req.user.role !== 'SUPER_ADMIN' && req.user.role !== 'MANAGER' && req.user.role !== 'DIREKTUR') {
@@ -832,33 +1624,97 @@ const getHistory = async (req, res) => {
 
     const where = { employeeId: empId };
 
-    if (month && year) {
-      const start = new Date(Date.UTC(parseInt(year), parseInt(month) - 1, 1));
-      const end = new Date(Date.UTC(parseInt(year), parseInt(month), 0, 23, 59, 59, 999));
-      where.date = { gte: start, lte: end };
+    if (startDate && endDate) {
+      where.date = {
+        gte: parseJakartaDate(startDate),
+        lte: getUTCEndOfDay(parseJakartaDate(endDate))
+      };
+    } else if (month && year) {
+      const startStr = startOfMonthJakarta(year, month);
+      const endStr = endOfMonthJakarta(year, month);
+      where.date = {
+        gte: parseJakartaDate(startStr),
+        lte: getUTCEndOfDay(parseJakartaDate(endStr))
+      };
     }
 
-    const records = await prisma.attendance.findMany({
-      where,
-      orderBy: { date: 'asc' },
-      take: 31,
-    });
+    const [records, settings, calendarRows, shiftOverrides, approvedLeaves] = await Promise.all([
+      prisma.attendance.findMany({
+        where,
+        include: { employee: { include: { shift: true } } },
+        orderBy: { date: 'asc' },
+        take: 366,
+      }),
+      prisma.settings.findMany(),
+      prisma.companyCalendar.findMany({ where: where.date ? { date: where.date } : {} }),
+      prisma.employeeShiftOverride.findMany({
+        where: {
+          employeeId: empId,
+          ...(where.date ? { startDate: { lte: where.date.lte }, endDate: { gte: where.date.gte } } : {}),
+        },
+        include: { shift: true },
+      }),
+      prisma.leaveRequest.findMany({
+        where: {
+          employeeId: empId,
+          status: 'APPROVED',
+          ...(where.date ? { startDate: { lte: where.date.lte }, endDate: { gte: where.date.gte } } : {}),
+        },
+      }),
+    ]);
 
-    const settings = await prisma.settings.findMany();
     const { penaltyRules: histPenaltyRules } = parsePenaltySettings(settings);
+    const workingDays = (() => { try { return JSON.parse(settings.find(s => s.key === 'workingDays')?.value || '[1,2,3,4,5]'); } catch { return [1, 2, 3, 4, 5]; } })();
+    const isSatHalf = settings.find(s => s.key === 'saturdayHalfDay')?.value === 'true';
+    const satCo = settings.find(s => s.key === 'saturdayCheckoutTime')?.value || '13:00';
+    const calMap = new Map(calendarRows.map(c => [toJakartaDateString(c.date), c]));
 
     res.json({
       success: true,
-      data: records.map(r => ({
-        day: r.date.getUTCDate().toString().padStart(2, '0'),
-        weekday: r.date.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }),
-        in: r.checkIn ? r.checkIn.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Jakarta' }) : '-- : --',
-        out: r.checkOut ? r.checkOut.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Jakarta' }) : '-- : --',
-        status: r.status,
-        lateMinutes: (r.status === 'MANGKIR' || r.status === 'MISSING')
-          ? ((r.lateMinutes || 0) > 0 ? r.lateMinutes : (!r.checkIn ? histPenaltyRules.rule1Minutes : histPenaltyRules.rule3Minutes))
-          : r.lateMinutes,
-      })),
+      data: records.map(r => {
+        const dStr = toJakartaDateString(r.date);
+        const ovShift = shiftOverrides.find(ov => dStr >= toJakartaDateString(ov.startDate) && dStr <= toJakartaDateString(ov.endDate))?.shift || null;
+        const effectiveShift = ovShift || r.employee?.shift || null;
+        const calOv = calMap.get(dStr) || null;
+        const isLibur = isRestDay(r.date, { workingDays, calendarOverride: calOv, effectiveShift });
+        const approvedLeave = approvedLeaves.find(lv => dStr >= toJakartaDateString(lv.startDate) && dStr <= toJakartaDateString(lv.endDate));
+        const effEndTime = getShiftEndForDate(effectiveShift, r.date, { isSaturdayHalfDay: isSatHalf, satCheckoutTime: satCo });
+
+        const statusCategory = determineStatusCategory({
+          dateStr: dStr,
+          joinDate: r.employee?.joinDate,
+          terminationDate: r.employee?.terminationDate,
+          isTerminated: (r.employee?.status || '').toUpperCase() === 'TERMINATED',
+          approvedLeaveType: approvedLeave?.type || null,
+          isHoliday: isLibur,
+          checkIn: r.checkIn,
+          checkOut: r.checkOut,
+          lateMinutes: r.lateMinutes || 0,
+          rawStatus: r.status,
+          shiftStartTime: effectiveShift?.startTime || '08:00',
+          shiftEndTime: effEndTime
+        });
+
+        const checkInFmt = r.checkIn ? r.checkIn.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Jakarta', hour12: false }) : '-- : --';
+        const checkOutFmt = r.checkOut ? r.checkOut.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Jakarta', hour12: false }) : '-- : --';
+
+        return {
+          day: r.date.getUTCDate().toString().padStart(2, '0'),
+          weekday: r.date.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }),
+          date: r.date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }),
+          rawDate: r.date,
+          checkIn: checkInFmt,
+          checkOut: checkOutFmt,
+          in: checkInFmt,
+          out: checkOutFmt,
+          status: isLibur && !r.checkIn && !r.checkOut && ['ABSENT', 'MANGKIR'].includes(r.status) ? 'HOLIDAY' : r.status,
+          statusCategory,
+          overtimeHours: r.overtimeHours || 0,
+          lateMinutes: (r.status === 'MANGKIR' || r.status === 'MISSING')
+            ? ((r.lateMinutes || 0) > 0 ? r.lateMinutes : (!r.checkIn ? histPenaltyRules.rule1Minutes : histPenaltyRules.rule3Minutes))
+            : r.lateMinutes,
+        };
+      }),
     });
   } catch (err) {
     handleControllerError(res, err, 'attendanceController');
@@ -934,16 +1790,17 @@ const importFromExcel = async (req, res) => {
       return res.status(400).json({ success: false, message: 'File is empty or has no data rows' });
     }
 
-    // Detect column mapping from header row
+    // Detect column mapping from header row (dukung 1 kolom Date/Time maupun 2 kolom terpisah Date + Time dari template resmi)
     const header = rows[0].map(h => (h || '').toString().trim().toLowerCase());
     const colMap = {
       department: header.findIndex(h => h.includes('department')),
-      name: header.findIndex(h => h === 'name'),
+      name: header.findIndex(h => h === 'name' || h === 'nama'),
       no: header.findIndex(h => h === 'no.' || h === 'no'),
-      dateTime: header.findIndex(h => h.includes('date') || h.includes('time')),
-      status: header.findIndex(h => h === 'status'),
+      dateTime: header.findIndex(h => h.includes('date') || h.includes('tanggal') || h.includes('time')),
+      time: header.findIndex((h, idx) => idx !== header.findIndex(x => x.includes('date') || x.includes('tanggal')) && (h.includes('time') || h.includes('jam') || h.includes('waktu'))),
+      status: header.findIndex(h => h.includes('status')),
       locationId: header.findIndex(h => h.includes('location')),
-      idNumber: header.findIndex(h => h.includes('id number') || h.includes('idnumber') || h.includes('id num')),
+      idNumber: header.findIndex(h => h.includes('id number') || h.includes('idnumber') || h.includes('id num') || h === 'nik'),
       verifyCode: header.findIndex(h => h.includes('verify')),
       cardNo: header.findIndex(h => h.includes('card')),
     };
@@ -1014,21 +1871,44 @@ const importFromExcel = async (req, res) => {
       const rawName = (row[colMap.name] || row[1] || '').toString().trim();
       
       let rawDateTime = row[colMap.dateTime] !== undefined ? row[colMap.dateTime] : row[2];
+      const rawSeparateTime = colMap.time !== -1 ? row[colMap.time] : undefined;
       if (rawDateTime === undefined || rawDateTime === null) continue;
 
       // Mesin ZKTeco mengekspor WALL-CLOCK lokal (WIB). Bangun instan UTC secara EKSPLISIT
       // (WIB=UTC+7 tetap) agar penyimpanan & bucket tanggal tidak bergantung pada TZ proses.
       const WIB_OFFSET_H = 7;
       let eventTime;
-      // Handle Excel Date Serial Number vs String
+      // Handle Excel Date Serial Number vs String (termasuk kolom Date + Time terpisah dari template)
       if (typeof rawDateTime === 'number') {
-        const wibMs = Math.round((rawDateTime - 25569) * 86400 * 1000);
+        let serial = rawDateTime;
+        if (typeof rawSeparateTime === 'number' && rawSeparateTime >= 0 && rawSeparateTime < 1) {
+          serial = Math.floor(rawDateTime) + rawSeparateTime;
+        }
+        const wibMs = Math.round((serial - 25569) * 86400 * 1000);
         const w = new Date(wibMs); // komponen UTC dari w = wall-clock WIB
-        eventTime = new Date(Date.UTC(w.getUTCFullYear(), w.getUTCMonth(), w.getUTCDate(), w.getUTCHours() - WIB_OFFSET_H, w.getUTCMinutes(), w.getUTCSeconds()));
+        let hh = w.getUTCHours(), mm = w.getUTCMinutes(), ss = w.getUTCSeconds();
+        if (typeof rawSeparateTime === 'string' && rawSeparateTime.includes(':')) {
+          const tp = rawSeparateTime.trim().split(':');
+          hh = parseInt(tp[0], 10) || 0;
+          mm = parseInt(tp[1], 10) || 0;
+          ss = parseInt(tp[2], 10) || 0;
+        }
+        eventTime = new Date(Date.UTC(w.getUTCFullYear(), w.getUTCMonth(), w.getUTCDate(), hh - WIB_OFFSET_H, mm, ss));
       } else {
         rawDateTime = rawDateTime.toString().trim();
+        if (rawSeparateTime !== undefined && rawSeparateTime !== null && String(rawSeparateTime).trim() !== '' && !rawDateTime.includes(':')) {
+          if (typeof rawSeparateTime === 'number' && rawSeparateTime >= 0 && rawSeparateTime < 1) {
+            const totalSec = Math.round(rawSeparateTime * 86400);
+            const th = Math.floor(totalSec / 3600);
+            const tm = Math.floor((totalSec % 3600) / 60);
+            const ts = totalSec % 60;
+            rawDateTime = `${rawDateTime} ${String(th).padStart(2, '0')}:${String(tm).padStart(2, '0')}:${String(ts).padStart(2, '0')}`;
+          } else {
+            rawDateTime = `${rawDateTime} ${String(rawSeparateTime).trim()}`;
+          }
+        }
         if (rawDateTime.includes('/')) {
-           const parts = rawDateTime.split(' ');
+           const parts = rawDateTime.split(/\s+/);
            const dateParts = parts[0].split('/');
            const m = parseInt(dateParts[0]);
            const d = parseInt(dateParts[1]);
@@ -1046,7 +1926,19 @@ const importFromExcel = async (req, res) => {
            }
            eventTime = new Date(Date.UTC(y, m - 1, d, hours - WIB_OFFSET_H, minutes, seconds));
         } else {
-           eventTime = new Date(rawDateTime);
+           // Parse ISO-like "YYYY-MM-DD HH:mm[:ss]" secara eksplisit sebagai WIB
+           const isoMatch = rawDateTime.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
+           if (isoMatch) {
+             const y = parseInt(isoMatch[1], 10);
+             const m = parseInt(isoMatch[2], 10);
+             const d = parseInt(isoMatch[3], 10);
+             const hh = parseInt(isoMatch[4] || '0', 10);
+             const mm = parseInt(isoMatch[5] || '0', 10);
+             const ss = parseInt(isoMatch[6] || '0', 10);
+             eventTime = new Date(Date.UTC(y, m - 1, d, hh - WIB_OFFSET_H, mm, ss));
+           } else {
+             eventTime = new Date(rawDateTime);
+           }
         }
       }
 
@@ -1070,8 +1962,20 @@ const importFromExcel = async (req, res) => {
         continue;
       }
 
-      // CONSTRUCT DATE STRING (YYYY-MM-DD)
-      const dateOnlyStr = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      // CONSTRUCT DATE STRING (YYYY-MM-DD) + petakan checkout pagi shift malam ke H-1 (selaras deviceSync)
+      let dateOnlyStr = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const prevD = new Date(Date.UTC(y, m - 1, d - 1));
+      const prevDateStr = `${prevD.getUTCFullYear()}-${String(prevD.getUTCMonth() + 1).padStart(2, '0')}-${String(prevD.getUTCDate()).padStart(2, '0')}`;
+      const candidateShift = (hours < 12 && overrideMap.get(`${emp.id}_${prevDateStr}`))
+        || overrideMap.get(`${emp.id}_${dateOnlyStr}`)
+        || emp.shift;
+      if (candidateShift && candidateShift.startTime && candidateShift.endTime) {
+        const [csH, csM] = candidateShift.startTime.split(':').map(Number);
+        const [ceH, ceM] = candidateShift.endTime.split(':').map(Number);
+        if ((ceH * 60 + ceM) < (csH * 60 + csM) && hours < 12) {
+          dateOnlyStr = prevDateStr;
+        }
+      }
       const groupKey = `${emp.id}|${dateOnlyStr}`;
 
       if (!grouped[groupKey]) {
@@ -1134,53 +2038,50 @@ const importFromExcel = async (req, res) => {
         }
       }
     }
-    // 3. GENERATE FULL SEQUENCE (Dynamic Range from Min to Max) (C5 Optimization)
+    // 3. GENERATE FULL SEQUENCE (Dynamic Range from Min to Max dalam kalender Asia/Jakarta)
     if (minDateMs === Infinity || maxDateMs === -Infinity) {
       return res.status(400).json({ success: false, message: 'No valid attendance records found in the Excel file.' });
     }
 
-    const minDate = new Date(minDateMs);
-    const maxDate = new Date(maxDateMs);
-    minDate.setHours(0, 0, 0, 0);
-    maxDate.setHours(23, 59, 59, 999);
+    const minDateStr = toJakartaDateString(new Date(minDateMs));
+    const maxDateStr = toJakartaDateString(new Date(maxDateMs));
+    const minDate = parseJakartaDate(minDateStr);
+    const maxDate = getUTCEndOfDay(parseJakartaDate(maxDateStr));
+    const padDateList = eachDateInRange(minDateStr, maxDateStr);
 
     const employeesInvolved = [...new Set(Object.values(grouped).map(g => g.employeeId))];
 
     for (const empId of employeesInvolved) {
       const emp = allEmployees.find(e => e.id === empId);
-      
-      let current = new Date(minDate);
-      current.setHours(12, 0, 0, 0); // prevent DST jumps
-      const targetMax = new Date(maxDate);
-      targetMax.setHours(12, 0, 0, 0);
-
-      while (current <= targetMax) {
-        const y = current.getFullYear();
-        const m = current.getMonth() + 1;
-        const day = current.getDate();
-        
-        const dateStr = `${y}-${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      for (const dateStr of padDateList) {
         const key = `${empId}|${dateStr}`;
-        
         if (!grouped[key]) {
           grouped[key] = { employeeId: empId, employee: emp, date: dateStr, checkIn: null, checkOut: null };
         }
-        current.setDate(current.getDate() + 1);
       }
     }
 
-    // Pre-fetch all existing attendance records in the target date range to avoid N+1 queries
-    const existingRecords = await prisma.attendance.findMany({
-      where: {
-        employeeId: { in: employeesInvolved },
-        date: { gte: minDate, lte: maxDate }
-      }
-    });
+    // Pre-fetch existing attendance & CompanyCalendar dalam rentang tanggal
+    const [existingRecords, calendarRows] = await Promise.all([
+      prisma.attendance.findMany({
+        where: {
+          employeeId: { in: employeesInvolved },
+          date: { gte: minDate, lte: maxDate }
+        }
+      }),
+      prisma.companyCalendar.findMany({
+        where: { date: { gte: minDate, lte: maxDate } }
+      })
+    ]);
 
     const existingMap = new Map();
     for (const rec of existingRecords) {
-      const dateStr = rec.date.toISOString().split('T')[0];
+      const dateStr = toJakartaDateString(rec.date);
       existingMap.set(`${rec.employeeId}_${dateStr}`, rec);
+    }
+    const importCalMap = new Map();
+    for (const c of calendarRows) {
+      importCalMap.set(toJakartaDateString(c.date), c);
     }
 
     // 4. PREPARE ALL ENTRIES TO SAVE
@@ -1194,7 +2095,7 @@ const importFromExcel = async (req, res) => {
       try {
         const [y, m, d] = entry.date.split('-').map(Number);
         const dateObj = new Date(Date.UTC(y, m - 1, d, 0, 0, 0)); 
-        const dateStr = dateObj.toISOString().split('T')[0];
+        const dateStr = toJakartaDateString(dateObj);
 
         const emp = entry.employee;
         const rosterShift = overrideMap.get(`${emp.id}_${entry.date}`);
@@ -1203,20 +2104,14 @@ const importFromExcel = async (req, res) => {
         const shiftStart = effectiveShift?.startTime || '08:00';
         const shiftEnd = getShiftEndForDate(effectiveShift, dateObj, { isSaturdayHalfDay, satCheckoutTime });
         const gracePeriod = effectiveShift ? effectiveShift.gracePeriod : globalGracePeriod;
-        // Impor massal tidak query kalender per-tanggal → calendarOverride null (perilaku lama dipertahankan).
-        const restDay = isRestDay(dateObj, { workingDays, calendarOverride: null, effectiveShift });
+        const calendarOverride = importCalMap.get(dateStr) || null;
+        const restDay = isRestDay(dateObj, { workingDays, calendarOverride, effectiveShift });
 
-        // H1 FIX / HRD protection: Skip records that were manually corrected by HRD
+        // Proteksi penuh (selaras deviceSync.isProtected): JANGAN timpa Cuti/Sakit/Izin/Holiday/Half_Day atau Koreksi HRD
         const existingRecord = existingMap.get(`${entry.employeeId}_${dateStr}`);
-        if (existingRecord) {
-          const isManual = existingRecord.mode === 'Manual' ||
-                           existingRecord.mode === 'Manual (SPL)' ||
-                           existingRecord.mode === 'Manual (BHL)' ||
-                           existingRecord.notes?.includes('HRD');
-          if (isManual) {
-            processedEntries++;
-            continue; // Protect manual HRD corrections
-          }
+        if (existingRecord && isProtectedAttendance(existingRecord)) {
+          processedEntries++;
+          continue;
         }
 
         // ── Merge anti-tindih: pertahankan jam MASUK paling awal & jam PULANG paling akhir lintas sumber ──
@@ -1396,21 +2291,34 @@ const recalculate = async (req, res) => {
       }
     }
 
-    const records = await prisma.attendance.findMany({
-      where: { date: { gte: start, lte: end }, checkIn: { not: null } },
-      include: { employee: { include: { shift: true } } },
-    });
+    const [records, recalcCalendarRows] = await Promise.all([
+      prisma.attendance.findMany({
+        where: {
+          date: { gte: start, lte: end },
+          OR: [{ checkIn: { not: null } }, { checkOut: { not: null } }],
+          status: { notIn: ['SAKIT', 'IZIN', 'CUTI', 'HOLIDAY', 'HALF_DAY'] },
+          mode: { notIn: ['Koreksi HRD', 'Manual', 'Manual (SPL)', 'Manual (BHL)'] }
+        },
+        include: { employee: { include: { shift: true } } },
+      }),
+      prisma.companyCalendar.findMany({
+        where: { date: { gte: start, lte: end } }
+      })
+    ]);
+    const recalcCalMap = new Map(recalcCalendarRows.map(c => [toJakartaDateString(c.date), c]));
 
     let updatedCount = 0;
     for (const record of records) {
-      const dateStr = record.date.toISOString().split('T')[0];
+      if (isProtectedAttendance(record)) continue;
+      const dateStr = toJakartaDateString(record.date);
       const rosterShift = overrideMap.get(`${record.employeeId}_${dateStr}`);
       const effectiveShift = rosterShift || record.employee.shift || null;
 
       const shiftStart = effectiveShift?.startTime || '08:00';
       const shiftEnd = getShiftEndForDate(effectiveShift, new Date(record.date), { isSaturdayHalfDay, satCheckoutTime });
       const gracePeriod = effectiveShift ? effectiveShift.gracePeriod : globalGracePeriod;
-      const restDay = isRestDay(new Date(record.date), { workingDays, calendarOverride: null, effectiveShift });
+      const calendarOverride = recalcCalMap.get(dateStr) || null;
+      const restDay = isRestDay(new Date(record.date), { workingDays, calendarOverride, effectiveShift });
 
       const { lateMinutes, status: finalStatus } = evaluateAttendance({
         checkIn: record.checkIn, checkOut: record.checkOut, dateObj: record.date,
@@ -1449,16 +2357,15 @@ const swapDays = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Source and Target dates are required' });
     }
 
-    const sDate = new Date(sourceDate);
-    const tDate = new Date(targetDate);
-    
-    const sStart = new Date(Date.UTC(sDate.getFullYear(), sDate.getMonth(), sDate.getDate()));
+    const sStart = parseUTCDate(sourceDate);
     const sEnd = new Date(sStart);
     sEnd.setUTCDate(sEnd.getUTCDate() + 1);
     
-    const tStart = new Date(Date.UTC(tDate.getFullYear(), tDate.getMonth(), tDate.getDate()));
+    const tStart = parseUTCDate(targetDate);
     const tEnd = new Date(tStart);
     tEnd.setUTCDate(tEnd.getUTCDate() + 1);
+    const deltaMs = tStart.getTime() - sStart.getTime();
+    const targetCalOverride = await prisma.companyCalendar.findFirst({ where: { date: tStart } });
 
     const sourceRecords = await prisma.attendance.findMany({
       where: { date: { gte: sStart, lt: sEnd } },
@@ -1499,18 +2406,8 @@ const swapDays = async (req, res) => {
           continue;
         }
 
-        let newCheckIn = null;
-        let newCheckOut = null;
-        
-        if (src.checkIn) {
-          newCheckIn = new Date(src.checkIn);
-          newCheckIn.setUTCFullYear(tDate.getFullYear(), tDate.getMonth(), tDate.getDate());
-        }
-        
-        if (src.checkOut) {
-          newCheckOut = new Date(src.checkOut);
-          newCheckOut.setUTCFullYear(tDate.getFullYear(), tDate.getMonth(), tDate.getDate());
-        }
+        let newCheckIn = src.checkIn ? new Date(src.checkIn.getTime() + deltaMs) : null;
+        let newCheckOut = src.checkOut ? new Date(src.checkOut.getTime() + deltaMs) : null;
 
         const rosterShift = overrideMap.get(src.employeeId);
         const effectiveShift = rosterShift || src.employee.shift || null;
@@ -1518,7 +2415,7 @@ const swapDays = async (req, res) => {
         const shiftStart = effectiveShift?.startTime || '08:00';
         const shiftEnd = getShiftEndForDate(effectiveShift, tStart, { isSaturdayHalfDay, satCheckoutTime });
         const gracePeriod = effectiveShift ? effectiveShift.gracePeriod : globalGracePeriod;
-        const restDay = isRestDay(tStart, { workingDays, calendarOverride: null, effectiveShift });
+        const restDay = isRestDay(tStart, { workingDays, calendarOverride: targetCalOverride, effectiveShift });
 
         const { lateMinutes, status: newStatus } = evaluateAttendance({
           checkIn: newCheckIn, checkOut: newCheckOut, dateObj: tStart,
@@ -1583,13 +2480,32 @@ const getMasterOptions = async (req, res) => {
       where.date = { gte: today, lt: tomorrow };
     } else if (period === 'This Week') {
       const startOfWeek = getUTCStartOfWeek(now);
-      where.date = { gte: startOfWeek, lte: toUTCMidnight(now) };
+      where.date = { gte: startOfWeek, lte: getUTCEndOfDay(toUTCMidnight(now)) };
+    } else if (period === '7 days' || period === 'Last 7 Days' || period === '7Days') {
+      const today = getUTCToday();
+      const sevenDaysAgo = new Date(today);
+      sevenDaysAgo.setUTCDate(sevenDaysAgo.getUTCDate() - 6);
+      where.date = { gte: sevenDaysAgo, lte: getUTCEndOfDay(today) };
     } else if (period === 'This Month') {
       const startOfMonth = getUTCStartOfMonth(now);
-      where.date = { gte: startOfMonth, lte: toUTCMidnight(now) };
+      where.date = { gte: startOfMonth, lte: getUTCEndOfDay(toUTCMidnight(now)) };
+    } else if (period === 'Last Month' || period === 'LastMonth') {
+      const nowJakarta = getJakartaParts(now);
+      let lmYear = nowJakarta.year;
+      let lmMonth = nowJakarta.month - 1;
+      if (lmMonth === 0) {
+        lmMonth = 12;
+        lmYear -= 1;
+      }
+      const lmStartStr = startOfMonthJakarta(lmYear, lmMonth);
+      const lmEndStr = endOfMonthJakarta(lmYear, lmMonth);
+      const startOfLastMonth = parseJakartaDate(lmStartStr);
+      const endOfLastMonth = parseJakartaDate(lmEndStr);
+      where.date = { gte: startOfLastMonth, lte: getUTCEndOfDay(endOfLastMonth) };
     } else if (period === 'Custom' && startDate && endDate) {
-      const start = toUTCMidnight(new Date(startDate));
-      const end = getUTCEndOfDay(toUTCMidnight(new Date(endDate)));
+      const start = parseJakartaDate(startDate) || toUTCMidnight(new Date(startDate));
+      const endBase = parseJakartaDate(endDate) || toUTCMidnight(new Date(endDate));
+      const end = getUTCEndOfDay(endBase);
       where.date = { gte: start, lte: end };
     } else if (date) {
       const d = new Date(date);
@@ -1606,8 +2522,11 @@ const getMasterOptions = async (req, res) => {
       status: 'ACTIVE'
     };
 
-    if (dept && dept !== '') {
-      employeeWhere.department = { name: dept };
+    const masterDeptList = (Array.isArray(dept) ? dept : (dept && dept !== 'All' ? dept.split(',').map(s => s.trim()).filter(Boolean) : []));
+    if (masterDeptList.length === 1) {
+      employeeWhere.department = { name: { equals: masterDeptList[0], mode: 'insensitive' } };
+    } else if (masterDeptList.length > 1) {
+      employeeWhere.department = { name: { in: masterDeptList, mode: 'insensitive' } };
     }
     if (search && search.trim()) {
       employeeWhere.name = { contains: search.trim(), mode: 'insensitive' };
@@ -1639,9 +2558,10 @@ const getMasterOptions = async (req, res) => {
     });
 
     attendanceRecords.forEach(a => {
-      let resolved = resolveStatus(a.checkIn, a.checkOut, a.status);
-      if (resolved) statusesSet.add(resolved);
+      if (a.status) statusesSet.add(a.status);
     });
+    statusesSet.add('BELUM_ABSEN');
+    statusesSet.add('TIDAK_HADIR');
 
     employees.forEach(e => {
       if (e.department) departmentsMap.set(e.department.id, e.department.name);
@@ -1726,37 +2646,68 @@ const update = async (req, res) => {
     const { id } = req.params;
     const { status, notes, overtimeHours, checkInTime, checkOutTime, lateMinutes, attachment, employeeCode, date } = req.body;
     
-    const validStatuses = ['PRESENT', 'LATE', 'ABSENT', 'MANGKIR', 'SAKIT', 'IZIN', 'CUTI', 'HOLIDAY'];
+    const validStatuses = ['PRESENT', 'LATE', 'ABSENT', 'MANGKIR', 'SAKIT', 'IZIN', 'CUTI', 'HOLIDAY', 'HALF_DAY', 'EARLY_DEPARTURE'];
     if (status && !validStatuses.includes(status)) {
       return res.status(400).json({ success: false, message: 'Invalid status' });
     }
 
     let oldRecord;
-    const isPadded = id.startsWith('pad-') || isNaN(parseInt(id));
+    let isCreateNew = false;
+    const isPadded = id.startsWith('pad-') || id.startsWith('virtual_') || isNaN(parseInt(id));
 
     if (isPadded) {
-      if (!employeeCode || !date) {
-        return res.status(400).json({ success: false, message: 'Employee code and date are required for padded records' });
+      let targetEmpCode = employeeCode;
+      let targetDateStr = date;
+      if (id.startsWith('virtual_')) {
+        const parts = id.split('_');
+        if (!targetDateStr && parts[2]) targetDateStr = parts[2];
+        if (!targetEmpCode && parts[1]) {
+          const empFound = await prisma.employee.findUnique({ where: { id: parseInt(parts[1]) } });
+          if (empFound) targetEmpCode = empFound.employeeCode;
+        }
+      } else if (id.startsWith('pad-')) {
+        // Format dari MonthlyMatrix: pad-<nik>-<YYYY-MM-DD>
+        const m = id.match(/^pad-(.+)-(\d{4}-\d{2}-\d{2})$/);
+        if (m) {
+          if (!targetEmpCode) targetEmpCode = m[1];
+          if (!targetDateStr) targetDateStr = m[2];
+        }
+      }
+
+      if (!targetEmpCode || !targetDateStr) {
+        return res.status(400).json({ success: false, message: 'Employee code and date are required for padded/virtual records' });
       }
       const employee = await prisma.employee.findUnique({
-        where: { employeeCode },
+        where: { employeeCode: targetEmpCode },
         include: { shift: true }
       });
       if (!employee) {
         return res.status(404).json({ success: false, message: 'Employee not found' });
       }
 
-      const targetDate = toUTCMidnight(new Date(date));
-      oldRecord = {
-        id: null,
-        date: targetDate,
-        status: 'ABSENT',
-        checkIn: null,
-        checkOut: null,
-        lateMinutes: 0,
-        overtimeHours: 0,
-        employee
-      };
+      const targetDate = parseJakartaDate(targetDateStr) || toUTCMidnight(new Date(targetDateStr));
+      // Cek apakah record sebenarnya sudah ada di database (mencegah P2002 Unique constraint error)
+      const existingInDb = await prisma.attendance.findUnique({
+        where: { employeeId_date: { employeeId: employee.id, date: targetDate } },
+        include: { employee: { include: { shift: true } } }
+      });
+
+      if (existingInDb) {
+        oldRecord = existingInDb;
+        isCreateNew = false;
+      } else {
+        isCreateNew = true;
+        oldRecord = {
+          id: null,
+          date: targetDate,
+          status: 'ABSENT',
+          checkIn: null,
+          checkOut: null,
+          lateMinutes: 0,
+          overtimeHours: 0,
+          employee
+        };
+      }
     } else {
       oldRecord = await prisma.attendance.findUnique({
         where: { id: parseInt(id) },
@@ -1776,19 +2727,18 @@ const update = async (req, res) => {
     const workingDays = (() => { try { return JSON.parse(settingsList.find(s => s.key === 'workingDays')?.value || '[1,2,3,4,5]'); } catch { return [1, 2, 3, 4, 5]; } })();
     const timezoneOffset = parseInt(settingsList.find(s => s.key === 'timezoneOffset')?.value || '420', 10);
 
-    const dateStart = new Date(oldRecord.date);
-    dateStart.setHours(0,0,0,0);
-    const dateEnd = new Date(oldRecord.date);
-    dateEnd.setHours(23,59,59,999);
-    
-    const override = await prisma.employeeShiftOverride.findFirst({
-      where: {
-        employeeId: oldRecord.employee.id,
-        startDate: { lte: dateEnd },
-        endDate: { gte: dateStart }
-      },
-      include: { shift: true }
-    });
+    const recordCalDate = new Date(Date.UTC(oldRecord.date.getUTCFullYear(), oldRecord.date.getUTCMonth(), oldRecord.date.getUTCDate()));
+    const [override, updateCalOverride] = await Promise.all([
+      prisma.employeeShiftOverride.findFirst({
+        where: {
+          employeeId: oldRecord.employee.id,
+          startDate: { lte: recordCalDate },
+          endDate: { gte: recordCalDate }
+        },
+        include: { shift: true }
+      }),
+      prisma.companyCalendar.findFirst({ where: { date: recordCalDate } })
+    ]);
     const effectiveShift = override?.shift || oldRecord.employee?.shift || null;
     
     const updateData = {};
@@ -1798,7 +2748,7 @@ const update = async (req, res) => {
     
     // Process Lateness Waiver
     if (lateMinutes !== undefined) {
-      updateData.lateMinutes = parseInt(lateMinutes);
+      updateData.lateMinutes = parseInt(lateMinutes, 10);
     }
 
     // Process File Attachment (Correction Form / Doc)
@@ -1806,9 +2756,9 @@ const update = async (req, res) => {
       updateData.photoUrl = attachment || null;
     }
 
-    const baseDate = new Date(oldRecord.date);
+    const baseDate = new Date(recordCalDate);
 
-    // Manual Time Update Parsing (Timezone-agnostic conversion from local time to UTC)
+    // Manual Time Update Parsing (Timezone-agnostic conversion from WIB to UTC)
     if (checkInTime !== undefined) {
       if (!checkInTime) {
         updateData.checkIn = null;
@@ -1823,27 +2773,53 @@ const update = async (req, res) => {
         updateData.checkOut = null;
       } else {
         const [h, m] = checkOutTime.split(':').map(Number);
-        updateData.checkOut = new Date(baseDate.getTime() + (h * 60 + m - timezoneOffset) * 60000);
+        let coDate = new Date(baseDate.getTime() + (h * 60 + m - timezoneOffset) * 60000);
+        const refIn = 'checkIn' in updateData ? updateData.checkIn : oldRecord.checkIn;
+        if (refIn && coDate <= refIn) {
+          coDate = new Date(coDate.getTime() + 86400000); // shift malam lintas tengah malam
+        }
+        updateData.checkOut = coDate;
       }
     }
 
     // Automatically recalculate status and lateness if times are changed and status is not explicitly set to SAKIT/IZIN/etc.
     const finalStatusType = status || oldRecord.status;
-    if (!['SAKIT', 'IZIN', 'CUTI', 'HOLIDAY'].includes(finalStatusType)) {
+    if (['SAKIT', 'IZIN', 'CUTI', 'HOLIDAY'].includes(finalStatusType)) {
+      updateData.status = finalStatusType;
+      updateData.lateMinutes = 0;
+      updateData.checkIn = null;
+      updateData.checkOut = null;
+      updateData.overtimeHours = 0;
+      updateData.mode = 'Koreksi HRD';
+    } else if (finalStatusType === 'HALF_DAY') {
+      updateData.status = 'HALF_DAY';
+      updateData.mode = 'Koreksi HRD';
+    } else {
       const shiftStart = effectiveShift?.startTime || '08:00';
-      const shiftEnd = getShiftEndForDate(effectiveShift, new Date(oldRecord.date), { isSaturdayHalfDay, satCheckoutTime });
+      const shiftEnd = getShiftEndForDate(effectiveShift, recordCalDate, { isSaturdayHalfDay, satCheckoutTime });
       const gracePeriod = effectiveShift ? effectiveShift.gracePeriod : globalGracePeriod;
-      const restDay = isRestDay(new Date(oldRecord.date), { workingDays, calendarOverride: null, effectiveShift });
+      const restDay = isRestDay(recordCalDate, { workingDays, calendarOverride: updateCalOverride, effectiveShift });
 
       const finalIn = 'checkIn' in updateData ? updateData.checkIn : oldRecord.checkIn;
       const finalOut = 'checkOut' in updateData ? updateData.checkOut : oldRecord.checkOut;
 
       const { lateMinutes: lateMins, status: updatedStatus } = evaluateAttendance({
-        checkIn: finalIn, checkOut: finalOut, dateObj: oldRecord.date,
+        checkIn: finalIn, checkOut: finalOut, dateObj: recordCalDate,
         shiftStart, shiftEnd, gracePeriod, penaltyRules: updatePenaltyRules, roundingConfig: updateRoundingConfig, restDay,
       });
-      updateData.lateMinutes = lateMins;
-      updateData.status = updatedStatus;
+      // Hormati override manual HRD bila status atau lateMinutes dikirim eksplisit tanpa mengubah jam
+      const timesChanged = checkInTime !== undefined || checkOutTime !== undefined;
+      if (status === 'PRESENT' && lateMinutes !== undefined && parseInt(lateMinutes, 10) === 0) {
+        updateData.lateMinutes = 0;
+        updateData.status = 'PRESENT';
+      } else if (!timesChanged && status) {
+        updateData.status = status;
+        if (lateMinutes !== undefined) updateData.lateMinutes = Math.max(0, parseInt(lateMinutes, 10) || 0);
+      } else {
+        updateData.lateMinutes = lateMinutes !== undefined && !timesChanged ? Math.max(0, parseInt(lateMinutes, 10) || 0) : lateMins;
+        updateData.status = updatedStatus;
+      }
+      updateData.mode = 'Koreksi HRD';
     }
 
     const record = await prisma.$transaction(async (tx) => {
@@ -1869,9 +2845,11 @@ const update = async (req, res) => {
       }
 
       let rec;
-      if (isPadded) {
-        rec = await tx.attendance.create({
-          data: {
+      if (isCreateNew) {
+        rec = await tx.attendance.upsert({
+          where: { employeeId_date: { employeeId: oldRecord.employee.id, date: oldRecord.date } },
+          update: updateData,
+          create: {
             employeeId: oldRecord.employee.id,
             date: oldRecord.date,
             status: updateData.status || 'ABSENT',
@@ -1881,7 +2859,7 @@ const update = async (req, res) => {
             checkIn: updateData.checkIn || null,
             checkOut: updateData.checkOut || null,
             photoUrl: updateData.photoUrl || null,
-            mode: 'Manual'
+            mode: updateData.mode || 'Koreksi HRD'
           }
         });
       } else {
@@ -1933,8 +2911,7 @@ const bulkUpdateOvertime = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Invalid payload' });
     }
 
-    const d = new Date(date);
-    const dateObj = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0));
+    const dateObj = parseUTCDate(date);
 
     let attachmentPath = null;
     if (overtimeAttachment) {
@@ -1977,20 +2954,21 @@ const bulkUpdateOvertime = async (req, res) => {
         if (!rec.employeeId || isNaN(rec.employeeId)) continue;
         if (rec.overtimeHours === undefined || rec.overtimeHours === null || rec.overtimeHours === '') continue;
         
+        const splNote = rec.reason ? `SPL: ${rec.reason}` : 'SPL (Lembur Manual)';
         const attendance = await tx.attendance.upsert({
           where: { employeeId_date: { employeeId: parseInt(rec.employeeId), date: dateObj } },
           update: { 
             overtimeHours: parseFloat(rec.overtimeHours),
-            ...(rec.reason ? { notes: rec.reason } : {}),
+            notes: splNote,
             ...(attachmentPath ? { overtimeAttachment: attachmentPath } : {})
           },
           create: {
             employeeId: parseInt(rec.employeeId),
             date: dateObj,
-            status: 'ABSENT', // they might not have clocked in, but admin gave them overtime?
+            status: 'ABSENT', // placeholder sebelum scan mesin masuk; deviceSync akan otomatis merge checkIn/checkOut dan menjaga overtimeHours SPL
             overtimeHours: parseFloat(rec.overtimeHours),
             mode: 'Manual (SPL)',
-            notes: rec.reason || null,
+            notes: splNote,
             overtimeAttachment: attachmentPath || null
           },
           include: { employee: true }
@@ -2033,8 +3011,9 @@ const bulkUpdateDailyWorkers = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Invalid payload' });
     }
 
-    const d = new Date(date);
-    const dateObj = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0));
+    const dateObj = parseUTCDate(date);
+    const tzSetting = await prisma.settings.findUnique({ where: { key: 'timezoneOffset' } });
+    const timezoneOffset = parseInt(tzSetting?.value || '420', 10);
 
     let updatedCount = 0;
     
@@ -2068,15 +3047,43 @@ const bulkUpdateDailyWorkers = async (req, res) => {
 
         if (!rec.status || !VALID_STATUSES.includes(rec.status)) continue;
         
+        // Simpan jam WIB sebagai instan UTC yang benar (-timezoneOffset), dan tambahkan +1 hari jika shift malam (checkOut <= checkIn)
+        let checkInDate = undefined;
+        if (rec.checkIn && typeof rec.checkIn === 'string' && rec.checkIn.includes(':')) {
+          const [ciH, ciM] = rec.checkIn.split(':').map(Number);
+          checkInDate = new Date(dateObj.getTime() + (ciH * 60 + ciM - timezoneOffset) * 60000);
+        } else if (rec.checkIn === null || rec.checkIn === '') {
+          checkInDate = null;
+        }
+
+        let checkOutDate = undefined;
+        if (rec.checkOut && typeof rec.checkOut === 'string' && rec.checkOut.includes(':')) {
+          const [coH, coM] = rec.checkOut.split(':').map(Number);
+          checkOutDate = new Date(dateObj.getTime() + (coH * 60 + coM - timezoneOffset) * 60000);
+          if (checkInDate && checkOutDate <= checkInDate) {
+            checkOutDate = new Date(checkOutDate.getTime() + 86400000);
+          }
+        } else if (rec.checkOut === null || rec.checkOut === '') {
+          checkOutDate = null;
+        }
+
+        const updateData = { status: rec.status, mode: 'Manual (BHL)' };
+        if (checkInDate !== undefined) updateData.checkIn = checkInDate;
+        if (checkOutDate !== undefined) updateData.checkOut = checkOutDate;
+
+        const createData = {
+          employeeId: rec.employeeId,
+          date: dateObj,
+          status: rec.status,
+          mode: 'Manual (BHL)',
+        };
+        if (checkInDate) createData.checkIn = checkInDate;
+        if (checkOutDate) createData.checkOut = checkOutDate;
+
         const attendance = await tx.attendance.upsert({
           where: { employeeId_date: { employeeId: rec.employeeId, date: dateObj } },
-          update: { status: rec.status, mode: 'Manual (BHL)' },
-          create: {
-            employeeId: rec.employeeId,
-            date: dateObj,
-            status: rec.status,
-            mode: 'Manual (BHL)'
-          },
+          update: updateData,
+          create: createData,
           include: { employee: true }
         });
         updatedCount++;
@@ -2117,13 +3124,19 @@ const manualCorrectionHRD = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Invalid payload' });
     }
 
-    const targetDate = toUTCMidnight(new Date(date));
+    const targetDate = parseJakartaDate(date) || toUTCMidnight(new Date(date));
     
-    // Fetch timezoneOffset setting
-    const timezoneOffsetSetting = await prisma.settings.findUnique({
-      where: { key: 'timezoneOffset' }
-    });
-    const timezoneOffset = parseInt(timezoneOffsetSetting?.value || '420', 10);
+    // Fetch settings & calendar override untuk kalkulasi LUPA_FINGER yang akurat
+    const [corrSettings, corrCalOverride] = await Promise.all([
+      prisma.settings.findMany(),
+      prisma.companyCalendar.findFirst({ where: { date: targetDate } })
+    ]);
+    const timezoneOffset = parseInt(corrSettings.find(s => s.key === 'timezoneOffset')?.value || '420', 10);
+    const { penaltyRules: corrPenaltyRules, roundingConfig: corrRoundingConfig } = parsePenaltySettings(corrSettings);
+    const corrSatHalf = corrSettings.find(s => s.key === 'saturdayHalfDay')?.value === 'true';
+    const corrSatCo = corrSettings.find(s => s.key === 'saturdayCheckoutTime')?.value || '13:00';
+    const corrGlobalGrace = parseInt(corrSettings.find(s => s.key === 'gracePeriod')?.value || '15', 10);
+    const corrWorkingDays = (() => { try { return JSON.parse(corrSettings.find(s => s.key === 'workingDays')?.value || '[1,2,3,4,5]'); } catch { return [1, 2, 3, 4, 5]; } })();
     
     let updatedCount = 0;
 
@@ -2163,6 +3176,8 @@ const manualCorrectionHRD = async (req, res) => {
             status: status,
             checkIn: null,
             checkOut: null,
+            lateMinutes: 0,
+            overtimeHours: 0,
             mode: 'Koreksi HRD',
             notes: 'Diupdate manual oleh HRD'
           };
@@ -2212,8 +3227,8 @@ const manualCorrectionHRD = async (req, res) => {
              });
           } catch(e) {}
         } else if (type === 'LUPA_FINGER') {
-          let finalIn = existing?.checkIn;
-          let finalOut = existing?.checkOut;
+          let finalIn = existing?.checkIn || null;
+          let finalOut = existing?.checkOut || null;
           
           if (checkIn) {
             const [h, m] = checkIn.split(':').map(Number);
@@ -2222,6 +3237,9 @@ const manualCorrectionHRD = async (req, res) => {
           if (checkOut) {
             const [h, m] = checkOut.split(':').map(Number);
             finalOut = new Date(targetDate.getTime() + (h * 60 + m - timezoneOffset) * 60000);
+            if (finalIn && finalOut <= finalIn) {
+              finalOut = new Date(finalOut.getTime() + 86400000); // shift malam lintas tengah malam
+            }
           }
 
           // Security & Logic Fix: Query shift override using correct schema fields (startDate and endDate)
@@ -2235,27 +3253,29 @@ const manualCorrectionHRD = async (req, res) => {
           });
 
           const effectiveShift = shiftOverride?.shift || emp.shift;
-          const cInStr = effectiveShift?.startTime || "08:00"; 
-          const gracePeriod = effectiveShift?.gracePeriod || 15;
-          
-          const [sh, sm] = cInStr.split(':').map(Number);
-          const expectedIn = new Date(targetDate.getTime() + (sh * 60 + sm - timezoneOffset) * 60000);
+          const shiftStart = effectiveShift?.startTime || '08:00';
+          const shiftEnd = getShiftEndForDate(effectiveShift, targetDate, { isSaturdayHalfDay: corrSatHalf, satCheckoutTime: corrSatCo });
+          const gracePeriod = effectiveShift ? effectiveShift.gracePeriod : corrGlobalGrace;
+          const restDay = isRestDay(targetDate, { workingDays: corrWorkingDays, calendarOverride: corrCalOverride, effectiveShift });
 
-          let lateMins = 0;
-          let pStatus = 'ABSENT';
-          if (finalIn) {
-             const diff = Math.floor((finalIn - expectedIn) / 60000);
-             if (diff > 0) lateMins = diff;
-             pStatus = lateMins > 0 ? 'LATE' : 'PRESENT';
-          }
-
-          const finalStatus = resolveStatus(finalIn, finalOut, pStatus, targetDate);
+          const { lateMinutes: lateMins, status: finalStatus } = evaluateAttendance({
+            checkIn: finalIn,
+            checkOut: finalOut,
+            dateObj: targetDate,
+            shiftStart,
+            shiftEnd,
+            gracePeriod,
+            penaltyRules: corrPenaltyRules,
+            roundingConfig: corrRoundingConfig,
+            restDay,
+          });
 
           const payload = {
             checkIn: finalIn,
             checkOut: finalOut,
             status: finalStatus,
             lateMinutes: lateMins,
+            mode: 'Koreksi HRD',
             notes: 'Lupa Finger dikoreksi HRD',
           };
           
@@ -2335,29 +3355,67 @@ const getOvertimeSummary = async (req, res) => {
     const startDate = new Date(Date.UTC(year, m - 1, 1));
     const endDate = new Date(Date.UTC(year, m, 0, 23, 59, 59));
     
-    const attendanceRecords = await prisma.attendance.findMany({
-      where: {
-        date: { gte: startDate, lte: endDate },
-        overtimeHours: { gt: 0 }
-      },
-      include: {
-        employee: {
-          include: { department: true, salary: true }
+    const [attendanceRecords, payrollConfigs, overtimeRules, calRows, wdSetting] = await Promise.all([
+      prisma.attendance.findMany({
+        where: {
+          date: { gte: startDate, lte: endDate },
+          overtimeHours: { gt: 0 },
+          employee: nonBhlWhere()
+        },
+        include: {
+          employee: {
+            include: { department: true, salary: true, shift: true }
+          }
         }
+      }),
+      prisma.payrollConfig.findMany(),
+      prisma.overtimeRule.findMany({ where: { isActive: true }, orderBy: [{ dayType: 'asc' }, { hourStart: 'asc' }] }),
+      prisma.companyCalendar.findMany({ where: { date: { gte: startDate, lte: endDate } } }),
+      prisma.settings.findUnique({ where: { key: 'workingDays' } })
+    ]);
+
+    const cfgMap = {};
+    payrollConfigs.forEach(c => { cfgMap[c.key] = c.value; });
+    const hourlyDivisor = parseFloat(cfgMap.overtimeHourlyDivisor) || 173;
+    const umkFallback = parseFloat(cfgMap.umkSalary) || 0;
+    const workingDays = (() => { try { return JSON.parse(wdSetting?.value || '[1,2,3,4,5]'); } catch { return [1, 2, 3, 4, 5]; } })();
+    const calMap = new Map(calRows.map(c => [toJakartaDateString(c.date), c]));
+
+    const calcTieredCost = (hours, hourlyRate, dayType) => {
+      if (!hourlyRate || hours <= 0) return 0;
+      const rules = overtimeRules.filter(r => r.dayType === dayType);
+      if (rules.length === 0) {
+        if (dayType === 'WORKDAY') {
+          const h1 = Math.min(1, hours);
+          const hRest = Math.max(0, hours - 1);
+          return (h1 * 1.5 + hRest * 2.0) * hourlyRate;
+        }
+        const hFirst = Math.min(8, hours);
+        const h9 = Math.min(1, Math.max(0, hours - 8));
+        const hRest = Math.max(0, hours - 9);
+        return (hFirst * 2.0 + h9 * 3.0 + hRest * 4.0) * hourlyRate;
       }
-    });
+      let total = 0;
+      let remaining = hours;
+      for (const rule of rules) {
+        if (remaining <= 0) break;
+        const span = rule.hourEnd ? (rule.hourEnd - rule.hourStart + 1) : remaining;
+        const hrs = Math.min(remaining, Math.max(0, span));
+        total += hrs * Number(rule.multiplier || 1.5) * hourlyRate;
+        remaining -= hrs;
+      }
+      return total;
+    };
 
     const summaryMap = new Map();
     let totalEmployees = 0;
     let totalHours = 0;
     let estimatedCost = 0;
 
-    // We can assume a basic rate or get it from config if needed. For now, we just sum hours
-    // and provide a dummy estimated cost if baseSalary is not reliable, or use a basic formula:
-    // Rate = baseSalary / 173
     for (const record of attendanceRecords) {
       const emp = record.employee;
       if (!emp) continue;
+      const isAllIn = String(emp.salaryCategory || '').trim().toUpperCase() === 'ALL IN';
 
       if (!summaryMap.has(emp.id)) {
         summaryMap.set(emp.id, {
@@ -2367,6 +3425,7 @@ const getOvertimeSummary = async (req, res) => {
           department: emp.department?.name || '-',
           section: emp.section || '-',
           position: emp.position || '-',
+          salaryCategory: emp.salaryCategory || 'UMK/UMR',
           totalOvertimeHours: 0,
           totalCost: 0,
           records: []
@@ -2376,17 +3435,20 @@ const getOvertimeSummary = async (req, res) => {
 
       const empSummary = summaryMap.get(emp.id);
       empSummary.totalOvertimeHours += record.overtimeHours;
+      const dStr = toJakartaDateString(record.date);
       empSummary.records.push({
-        date: record.date.toISOString().split('T')[0],
+        date: dStr,
         hours: record.overtimeHours,
         notes: record.notes || '',
         overtimeAttachment: record.overtimeAttachment ? (record.overtimeAttachment.startsWith('/') || record.overtimeAttachment.startsWith('http') || record.overtimeAttachment.startsWith('data:') ? record.overtimeAttachment : `/minio/${record.overtimeAttachment}`) : null
       });
 
-      // Simple estimation: baseSalary / 173 * hours
-      const baseSalary = emp.salary?.baseSalary || 0;
-      const hourlyRate = baseSalary > 0 ? baseSalary / 173 : 0;
-      const cost = record.overtimeHours * hourlyRate * 1.5; // assume 1.5x on average for estimation
+      const baseSalary = Number(emp.salary?.baseSalary || 0) || (String(emp.salaryCategory || 'UMK/UMR').toUpperCase().includes('UMK') ? umkFallback : 0);
+      const hourlyRate = (!isAllIn && baseSalary > 0) ? baseSalary / hourlyDivisor : 0;
+      const calOv = calMap.get(dStr) || null;
+      const rest = isRestDay(record.date, { workingDays, calendarOverride: calOv, effectiveShift: emp.shift });
+      const dayType = calOv?.type === 'HOLIDAY' ? 'HOLIDAY' : (rest ? 'WEEKEND' : 'WORKDAY');
+      const cost = Math.round(calcTieredCost(record.overtimeHours, hourlyRate, dayType));
       
       empSummary.totalCost += cost;
       
@@ -2418,13 +3480,23 @@ const getBhlSummary = async (req, res) => {
     const startDate = new Date(Date.UTC(year, m - 1, 1));
     const endDate = new Date(Date.UTC(year, m, 0, 23, 59, 59));
     
-    // Get all BHL employees
+    // Get all BHL employees (termasuk salaryCategory HARIAN & pekerja keluar yang punya absen di bulan ini)
     const bhlEmployees = await prisma.employee.findMany({
       where: {
-        status: 'ACTIVE',
-        OR: [
-          { employmentStatus: { in: ['HARIAN', 'Harian', 'BHL', 'DAILY', 'harian', 'bhl', 'daily'] } },
-          { salary: { employmentType: { in: ['HARIAN', 'Harian', 'BHL', 'DAILY', 'harian', 'bhl', 'daily'] } } }
+        AND: [
+          {
+            OR: [
+              { employmentStatus: { in: BHL_TOKENS } },
+              { salaryCategory: { in: BHL_TOKENS } },
+              { salary: { employmentType: { in: BHL_TOKENS } } }
+            ]
+          },
+          {
+            OR: [
+              { status: 'ACTIVE' },
+              { attendance: { some: { date: { gte: startDate, lte: endDate } } } }
+            ]
+          }
         ]
       },
       include: {
@@ -2438,7 +3510,7 @@ const getBhlSummary = async (req, res) => {
     
     const summary = bhlEmployees.map(emp => {
       const dailyRate = emp.salary?.dailyRate || 0;
-      const workingDays = emp.attendance.filter(a => ['PRESENT', 'LATE'].includes(a.status)).length;
+      const workingDays = emp.attendance.filter(a => ['PRESENT', 'LATE', 'EARLY_DEPARTURE'].includes(a.status)).length;
       const halfDays = emp.attendance.filter(a => a.status === 'HALF_DAY').length;
       const sickDays = emp.attendance.filter(a => a.status === 'SAKIT').length;
       const leaveDays = emp.attendance.filter(a => a.status === 'IZIN').length;
@@ -2461,7 +3533,7 @@ const getBhlSummary = async (req, res) => {
         effectiveDays,
         totalWage,
         attendanceDetails: emp.attendance.map(a => {
-          const dStr = a.date.toISOString().split('T')[0];
+          const dStr = toJakartaDateString(a.date);
           return {
             date: dStr,
             status: a.status
@@ -2535,11 +3607,220 @@ const materializeAbsences = async (req, res) => {
   }
 };
 
+/**
+ * GET /api/attendance/dept-summary
+ * Standalone endpoint returning summary aggregated by department (Fase 3.4)
+ */
+const getDeptSummary = async (req, res) => {
+  try {
+    const cloneReq = {
+      ...req,
+      query: {
+        ...req.query,
+        limit: '99999',
+        page: '1',
+        includeAbsent: 'true'
+      }
+    };
+
+    let capturedDeptSummary = [];
+    const mockRes = {
+      json: (payload) => {
+        capturedDeptSummary = payload?.summary?.deptSummary || [];
+      },
+      status: () => mockRes
+    };
+
+    await getAll(cloneReq, mockRes);
+    return res.json({
+      success: true,
+      data: capturedDeptSummary
+    });
+  } catch (err) {
+    handleControllerError(res, err, 'attendanceController.getDeptSummary');
+  }
+};
+
+/**
+ * GET /api/attendance/monthly-matrix
+ * Computes monthly matrix grid on backend for fast rendering (Fase 5.1, TC-14, TC-23)
+ */
+const getMonthlyMatrix = async (req, res) => {
+  try {
+    const { year: qYear, month: qMonth, dept, search } = req.query;
+    const nowJakarta = getJakartaParts(new Date());
+    const year = parseInt(qYear) || nowJakarta.year;
+    const month = parseInt(qMonth) || nowJakarta.month;
+
+    const startDateStr = startOfMonthJakarta(year, month);
+    const endDateStr = endOfMonthJakarta(year, month);
+    const dateList = eachDateInRange(startDateStr, endDateStr);
+    const todayStr = getJakartaTodayString();
+
+    const scope = {
+      dept,
+      search,
+      useCurrentScreenFilter: false
+    };
+    const period = {
+      preset: 'CUSTOM',
+      startDate: startDateStr,
+      endDate: endDateStr
+    };
+
+    const { fetchExportDataset } = require('../services/export/queryBuilder');
+    const { MATRIX_CODES, calculateAttendanceRate } = require('../utils/attendanceStatus');
+    const dataset = await fetchExportDataset({ scope, period, user: req.user });
+
+    // Indonesian Day Names: 0 = Min, 1 = Sen, 2 = Sel, 3 = Rab, 4 = Kam, 5 = Jum, 6 = Sab
+    const dayNames = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+
+    const dates = dateList.map(dItem => {
+      const dStr = typeof dItem === 'string' ? dItem : toJakartaDateString(dItem);
+      const dObj = typeof dItem === 'string' ? parseJakartaDate(dItem) : dItem;
+      const dayOfWeek = dObj.getUTCDay();
+      const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+      return {
+        day: dObj.getUTCDate(),
+        dateStr: dStr,
+        dayOfWeek,
+        dayName: dayNames[dayOfWeek],
+        isWeekend,
+        isToday: dStr === todayStr
+      };
+    });
+
+    const matrixRows = [];
+    const empRowsMap = new Map();
+
+    dataset.employees.forEach(emp => {
+      const row = {
+        employeeId: emp.id,
+        nik: emp.employeeCode,
+        name: emp.name,
+        department: emp.department?.name || 'UMUM',
+        section: emp.section || '-',
+        position: emp.position || '-',
+        days: {},
+        summary: {
+          hadir: 0,
+          telat: 0,
+          dinas: 0,
+          tidakLengkap: 0,
+          alpa: 0,
+          cutiIzin: 0,
+          sakit: 0,
+          libur: 0,
+          totalMenitTelat: 0,
+          rate: 0
+        }
+      };
+      empRowsMap.set(emp.id, row);
+      matrixRows.push(row);
+    });
+
+    const dailyTotals = {};
+    dates.forEach(d => {
+      dailyTotals[d.dateStr] = {
+        hadir: 0,
+        telat: 0,
+        dinas: 0,
+        tidakLengkap: 0,
+        alpa: 0,
+        cutiIzin: 0,
+        sakit: 0,
+        libur: 0,
+        total: 0
+      };
+    });
+
+    dataset.allRows.forEach(r => {
+      const empRow = empRowsMap.get(r.employeeId);
+      if (!empRow) return;
+
+      const code = MATRIX_CODES[r.statusCategory] || '-';
+      empRow.days[r.date] = {
+        recordId: r.recordId || null,
+        rawStatus: r.status || null,
+        code,
+        statusCategory: r.statusCategory,
+        checkIn: r.checkIn,
+        checkOut: r.checkOut,
+        lateMinutes: r.lateMinutes,
+        shift: r.shift,
+        shiftName: r.shift,
+        shiftTime: r.shiftTime,
+        mode: r.mode,
+        source: r.scanSource,
+        notes: r.notes
+      };
+
+      if (r.statusCategory === STATUS_CATEGORY.HADIR) empRow.summary.hadir++;
+      else if (r.statusCategory === STATUS_CATEGORY.TERLAMBAT) {
+        empRow.summary.telat++;
+        empRow.summary.totalMenitTelat += r.lateMinutes;
+      } else if (r.statusCategory === STATUS_CATEGORY.DINAS) empRow.summary.dinas++;
+      else if (r.statusCategory === STATUS_CATEGORY.TIDAK_LENGKAP) empRow.summary.tidakLengkap++;
+      else if (r.statusCategory === STATUS_CATEGORY.ALPA) empRow.summary.alpa++;
+      else if (r.statusCategory === STATUS_CATEGORY.SAKIT) empRow.summary.sakit++;
+      else if ([STATUS_CATEGORY.CUTI, STATUS_CATEGORY.IZIN].includes(r.statusCategory)) empRow.summary.cutiIzin++;
+      else if (r.statusCategory === STATUS_CATEGORY.LIBUR) empRow.summary.libur++;
+
+      if (dailyTotals[r.date]) {
+        if (r.statusCategory === STATUS_CATEGORY.HADIR) dailyTotals[r.date].hadir++;
+        else if (r.statusCategory === STATUS_CATEGORY.TERLAMBAT) dailyTotals[r.date].telat++;
+        else if (r.statusCategory === STATUS_CATEGORY.DINAS) dailyTotals[r.date].dinas++;
+        else if (r.statusCategory === STATUS_CATEGORY.TIDAK_LENGKAP) dailyTotals[r.date].tidakLengkap++;
+        else if (r.statusCategory === STATUS_CATEGORY.ALPA) dailyTotals[r.date].alpa++;
+        else if (r.statusCategory === STATUS_CATEGORY.SAKIT) dailyTotals[r.date].sakit++;
+        else if ([STATUS_CATEGORY.CUTI, STATUS_CATEGORY.IZIN].includes(r.statusCategory)) dailyTotals[r.date].cutiIzin++;
+        else if (r.statusCategory === STATUS_CATEGORY.LIBUR) dailyTotals[r.date].libur++;
+        dailyTotals[r.date].total++;
+      }
+    });
+
+    matrixRows.forEach(row => {
+      const rateObj = calculateAttendanceRate({
+        hadirCount: row.summary.hadir,
+        telatCount: row.summary.telat,
+        dinasCount: row.summary.dinas,
+        tidakLengkapCount: row.summary.tidakLengkap,
+        alpaCount: row.summary.alpa,
+        cutiIzin: row.summary.cutiIzin,
+        sakitCount: row.summary.sakit
+      });
+      row.summary.rate = rateObj.effectiveDays > 0 ? Number(((rateObj.hadir + rateObj.terlambat + rateObj.dinas) / rateObj.effectiveDays).toFixed(2)) : 0;
+      row.summary.ratePercentage = rateObj.percentage;
+    });
+
+    return res.json({
+      success: true,
+      data: {
+        year,
+        month,
+        period: {
+          startDate: startDateStr,
+          endDate: endDateStr,
+          totalDays: dateList.length
+        },
+        dates,
+        rows: matrixRows,
+        dailyTotals,
+        uniqueDepartments: dataset.uniqueDepartments
+      }
+    });
+  } catch (err) {
+    handleControllerError(res, err, 'attendanceController.getMonthlyMatrix');
+  }
+};
+
 module.exports = {
   getAll,
   checkIn,
   checkOut,
   getSummary,
+  getDeptSummary,
+  getMonthlyMatrix,
   getHistory,
   importFromExcel,
   getImportProgress,

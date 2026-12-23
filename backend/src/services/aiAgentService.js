@@ -1,6 +1,7 @@
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 const prisma = require('../prismaClient');
 const localNlpService = require('./localNlpService');
+const { toJakartaDateString } = require('../utils/timezoneHelper');
 
 // Helper to check if API Key is set and valid
 const getApiKey = () => {
@@ -327,7 +328,7 @@ const databaseTools = {
         const penaltyInfo = calculateLatenessPenaltyDetails(log.lateMinutes);
         return {
           id: log.id,
-          tanggal: log.date.toISOString().split('T')[0],
+          tanggal: toJakartaDateString(log.date),
           nik: log.employee.employeeCode,
           nama: log.employee.name,
           departemen: log.employee.department?.name || 'N/A',
@@ -386,8 +387,8 @@ const databaseTools = {
         nik: leave.employee.employeeCode,
         nama: leave.employee.name,
         departemen: leave.employee.department?.name || 'N/A',
-        tanggalMulai: leave.startDate.toISOString().split('T')[0],
-        tanggalSelesai: leave.endDate.toISOString().split('T')[0],
+        tanggalMulai: toJakartaDateString(leave.startDate),
+        tanggalSelesai: toJakartaDateString(leave.endDate),
         jenisIzin: leave.type,
         alasan: leave.reason,
         statusPersetujuan: leave.status,
@@ -430,7 +431,7 @@ const databaseTools = {
         totalKaryawanBulananAktif: totalEmployees - totalBhl,
         totalDepartemen: totalDepartments,
         absensiHariIni: {
-          tanggal: today.toISOString().split('T')[0],
+          tanggal: toJakartaDateString(today),
           hadir: present,
           terlambat: late,
           absenMangkir: absent,
@@ -528,7 +529,7 @@ const databaseTools = {
           riwayatPayrollTerakhir: emp.payrollDetails.map(pd => ({
             gajiKotor: pd.grossPay,
             gajiBersih: pd.netPay,
-            tanggalPencairan: pd.createdAt.toISOString().split('T')[0]
+            tanggalPencairan: toJakartaDateString(pd.createdAt)
           }))
         };
       }
@@ -590,8 +591,8 @@ const databaseTools = {
         shiftUtama: s.shift ? `${s.shift.name} (${s.shift.startTime} - ${s.shift.endTime}, toleransi ${s.shift.gracePeriod} menit)` : 'Belum diset',
         overrideShiftTerakhir: s.shiftOverrides.map(o => ({
           shift: `${o.shift.name} (${o.shift.startTime} - ${o.shift.endTime})`,
-          dariTanggal: o.startDate.toISOString().split('T')[0],
-          sampaiTanggal: o.endDate.toISOString().split('T')[0]
+          dariTanggal: toJakartaDateString(o.startDate),
+          sampaiTanggal: toJakartaDateString(o.endDate)
         }))
       }));
     } catch (error) {

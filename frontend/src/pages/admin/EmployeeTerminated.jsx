@@ -4,8 +4,13 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { employeeAPI } from '../../services/api';
 import { 
-  UserMinus, Search, Filter, ChevronRight, Loader2, Calendar, AlertCircle, Clock, Users, ArrowUpRight, RotateCcw, AlertTriangle
+  UserMinus, Search, Filter, ChevronRight, Loader2, Calendar, AlertCircle, Clock, Users, ArrowUpRight, RotateCcw, AlertTriangle, FileSpreadsheet
 } from 'lucide-react';
+import * as XLSX from 'xlsx';
+import { writeFileWithDemo } from '../../utils/xlsxExport';
+import { isTerminated, calculateTenure, categorizeTerminationReason } from '../../utils/statusUtils';
+import { formatJakartaDate } from '../../utils/dateUtils';
+import { toJakartaDateString, getJakartaTodayString } from '../../utils/dateUtils';
 
 const EmployeeTerminated = ({ isReadOnly = false }) => {
   const { t } = useTranslation();
@@ -15,6 +20,7 @@ const EmployeeTerminated = ({ isReadOnly = false }) => {
   const [deptFilter, setDeptFilter] = useState('');
   const [reasonFilter, setReasonFilter] = useState('');
   const [page, setPage] = useState(1);
+  const [isExporting, setIsExporting] = useState(false);
   const [rehireConfirmEmp, setRehireConfirmEmp] = useState(null);
   const PAGE_SIZE = 25;
 
@@ -32,10 +38,8 @@ const EmployeeTerminated = ({ isReadOnly = false }) => {
   });
   const departments = optionsData?.data?.departments || [];
 
-  // Filter only terminated employees
-  const terminatedEmployees = allEmployees.filter(e => {
-    return e.status === 'Terminated' || e.status === 'TERMINATED';
-  });
+  // Filter only terminated employees (case-insensitive + terminationDate presence)
+  const terminatedEmployees = allEmployees.filter(e => isTerminated(e));
 
   // Re-hire mutation
   const rehireMutation = useMutation({
@@ -52,21 +56,23 @@ const EmployeeTerminated = ({ isReadOnly = false }) => {
   });
 
   const handleRehire = (emp) => {
-    rehireMutation.mutate({
-      id: emp.dbId,
-      data: {
-        status: 'ACTIVE',
-        terminationDate: null,
-        terminationReason: null
-      }
-    });
+    const es = String(emp.employmentStatus || '').toUpperCase();
+    const payload = {
+      status: 'ACTIVE',
+      terminationDate: null,
+      terminationReason: null
+    };
+    if (es.includes('KELUAR') || es.includes('OUT')) {
+      payload.employmentStatus = emp.contractEnd ? 'KONTRAK' : 'TETAP';
+    }
+    rehireMutation.mutate({ id: emp.dbId, data: payload });
   };
 
-  // Calculate statistics
+  // Calculate mutually-exclusive statistics via categorizeTerminationReason
   const totalOut = terminatedEmployees.length;
-  const resignCount = terminatedEmployees.filter(e => (e.terminationReason || '').toLowerCase().includes('resign') || (e.terminationReason || '').toLowerCase().includes('diri')).length;
-  const phkCount = terminatedEmployees.filter(e => (e.terminationReason || '').toLowerCase().includes('phk') || (e.terminationReason || '').toLowerCase().includes('putus')).length;
-  const othersCount = totalOut - resignCount - phkCount;
+  const resignCount = terminatedEmployees.filter(e => categorizeTerminationReason(e.terminationReason) === 'Resign').length;
+  const phkCount = terminatedEmployees.filter(e => categorizeTerminationReason(e.terminationReason) === 'PHK').length;
+  const othersCount = Math.max(0, totalOut - resignCount - phkCount);
 
   // Filter logic
   const filtered = terminatedEmployees.filter(emp => {
@@ -74,15 +80,14 @@ const EmployeeTerminated = ({ isReadOnly = false }) => {
                           emp.employeeCode?.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesDept = !deptFilter || emp.dept === deptFilter;
     
+    const cat = categorizeTerminationReason(emp.terminationReason);
     let matchesReason = true;
     if (reasonFilter === 'resign') {
-      matchesReason = (emp.terminationReason || '').toLowerCase().includes('resign') || (emp.terminationReason || '').toLowerCase().includes('diri');
+      matchesReason = cat === 'Resign';
     } else if (reasonFilter === 'phk') {
-      matchesReason = (emp.terminationReason || '').toLowerCase().includes('phk') || (emp.terminationReason || '').toLowerCase().includes('putus');
+      matchesReason = cat === 'PHK';
     } else if (reasonFilter === 'others') {
-      const isResign = (emp.terminationReason || '').toLowerCase().includes('resign') || (emp.terminationReason || '').toLowerCase().includes('diri');
-      const isPhk = (emp.terminationReason || '').toLowerCase().includes('phk') || (emp.terminationReason || '').toLowerCase().includes('putus');
-      matchesReason = !isResign && !isPhk;
+      matchesReason = cat !== 'Resign' && cat !== 'PHK';
     }
 
     return matchesSearch && matchesDept && matchesReason;
@@ -93,6 +98,43 @@ const EmployeeTerminated = ({ isReadOnly = false }) => {
   const totalPages = Math.ceil(totalItems / PAGE_SIZE) || 1;
   const startIndex = (page - 1) * PAGE_SIZE;
   const paginatedEmployees = filtered.slice(startIndex, startIndex + PAGE_SIZE);
+
+  const handleExportToExcel = () => {
+    setIsExporting(true);
+    try {
+      const headers = [
+        'NIK', 'Nama Karyawan', 'Departemen', 'Jabatan', 'Bagian', 'Status', 
+        'Tanggal Masuk', 'Tanggal Keluar', 'Masa Kerja', 'Kategori Alasan', 'Alasan Keluar', 
+        'Keterangan', 'Email', 'No HP'
+      ];
+
+      const rows = filtered.map(emp => [
+        { t: 's', v: String(emp.employeeCode || emp.id || '') },
+        emp.name || '',
+        emp.dept || '',
+        emp.position || '',
+        emp.section || '',
+        emp.status || 'Terminated',
+        emp.joinDate ? toJakartaDateString(new Date(emp.joinDate)) : '',
+        emp.terminationDate ? toJakartaDateString(new Date(emp.terminationDate)) : '',
+        calculateTenure(emp.joinDate, emp.terminationDate),
+        categorizeTerminationReason(emp.terminationReason),
+        emp.terminationReason || '',
+        emp.notes || '',
+        emp.email || '',
+        emp.phone || ''
+      ]);
+
+      const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Karyawan_Keluar");
+      writeFileWithDemo(wb, `Data_Karyawan_Keluar_${getJakartaTodayString()}.xlsx`);
+    } catch (err) {
+      alert(`Gagal mengekspor data: ${err.message}`);
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   const handleNavigateToEdit = (employeeCode) => {
     navigate('/admin/employees', { state: { editEmployeeCode: employeeCode } });
@@ -122,15 +164,30 @@ const EmployeeTerminated = ({ isReadOnly = false }) => {
             </h1>
           </div>
           
-          {!isReadOnly && (
+          <div className="flex flex-wrap items-center gap-3">
             <button 
-              onClick={() => navigate('/admin/employees')}
-              className="flex items-center gap-2 bg-card hover:bg-secondary px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-foreground/80 hover:text-foreground transition-all border border-border shadow-sm active:scale-95 group"
+              onClick={handleExportToExcel}
+              disabled={isExporting || filtered.length === 0}
+              className="flex items-center gap-2 bg-card hover:bg-secondary px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-foreground/80 hover:text-foreground transition-all border border-border shadow-sm active:scale-95 disabled:opacity-50 group"
             >
-              {t('terminatedPage.backToEmployees')}
-              <ChevronRight className="w-4 h-4 text-foreground/50 group-hover:translate-x-0.5 transition-transform" />
+              {isExporting ? (
+                <Loader2 className="w-4 h-4 text-rose-600 animate-spin" />
+              ) : (
+                <FileSpreadsheet className="w-4 h-4 text-rose-600 group-hover:scale-110 transition-transform" />
+              )}
+              {t('employees.exportExcel')}
             </button>
-          )}
+
+            {!isReadOnly && (
+              <button 
+                onClick={() => navigate('/admin/employees')}
+                className="flex items-center gap-2 bg-card hover:bg-secondary px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-foreground/80 hover:text-foreground transition-all border border-border shadow-sm active:scale-95 group"
+              >
+                {t('terminatedPage.backToEmployees')}
+                <ChevronRight className="w-4 h-4 text-foreground/50 group-hover:translate-x-0.5 transition-transform" />
+              </button>
+            )}
+          </div>
         </div>
 
         {/* 2. Stats Dashboard */}
@@ -312,6 +369,7 @@ const EmployeeTerminated = ({ isReadOnly = false }) => {
                   <th className="px-6 py-4">{t('employees.filters.position')}</th>
                   <th className="px-6 py-4 text-center">{t('employees.table.joinDate')}</th>
                   <th className="px-6 py-4 text-center">{t('employees.table.terminationDate')}</th>
+                  <th className="px-6 py-4 text-center">Masa Kerja</th>
                   <th className="px-6 py-4">{t('employees.table.terminationReason')}</th>
                   <th className="px-6 py-4">{t('employees.table.notes')}</th>
                 </tr>
@@ -319,7 +377,7 @@ const EmployeeTerminated = ({ isReadOnly = false }) => {
               <tbody className="divide-y divide-border">
                 {isLoading ? (
                   <tr>
-                    <td colSpan="9" className="text-center py-24">
+                    <td colSpan="10" className="text-center py-24">
                       <div className="flex flex-col items-center gap-4">
                         <Loader2 className="w-8 h-8 animate-spin text-rose-600" />
                         <p className="text-xs text-foreground/70 font-semibold uppercase tracking-wider">{t('common.loading')}</p>
@@ -328,7 +386,7 @@ const EmployeeTerminated = ({ isReadOnly = false }) => {
                   </tr>
                 ) : filtered.length === 0 ? (
                   <tr>
-                    <td colSpan="9" className="text-center py-20 text-foreground/50 font-medium">
+                    <td colSpan="10" className="text-center py-20 text-foreground/50 font-medium">
                       {t('terminatedPage.noData')}
                     </td>
                   </tr>
@@ -382,10 +440,13 @@ const EmployeeTerminated = ({ isReadOnly = false }) => {
                       <td className="px-6 py-3 text-xs text-foreground/80">{emp.dept || '-'}</td>
                       <td className="px-6 py-3 text-xs text-foreground/80">{emp.position || '-'}</td>
                       <td className="px-6 py-3 text-xs text-foreground/80 text-center font-medium font-mono">
-                        {emp.joinDate ? new Date(emp.joinDate).toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '-'}
+                        {emp.joinDate ? formatJakartaDate(emp.joinDate) : '-'}
                       </td>
                       <td className="px-6 py-3 text-xs text-rose-600 text-center font-bold font-mono">
-                        {emp.terminationDate ? new Date(emp.terminationDate).toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '-'}
+                        {emp.terminationDate ? formatJakartaDate(emp.terminationDate) : '-'}
+                      </td>
+                      <td className="px-6 py-3 text-xs text-foreground/80 text-center font-medium">
+                        {calculateTenure(emp.joinDate, emp.terminationDate)}
                       </td>
                       <td className="px-6 py-3 text-xs font-semibold text-foreground">
                         <span className="px-2.5 py-0.5 rounded font-bold text-[10px] text-rose-600 bg-rose-50 border border-rose-100">

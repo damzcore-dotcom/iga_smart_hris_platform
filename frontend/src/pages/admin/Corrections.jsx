@@ -119,6 +119,7 @@ const AdminCorrections = () => {
                 <button 
                   onClick={() => {
                     const note = prompt(t('corrections.promptReviewNote'));
+                    if (note === null) return;
                     reviewMutation.mutate({ id: item.id, status: 'REJECTED', note });
                   }}
                   disabled={reviewMutation.isPending}
@@ -130,6 +131,7 @@ const AdminCorrections = () => {
                 <button 
                   onClick={() => {
                     const note = prompt(t('corrections.promptReviewNote'));
+                    if (note === null) return;
                     reviewMutation.mutate({ id: item.id, status: 'APPROVED', note });
                   }}
                   disabled={reviewMutation.isPending}

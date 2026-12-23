@@ -22,6 +22,7 @@ const {
   postCameras,
   putCamera,
   deleteCamera,
+  postCamerasReload,
   getUnknownAlerts,
   putUnknownAlertResolve,
   deleteUnknownAlert,
@@ -49,7 +50,7 @@ const verifyTokenOrBridgeKey = (req, res, next) => {
   if (key && BRIDGE_KEY && key === BRIDGE_KEY) {
     return next();
   }
-  verifyToken(req, res, next);
+  verifyToken(req, res, () => requireAdmin(req, res, next));
 };
 
 // ── Health Check ────────────────────────────────────────────────────────
@@ -106,11 +107,14 @@ router.put('/cameras/:id', verifyToken, requireAdmin, putCamera);
 // Delete camera
 router.delete('/cameras/:id', verifyToken, requireAdmin, deleteCamera);
 
+// Force reload cameras in AI Engine (manual or automated)
+router.post('/cameras/reload', verifyToken, requireAdmin, postCamerasReload);
+
 // ── Get Unknown Face Alerts ─────────────────────────────────────────────
-router.get('/alerts/unknown', verifyToken, getUnknownAlerts);
+router.get('/alerts/unknown', verifyToken, requireAdmin, getUnknownAlerts);
 
 // Resolve an unknown face alert
-router.put('/alerts/unknown/:id/resolve', verifyToken, putUnknownAlertResolve);
+router.put('/alerts/unknown/:id/resolve', verifyToken, requireAdmin, putUnknownAlertResolve);
 
 // Delete a single unknown face alert
 router.delete('/alerts/unknown/:id', verifyToken, requireAdmin, deleteUnknownAlert);
@@ -119,9 +123,9 @@ router.delete('/alerts/unknown/:id', verifyToken, requireAdmin, deleteUnknownAle
 router.delete('/alerts/unknown', verifyToken, requireAdmin, deleteUnknownAlertsBulk);
 
 // ── Re-enrollment Suggestions (proxy to AI Engine) ──────────────────────
-router.get('/re-enrollment-suggestions', verifyToken, getReenrollmentSuggestions);
+router.get('/re-enrollment-suggestions', verifyToken, requireAdmin, getReenrollmentSuggestions);
 
 // ── Get Face Events (for monitoring dashboard) ──────────────────────────
-router.get('/face-events', verifyToken, getFaceEvents);
+router.get('/face-events', verifyToken, requireAdmin, getFaceEvents);
 
 module.exports = router;

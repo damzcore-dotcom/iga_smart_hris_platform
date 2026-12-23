@@ -22,8 +22,38 @@ LICENSE_KEY_*.txt
 
 # AI dependencies
 ai_bridge/models/
+**/__pycache__/
+*.pyc
 key.txt
 license.txt
 inject_license.js
 backend/inject_license.js
 RELEASE_*
+
+# Patch archives & build outputs
+Patch_Update*.zip
+frontend/dist/
+
+# Sensitive backups, exports, databases & scratch scripts
+*.mdb
+/*.xlsx
+/*.xls
+/backup_*.json
+/bcserver.json
+/R1.json
+backend/backup_*.json
+backend/_rotate_secret.cjs
+backend/scratch/
+scratch/
+.claude/
+
+# One-off migration/theme refactor scripts & scratch plans
+/fix_colors.js
+/fix_recharts_colors.js
+/refactor_*.js
+/replace_*.js
+/update_*.js
+/frontend/_addkeys.js
+/perbaikan_Plan.md
+/plan.md
+/Rencana_Aturan_Variasi_Jam_Absensi.md

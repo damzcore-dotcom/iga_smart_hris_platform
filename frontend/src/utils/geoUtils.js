@@ -1,75 +1,240 @@
 /**
- * Utility to verify if the GPS location is real or likely fake (Mock Location).
- * Web browsers don't have direct access to Android's isFromMockProvider() flag,
- * so we use heuristics:
- * 1. Suspicious accuracy values combined with lack of altitude/speed data.
- * 2. Perfect static coordinates over a short period of time. Real GPS always has minor fluctuations (noise).
+ * High-Accuracy GPS Acquisition & Geofence Helper
+ *
+ * Menggunakan watchPosition multi-sample warm-up (maks 6 detik) agar GPS cold-start
+ * (yang awalnya mengunci BTS/WiFi 200-800m) sempat berpindah ke satelit/Fused GPS terbaik
+ * sebelum mengunci koordinat absensi.
  */
-export const verifyRealLocation = (onSuccess, onError, opts = {}) => {
+
+export const DEFAULT_MAX_GPS_ACCURACY = 100;      // meter (selaras dengan backend)
+export const DEFAULT_GPS_ACCURACY_TOLERANCE = 50; // meter (selaras dengan backend)
+export const ACCURACY_TOLERANCE_FACTOR = 0.6;     // 60% akurasi, dibatasi toleranceCap
+
+/**
+ * Hitung jarak Haversine (meter) antara 2 koordinat.
+ */
+export const getDistanceMeters = (lat1, lon1, lat2, lon2) => {
+  const R = 6371000;
+  const phi1 = (lat1 * Math.PI) / 180;
+  const phi2 = (lat2 * Math.PI) / 180;
+  const deltaPhi = ((lat2 - lat1) * Math.PI) / 180;
+  const deltaLambda = ((lon2 - lon1) * Math.PI) / 180;
+
+  const a =
+    Math.sin(deltaPhi / 2) * Math.sin(deltaPhi / 2) +
+    Math.cos(phi1) * Math.cos(phi2) *
+    Math.sin(deltaLambda / 2) * Math.sin(deltaLambda / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+  return R * c;
+};
+
+/**
+ * Rumus radius efektif identik dengan backend/src/utils/geofence.js:
+ *   effectiveRadius = baseRadius + min(accuracy * 0.6, accuracyTolerance)
+ */
+export const computeEffectiveRadius = (
+  baseRadius,
+  accuracy = 0,
+  accuracyTolerance = DEFAULT_GPS_ACCURACY_TOLERANCE
+) => {
+  const r = Number.isFinite(Number(baseRadius)) ? Number(baseRadius) : 100;
+  const acc = Number.isFinite(Number(accuracy)) && Number(accuracy) > 0 ? Number(accuracy) : 0;
+  const cap = Number.isFinite(Number(accuracyTolerance)) && Number(accuracyTolerance) >= 0
+    ? Number(accuracyTolerance)
+    : DEFAULT_GPS_ACCURACY_TOLERANCE;
+  const appliedTolerance = Math.min(acc * ACCURACY_TOLERANCE_FACTOR, cap);
+  return {
+    effectiveRadius: r + appliedTolerance,
+    appliedTolerance: Math.round(appliedTolerance),
+  };
+};
+
+/**
+ * Ambil lokasi GPS terbaik menggunakan watchPosition multi-sample warm-up.
+ * Mengembalikan fungsi cancel() untuk membersihkan watcher saat unmount / refresh ulang.
+ *
+ * @param {(pos: GeolocationPosition) => void} onSuccess
+ * @param {(err: Error & { code?: string, bestPosition?: GeolocationPosition }) => void} onError
+ * @param {{ maxAccuracy?: number, targetAccuracy?: number, maxWaitMs?: number, onSample?: (info: object) => void }} opts
+ * @returns {() => void} cancel function
+ */
+export const acquireAccurateLocation = (onSuccess, onError, opts = {}) => {
   if (!navigator.geolocation) {
-    return onError(new Error("Geolocation is not supported by your browser"));
+    const err = new Error('Browser Anda tidak mendukung layanan lokasi (GPS).');
+    err.code = 'GPS_UNSUPPORTED';
+    onError(err);
+    return () => {};
   }
 
-  // Batas akurasi maksimum (meter) sebelum lokasi ditolak. Browser (terutama desktop/WiFi)
-  // sering melaporkan akurasi rendah, jadi default dilonggarkan menjadi 1500 m.
-  const maxAccuracy = opts.maxAccuracy || 1500;
-  const options = { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 };
+  const maxAccuracy = Number.isFinite(Number(opts.maxAccuracy)) && Number(opts.maxAccuracy) > 0
+    ? Number(opts.maxAccuracy)
+    : DEFAULT_MAX_GPS_ACCURACY;
+  const targetAccuracy = Number.isFinite(Number(opts.targetAccuracy)) ? Number(opts.targetAccuracy) : 25;
+  const maxWaitMs = Number.isFinite(Number(opts.maxWaitMs)) ? Number(opts.maxWaitMs) : 6000;
+  const onSample = typeof opts.onSample === 'function' ? opts.onSample : null;
 
-  navigator.geolocation.getCurrentPosition(
-    (pos1) => {
-      const { accuracy, altitude, speed, latitude, longitude } = pos1.coords;
+  let finished = false;
+  let watchId = null;
+  let timerId = null;
+  let bestPos = null;
+  let goodSamples = [];
+  let lastValidSample = null;
+  let impossibleJumpCount = 0;
+  let sampleCount = 0;
+  const startTime = Date.now();
 
-      // Basic heuristic: Accuracy is often perfectly round on Fake GPS (e.g., 10, 20, 65)
-      // And they usually don't simulate altitude or speed.
-      const suspiciousAccuracies = [1, 5, 10, 15, 20, 65, 100];
-      const isSuspicious = suspiciousAccuracies.includes(accuracy) && altitude === null && speed === null;
+  const cleanup = () => {
+    if (watchId !== null) {
+      try { navigator.geolocation.clearWatch(watchId); } catch {}
+      watchId = null;
+    }
+    if (timerId !== null) {
+      clearTimeout(timerId);
+      timerId = null;
+    }
+  };
 
-      if (accuracy > maxAccuracy) {
-        return onError(new Error(`GPS Accuracy terlalu rendah (${Math.round(accuracy)}m). Silakan pindah ke area terbuka atau gunakan ponsel.`));
+  const finalize = () => {
+    if (finished) return;
+    finished = true;
+    cleanup();
+
+    if (!bestPos) {
+      const err = new Error('Gagal mengunci sinyal GPS. Pastikan GPS/Lokasi aktif dan coba lagi di area lebih terbuka.');
+      err.code = 'GPS_TIMEOUT';
+      onError(err);
+      return;
+    }
+
+    const bestAcc = bestPos.coords.accuracy;
+    if (!Number.isFinite(bestAcc) || bestAcc <= 0) {
+      const err = new Error('Nilai akurasi GPS tidak valid (terindikasi lokasi palsu). Matikan aplikasi Fake GPS.');
+      err.code = 'GPS_MOCK_SUSPECT';
+      onError(err);
+      return;
+    }
+
+    if (impossibleJumpCount >= 2) {
+      const err = new Error('Terdeteksi loncatan koordinat GPS tidak wajar. Pastikan aplikasi Fake GPS / Mock Location dimatikan.');
+      err.code = 'GPS_MOCK_SUSPECT';
+      onError(err);
+      return;
+    }
+
+    if (bestAcc > maxAccuracy) {
+      const err = new Error(
+        `Akurasi GPS masih terlalu rendah (±${Math.round(bestAcc)}m, batas maks ${maxAccuracy}m). Pindah ke area terbuka atau dekat jendela lalu tekan "Perbarui GPS".`
+      );
+      err.code = 'GPS_ACCURACY_TOO_LOW';
+      err.bestPosition = bestPos;
+      err.accuracy = Math.round(bestAcc);
+      onError(err);
+      return;
+    }
+
+    onSuccess(bestPos);
+  };
+
+  // Batas waktu warm-up: setelah maxWaitMs, pilih sampel terbaik yang terkumpul
+  timerId = setTimeout(finalize, maxWaitMs);
+
+  const geoOptions = { enableHighAccuracy: true, timeout: Math.max(maxWaitMs + 4000, 10000), maximumAge: 0 };
+
+  watchId = navigator.geolocation.watchPosition(
+    (pos) => {
+      if (finished) return;
+      const { latitude, longitude, accuracy } = pos.coords;
+
+      // Abaikan koordinat rusak / Null Island
+      if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || (latitude === 0 && longitude === 0)) {
+        return;
       }
 
-      // Advanced heuristic: Check for static coordinates (No noise)
-      // We wait 800ms and request location again. 
-      // If latitude and longitude are 100% exactly the same down to the 7th decimal, it's highly likely a Fake GPS.
-      // Real GPS always drifts slightly.
-      setTimeout(() => {
-        navigator.geolocation.getCurrentPosition(
-          (pos2) => {
-            const lat1 = pos1.coords.latitude;
-            const lng1 = pos1.coords.longitude;
-            const lat2 = pos2.coords.latitude;
-            const lng2 = pos2.coords.longitude;
+      sampleCount++;
 
-            // If coordinates are identical and it was already suspicious, flag it.
-            if (lat1 === lat2 && lng1 === lng2 && isSuspicious) {
-              return onError(new Error("⚠️ PERINGATAN: Terdeteksi penggunaan Fake GPS atau Lokasi Palsu. Harap matikan Fake GPS untuk absen."));
-            }
-
-            // If coordinates are perfectly identical but not in suspicious accuracy list,
-            // it still might be fake, but we'll be slightly more lenient or we could just flag it anyway.
-            // Many fake GPS apps have exactly static coords. Let's flag if exactly identical.
-            // However, desktop browsers (WiFi location) also have exactly static coords. 
-            // So we rely on the combination of static + suspicious or just pass it if it's not a known fake pattern.
-            
-            // For now, if it passes, we use the second (fresher) position.
-            onSuccess(pos2);
-          },
-          (err) => {
-            // If the second request fails, just use the first one.
-            onSuccess(pos1);
-          },
-          options
+      // Deteksi loncatan koordinat tidak wajar antar sampel (anti-Fake-GPS berbasis kecepatan, bukan angka bulat!)
+      if (lastValidSample) {
+        const dtSec = Math.max(0.2, (pos.timestamp - lastValidSample.timestamp) / 1000);
+        const jumpDist = getDistanceMeters(
+          lastValidSample.coords.latitude,
+          lastValidSample.coords.longitude,
+          latitude,
+          longitude
         );
-      }, 800);
+        const speedKmh = (jumpDist / 1000) / (dtSec / 3600);
+        // Jika berpindah > 500m dengan kecepatan > 300 km/jam dalam hitungan detik, abaikan sampel anomali
+        // (kecuali akurasi sebelumnya memang buruk > 200m dan sekarang baru pindah dari BTS ke satelit)
+        if (jumpDist > 500 && speedKmh > 300 && lastValidSample.coords.accuracy <= 100 && accuracy <= 100) {
+          impossibleJumpCount++;
+          return;
+        }
+      }
+
+      lastValidSample = pos;
+
+      // Simpan best-fix (akurasi terkecil; jika seri, pilih yang terbaru)
+      if (!bestPos || (Number.isFinite(accuracy) && accuracy > 0 && accuracy <= bestPos.coords.accuracy)) {
+        bestPos = pos;
+      }
+
+      if (onSample) {
+        onSample({
+          lat: latitude,
+          lng: longitude,
+          accuracy: Math.round(accuracy),
+          bestAccuracy: Math.round(bestPos.coords.accuracy),
+          sampleCount,
+          elapsedMs: Date.now() - startTime,
+        });
+      }
+
+      // Fast-path: jika sudah dapat sampel sangat akurat (<= targetAccuracy), tidak perlu menunggu 6 detik penuh
+      if (Number.isFinite(accuracy) && accuracy > 0 && accuracy <= targetAccuracy) {
+        goodSamples.push(pos);
+        // 1 sampel super akurat (<= 15m) setelah >= 600ms, atau 2 sampel akurat (<= 25m) yang konsisten
+        if (
+          (accuracy <= 15 && Date.now() - startTime >= 600) ||
+          goodSamples.length >= 2
+        ) {
+          finalize();
+        }
+      }
     },
     (err) => {
-      let msg = "Harap aktifkan layanan lokasi (GPS) untuk absen.";
-      if (err.code === 1) msg = "Izin ditolak. Izinkan akses lokasi di pengaturan browser Anda.";
-      else if (err.code === 2) msg = "Lokasi tidak tersedia. Periksa sinyal GPS Anda.";
-      else if (err.code === 3) msg = "Permintaan lokasi timeout.";
-      
-      onError(new Error(msg));
+      if (finished) return;
+      // Jika sudah ada sampel yang layak sebelum error timeout, gunakan sampel terbaik
+      if (bestPos && err.code === 3) {
+        finalize();
+        return;
+      }
+      finished = true;
+      cleanup();
+
+      let msg = 'Harap aktifkan layanan lokasi (GPS) untuk melakukan absensi.';
+      let code = 'GPS_ERROR';
+      if (err.code === 1) {
+        msg = 'Izin lokasi ditolak. Aktifkan izin Lokasi untuk browser di pengaturan HP Anda.';
+        code = 'GPS_PERMISSION_DENIED';
+      } else if (err.code === 2) {
+        msg = 'Lokasi GPS tidak tersedia. Pastikan GPS/Lokasi HP menyala.';
+        code = 'GPS_UNAVAILABLE';
+      } else if (err.code === 3) {
+        msg = 'Waktu pencarian GPS habis. Coba pindah ke area lebih terbuka lalu tekan "Perbarui GPS".';
+        code = 'GPS_TIMEOUT';
+      }
+      const errorObj = new Error(msg);
+      errorObj.code = code;
+      onError(errorObj);
     },
-    options
+    geoOptions
   );
+
+  return () => {
+    finished = true;
+    cleanup();
+  };
 };
+
+// Alias kompatibilitas mundur
+export const verifyRealLocation = acquireAccurateLocation;

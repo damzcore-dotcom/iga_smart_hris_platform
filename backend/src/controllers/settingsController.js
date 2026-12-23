@@ -1,5 +1,6 @@
 const prisma = require('../prismaClient');
 const crypto = require('crypto');
+const { recordAuditLog } = require('./auditLogController');
 
 const { handleControllerError } = require('../middleware/validate');
 // License signing secret — MUST be provided via env (backend/.env, gitignored). Never hardcode.
@@ -57,13 +58,25 @@ const getAll = async (req, res) => {
  */
 const update = async (req, res) => {
   try {
-    const entries = Object.entries(req.body);
+    const entries = Object.entries(req.body || {}).filter(([k]) => typeof k === 'string' && /^[a-zA-Z0-9_.-]{1,64}$/.test(k));
     for (const [key, value] of entries) {
+      const strVal = typeof value === 'object' && value !== null ? JSON.stringify(value) : String(value ?? '');
       await prisma.settings.upsert({
         where: { key },
-        update: { value: String(value) },
-        create: { key, value: String(value) },
+        update: { value: strVal },
+        create: { key, value: strVal },
       });
+    }
+    if (req.user && entries.length > 0) {
+      recordAuditLog({
+        userId: req.user.id,
+        username: req.user.username,
+        role: req.user.role,
+        action: 'UPDATE',
+        entity: 'Settings',
+        details: JSON.stringify({ updatedKeys: entries.map(([k]) => k) }),
+        ipAddress: req.ip
+      }).catch(() => {});
     }
     res.json({ success: true, message: 'Settings saved successfully' });
   } catch (err) {

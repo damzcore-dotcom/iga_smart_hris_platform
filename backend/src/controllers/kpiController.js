@@ -1,6 +1,8 @@
 const prisma = require('../prismaClient');
 const { recordAuditLog } = require('./auditLogController');
-
+const { resolveManagerScope } = require('./managerController');
+const { isRestDay } = require('../utils/lateCalculator');
+const { toJakartaDateString } = require('../utils/timezoneHelper');
 const { handleControllerError } = require('../middleware/validate');
 /**
  * Submit or update KPI evaluation (Manager or Admin)
@@ -21,6 +23,22 @@ const submitEvaluation = async (req, res) => {
     const employee = await prisma.employee.findUnique({ where: { id: parseInt(employeeId) } });
     if (!employee) {
       return res.status(404).json({ success: false, message: 'Karyawan tidak ditemukan.' });
+    }
+
+    // RBAC Manager: hanya boleh menilai karyawan di departemen yang dikelolanya
+    if (req.user.role === 'MANAGER') {
+      const scope = await resolveManagerScope(req.user.id, req.user.role);
+      if (!scope.authorized || (!scope.isAllDepts && employee.departmentId !== scope.deptId)) {
+        return res.status(403).json({ success: false, message: 'Anda tidak memiliki akses menilai KPI karyawan departemen lain.' });
+      }
+    }
+
+    // Cegah menimpa KPI yang sudah APPROVED kembali menjadi PENDING (kecuali ADMIN/SUPER_ADMIN)
+    const existingKpi = await prisma.employeeKPI.findUnique({
+      where: { employeeId_period: { employeeId: parseInt(employeeId), period } }
+    });
+    if (existingKpi && existingKpi.status === 'APPROVED' && !['ADMIN', 'SUPER_ADMIN'].includes(req.user.role)) {
+      return res.status(409).json({ success: false, message: 'KPI periode ini sudah disetujui HRD dan tidak dapat diubah kembali.' });
     }
 
     // Sanitasi: clamp skor 0–100 & bobot tak negatif (cegah nilai di luar rentang).
@@ -114,8 +132,19 @@ const getKPIList = async (req, res) => {
         return res.status(403).json({ success: false, message: 'Akses ditolak.' });
       }
       where.employeeId = req.user.employeeId;
-    } else if (employeeId) {
-      where.employeeId = parseInt(employeeId);
+    } else {
+      if (req.user.role === 'MANAGER') {
+        const scope = await resolveManagerScope(req.user.id, req.user.role);
+        if (!scope.authorized) {
+          return res.status(403).json({ success: false, message: 'Akun Manager belum ditugaskan ke departemen mana pun.' });
+        }
+        if (!scope.isAllDepts) {
+          where.employee = { departmentId: scope.deptId };
+        }
+      }
+      if (employeeId) {
+        where.employeeId = parseInt(employeeId);
+      }
     }
 
     if (status) {
@@ -262,8 +291,19 @@ const getKPIStats = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Periode harus disertakan (misal: 2026-Q1).' });
     }
 
+    const statsWhere = { period, status: 'APPROVED' };
+    if (req.user.role === 'MANAGER') {
+      const scope = await resolveManagerScope(req.user.id, req.user.role);
+      if (!scope.authorized) {
+        return res.status(403).json({ success: false, message: 'Akun Manager belum ditugaskan ke departemen mana pun.' });
+      }
+      if (!scope.isAllDepts) {
+        statsWhere.employee = { departmentId: scope.deptId };
+      }
+    }
+
     const kpis = await prisma.employeeKPI.findMany({
-      where: { period, status: 'APPROVED' },
+      where: statsWhere,
       include: {
         employee: {
           select: {
@@ -370,19 +410,46 @@ const getKpiAttendancePercentage = async (req, res) => {
 
     const { startDate, endDate } = range;
 
-    const records = await prisma.attendance.findMany({
-      where: {
-        employeeId: parseInt(employeeId),
-        date: { gte: startDate, lte: endDate }
+    const empIdInt = parseInt(employeeId);
+    const [records, empForKpi, wdSetting, calRows, shiftOverrides] = await Promise.all([
+      prisma.attendance.findMany({
+        where: { employeeId: empIdInt, date: { gte: startDate, lte: endDate } }
+      }),
+      prisma.employee.findUnique({ where: { id: empIdInt }, include: { shift: true } }),
+      prisma.settings.findUnique({ where: { key: 'workingDays' } }),
+      prisma.companyCalendar.findMany({ where: { date: { gte: startDate, lte: endDate } } }),
+      prisma.employeeShiftOverride.findMany({
+        where: { employeeId: empIdInt, startDate: { lte: endDate }, endDate: { gte: startDate } },
+        include: { shift: true }
+      })
+    ]);
+
+    const workingDays = (() => { try { return JSON.parse(wdSetting?.value || '[1,2,3,4,5]'); } catch { return [1, 2, 3, 4, 5]; } })();
+    const calMap = new Map(calRows.map(c => [toJakartaDateString(c.date), c]));
+
+    let presentCount = 0;
+    let leaveCount = 0;
+    let absentCount = 0;
+    let holidayCount = 0;
+
+    for (const r of records) {
+      const dStr = toJakartaDateString(r.date);
+      const ovShift = shiftOverrides.find(o => dStr >= toJakartaDateString(o.startDate) && dStr <= toJakartaDateString(o.endDate))?.shift || null;
+      const effShift = ovShift || empForKpi?.shift || null;
+      const rest = isRestDay(r.date, { workingDays, calendarOverride: calMap.get(dStr) || null, effectiveShift: effShift });
+
+      if (['PRESENT', 'LATE', 'EARLY_DEPARTURE', 'HALF_DAY'].includes(r.status)) {
+        presentCount++;
+      } else if (['CUTI', 'SAKIT', 'IZIN'].includes(r.status)) {
+        leaveCount++;
+      } else if (r.status === 'HOLIDAY' || (rest && ['ABSENT', 'MANGKIR'].includes(r.status))) {
+        holidayCount++;
+      } else if (['ABSENT', 'MANGKIR'].includes(r.status)) {
+        absentCount++;
       }
-    });
+    }
 
-    const presentCount = records.filter(r => ['PRESENT', 'LATE', 'EARLY_DEPARTURE', 'HALF_DAY'].includes(r.status)).length;
-    const leaveCount = records.filter(r => ['CUTI', 'SAKIT', 'IZIN'].includes(r.status)).length;
-    const absentCount = records.filter(r => ['ABSENT', 'MANGKIR'].includes(r.status)).length;
-    const holidayCount = records.filter(r => r.status === 'HOLIDAY').length;
-
-    // Cuti/izin/sakit (disetujui) bersifat NETRAL — tidak masuk penyebut agar tak menghukum kehadiran.
+    // Cuti/izin/sakit & hari libur tidak menghukum kehadiran KPI
     const totalDays = presentCount + absentCount;
     const hasData = totalDays > 0;
     // Jangan default 100% saat tak ada data (menyesatkan) — kirim null + hasData=false.

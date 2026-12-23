@@ -31,18 +31,24 @@ class AttendanceRecorder:
         # Cache of flagged employees {employee_id: {avg, count, last_seen}}
         self._re_enrollment_flags: dict[str, dict] = {}
         
-        # Load cooldown dynamically from environment, default to 300s
+        # Load cooldown dynamically from environment, default to 300s (or ATTENDANCE_COOLDOWN_MIN * 60)
         import os
         try:
-            self.cooldown_seconds = int(os.getenv("ATTENDANCE_COOLDOWN_SECONDS", "300"))
+            if os.getenv("ATTENDANCE_COOLDOWN_SECONDS"):
+                self.cooldown_seconds = int(os.getenv("ATTENDANCE_COOLDOWN_SECONDS", "300"))
+            elif os.getenv("ATTENDANCE_COOLDOWN_MIN"):
+                self.cooldown_seconds = int(os.getenv("ATTENDANCE_COOLDOWN_MIN", "5")) * 60
+            else:
+                self.cooldown_seconds = 300
         except:
             self.cooldown_seconds = 300
         print(f"[Recorder] Initialized with cooldown_seconds={self.cooldown_seconds}")
 
-    def _in_cooldown(self, employee_id: str) -> bool:
-        if employee_id not in self._cooldowns:
+    def _in_cooldown(self, employee_id: str, camera_id: str = "") -> bool:
+        key = f"{employee_id}:{camera_id}" if camera_id else employee_id
+        if key not in self._cooldowns:
             return False
-        elapsed = (datetime.now() - self._cooldowns[employee_id]).total_seconds()
+        elapsed = (datetime.now() - self._cooldowns[key]).total_seconds()
         return elapsed < self.cooldown_seconds
 
     def track_similarity(self, employee_id: str, similarity: float):
@@ -105,10 +111,10 @@ class AttendanceRecorder:
         # Always track similarity for re-enrollment analysis (even during cooldown)
         self.track_similarity(employee_id, similarity)
 
-        if self._in_cooldown(employee_id):
+        cooldown_key = f"{employee_id}:{camera_id}"
+        if self._in_cooldown(employee_id, camera_id):
             return {"status": "COOLDOWN"}
 
-        self._cooldowns[employee_id] = datetime.now()
         timestamp = datetime.now()
 
         # Upload snapshot to MinIO
@@ -159,6 +165,8 @@ class AttendanceRecorder:
         # Post to Smart Attendance backend
         try:
             result = await self.bridge.post_checkin(record)
+            if not result.get("ignored"):
+                self._cooldowns[cooldown_key] = datetime.now()
 
             # Broadcast real-time event for live dashboards
             await self.bridge.broadcast_event({
