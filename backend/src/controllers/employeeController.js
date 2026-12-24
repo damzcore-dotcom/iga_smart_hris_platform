@@ -233,6 +233,10 @@ const getAll = async (req, res) => {
       totalPages: Math.ceil(total / parseInt(limit)),
     });
   } catch (err) {
+    if (err.code === 'P2002') {
+      const target = Array.isArray(err.meta?.target) ? err.meta.target.join(', ') : (err.meta?.target || 'data');
+      return res.status(400).json({ success: false, message: `Data duplikat pada kolom (${target}). Gunakan nilai lain.` });
+    }
     handleControllerError(res, err, 'employeeController');
   }
 };
@@ -246,6 +250,10 @@ const getById = async (req, res) => {
     if (!employee) return res.status(404).json({ success: false, message: 'Employee not found' });
     res.json({ success: true, data: employee });
   } catch (err) {
+    if (err.code === 'P2002') {
+      const target = Array.isArray(err.meta?.target) ? err.meta.target.join(', ') : (err.meta?.target || 'data');
+      return res.status(400).json({ success: false, message: `Data duplikat pada kolom (${target}). Gunakan nilai lain.` });
+    }
     handleControllerError(res, err, 'employeeController');
   }
 };
@@ -381,7 +389,8 @@ const create = async (req, res) => {
       // Prioritize user-selected shift over system default
       shiftId: rest.shiftId ? parseInt(rest.shiftId) : (defaultShift?.id || null),
       division: rest.division, locationId: rest.locationId, idNumber: rest.idNumber, cardNo: rest.cardNo,
-      contractDuration: rest.contractDuration, faceId: rest.faceId, facePhoto: rest.facePhoto, faceDescriptor: rest.faceDescriptor ? [JSON.parse(rest.faceDescriptor)] : null,
+      contractDuration: rest.contractDuration, faceId: rest.faceId, facePhoto: rest.facePhoto,
+      ...(rest.faceDescriptor ? { faceDescriptor: [JSON.parse(rest.faceDescriptor)] } : {}),
       faceStatus: rest.faceDescriptor ? 'ENROLLED' : 'PENDING',
       bpjsTk: rest.bpjsTk, bpjsKesehatan: rest.bpjsKesehatan, bpjsKesehatanFaskes: rest.bpjsKesehatanFaskes,
       npwp: rest.npwp, ptkpStatus: rest.ptkpStatus, maritalStatus: rest.maritalStatus, kkNumber: rest.kkNumber, birthPlace: rest.birthPlace,
@@ -516,41 +525,84 @@ const update = async (req, res) => {
       }
     }
 
-    const data = { ...rest };
-    delete data.employeeCode;
-    delete data.syncToDevices;
-    delete data.originalFingerPrintId;
+    // Explicit whitelist of editable Employee scalar columns (prevents Prisma validation errors
+    // from relation objects like `salary`, `department`, `shift`, Json null `faceEmbeddingV2`,
+    // or frontend helper keys like `originalEmployeeCode`, `syncToDevices`, `dailyRate`, etc.)
+    const STRING_FIELDS = [
+      'phone', 'position', 'division', 'locationId', 'idNumber', 'cardNo', 'verifyCode',
+      'grade', 'section', 'contractDuration', 'faceId', 'facePhoto',
+      'bpjsTk', 'bpjsKesehatan', 'bpjsKesehatanFaskes', 'npwp', 'ptkpStatus',
+      'maritalStatus', 'kkNumber', 'birthPlace', 'address', 'education', 'major',
+      'religion', 'fatherName', 'motherName', 'spouseName', 'emergencyContact',
+      'notes', 'gender', 'bankName', 'bankAccountNumber', 'terminationReason', 'profilePhoto'
+    ];
+
+    const data = {};
+    for (const key of STRING_FIELDS) {
+      if (Object.prototype.hasOwnProperty.call(rest, key)) {
+        const val = rest[key];
+        data[key] = val === undefined ? undefined : (val === '' ? null : val);
+      }
+    }
+
     if (fingerIdChanged) {
       data.fingerPrintId = rawRequestedFingerId || null;
-    } else {
-      delete data.fingerPrintId;
     }
-    if (name) data.name = name;
-    if (email) data.email = email;
-    if (phone !== undefined) data.phone = phone;
-    if (position !== undefined) data.position = position;
+    if (name !== undefined && String(name).trim()) data.name = String(name).trim();
+    if (email !== undefined) {
+      const trimmedEmail = typeof email === 'string' ? email.trim() : '';
+      data.email = trimmedEmail || null;
+    }
+    if (phone !== undefined) data.phone = phone === '' ? null : phone;
+    if (position !== undefined) data.position = position === '' ? null : position;
+
     if (status) {
-      if (status.toUpperCase() === 'ACTIVE' || status === 'Active') data.status = 'ACTIVE';
-      else if (status.toUpperCase() === 'ON_LEAVE' || status === 'On Leave') data.status = 'ON_LEAVE';
-      else if (status.toUpperCase() === 'TERMINATED' || status === 'Terminated') data.status = 'TERMINATED';
+      const upStatus = String(status).trim().toUpperCase();
+      if (upStatus === 'ACTIVE') data.status = 'ACTIVE';
+      else if (upStatus === 'ON_LEAVE' || upStatus === 'ON LEAVE') data.status = 'ON_LEAVE';
+      else if (upStatus === 'TERMINATED') data.status = 'TERMINATED';
     }
     if (faceStatus) {
-      if (faceStatus.toUpperCase() === 'ENROLLED' || faceStatus === 'Enrolled') data.faceStatus = 'ENROLLED';
-      else if (faceStatus.toUpperCase() === 'PENDING' || faceStatus === 'Pending') data.faceStatus = 'PENDING';
+      const upFace = String(faceStatus).trim().toUpperCase();
+      if (upFace === 'ENROLLED') data.faceStatus = 'ENROLLED';
+      else if (upFace === 'PENDING') data.faceStatus = 'PENDING';
     }
-    if (data.numberOfChildren) data.numberOfChildren = parseInt(data.numberOfChildren);
-    if ('joinDate' in data) data.joinDate = data.joinDate ? new Date(data.joinDate) : null;
-    if (data.employmentStatus) {
-      data.employmentStatus = String(data.employmentStatus).trim().toUpperCase();
+
+    if (Object.prototype.hasOwnProperty.call(rest, 'numberOfChildren')) {
+      const rawChildren = rest.numberOfChildren;
+      if (rawChildren === '' || rawChildren === null || rawChildren === undefined) {
+        data.numberOfChildren = null;
+      } else {
+        const parsed = parseInt(rawChildren, 10);
+        if (!Number.isNaN(parsed)) data.numberOfChildren = parsed;
+      }
+    }
+
+    const parseOptionalDate = (val) => {
+      if (!val) return null;
+      const d = new Date(val);
+      return Number.isNaN(d.getTime()) ? null : d;
+    };
+
+    if (Object.prototype.hasOwnProperty.call(rest, 'joinDate')) data.joinDate = parseOptionalDate(rest.joinDate);
+    if (Object.prototype.hasOwnProperty.call(rest, 'contractEnd')) data.contractEnd = parseOptionalDate(rest.contractEnd);
+    if (Object.prototype.hasOwnProperty.call(rest, 'birthDate')) data.birthDate = parseOptionalDate(rest.birthDate);
+
+    if (rest.employmentStatus !== undefined && rest.employmentStatus !== null && String(rest.employmentStatus).trim() !== '') {
+      data.employmentStatus = String(rest.employmentStatus).trim().toUpperCase();
       if (data.employmentStatus.includes('KELUAR') || data.employmentStatus.includes('OUT')) {
         data.status = 'TERMINATED';
       }
+    } else if (Object.prototype.hasOwnProperty.call(rest, 'employmentStatus') && rest.employmentStatus === '') {
+      data.employmentStatus = null;
     }
-    if (data.salaryCategory) data.salaryCategory = String(data.salaryCategory).trim().toUpperCase();
-    if ('contractEnd' in data) data.contractEnd = data.contractEnd ? new Date(data.contractEnd) : null;
-    if ('birthDate' in data) data.birthDate = data.birthDate ? new Date(data.birthDate) : null;
-    if ('terminationDate' in data) {
-      data.terminationDate = data.terminationDate ? new Date(data.terminationDate) : null;
+
+    if (rest.salaryCategory !== undefined && rest.salaryCategory !== null && String(rest.salaryCategory).trim() !== '') {
+      data.salaryCategory = String(rest.salaryCategory).trim().toUpperCase();
+    }
+
+    if (Object.prototype.hasOwnProperty.call(rest, 'terminationDate')) {
+      data.terminationDate = parseOptionalDate(rest.terminationDate);
       if (data.terminationDate && data.status !== 'ACTIVE') {
         data.status = 'TERMINATED';
       }
@@ -561,19 +613,27 @@ const update = async (req, res) => {
         data.terminationReason = null;
       }
     }
-    if (faceDescriptor) {
+
+    if (faceDescriptor && typeof faceDescriptor === 'string') {
       data.faceDescriptor = [JSON.parse(faceDescriptor)];
       data.faceStatus = 'ENROLLED';
+    } else if (Array.isArray(faceDescriptor) && faceDescriptor.length > 0) {
+      data.faceDescriptor = faceDescriptor;
+      data.faceStatus = 'ENROLLED';
     }
-    if ('shiftId' in data) {
-      data.shiftId = data.shiftId ? parseInt(data.shiftId) : null;
+
+    if (Object.prototype.hasOwnProperty.call(rest, 'shiftId')) {
+      const parsedShift = rest.shiftId ? parseInt(rest.shiftId, 10) : null;
+      data.shiftId = parsedShift && !Number.isNaN(parsedShift) ? parsedShift : null;
     }
-    if (data.leaveQuota !== undefined) data.leaveQuota = parseInt(data.leaveQuota);
-    if (data.remainingLeave !== undefined) data.remainingLeave = parseInt(data.remainingLeave);
-    // Remove read-only fields and relation objects that shouldn't be updated directly
-    delete data.employeeCode; delete data.dbId; delete data.id;
-    delete data.shift; delete data.department; delete data.faceIdDisplay;
-    delete data.dailyRate; // Not a schema field, comes from frontend salary form
+    if (rest.leaveQuota !== undefined && rest.leaveQuota !== '' && rest.leaveQuota !== null) {
+      const parsedQuota = parseInt(rest.leaveQuota, 10);
+      if (!Number.isNaN(parsedQuota)) data.leaveQuota = parsedQuota;
+    }
+    if (rest.remainingLeave !== undefined && rest.remainingLeave !== '' && rest.remainingLeave !== null) {
+      const parsedRem = parseInt(rest.remainingLeave, 10);
+      if (!Number.isNaN(parsedRem)) data.remainingLeave = parsedRem;
+    }
 
     if (data.profilePhoto && data.profilePhoto.startsWith('data:image')) {
       const base64Data = data.profilePhoto.replace(/^data:image\/\w+;base64,/, "");
@@ -585,13 +645,11 @@ const update = async (req, res) => {
       if (!fs.existsSync(uploadDir)) {
         fs.mkdirSync(uploadDir, { recursive: true });
       }
-      // Need employee Code for name, get it via params.id first, or just use timestamp
       const filename = `profile_upd_${req.params.id}_${Date.now()}.${ext}`;
       const filepath = path.join(uploadDir, filename);
       fs.writeFileSync(filepath, base64Data, 'base64');
       data.profilePhoto = `/uploads/profiles/${filename}`;
     }
-
 
     if (dept) {
       let department = await prisma.department.findUnique({ where: { name: dept } });
@@ -602,7 +660,7 @@ const update = async (req, res) => {
     let employee;
     if (nikChanged) {
       const empData = { ...data, employeeCode: requestedCode };
-      if (!prevContract.fingerPrintId || !String(prevContract.fingerPrintId).trim()) {
+      if (!fingerIdChanged && (!prevContract.fingerPrintId || !String(prevContract.fingerPrintId).trim())) {
         empData.fingerPrintId = oldCode; // pertahankan pencocokan PIN mesin lama
       }
       const ops = [
@@ -716,6 +774,10 @@ const update = async (req, res) => {
       recordAuditLog({ userId: req.user.id, username: req.user.username, role: req.user.role, action: 'UPDATE', entity: 'Employee', entityId: employee.id, details: { name: employee.name, updatedFields: Object.keys(data) }, ipAddress: req.ip });
     }
   } catch (err) {
+    if (err.code === 'P2002') {
+      const target = Array.isArray(err.meta?.target) ? err.meta.target.join(', ') : (err.meta?.target || 'data');
+      return res.status(400).json({ success: false, message: `Data duplikat pada kolom (${target}). Gunakan nilai lain.` });
+    }
     handleControllerError(res, err, 'employeeController');
   }
 };
@@ -733,6 +795,10 @@ const remove = async (req, res) => {
       recordAuditLog({ userId: req.user.id, username: req.user.username, role: req.user.role, action: 'DELETE', entity: 'Employee', entityId: parseInt(req.params.id), details: null, ipAddress: req.ip });
     }
   } catch (err) {
+    if (err.code === 'P2002') {
+      const target = Array.isArray(err.meta?.target) ? err.meta.target.join(', ') : (err.meta?.target || 'data');
+      return res.status(400).json({ success: false, message: `Data duplikat pada kolom (${target}). Gunakan nilai lain.` });
+    }
     handleControllerError(res, err, 'employeeController');
   }
 };
@@ -1245,6 +1311,10 @@ const importExcel = async (req, res) => {
       }
     });
   } catch (err) {
+    if (err.code === 'P2002') {
+      const target = Array.isArray(err.meta?.target) ? err.meta.target.join(', ') : (err.meta?.target || 'data');
+      return res.status(400).json({ success: false, message: `Data duplikat pada kolom (${target}). Gunakan nilai lain.` });
+    }
     handleControllerError(res, err, 'employeeController');
   }
 };
@@ -1284,6 +1354,10 @@ const getMasterOptions = async (req, res) => {
       }
     });
   } catch (err) {
+    if (err.code === 'P2002') {
+      const target = Array.isArray(err.meta?.target) ? err.meta.target.join(', ') : (err.meta?.target || 'data');
+      return res.status(400).json({ success: false, message: `Data duplikat pada kolom (${target}). Gunakan nilai lain.` });
+    }
     handleControllerError(res, err, 'employeeController');
   }
 };
@@ -1322,6 +1396,10 @@ const batchUpdateShift = async (req, res) => {
       data: result 
     });
   } catch (err) {
+    if (err.code === 'P2002') {
+      const target = Array.isArray(err.meta?.target) ? err.meta.target.join(', ') : (err.meta?.target || 'data');
+      return res.status(400).json({ success: false, message: `Data duplikat pada kolom (${target}). Gunakan nilai lain.` });
+    }
     handleControllerError(res, err, 'employeeController');
   }
 };
@@ -1349,6 +1427,10 @@ const checkDuplicate = async (req, res) => {
       usedBy: emp ? `${emp.name}${emp.department?.name ? ` (${emp.department.name})` : ''}` : (usr ? 'akun login lain' : null),
     });
   } catch (err) {
+    if (err.code === 'P2002') {
+      const target = Array.isArray(err.meta?.target) ? err.meta.target.join(', ') : (err.meta?.target || 'data');
+      return res.status(400).json({ success: false, message: `Data duplikat pada kolom (${target}). Gunakan nilai lain.` });
+    }
     handleControllerError(res, err, 'employeeController');
   }
 };
@@ -1404,6 +1486,10 @@ const checkFingerIdDuplicate = async (req, res) => {
 
     res.json({ success: true, validFormat: true, isDuplicate: false, usedBy: null });
   } catch (err) {
+    if (err.code === 'P2002') {
+      const target = Array.isArray(err.meta?.target) ? err.meta.target.join(', ') : (err.meta?.target || 'data');
+      return res.status(400).json({ success: false, message: `Data duplikat pada kolom (${target}). Gunakan nilai lain.` });
+    }
     handleControllerError(res, err, 'employeeController');
   }
 };
@@ -1435,6 +1521,10 @@ const getNextFingerId = async (req, res) => {
     const nextId = maxId > 0 ? maxId + 1 : 10001;
     res.json({ success: true, nextFingerId: String(nextId) });
   } catch (err) {
+    if (err.code === 'P2002') {
+      const target = Array.isArray(err.meta?.target) ? err.meta.target.join(', ') : (err.meta?.target || 'data');
+      return res.status(400).json({ success: false, message: `Data duplikat pada kolom (${target}). Gunakan nilai lain.` });
+    }
     handleControllerError(res, err, 'employeeController');
   }
 };
@@ -1489,6 +1579,10 @@ const getNextNik = async (req, res) => {
     }
     res.json({ success: true, nextNik: employeeCode });
   } catch (err) {
+    if (err.code === 'P2002') {
+      const target = Array.isArray(err.meta?.target) ? err.meta.target.join(', ') : (err.meta?.target || 'data');
+      return res.status(400).json({ success: false, message: `Data duplikat pada kolom (${target}). Gunakan nilai lain.` });
+    }
     handleControllerError(res, err, 'employeeController');
   }
 };
@@ -1518,6 +1612,10 @@ const batchUpdateSalaryCategory = async (req, res) => {
       data: result 
     });
   } catch (err) {
+    if (err.code === 'P2002') {
+      const target = Array.isArray(err.meta?.target) ? err.meta.target.join(', ') : (err.meta?.target || 'data');
+      return res.status(400).json({ success: false, message: `Data duplikat pada kolom (${target}). Gunakan nilai lain.` });
+    }
     handleControllerError(res, err, 'employeeController');
   }
 };

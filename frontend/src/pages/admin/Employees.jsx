@@ -339,7 +339,20 @@ const Employees = ({ isReadOnly = false }) => {
     }
 
     if (newEmployee.dbId) {
-      const { originalEmployeeCode, originalFingerPrintId, ...payload } = newEmployee;
+      const {
+        originalEmployeeCode,
+        originalFingerPrintId,
+        salary: _salary,
+        department: _department,
+        shift: _shift,
+        faceEmbeddingV2: _faceEmbeddingV2,
+        faceSamples: _faceSamples,
+        faceIdDisplay: _faceIdDisplay,
+        dailyRate: _dailyRate,
+        dbId: _dbId,
+        id: _id,
+        ...payload
+      } = newEmployee;
       const newCode = (payload.employeeCode || '').toString().trim();
       const oldCode = (originalEmployeeCode || '').toString().trim();
       const newFinger = (payload.fingerPrintId || '').toString().trim();
