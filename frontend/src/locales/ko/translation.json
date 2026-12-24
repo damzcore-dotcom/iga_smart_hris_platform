@@ -126,7 +126,11 @@
     "closePreview": "미리보기 닫기",
     "retry": "다시 시도",
     "exportPdf": "PDF 내보내기",
-    "back": "뒤로"
+    "back": "뒤로",
+    "tools": "도구",
+    "moreFilters": "추가 필터",
+    "reset": "초기화",
+    "detail": "상세"
   },
   "navigation": {
     "groups": {
@@ -138,7 +142,8 @@
       "fingerprint": "지문 인식",
       "system": "IT & 시스템",
       "superAdmin": "최고 관리자",
-      "devicesBiometric": "장치 & 생체인식"
+      "devicesBiometric": "장치 & 생체인식",
+      "approvals": "승인 및 요청"
     },
     "dashboard": "대시보드",
     "announcements": "공지사항",
@@ -173,7 +178,8 @@
     "claimApproval": "경비 청구 승인",
     "collapseMenu": "메뉴 패널 접기",
     "sections": {
-      "scheduleLeave": "일정 및 휴가"
+      "scheduleLeave": "일정 및 휴가",
+      "visionCctv": "카메라 및 얼굴"
     },
     "expandMenu": "메뉴 패널 열기",
     "fingerprint": "지문 데이터",
@@ -225,7 +231,8 @@
       "verifying": "신원 확인 중...",
       "tip1": "얼굴을 파란색 프레임 중앙에 맞춰주세요.",
       "tip2": "조명이 충분히 밝고 얼굴이 어둡지 않도록 하세요."
-    }
+    },
+    "securityBadge": "암호화된 세션 및 무차별 대입 공격 보호"
   },
   "dashboard": {
     "title": "커맨드 센터",
@@ -419,7 +426,8 @@
     "terminatedBanner": "퇴사자 데이터를 표시하고 있습니다. 모니터링 페이지에서 근속 기간 분석, 사유별 분류 및 전용 보고서를 다운로드할 수 있습니다.",
     "terminated": {
       "tenure": "근속 기간"
-    }
+    },
+    "importExportMenu": "가져오기 / 내보내기"
   },
   "announcements": {
     "title": "사내 공지사항",
@@ -1611,7 +1619,8 @@
     },
     "searchPinName": "PIN / 이름 검색...",
     "unlinkTooltip": "연동 해제 (기기 지문은 삭제 안 함)",
-    "saveToDeviceAndDb": "기기 및 DB에 저장"
+    "saveToDeviceAndDb": "기기 및 DB에 저장",
+    "conflictBanner": "데이터베이스와 일치하지 않는 PIN 링크 충돌 {{count}}건이 발견되었습니다."
   },
   "users": {
     "title": "사용자 관리",
@@ -1731,7 +1740,8 @@
       "detail": "근태 상세",
       "payroll": "임금 정산",
       "settings": "설정",
-      "finalPayroll": "최종 급여"
+      "finalPayroll": "최종 급여",
+      "targetWork": "목표 및 실적"
     },
     "alerts": {
       "saveSuccess": "일용직 근태가 성공적으로 저장되었습니다!",
@@ -2161,7 +2171,9 @@
         "resetBtn": "초기화",
         "saveBtn": "영역 저장",
         "saveSuccess": "감지 영역 설정이 성공적으로 저장되었습니다!"
-      }
+      },
+      "saveSuccess": "카메라 설정이 저장되었습니다.",
+      "deleteSuccess": "카메라가 삭제되었습니다."
     },
     "location": {
       "title": "지오펜싱 위치 노드",
@@ -2174,12 +2186,16 @@
       "strictDesc": "모든 근태(출퇴근) 처리 시 실제 GPS 물리적 위치 검증을 필수화합니다.",
       "alerts": {
         "deleteConfirm": "이 위치 노드를 영구적으로 삭제하시겠습니까?",
-        "deleted": "위치가 정상적으로 삭제되었습니다",
-        "created": "위치가 성공적으로 생성되었습니다!",
-        "updated": "위치가 성공적으로 변경되었습니다!"
+        "deleted": "위치가 삭제되었습니다.",
+        "created": "위치가 추가되었습니다.",
+        "updated": "위치가 업데이트되었습니다.",
+        "deleteFailed": "위치를 삭제하지 못했습니다.",
+        "saveFailed": "위치를 저장하지 못했습니다."
       },
       "gpsTolerance": "GPS 정확도 허용 오차 (미터)",
-      "gpsToleranceHelp": "GPS 정확도가 낮을 때(예: 브라우저/데스크톱) 반경에 추가됩니다. 최대 추가 값은 이 값입니다."
+      "gpsToleranceHelp": "GPS 정확도가 낮을 때(예: 브라우저/데스크톱) 반경에 추가됩니다. 최대 추가 값은 이 값입니다.",
+      "protocolsHint": "GPS 보안 규칙 변경 사항은 변경 사항 저장 버튼으로 저장됩니다.",
+      "gpsToleranceDesc": "유효 반경 = 반경 + min(정확도 × 60%, 이 값). 모바일 및 서버에 동기화됩니다."
     },
     "shifts": {
       "title": "근무 시간 프로토콜",
@@ -2239,9 +2255,12 @@
         "deleteConfirm": "이 근무 시프트 방침을 삭제하시겠습니까?",
         "deleteConfirmWithEmployees": "경고: 이 시프트는 현재 {{count}}명의 직원이 사용 중입니다. 삭제하면 해당 {{count}}명의 시프트 배정이 해제됩니다. 계속하시겠습니까?",
         "deleteFailed": "시프트 삭제에 실패했습니다.",
-        "deleted": "시프트가 성공적으로 삭제되었습니다!",
-        "created": "시프트가 성공적으로 생성되었습니다!",
-        "updated": "시프트가 성공적으로 업데이트되었습니다!"
+        "deleted": "근무조가 삭제되었습니다.",
+        "created": "근무조가 생성되었습니다.",
+        "updated": "근무조가 업데이트되었습니다.",
+        "saveFailed": "근무조를 저장하지 못했습니다.",
+        "assignSuccess": "선택한 부서에 근무조가 적용되었습니다.",
+        "assignFailed": "부서에 근무조를 적용하지 못했습니다."
       },
       "applyToDept": "부서에 적용",
       "attWindow": "출퇴근 허용 시간 및 중복 방지 규칙",
@@ -2255,7 +2274,8 @@
       "selectDeptSection": "부서 / 파트 선택",
       "viaShift": "교대 설정",
       "workHoursDetail": "교대 근무시간 상세",
-      "applyModalTitle": "부서에 교대 적용"
+      "applyModalTitle": "부서에 교대 적용",
+      "applyNote": "*선택한 부서의 직원은 이 근무조로 변경됩니다."
     },
     "penaltySettings": {
       "title": "벌칙 및 지각 규정",
@@ -2409,7 +2429,11 @@
       "tooltipLabelHoliday": "휴무",
       "tooltipLabelWorkday": "의무 근무",
       "tooltipLabelWeekend": "주말",
-      "tooltipLabelNormal": "정상 근무일"
+      "tooltipLabelNormal": "정상 근무일",
+      "saveSuccess": "캘린더 항목이 저장되었습니다.",
+      "saveFailed": "캘린더 항목을 저장하지 못했습니다.",
+      "deleteSuccess": "캘린더 예외가 삭제되었습니다.",
+      "deleteFailed": "캘린더 항목을 삭제하지 못했습니다."
     },
     "slipBuilder": {
       "title": "비주얼 설정",
@@ -2541,7 +2565,24 @@
       "requireCheckoutDesc": "사원은 퇴근 시에도 사업장 반경 내에 있어야 합니다",
       "requireCheckoutTitle": "퇴근 시 지오펜싱 필수"
     },
-    "payrollCutoffPlaceholder": "예: 25 (월말인 경우 0)"
+    "payrollCutoffPlaceholder": "예: 25 (월말인 경우 0)",
+    "sections": {
+      "general": "일반 및 테마",
+      "attendance": "근태 및 일정",
+      "security": "장치 및 보안",
+      "templates": "문서 템플릿",
+      "biometrics": "생체 인식 및 카메라",
+      "system": "권한 및 라이선스"
+    },
+    "saveSuccess": "설정이 저장되었습니다.",
+    "saveFailed": "설정을 저장하지 못했습니다.",
+    "noChanges": "저장할 변경 사항이 없습니다.",
+    "selectMenuMobile": "설정 메뉴 선택",
+    "searchMenuPlaceholder": "메뉴 검색...",
+    "unsavedDot": "저장되지 않은 변경 사항",
+    "noMenuFound": "일치하는 메뉴가 없습니다",
+    "autoAppliedTag": "즉시 적용됨",
+    "unsavedBanner": "저장되지 않은 설정 변경 {{count}}건"
   },
   "deviceSettings": {
     "hardwareIntegration": "하드웨어 연동",
@@ -2647,7 +2688,8 @@
       "lastSync": "최근 동기화"
     },
     "saveAndSyncEmp": "저장 및 사원 동기화",
-    "runEmpSync": "사원 동기화 실행"
+    "runEmpSync": "사원 동기화 실행",
+    "fetchShort": "가져오기"
   },
   "attendancePage": {
     "title": "근태 보관소",
@@ -3058,7 +3100,8 @@
     "modeManual": "수동",
     "modeAutoHigh": "자동 ↑ (높을수록 우수)",
     "modeAutoLow": "자동 ↓ (낮을수록 우수)",
-    "exportPdfFailed": "KPI 보고서 PDF 내보내기에 실패했습니다."
+    "exportPdfFailed": "KPI 보고서 PDF 내보내기에 실패했습니다.",
+    "reapplyAutoScore": "다시 적용"
   },
   "employee": {
     "home": "홈",

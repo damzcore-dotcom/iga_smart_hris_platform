@@ -126,7 +126,11 @@
     "closePreview": "关闭预览",
     "retry": "重试",
     "exportPdf": "导出 PDF",
-    "back": "返回"
+    "back": "返回",
+    "tools": "工具",
+    "moreFilters": "更多筛选",
+    "reset": "重置",
+    "detail": "详情"
   },
   "navigation": {
     "groups": {
@@ -138,7 +142,8 @@
       "fingerprint": "指纹设备",
       "system": "系统设置",
       "superAdmin": "超级管理员",
-      "devicesBiometric": "设备与生物识别"
+      "devicesBiometric": "设备与生物识别",
+      "approvals": "审批与申请"
     },
     "dashboard": "仪表板",
     "announcements": "公告通知",
@@ -173,7 +178,8 @@
     "claimApproval": "报销申请审批",
     "collapseMenu": "收起菜单面板",
     "sections": {
-      "scheduleLeave": "排班与休假"
+      "scheduleLeave": "排班与休假",
+      "visionCctv": "监控与人脸"
     },
     "expandMenu": "展开菜单面板",
     "fingerprint": "指纹数据",
@@ -225,7 +231,8 @@
       "verifying": "正在验证身份...",
       "tip1": "请将面部置于蓝色框正中央。",
       "tip2": "请确保光线充足，面部清晰不过暗。"
-    }
+    },
+    "securityBadge": "加密会话与防暴力破解保护"
   },
   "dashboard": {
     "title": "控制中心",
@@ -419,7 +426,8 @@
     "terminatedBanner": "当前显示已离职员工数据。您可以在离职监控页面查看司龄分析、离职原因分类或下载专项报表。",
     "terminated": {
       "tenure": "在职时长"
-    }
+    },
+    "importExportMenu": "导入 / 导出"
   },
   "announcements": {
     "title": "新闻与公告",
@@ -1611,7 +1619,8 @@
     },
     "searchPinName": "搜索 PIN / 姓名...",
     "unlinkTooltip": "解除关联（不删除设备上的指纹）",
-    "saveToDeviceAndDb": "保存至设备与数据库"
+    "saveToDeviceAndDb": "保存至设备与数据库",
+    "conflictBanner": "发现 {{count}} 条与数据库不匹配的 PIN 链接冲突。"
   },
   "users": {
     "title": "用户管理",
@@ -1731,7 +1740,8 @@
       "detail": "考勤详情",
       "payroll": "工资汇总",
       "settings": "设置",
-      "finalPayroll": "最终工资"
+      "finalPayroll": "最终工资",
+      "targetWork": "目标与产出"
     },
     "alerts": {
       "saveSuccess": "日薪工考勤保存成功！",
@@ -2161,7 +2171,9 @@
         "resetBtn": "重置",
         "saveBtn": "保存区域",
         "saveSuccess": "人脸检测区域配置保存成功！"
-      }
+      },
+      "saveSuccess": "摄像头配置已成功保存。",
+      "deleteSuccess": "摄像头已成功删除。"
     },
     "location": {
       "title": "地理围栏节点",
@@ -2174,12 +2186,16 @@
       "strictDesc": "强制对所有签到/签退事件执行物理 GPS 位置要求。",
       "alerts": {
         "deleteConfirm": "确定要删除此地点节点吗？",
-        "deleted": "地点成功删除",
-        "created": "地点创建成功！",
-        "updated": "地点成功更新！"
+        "deleted": "位置已成功删除。",
+        "created": "位置已成功添加。",
+        "updated": "位置已成功更新。",
+        "deleteFailed": "删除位置失败。",
+        "saveFailed": "保存位置失败。"
       },
       "gpsTolerance": "GPS 精度容差（米）",
-      "gpsToleranceHelp": "当 GPS 精度较低（如浏览器/桌面端）时追加至半径，最大追加值等于此数值。"
+      "gpsToleranceHelp": "当 GPS 精度较低（如浏览器/桌面端）时追加至半径，最大追加值等于此数值。",
+      "protocolsHint": "GPS 协议更改需点击“保存更改”按钮保存。",
+      "gpsToleranceDesc": "有效半径 = 半径 + min(精度 × 60%, 该值)。手机端与服务器保持同步。"
     },
     "shifts": {
       "title": "考勤时间规则",
@@ -2239,9 +2255,12 @@
         "deleteConfirm": "确定要永久删除此班次方案吗？",
         "deleteConfirmWithEmployees": "警告：此班次目前仍有 {{count}} 名员工在使用。删除后，这 {{count}} 名员工的班次分配将被取消。是否继续？",
         "deleteFailed": "删除班次失败。",
-        "deleted": "班次已删除！",
-        "created": "班次创建成功！",
-        "updated": "班次成功更新！"
+        "deleted": "班次已删除。",
+        "created": "班次创建成功。",
+        "updated": "班次更新成功。",
+        "saveFailed": "保存班次失败。",
+        "assignSuccess": "已成功将班次应用于所选部门。",
+        "assignFailed": "将班次应用于部门失败。"
       },
       "applyToDept": "应用到部门",
       "attWindow": "考勤打卡窗口与防重规则",
@@ -2255,7 +2274,8 @@
       "selectDeptSection": "选择部门 / 班组",
       "viaShift": "按班次",
       "workHoursDetail": "班次工时详情",
-      "applyModalTitle": "将班次应用到部门"
+      "applyModalTitle": "将班次应用到部门",
+      "applyNote": "*所选部门的员工将被重新分配到此班次。"
     },
     "penaltySettings": {
       "title": "处罚与迟到规则",
@@ -2409,7 +2429,11 @@
       "tooltipLabelHoliday": "放假",
       "tooltipLabelWorkday": "必须上班",
       "tooltipLabelWeekend": "周末",
-      "tooltipLabelNormal": "正常工作日"
+      "tooltipLabelNormal": "正常工作日",
+      "saveSuccess": "日历条目已成功保存。",
+      "saveFailed": "保存日历条目失败。",
+      "deleteSuccess": "日历例外已删除。",
+      "deleteFailed": "删除日历条目失败。"
     },
     "slipBuilder": {
       "title": "视觉配置",
@@ -2541,7 +2565,24 @@
       "requireCheckoutDesc": "员工下班打卡时也必须在厂区电子围栏范围内",
       "requireCheckoutTitle": "下班打卡强制地理围栏"
     },
-    "payrollCutoffPlaceholder": "例如：25（月底请填 0）"
+    "payrollCutoffPlaceholder": "例如：25（月底请填 0）",
+    "sections": {
+      "general": "常规与外观",
+      "attendance": "考勤与排班",
+      "security": "设备与安全",
+      "templates": "文档模板",
+      "biometrics": "生物识别与摄像头",
+      "system": "权限与许可证"
+    },
+    "saveSuccess": "设置已成功保存。",
+    "saveFailed": "保存设置失败。",
+    "noChanges": "没有需要保存的更改。",
+    "selectMenuMobile": "选择设置菜单",
+    "searchMenuPlaceholder": "搜索菜单...",
+    "unsavedDot": "有未保存的更改",
+    "noMenuFound": "未找到匹配的菜单",
+    "autoAppliedTag": "即时生效",
+    "unsavedBanner": "有 {{count}} 项设置更改尚未保存"
   },
   "deviceSettings": {
     "hardwareIntegration": "硬件集成",
@@ -2647,7 +2688,8 @@
       "lastSync": "上次同步"
     },
     "saveAndSyncEmp": "保存并同步员工",
-    "runEmpSync": "执行员工同步"
+    "runEmpSync": "执行员工同步",
+    "fetchShort": "拉取"
   },
   "attendancePage": {
     "title": "考勤归档",
@@ -3058,7 +3100,8 @@
     "modeManual": "手动",
     "modeAutoHigh": "自动 ↑（越高越好）",
     "modeAutoLow": "自动 ↓（越低越好）",
-    "exportPdfFailed": "导出 KPI 评估报告 PDF 失败。"
+    "exportPdfFailed": "导出 KPI 评估报告 PDF 失败。",
+    "reapplyAutoScore": "重新应用"
   },
   "employee": {
     "home": "首页",

@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
@@ -172,6 +173,11 @@ const SortIcon = ({ column, sortBy, order }) => {
 
 const DirectorAttendance = () => {
   const { t, i18n } = useTranslation();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const initialSearch = location.state?.search || searchParams.get('search') || '';
+  const initialPeriodParam = searchParams.get('period');
+  const initialPeriod = initialPeriodParam === 'This Month' ? 'month' : initialPeriodParam === 'This Week' ? 'week' : 'today';
   const lang = i18n.language || 'id';
   const isIndo = lang.startsWith('id');
   const isKo = lang.startsWith('ko');
@@ -203,18 +209,24 @@ const DirectorAttendance = () => {
 
   const [appliedFilters, setAppliedFilters] = useState({
     page: 1,
-    period: 'today',
+    period: initialPeriod,
     startDate: '',
     endDate: '',
     dept: '',
     section: '',
     position: '',
     status: '',
-    search: '',
+    search: initialSearch,
     limit: 50,
     sortBy: 'date',
     order: 'desc'
   });
+
+  useEffect(() => {
+    if (location.state?.search) {
+      setAppliedFilters((prev) => ({ ...prev, search: location.state.search, page: 1 }));
+    }
+  }, [location.state?.search]);
 
   const { data, isLoading, refetch } = useQuery({
     queryKey: ['director-attendance', appliedFilters],
@@ -585,11 +597,14 @@ const DirectorAttendance = () => {
             {/* Widget 3: Anomalies Alert Card */}
             <div className={`p-6 rounded-2xl border flex items-center justify-between gap-6 hover:shadow-md transition-all ${
               records.filter(isAnomaly).length > 0 
-                ? 'bg-amber-50/50 border-amber-200 animate-pulse' 
+                ? 'bg-amber-50/50 border-amber-200' 
                 : 'bg-card border-border'
             }`}>
               <div className="space-y-2">
-                <span className="text-[10px] font-bold text-foreground/50 uppercase tracking-widest block">{t('attendancePage.anomalies')}</span>
+                <span className="text-[10px] font-bold text-foreground/50 uppercase tracking-widest flex items-center gap-1.5">
+                  {records.filter(isAnomaly).length > 0 && <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />}
+                  {t('attendancePage.anomalies')}
+                </span>
                 <p className="text-3xl font-black text-foreground tracking-tight mt-1">
                   {records.filter(isAnomaly).length} {t('attendancePage.records', { count: records.filter(isAnomaly).length })}
                 </p>
@@ -622,28 +637,39 @@ const DirectorAttendance = () => {
               const isActive = 
                 (item.key === 'Total Data' && !appliedFilters.status) ||
                 (item.key === 'Hadir' && appliedFilters.status === 'PRESENT') ||
-                ((item.key === 'Terlambat' || item.key === 'Total Terlambat') && appliedFilters.status === 'LATE') ||
+                ((item.key === 'Terlambat' || item.key === 'Total Terlambat') && (appliedFilters.status === 'LATE' || appliedFilters.status === 'LATE,MANGKIR')) ||
                 (item.key === 'Pulang Cepat' && appliedFilters.status === 'EARLY_DEPARTURE') ||
                 (item.key === 'Mangkir' && appliedFilters.status === 'MANGKIR') ||
                 (item.key === 'Alpa' && appliedFilters.status === 'ABSENT') ||
                 (item.key === 'Lainnya' && (appliedFilters.status === 'SAKIT,IZIN,CUTI,HOLIDAY' || appliedFilters.status === 'HOLIDAY'));
 
+              const kpiToneMap = {
+                blue: { box: 'bg-blue-50 border-blue-100', icon: 'text-blue-600' },
+                emerald: { box: 'bg-emerald-50 border-emerald-100', icon: 'text-emerald-600' },
+                amber: { box: 'bg-amber-50 border-amber-100', icon: 'text-amber-600' },
+                purple: { box: 'bg-purple-50 border-purple-100', icon: 'text-purple-600' },
+                rose: { box: 'bg-rose-50 border-rose-100', icon: 'text-rose-600' },
+                red: { box: 'bg-rose-50 border-rose-100', icon: 'text-rose-600' },
+                slate: { box: 'bg-secondary border-border', icon: 'text-foreground/70' },
+              };
+              const tone = kpiToneMap[item.color] || kpiToneMap.slate;
+
               return (
                 <div 
                   key={item.key} 
                   onClick={() => handleCardClick(item.key)}
-                  className={`bg-card p-4 rounded-2xl border shadow-sm flex flex-col gap-3 hover:shadow-md hover:border-blue-300 hover:-translate-y-0.5 cursor-pointer active:scale-95 transition-all duration-200 group ${
+                  className={`bg-card p-4 rounded-2xl border shadow-2xs flex flex-col gap-3 hover:shadow-sm hover:border-primary/40 hover:-translate-y-0.5 cursor-pointer active:scale-95 transition-all duration-200 group ${
                     isActive 
-                      ? 'ring-2 ring-blue-500/50 border-blue-400 bg-blue-50/10' 
+                      ? 'ring-2 ring-primary/35 border-primary bg-primary-soft/20' 
                       : 'border-border'
                   }`}
                 >
                   <div className="flex justify-between items-start">
-                    <div className={`w-8 h-8 rounded-xl bg-${item.color}-50 flex items-center justify-center border border-${item.color}-100 transition-transform group-hover:scale-110 group-hover:-rotate-3`}>
-                      <item.icon className={`w-4 h-4 text-${item.color}-600`} />
+                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center border ${tone.box}`}>
+                      <item.icon className={`w-4 h-4 ${tone.icon}`} />
                     </div>
                     {isActive && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-ping shadow-[0_0_5px_rgba(37,99,235,0.5)]" />
+                      <span className="w-2 h-2 rounded-full bg-primary" />
                     )}
                   </div>
                   <div>
@@ -727,7 +753,7 @@ const DirectorAttendance = () => {
           </button>
         </div>
 
-        <div className="px-6 py-4 border-b border-border flex items-center justify-between bg-secondary">
+        <div className="px-5 py-3 border-b border-border flex flex-wrap items-center justify-between gap-3 bg-secondary/70">
           <p className="text-xs font-semibold text-foreground/70">
             {activeViewTab === 'DETAIL' ? (
               <>
@@ -739,53 +765,64 @@ const DirectorAttendance = () => {
               </>
             )}
           </p>
-          <div className="flex gap-2">
-            <button
-              onClick={() => setShowOnlyAnomalies(false)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                !showOnlyAnomalies 
-                  ? 'bg-blue-600 text-white shadow-sm' 
-                  : 'bg-card text-foreground/70 hover:text-foreground border border-border'
-              }`}
-            >
-              {t('attendancePage.semua')}
-            </button>
-            <button
-              onClick={() => setShowOnlyAnomalies(true)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-                showOnlyAnomalies 
-                  ? 'bg-amber-600 text-white shadow-sm' 
-                  : 'bg-card text-foreground/70 hover:text-foreground border border-border'
-              }`}
-            >
-              <AlertCircle className="w-3.5 h-3.5" />
-              {t('attendancePage.hanyaAnomali')}
-            </button>
-          </div>
-          <div className="flex gap-2">
-            <button 
-              disabled={appliedFilters.page <= 1} 
-              onClick={() => setAppliedFilters(prev => ({ ...prev, page: prev.page - 1 }))}
-              className="w-8 h-8 flex items-center justify-center rounded-lg bg-card border border-border text-foreground/50 disabled:opacity-20 hover:bg-secondary transition-all shadow-sm active:scale-90"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <button 
-              disabled={appliedFilters.page >= totalPages} 
-              onClick={() => setAppliedFilters(prev => ({ ...prev, page: prev.page + 1 }))}
-              className="w-8 h-8 flex items-center justify-center rounded-lg bg-card border border-border text-foreground/50 disabled:opacity-20 hover:bg-secondary transition-all shadow-sm active:scale-90"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
+          {activeViewTab === 'DETAIL' && (
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="inline-flex bg-card p-0.5 rounded-xl border border-border">
+                <button
+                  type="button"
+                  onClick={() => setShowOnlyAnomalies(false)}
+                  className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                    !showOnlyAnomalies
+                      ? 'bg-primary text-primary-foreground shadow-2xs'
+                      : 'text-foreground/70 hover:text-foreground'
+                  }`}
+                >
+                  {t('attendancePage.semua')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowOnlyAnomalies(true)}
+                  className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all inline-flex items-center gap-1 cursor-pointer ${
+                    showOnlyAnomalies
+                      ? 'bg-amber-600 text-white shadow-2xs'
+                      : 'text-foreground/70 hover:text-foreground'
+                  }`}
+                >
+                  <AlertCircle className="w-3.5 h-3.5" />
+                  {t('attendancePage.hanyaAnomali')}
+                </button>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[11px] font-semibold text-foreground/65 mr-1">
+                  {t('attendancePage.page', 'Hal')} {appliedFilters.page} / {totalPages || 1}
+                </span>
+                <button
+                  type="button"
+                  disabled={appliedFilters.page <= 1}
+                  onClick={() => setAppliedFilters(prev => ({ ...prev, page: prev.page - 1 }))}
+                  className="w-8 h-8 flex items-center justify-center rounded-lg bg-card border border-border text-foreground/70 disabled:opacity-35 hover:bg-secondary transition-all cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  disabled={appliedFilters.page >= totalPages}
+                  onClick={() => setAppliedFilters(prev => ({ ...prev, page: prev.page + 1 }))}
+                  className="w-8 h-8 flex items-center justify-center rounded-lg bg-card border border-border text-foreground/70 disabled:opacity-35 hover:bg-secondary transition-all cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         {activeViewTab === 'DETAIL' ? (
-          <div className="overflow-x-auto max-h-[800px] custom-scrollbar">
+          <div className="overflow-x-auto max-h-[68vh] custom-scrollbar">
             <table className="w-full text-left whitespace-nowrap border-separate border-spacing-0">
-              <thead className="sticky top-0 z-40 bg-secondary">
+              <thead className="sticky top-0 z-20 bg-secondary">
                 <tr className="bg-secondary border-b border-border">
-                  <th className="px-6 py-3 md:sticky left-0 top-0 z-50 bg-secondary border-b border-border border-r border-border shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)]">
+                  <th className="px-6 py-3 md:sticky left-0 top-0 z-30 bg-secondary border-b border-border border-r border-border shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)]">
                     <button onClick={() => handleSort('name')} className="flex items-center gap-2 group/btn">
                       <span className="text-[10px] font-bold text-foreground/70 uppercase tracking-widest">{t('attendancePage.employeeName')}</span>
                       <SortIcon column="name" sortBy={appliedFilters.sortBy} order={appliedFilters.order} />
@@ -1126,11 +1163,13 @@ const FilterBar = ({ onApply, isLoading, currentSearch, currentStatus }) => {
 
   const masterOptions = optionsData?.data || { departments: [], sections: [], positions: [], statuses: [] };
 
-  const handleApply = () => {
-    const periodMap = { 'Today': 'today', 'This Week': 'week', 'This Month': 'month', 'Custom': 'custom' };
+  const periodMap = { 'Today': 'today', 'This Week': 'week', 'This Month': 'month', 'Custom': 'custom' };
+
+  const handleApply = (overridePeriod) => {
+    const targetPeriod = overridePeriod || filterDate;
     onApply({
       page: 1,
-      period: periodMap[filterDate],
+      period: periodMap[targetPeriod] || 'today',
       startDate: customStart,
       endDate: customEnd,
       dept: filterDept,
@@ -1141,63 +1180,91 @@ const FilterBar = ({ onApply, isLoading, currentSearch, currentStatus }) => {
     });
   };
 
-  return (
-    <div className="bg-card p-6 border border-border shadow-sm rounded-2xl">
-      <div className="space-y-6">
-        <div className="flex flex-col lg:flex-row lg:items-center gap-6">
-          <div className="flex items-center gap-3 min-w-max">
-            <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center">
-              <Calendar className="w-4 h-4 text-blue-600" />
-            </div>
-            <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">{t('attendancePage.temporalScope')}</label>
-          </div>
-          <div className="flex flex-wrap bg-secondary p-1 rounded-xl border border-border gap-1">
-            {['Today', 'This Week', 'This Month', 'Custom'].map((period) => (
-              <button
-                key={period}
-                onClick={() => setFilterDate(period)}
-                className={`px-5 py-2 rounded-lg text-xs font-bold transition-all uppercase tracking-wider ${
-                  filterDate === period 
-                    ? 'bg-card text-blue-600 shadow-sm border border-border relative z-10' 
-                    : 'text-foreground/70 hover:text-foreground'
-                }`}
-              >
-                {period === 'Today' ? t('attendancePage.today') : period === 'This Week' ? t('attendancePage.week') : period === 'This Month' ? t('attendancePage.month') : t('attendancePage.manual')}
-              </button>
-            ))}
-          </div>
+  const handleReset = () => {
+    setFilterDate('Today');
+    setCustomStart('');
+    setCustomEnd('');
+    setFilterDept('');
+    setFilterSection('');
+    setFilterPosition('');
+    setFilterStatus('');
+    setSearchQuery('');
+    onApply({
+      page: 1,
+      period: 'today',
+      startDate: '',
+      endDate: '',
+      dept: '',
+      section: '',
+      position: '',
+      status: '',
+      search: ''
+    });
+  };
 
-          {filterDate === 'Custom' && (
-            <div className="flex items-center gap-3 animate-in slide-in-from-left-4 duration-500">
-              <input 
-                type="date" 
-                value={customStart}
-                onChange={(e) => setCustomStart(e.target.value)}
-                className="bg-card border border-border rounded-xl px-4 py-2.5 text-xs font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 appearance-none shadow-sm"
-              />
-              <ArrowRight className="w-4 h-4 text-foreground/50" />
-              <input 
-                type="date" 
-                value={customEnd}
-                onChange={(e) => setCustomEnd(e.target.value)}
-                className="bg-card border border-border rounded-xl px-4 py-2.5 text-xs font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 appearance-none shadow-sm"
-              />
+  return (
+    <div className="bg-card p-4 border border-border shadow-2xs rounded-2xl">
+      <div className="space-y-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex items-center gap-2 min-w-max">
+              <div className="w-7 h-7 rounded-lg bg-primary-soft flex items-center justify-center">
+                <Calendar className="w-3.5 h-3.5 text-primary" />
+              </div>
+              <label className="text-[10px] font-bold text-foreground/65 uppercase tracking-wider">{t('attendancePage.temporalScope')}</label>
             </div>
-          )}
+            <div className="flex flex-wrap bg-secondary p-1 rounded-xl border border-border gap-1">
+              {['Today', 'This Week', 'This Month', 'Custom'].map((period) => (
+                <button
+                  key={period}
+                  type="button"
+                  onClick={() => {
+                    setFilterDate(period);
+                    if (period !== 'Custom') handleApply(period);
+                  }}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                    filterDate === period 
+                      ? 'bg-card text-primary shadow-2xs border border-border/80' 
+                      : 'text-foreground/65 hover:text-foreground'
+                  }`}
+                >
+                  {period === 'Today' ? t('attendancePage.today') : period === 'This Week' ? t('attendancePage.week') : period === 'This Month' ? t('attendancePage.month') : t('attendancePage.manual')}
+                </button>
+              ))}
+            </div>
+
+            {filterDate === 'Custom' && (
+              <div className="flex items-center gap-2 animate-in slide-in-from-left-4 duration-200">
+                <input 
+                  type="date" 
+                  value={customStart}
+                  onChange={(e) => setCustomStart(e.target.value)}
+                  className="bg-card border border-border rounded-xl px-3 py-1.5 text-xs font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+                <ArrowRight className="w-3.5 h-3.5 text-foreground/45" />
+                <input 
+                  type="date" 
+                  value={customEnd}
+                  onChange={(e) => setCustomEnd(e.target.value)}
+                  className="bg-card border border-border rounded-xl px-3 py-1.5 text-xs font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+            )}
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 items-end bg-secondary p-5 rounded-2xl border border-border">
-          <div className="space-y-2">
-            <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('attendancePage.personnelFilter')}</label>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-3 items-end bg-secondary/50 p-3.5 rounded-xl border border-border">
+          <div className="space-y-1">
+            <label className="text-[10px] font-bold text-foreground/65 uppercase tracking-wider ml-0.5">{t('attendancePage.personnelFilter')}</label>
             <div className="relative group">
-              <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-foreground/50 group-focus-within:text-blue-500 transition-colors" />
+              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-foreground/45 group-focus-within:text-primary transition-colors" />
               <input 
                 type="text" 
                 placeholder={t('attendancePage.idSequence')} 
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleApply()}
-                className="w-full bg-card border border-border rounded-xl pl-11 pr-4 py-3 text-xs font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 placeholder:text-foreground/50 shadow-sm transition-all"
+                className="w-full bg-card border border-border rounded-xl pl-9 pr-3 py-2 text-xs font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-primary placeholder:text-foreground/45"
               />
             </div>
           </div>
@@ -1208,30 +1275,37 @@ const FilterBar = ({ onApply, isLoading, currentSearch, currentStatus }) => {
             { label: t('attendancePage.position'), val: filterPosition, setter: setFilterPosition, opts: (masterOptions.positions || []).map(p => ({ v: p, l: p })) },
             { label: t('attendancePage.status'), val: filterStatus, setter: setFilterStatus, opts: (masterOptions.statuses || []).map(s => ({ v: s, l: translateStatus(s, i18n.language) })) }
           ].map((field, idx) => (
-            <div key={idx} className="space-y-2">
-              <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{field.label}</label>
-              <div className="relative">
-                <select 
-                  value={field.val}
-                  onChange={(e) => { field.setter(e.target.value); field.onChg?.(); }}
-                  className="w-full bg-card border border-border rounded-xl pl-4 pr-10 py-3 text-[10px] font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer appearance-none uppercase tracking-wider shadow-sm truncate transition-all"
-                >
-                  <option value="">{t('attendancePage.globalArchive')}</option>
-                  {field.opts.map((o, i) => <option key={i} value={o.v}>{o.l}</option>)}
-                </select>
-                <Filter className="w-3.5 h-3.5 text-foreground/50 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-              </div>
+            <div key={idx} className="space-y-1">
+              <label className="text-[10px] font-bold text-foreground/65 uppercase tracking-wider ml-0.5">{field.label}</label>
+              <select 
+                value={field.val}
+                onChange={(e) => { field.setter(e.target.value); field.onChg?.(); }}
+                className="w-full bg-card border border-border rounded-xl px-3 py-2 text-xs font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer truncate"
+              >
+                <option value="">{t('attendancePage.globalArchive')}</option>
+                {field.opts.map((o, i) => <option key={i} value={o.v}>{o.l}</option>)}
+              </select>
             </div>
           ))}
 
-          <button 
-            onClick={handleApply}
-            disabled={isLoading}
-            className="bg-blue-600 hover:bg-blue-700 text-white h-[45px] rounded-xl text-[10px] font-black uppercase tracking-widest transition-all shadow-md active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2"
-          >
-            {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
-            {t('attendancePage.commitFilters')}
-          </button>
+          <div className="flex items-center gap-2">
+            <button 
+              type="button"
+              onClick={() => handleApply()}
+              disabled={isLoading}
+              className="flex-1 bg-primary hover:bg-primary-dark text-primary-foreground h-[36px] px-3 rounded-xl text-xs font-bold transition-all shadow-2xs active:scale-95 disabled:opacity-50 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              {isLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+              <span className="truncate">{t('attendancePage.commitFilters')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleReset}
+              className="h-[36px] px-3 rounded-xl border border-border bg-card hover:bg-secondary text-foreground/75 hover:text-foreground text-xs font-semibold transition-colors cursor-pointer shrink-0"
+            >
+              {t('common.reset', 'Reset')}
+            </button>
+          </div>
         </div>
       </div>
     </div>

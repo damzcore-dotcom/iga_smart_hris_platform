@@ -729,68 +729,67 @@ const AdminDashboard = () => {
   };
 
   return (
-    <div className="space-y-8 pb-12 animate-in fade-in duration-700 min-h-screen">
-      {/* 1. Page Header with Glassmorphism */}
-      <div className="relative rounded-3xl bg-primary-light/10 border border-primary-light/70 p-8 xl:p-10 overflow-hidden shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
-        {/* Soft warm glow accents */}
-        <div className="absolute top-0 right-0 -translate-y-12 translate-x-1/3 w-[600px] h-[600px] bg-primary/10 rounded-full blur-[80px] pointer-events-none animate-pulse"></div>
-        <div className="absolute bottom-0 left-0 translate-y-1/2 -translate-x-1/4 w-[400px] h-[400px] bg-primary-light/15 rounded-full blur-[60px] pointer-events-none"></div>
+    <div className="space-y-6 pb-10 animate-in fade-in duration-500 min-h-screen">
+      {/* 1. Compact Hero Header */}
+      <div className="relative rounded-2xl bg-primary-light/10 border border-primary-light/60 p-5 xl:p-6 overflow-hidden shadow-xs">
+        <div className="absolute top-0 right-0 -translate-y-12 translate-x-1/3 w-[420px] h-[420px] bg-primary/10 rounded-full blur-[70px] pointer-events-none"></div>
 
-        <div className="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-8">
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="px-3 py-1 rounded-full bg-card border border-stone-200/80 text-[10px] font-bold text-stone-600 uppercase tracking-widest flex items-center gap-2 shadow-sm">
-                <div className={`w-2 h-2 rounded-full ${aiStatus?.status === 'ok' ? 'bg-emerald-500 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.6)]' : 'bg-rose-500'}`} />
+        <div className="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-5">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="px-2.5 py-1 rounded-full bg-card border border-border text-[10px] font-bold text-foreground/75 uppercase tracking-wider flex items-center gap-1.5">
+                <div className={`w-2 h-2 rounded-full ${aiStatus?.status === 'ok' ? 'bg-emerald-500' : 'bg-rose-500'}`} />
                 {t('dashboard.header.aiEngine')}: {aiStatus?.status === 'ok' ? t('common.online') : t('common.offline')}
               </div>
-              <div className="px-3 py-1 rounded-full bg-card border border-stone-200/80 text-[10px] font-bold text-stone-600 uppercase tracking-widest flex items-center gap-2 shadow-sm">
-                <Video className="w-3.5 h-3.5 text-primary" />
+              <div className="px-2.5 py-1 rounded-full bg-card border border-border text-[10px] font-bold text-foreground/75 uppercase tracking-wider flex items-center gap-1.5">
+                <Video className="w-3 h-3 text-primary" />
                 {t('dashboard.header.cctv')}: {cameras.filter(c => c.active).length}/{cameras.length} {t('common.online')}
               </div>
-              <div className="px-3 py-1 rounded-full bg-card border border-stone-200/80 text-[10px] font-bold text-stone-600 uppercase tracking-widest flex items-center gap-2 shadow-sm">
-                <Clock className="w-3.5 h-3.5 text-primary" />
+              <div className="px-2.5 py-1 rounded-full bg-card border border-border text-[10px] font-bold text-foreground/75 uppercase tracking-wider flex items-center gap-1.5">
+                <Clock className="w-3 h-3 text-primary" />
                 {t('dashboard.header.fingerprint')}: {devices.length} {t('dashboard.header.devices')}
               </div>
-              <div className="px-3 py-1 rounded-full bg-stone-100/70 border border-stone-200/60 text-[10px] font-bold text-stone-500 uppercase tracking-widest">
+              <div className="px-2.5 py-1 rounded-full bg-secondary border border-border text-[10px] font-bold text-foreground/60 uppercase tracking-wider">
                 {time.toLocaleDateString(i18n.language || 'en-US', { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' })}
               </div>
             </div>
 
-            <div className="flex items-baseline gap-4">
-              <h1 className="text-4xl xl:text-5xl font-extrabold text-primary-dark tracking-tight">
+            <div className="flex flex-wrap items-baseline gap-3">
+              <h1 className="text-2xl xl:text-3xl font-extrabold text-foreground tracking-tight">
                 {t('dashboard.title')}
               </h1>
-              <span className="text-2xl font-light text-stone-400">
+              <span className="text-lg font-medium text-foreground/45 tabular-nums">
                 {time.toLocaleTimeString(i18n.language || 'en-US', { hour12: false })}
               </span>
             </div>
-            <p className="text-stone-500 font-medium max-w-xl">
+            <p className="text-xs text-foreground/60 font-medium max-w-xl">
               {t('common.dashboardDesc')}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <button
+              type="button"
               onClick={() => navigate('/admin/cameras')}
-              className="flex items-center justify-center gap-2 bg-card hover:bg-stone-50 border border-stone-200 text-stone-700 px-5 py-3 rounded-2xl text-sm font-semibold transition-all shadow-sm active:scale-95 group cursor-pointer"
+              className="flex items-center justify-center gap-2 bg-card hover:bg-secondary border border-border text-foreground px-4 py-2.5 rounded-xl text-xs font-semibold transition-all shadow-2xs active:scale-95 cursor-pointer"
             >
-              <Video className="w-5 h-5 text-primary transition-colors" /> {t('common.liveCctv')}
+              <Video className="w-4 h-4 text-primary" /> {t('common.liveCctv')}
             </button>
             <button
+              type="button"
               onClick={handleDownloadReport}
               disabled={isGeneratingReport}
-              className="flex items-center justify-center gap-2 bg-primary hover:bg-primary-dark text-white px-5 py-3 rounded-2xl text-sm font-bold transition-all shadow-lg shadow-primary/20 active:scale-95 group cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+              className="flex items-center justify-center gap-2 bg-primary hover:bg-primary-dark text-primary-foreground px-4 py-2.5 rounded-xl text-xs font-bold transition-all shadow-sm active:scale-95 cursor-pointer disabled:opacity-60 disabled:cursor-wait"
             >
               {isGeneratingReport ? (
-                <Loader2 className="w-5 h-5 text-white animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
-                <FileText className="w-5 h-5 text-white group-hover:scale-110 transition-transform" />
+                <FileText className="w-4 h-4" />
               )}
               {isGeneratingReport ? t('common.processing', 'Memproses...') : t('common.generateReport')}
             </button>
           </div>
         </div>
-
       </div>
 
       {/* Contract Expiration Alert Banner */}
@@ -828,10 +827,10 @@ const AdminDashboard = () => {
           </div>
           <button
             type="button"
-            onClick={() => navigate('/admin/employees')}
-            className="bg-primary hover:bg-primary-dark text-white px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all active:scale-95 shrink-0 shadow-lg shadow-primary/20 cursor-pointer"
+            onClick={() => navigate('/admin/contracts')}
+            className="bg-primary hover:bg-primary-dark text-primary-foreground px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all active:scale-95 shrink-0 shadow-sm cursor-pointer"
           >
-            {t('dashboard.contractAlert.manageBtn', 'Kelola Karyawan')}
+            {t('dashboard.contractAlert.manageBtn', 'Kelola Kontrak')}
           </button>
         </div>
       )}
@@ -1019,8 +1018,13 @@ const AdminDashboard = () => {
               <h3 className="font-extrabold text-xl text-foreground tracking-tight">{t('dashboard.charts.heatmap')}</h3>
               <p className="text-[11px] font-bold text-foreground/50 uppercase tracking-widest mt-1">{t('dashboard.charts.cumulativeLoss')}</p>
             </div>
-            <button className="p-2 hover:bg-secondary rounded-xl text-foreground/50 transition-colors">
-              <MoreHorizontal className="w-5 h-5" />
+            <button
+              type="button"
+              onClick={() => navigate('/admin/attendance')}
+              title={t('navigation.attendanceData')}
+              className="px-2.5 py-1.5 hover:bg-secondary border border-border rounded-xl text-[10px] font-bold uppercase tracking-wider text-foreground/70 hover:text-primary transition-colors cursor-pointer"
+            >
+              {t('common.detail', 'Detail')}
             </button>
           </div>
           <div className="h-72 w-full flex items-center justify-center relative z-10">

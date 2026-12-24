@@ -1633,27 +1633,55 @@ const batchUpdateSalaryCategory = async (req, res) => {
 };
 
 /**
+ * Helper scope departemen untuk endpoint ringkasan (Contracts / Training)
+ * agar DIREKTUR & ADMIN melihat semua departemen, sementara MANAGER tetap
+ * dibatasi ke departemen yang dikelolanya (jika tidak manageAllDepts).
+ */
+const resolveSummaryDeptFilter = async (req) => {
+  if (req.user?.role !== 'MANAGER') {
+    return { allowed: true, departmentId: null };
+  }
+  const ma = await prisma.managerAccess.findUnique({ where: { userId: req.user.id } });
+  if (!ma) return { allowed: false, departmentId: null };
+  if (ma.manageAllDepts) return { allowed: true, departmentId: null };
+  if (!ma.managedDeptId) return { allowed: false, departmentId: null };
+  return { allowed: true, departmentId: ma.managedDeptId };
+};
+
+/**
  * GET /api/employees/contracts-summary
  * Daftar karyawan KONTRAK/PKWT (non-terminated) + statistik kontrak, dihitung di server.
  */
 const getContractsSummary = async (req, res) => {
   try {
+    const scope = await resolveSummaryDeptFilter(req);
+    if (!scope.allowed) {
+      return res.json({
+        success: true,
+        data: [],
+        stats: { total: 0, expired: 0, critical: 0, active: 0, unknown: 0 },
+      });
+    }
+
     const { getUTCToday } = require('../utils/dateHelper');
     const { nonBhlWhere } = require('../utils/deviceSync');
+    const whereClause = {
+      status: { in: ['ACTIVE', 'ON_LEAVE'] },
+      terminationDate: null,
+      AND: [
+        nonBhlWhere(),
+        {
+          OR: [
+            { employmentStatus: { contains: 'PKWT', mode: 'insensitive' } },
+            { employmentStatus: { contains: 'KONTRAK', mode: 'insensitive' } },
+          ],
+        },
+      ],
+    };
+    if (scope.departmentId) whereClause.departmentId = scope.departmentId;
+
     const emps = await prisma.employee.findMany({
-      where: {
-        status: 'ACTIVE',
-        terminationDate: null,
-        AND: [
-          nonBhlWhere(),
-          {
-            OR: [
-              { employmentStatus: { contains: 'PKWT', mode: 'insensitive' } },
-              { employmentStatus: { contains: 'KONTRAK', mode: 'insensitive' } },
-            ],
-          },
-        ],
-      },
+      where: whereClause,
       include: { department: true },
       orderBy: { contractEnd: 'asc' },
     });
@@ -1671,6 +1699,7 @@ const getContractsSummary = async (req, res) => {
         employeeCode: e.employeeCode,
         name: e.name,
         email: e.email,
+        status: e.status,
         dept: e.department?.name || null,
         position: e.position,
         employmentStatus: e.employmentStatus,
@@ -1701,17 +1730,29 @@ const getContractsSummary = async (req, res) => {
  */
 const getTrainingSummary = async (req, res) => {
   try {
+    const scope = await resolveSummaryDeptFilter(req);
+    if (!scope.allowed) {
+      return res.json({
+        success: true,
+        data: [],
+        stats: { total: 0, expired: 0, critical: 0, active: 0, unknown: 0 },
+      });
+    }
+
     const { getUTCToday } = require('../utils/dateHelper');
     const { nonBhlWhere } = require('../utils/deviceSync');
+    const whereClause = {
+      status: { in: ['ACTIVE', 'ON_LEAVE'] },
+      terminationDate: null,
+      AND: [
+        nonBhlWhere(),
+        { employmentStatus: { contains: 'TRAINING', mode: 'insensitive' } },
+      ],
+    };
+    if (scope.departmentId) whereClause.departmentId = scope.departmentId;
+
     const emps = await prisma.employee.findMany({
-      where: {
-        status: 'ACTIVE',
-        terminationDate: null,
-        AND: [
-          nonBhlWhere(),
-          { employmentStatus: { contains: 'TRAINING', mode: 'insensitive' } },
-        ],
-      },
+      where: whereClause,
       include: { department: true },
       orderBy: { contractEnd: 'asc' },
     });
@@ -1729,6 +1770,7 @@ const getTrainingSummary = async (req, res) => {
         employeeCode: e.employeeCode,
         name: e.name,
         email: e.email,
+        status: e.status,
         dept: e.department?.name || null,
         position: e.position,
         employmentStatus: e.employmentStatus,

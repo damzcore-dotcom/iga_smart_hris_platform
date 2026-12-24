@@ -59,6 +59,11 @@ const getAll = async (req, res) => {
 const update = async (req, res) => {
   try {
     const entries = Object.entries(req.body || {}).filter(([k]) => typeof k === 'string' && /^[a-zA-Z0-9_.-]{1,64}$/.test(k));
+    const touchesLicense = entries.some(([k]) => k === 'licenseKey');
+    if (touchesLicense && req.user?.role !== 'SUPER_ADMIN') {
+      return res.status(403).json({ success: false, message: 'Only SUPER_ADMIN can update the system license key' });
+    }
+
     for (const [key, value] of entries) {
       const strVal = typeof value === 'object' && value !== null ? JSON.stringify(value) : String(value ?? '');
       await prisma.settings.upsert({
@@ -66,6 +71,14 @@ const update = async (req, res) => {
         update: { value: strVal },
         create: { key, value: strVal },
       });
+      // Sinkronisasi dua arah overtimeMode ke PayrollConfig agar proses Payroll selalu selaras dengan Aturan Shift
+      if (key === 'overtimeMode' && (strVal === 'AUTO' || strVal === 'MANUAL')) {
+        await prisma.payrollConfig.upsert({
+          where: { key: 'overtimeMode' },
+          update: { value: strVal },
+          create: { key: 'overtimeMode', value: strVal },
+        });
+      }
     }
     if (req.user && entries.length > 0) {
       recordAuditLog({
@@ -98,8 +111,20 @@ const getLocations = async (req, res) => {
 const createLocation = async (req, res) => {
   try {
     const { name, address, lat, lng, radius } = req.body;
+    const parsedLat = parseFloat(lat);
+    const parsedLng = parseFloat(lng);
+    const parsedRadius = parseInt(radius, 10);
+    if (!name || !String(name).trim() || !Number.isFinite(parsedLat) || !Number.isFinite(parsedLng)) {
+      return res.status(400).json({ success: false, message: 'Nama lokasi, latitude, dan longitude yang valid wajib diisi' });
+    }
     const location = await prisma.location.create({
-      data: { name, address, lat: parseFloat(lat), lng: parseFloat(lng), radius: parseInt(radius) || 100 },
+      data: {
+        name: String(name).trim(),
+        address: address ? String(address).trim() : '',
+        lat: parsedLat,
+        lng: parsedLng,
+        radius: Number.isFinite(parsedRadius) && parsedRadius > 0 ? parsedRadius : 100,
+      },
     });
     res.status(201).json({ success: true, data: location });
   } catch (err) {
@@ -110,9 +135,21 @@ const createLocation = async (req, res) => {
 const updateLocation = async (req, res) => {
   try {
     const { name, address, lat, lng, radius } = req.body;
+    const parsedLat = parseFloat(lat);
+    const parsedLng = parseFloat(lng);
+    const parsedRadius = parseInt(radius, 10);
+    if (!name || !String(name).trim() || !Number.isFinite(parsedLat) || !Number.isFinite(parsedLng)) {
+      return res.status(400).json({ success: false, message: 'Nama lokasi, latitude, dan longitude yang valid wajib diisi' });
+    }
     const location = await prisma.location.update({
-      where: { id: parseInt(req.params.id) },
-      data: { name, address, lat: parseFloat(lat), lng: parseFloat(lng), radius: parseInt(radius) },
+      where: { id: parseInt(req.params.id, 10) },
+      data: {
+        name: String(name).trim(),
+        address: address ? String(address).trim() : '',
+        lat: parsedLat,
+        lng: parsedLng,
+        radius: Number.isFinite(parsedRadius) && parsedRadius > 0 ? parsedRadius : 100,
+      },
     });
     res.json({ success: true, data: location });
   } catch (err) {

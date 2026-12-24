@@ -10,7 +10,10 @@ import {
   MapPin,
   CheckCircle2,
   AlertCircle,
-  CalendarCheck
+  CalendarCheck,
+  FileText,
+  Award,
+  ChevronRight
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -92,54 +95,57 @@ const ManagerDashboard = () => {
   const weeklyTrends = trendsData?.data || [];
   const recentLate = recentLateData?.data || [];
 
+  const presentRate = stats.totalEmployees ? Math.round(((stats.present ?? 0) / stats.totalEmployees) * 100) : 0;
+  const lateCount = stats.late ?? 0;
+
   return (
-    <div className="space-y-8 animate-in fade-in duration-500">
-      {/* Header */}
-      <div className="bg-card p-10 border border-border rounded-2xl shadow-sm relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-emerald-50 rounded-full blur-[100px] -translate-y-1/2 translate-x-1/4 pointer-events-none" />
+    <div className="space-y-6 animate-in fade-in duration-500">
+      {/* Compact Hero Header */}
+      <div className="bg-card p-5 xl:p-6 border border-border rounded-2xl shadow-2xs relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-72 h-72 bg-primary/10 rounded-full blur-[90px] -translate-y-1/2 translate-x-1/4 pointer-events-none" />
         <div className="relative">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-emerald-50 text-emerald-600 text-xs font-semibold rounded-lg mb-4 border border-emerald-100">
-            <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
+          <div className="inline-flex items-center gap-2 px-2.5 py-1 bg-primary-soft text-primary-soft-text text-[11px] font-bold rounded-lg mb-2.5 border border-primary-soft-border">
+            <span className="w-1.5 h-1.5 rounded-full bg-primary" />
             {t('managerDashboard.badgeActive') || 'Operational Live'}
           </div>
-          <h1 className="text-3xl font-bold text-foreground tracking-tight mb-2">
-            {(() => { const parts = t('managerDashboard.title').split(/[,，]/); return parts.length > 1 ? <>{parts[0]}, <span className="text-emerald-600">{parts[1].trim()}</span></> : <>{t('managerDashboard.title')} <span className="text-emerald-600">({t('users.roles.MANAGER', 'Manajer')})</span></>; })()}
+          <h1 className="text-2xl xl:text-3xl font-bold text-foreground tracking-tight mb-1">
+            {(() => { const parts = t('managerDashboard.title').split(/[,，]/); return parts.length > 1 ? <>{parts[0]}, <span className="text-primary">{parts[1].trim()}</span></> : <>{t('managerDashboard.title')} <span className="text-primary">({t('users.roles.MANAGER', 'Manajer')})</span></>; })()}
           </h1>
-          <p className="text-foreground/70 text-sm max-w-2xl leading-relaxed">
+          <p className="text-foreground/65 text-xs sm:text-sm max-w-2xl leading-relaxed">
             {t('managerDashboard.desc') || 'Analisis operasional waktu-nyata'}
           </p>
         </div>
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard 
           title={t('managerDashboard.totalPersonnel')} 
           value={stats.totalEmployees ?? 0} 
           sub={t('managerDashboard.activeStaff')} 
           icon={Users} 
-          color="bg-blue-50 border-blue-100 text-blue-600"
-          trend="up"
+          color="bg-primary-soft border-primary-soft-border text-primary"
+          trend={(stats.totalEmployees ?? 0) > 0 ? 'up' : undefined}
           trendGood={t('common.trendGood', 'Baik')}
           trendWatch={t('common.trendWatch', 'Perhatian')}
         />
         <StatCard 
           title={t('managerDashboard.presentToday')} 
           value={stats.present ?? 0} 
-          sub={`${Math.round((stats.present / (stats.totalEmployees || 1)) * 100)}% ${t('managerDashboard.rate')}`}
+          sub={`${presentRate}% ${t('managerDashboard.rate')}`}
           icon={CheckCircle2} 
           color="bg-emerald-50 border-emerald-100 text-emerald-600"
-          trend="up"
+          trend={presentRate >= 80 ? 'up' : presentRate > 0 ? 'warn' : undefined}
           trendGood={t('common.trendGood', 'Baik')}
           trendWatch={t('common.trendWatch', 'Perhatian')}
         />
         <StatCard 
           title={t('managerDashboard.lateToday')} 
-          value={stats.late ?? 0} 
+          value={lateCount} 
           sub={t('managerDashboard.lateArrivals')}
           icon={Clock} 
           color="bg-amber-50 border-amber-100 text-amber-600"
-          trend="warn"
+          trend={lateCount === 0 ? 'up' : 'warn'}
           trendGood={t('common.trendGood', 'Baik')}
           trendWatch={t('common.trendWatch', 'Perhatian')}
         />
@@ -152,11 +158,37 @@ const ManagerDashboard = () => {
         />
       </div>
 
+      {/* Manager Quick Actions Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+        {[
+          { to: '/manager/attendance', icon: CalendarCheck, iconCls: 'bg-primary-soft text-primary border-primary-soft-border', title: t('navigation.attendanceData'), desc: t('directorDashboard.attendanceDesc') },
+          { to: '/manager/employees', icon: Users, iconCls: 'bg-blue-50 text-blue-600 border-blue-100', title: t('navigation.employees'), desc: t('directorDashboard.employeeListDesc') || 'Pantau anggota tim departemen' },
+          { to: '/manager/contracts', icon: FileText, iconCls: 'bg-emerald-50 text-emerald-600 border-emerald-100', title: t('navigation.contracts'), desc: t('directorDashboard.contractsDesc') },
+          { to: '/manager/kpi', icon: Award, iconCls: 'bg-amber-50 text-amber-600 border-amber-100', title: t('navigation.kpiEvaluation'), desc: t('kpi.subtitle', 'Input & pantau evaluasi KPI tim') },
+        ].map((item) => (
+          <button
+            key={item.to}
+            type="button"
+            onClick={() => navigate(item.to)}
+            className="bg-card p-4 border border-border rounded-2xl hover:border-primary/40 hover:shadow-sm transition-all text-left group cursor-pointer flex items-center gap-3.5"
+          >
+            <div className={`w-11 h-11 rounded-xl flex items-center justify-center border shrink-0 transition-transform group-hover:scale-105 ${item.iconCls}`}>
+              <item.icon className="w-5 h-5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-bold text-foreground group-hover:text-primary transition-colors truncate">{item.title}</p>
+              <p className="text-[11px] text-foreground/60 truncate mt-0.5">{item.desc}</p>
+            </div>
+            <ChevronRight className="w-4 h-4 text-foreground/40 group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0" />
+          </button>
+        ))}
+      </div>
+
       {/* Analytics Widgets */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         {/* Main Chart */}
-        <div className="bg-card p-6 xl:p-8 lg:col-span-2 border border-border shadow-sm relative overflow-hidden rounded-2xl group">
-          <div className="flex justify-between items-center mb-8 relative z-10">
+        <div className="bg-card p-6 xl:p-7 xl:col-span-2 border border-border shadow-2xs relative overflow-hidden rounded-2xl group">
+          <div className="flex flex-wrap justify-between items-center gap-3 mb-6 relative z-10">
             <div>
               <h3 className="font-extrabold text-xl text-foreground tracking-tight">{t('dashboard.charts.analytics') || 'Attendance Analytics'}</h3>
               <p className="text-[11px] font-bold text-foreground/50 uppercase tracking-widest mt-1">{t('dashboard.charts.punctualityTrend') || '7-DAY BIOMETRIC PUNCTUALITY TREND'}</p>
@@ -229,8 +261,12 @@ const ManagerDashboard = () => {
             ) : (
               recentLate.map((row, i) => (
                 <div key={i} className="flex items-center gap-3 group p-2.5 rounded-xl hover:bg-secondary transition-all duration-300 border border-transparent hover:border-border">
-                  <div className="w-10 h-10 rounded-xl bg-card overflow-hidden shrink-0 border border-border">
-                    <img src={row.avatar} alt="user" className="w-full h-full object-cover" />
+                  <div className="w-10 h-10 rounded-xl bg-secondary overflow-hidden shrink-0 border border-border flex items-center justify-center font-bold text-xs text-foreground/70">
+                    {row.avatar ? (
+                      <img src={row.avatar} alt={row.name || 'user'} className="w-full h-full object-cover" />
+                    ) : (
+                      (row.name || '?').charAt(0).toUpperCase()
+                    )}
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-bold text-foreground truncate">{row.name}</p>
@@ -248,8 +284,9 @@ const ManagerDashboard = () => {
           </div>
           
           <button
+            type="button"
             onClick={() => navigate('/manager/attendance')}
-            className="w-full mt-4 py-3 bg-secondary hover:bg-secondary border border-border text-foreground text-xs font-bold uppercase tracking-wider rounded-xl transition-all text-center"
+            className="w-full mt-4 py-2.5 bg-secondary hover:bg-primary hover:text-primary-foreground border border-border text-foreground text-xs font-bold uppercase tracking-wider rounded-xl transition-all text-center cursor-pointer"
           >
             {t('directorDashboard.auditFullLogs', 'Lihat Semua Log')}
           </button>

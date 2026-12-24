@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LogIn, ShieldCheck, Fingerprint, Camera, X, Loader2, ScanFace, CheckCircle2, AlertCircle, User, ArrowRight, Cpu, Users } from 'lucide-react';
+import { LogIn, ShieldCheck, Fingerprint, Camera, X, Loader2, ScanFace, CheckCircle2, AlertCircle, User, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { AppLogo } from '../components/AppLogo';
 import Webcam from 'react-webcam';
 import { authAPI } from '../services/api';
@@ -18,6 +18,7 @@ const Login = () => {
   const [loginMode, setLoginMode] = useState('credentials');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
@@ -337,215 +338,186 @@ const Login = () => {
   const isBusy = scanStatus === 'detecting' || scanStatus === 'verifying' || scanStatus === 'success';
 
   return (
-    <div className={`min-h-screen relative overflow-hidden font-sans text-foreground ${
-      isEditorial
-        ? 'grid grid-cols-1 lg:grid-cols-12 bg-card'
-        : 'flex items-center justify-center p-4 sm:p-6 md:p-8 bg-secondary'
+    <div className={`min-h-screen relative overflow-hidden font-sans text-foreground flex flex-col items-center justify-center p-4 sm:p-6 ${
+      isEditorial ? 'bg-secondary' : 'md:p-8 bg-secondary'
     }`}>
       {isEditorial ? (
         <>
-          {/* ═══ EDITORIAL SPLIT-SCREEN LOGIN (FINALIS A) ═══ */}
-          {/* Left 7 Columns — Warm Stone Editorial Brand Showcase */}
-          <div className="lg:col-span-7 editorial-sidebar border-b lg:border-b-0 lg:border-r border-border p-8 sm:p-10 lg:p-14 flex flex-col justify-between relative">
-            {/* Top Brand Row */}
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-3.5">
-                <div className="h-11 max-w-[150px] flex items-center justify-start">
-                  <AppLogo className="h-full w-auto object-contain" />
-                </div>
-                <div className="h-7 w-px bg-border hidden sm:block" />
-                <div className="min-w-0">
-                  <div className="font-bold text-sm text-foreground leading-tight truncate">{publicSettings.companyName}</div>
-                  <div className="text-[11px] text-foreground/60 font-medium">{t('login.subtitle')}</div>
-                </div>
-              </div>
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-card border border-border text-[11px] font-semibold text-primary">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                {t('loginEditorial.statusPill', 'Biometrik · CCTV AI · Payroll')}
-              </div>
-            </div>
-
-            {/* Center Editorial Headline & Hairline Pillars */}
-            <div className="my-10 lg:my-0 max-w-xl space-y-6">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-soft text-primary-soft-text border border-primary-soft-border text-[11px] font-bold tracking-wide">
-                {t('loginEditorial.badge', 'Editorial Minimalist Workspace')}
-              </div>
-              <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground leading-[1.15]">
-                {t('loginEditorial.headline', 'Kelola kehadiran, biometrik, dan penggajian dengan tenang & presisi.')}
-              </h1>
-              <p className="text-sm text-foreground/65 leading-relaxed">
-                {t('loginEditorial.description', 'Satu ruang kerja terpadu untuk memantau absensi mesin fingerprint, pengenalan wajah CCTV, absen GPS karyawan, kontrak PKWT, hingga proses payroll bulanan & harian (BHL).')}
-              </p>
-
-              {/* Minimal Hairline 3-Pillar Strip */}
-              <div className="bg-card border border-border rounded-2xl grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border">
-                <div className="p-4 space-y-1">
-                  <div className="flex items-center gap-2 text-primary">
-                    <Fingerprint className="w-4 h-4" />
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-foreground/60">{t('loginEditorial.pillar1Title', 'Mesin Finger')}</span>
-                  </div>
-                  <div className="text-sm font-bold text-foreground">{t('loginEditorial.pillar1Value', 'Sinkron 100% Utuh')}</div>
-                  <div className="text-[11px] text-foreground/55">{t('loginEditorial.pillar1Sub', 'ZKTeco & Solution SDK')}</div>
-                </div>
-                <div className="p-4 space-y-1">
-                  <div className="flex items-center gap-2 text-primary">
-                    <Cpu className="w-4 h-4" />
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-foreground/60">{t('loginEditorial.pillar2Title', 'Wajah & GPS')}</span>
-                  </div>
-                  <div className="text-sm font-bold text-foreground">{t('loginEditorial.pillar2Value', 'AI Anti-Titip Absen')}</div>
-                  <div className="text-[11px] text-foreground/55">{t('loginEditorial.pillar2Sub', 'Liveness + Geofencing')}</div>
-                </div>
-                <div className="p-4 space-y-1">
-                  <div className="flex items-center gap-2 text-primary">
-                    <Users className="w-4 h-4" />
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-foreground/60">{t('loginEditorial.pillar3Title', 'HRD & Payroll')}</span>
-                  </div>
-                  <div className="text-sm font-bold text-foreground">{t('loginEditorial.pillar3Value', 'Otomatis & Akurat')}</div>
-                  <div className="text-[11px] text-foreground/55">{t('loginEditorial.pillar3Sub', 'PKWT · Lembur · BHL')}</div>
-                </div>
-              </div>
-            </div>
-
-            {/* Bottom License & Language Strip */}
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-foreground/55 pt-6 border-t border-border">
-              <span>{t('login.copyright')}</span>
-              <span className="font-mono text-[11px]">ID · EN · KO · ZH</span>
-            </div>
+          {/* ═══ REFINED SIMPLE EDITORIAL LOGIN ═══ */}
+          {/* Subtle atmospheric backdrop so the pure-paper card stands out cleanly */}
+          <div className="pointer-events-none fixed inset-0 overflow-hidden">
+            <div className="absolute -top-36 left-1/2 -translate-x-1/2 w-[720px] h-[360px] rounded-full bg-primary/10 blur-[120px]" />
+            <div className="absolute -bottom-40 right-1/4 w-[480px] h-[300px] rounded-full bg-primary/5 blur-[110px]" />
+            <div
+              className="absolute inset-0 opacity-[0.35] dark:opacity-[0.12]"
+              style={{
+                backgroundImage:
+                  'radial-gradient(circle at 1px 1px, var(--sys-border) 1px, transparent 0)',
+                backgroundSize: '28px 28px',
+              }}
+            />
           </div>
 
-          {/* Right 5 Columns — Pure Paper Login Panel */}
-          <div className="lg:col-span-5 bg-card p-8 sm:p-10 lg:p-14 flex flex-col justify-between">
-            {/* Top Utility Switchers (Theme + Layout + Language) */}
-            <div className="flex items-center justify-end gap-2">
-              <ThemeSwitcher compact />
-              <LanguageSelector />
-            </div>
+          {/* Top-right compact Theme & Language switchers */}
+          <div className="fixed top-4 right-4 sm:top-6 sm:right-6 z-20 flex items-center gap-2">
+            <ThemeSwitcher compact />
+            <LanguageSelector />
+          </div>
 
-            <div className="w-full max-w-sm mx-auto my-8 space-y-6">
-              <div>
-                <h2 className="text-2xl font-bold text-foreground tracking-tight">
-                  {t('loginEditorial.signInTitle', 'Masuk ke Sistem')}
-                </h2>
-                <p className="text-xs text-foreground/60 mt-1.5 leading-relaxed">
-                  {t('loginEditorial.signInSubtitle', 'Gunakan akun Admin HRD, Manager, Direktur, atau NIK Karyawan.')}
-                </p>
-              </div>
+          <div className="relative z-10 w-full max-w-[420px] mx-auto space-y-5 animate-in fade-in slide-in-from-bottom-3 duration-300">
+            {/* Clean Pure-Paper Elevated Card */}
+            <div className="bg-card border border-border rounded-3xl shadow-[0_24px_60px_-24px_rgba(15,23,42,0.18)] overflow-hidden">
+              {/* Crisp hairline brand accent bar */}
+              <div className="h-1.5 w-full bg-gradient-to-r from-primary/80 via-primary to-primary/70" />
 
-              {/* Clean Segmented Tabs */}
-              <div className="grid grid-cols-2 gap-1 p-1 bg-secondary border border-border rounded-xl">
-                <button
-                  onClick={() => setLoginMode('credentials')}
-                  type="button"
-                  className={`flex items-center justify-center gap-2 py-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                    loginMode === 'credentials'
-                      ? 'bg-card text-primary shadow-2xs border border-border'
-                      : 'text-foreground/65 hover:text-foreground'
-                  }`}
-                >
-                  <LogIn className="w-3.5 h-3.5" />
-                  {t('login.credentials')}
-                </button>
-                <button
-                  onClick={() => {
-                    setLoginMode('face');
-                    setIsScanning(false);
-                    setError(null);
-                  }}
-                  type="button"
-                  className={`flex items-center justify-center gap-2 py-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                    loginMode === 'face'
-                      ? 'bg-card text-primary shadow-2xs border border-border'
-                      : 'text-foreground/65 hover:text-foreground'
-                  }`}
-                >
-                  <ScanFace className="w-3.5 h-3.5" />
-                  {t('login.faceId')}
-                </button>
-              </div>
-
-              {loginMode === 'credentials' ? (
-                <form onSubmit={handleCredentialLogin} className="space-y-4">
-                  <div className="space-y-1.5">
-                    <label className="block text-xs font-semibold text-foreground/80">{t('login.username')}</label>
-                    <div className="relative">
-                      <User className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-foreground/45" />
-                      <input
-                        type="text"
-                        placeholder={t('login.username')}
-                        value={username}
-                        onChange={(e) => setUsername(e.target.value)}
-                        required
-                        className="w-full bg-secondary/50 focus:bg-card border border-border focus:border-primary rounded-xl pl-10 pr-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/15 text-foreground placeholder:text-foreground/40 transition-all"
-                      />
-                    </div>
+              <div className="p-7 sm:p-8 space-y-6">
+                {/* Brand Header */}
+                <div className="text-center space-y-2.5">
+                  <div className="inline-flex items-center justify-center h-14 px-4 rounded-2xl bg-secondary/70 border border-border/80 mx-auto">
+                    <AppLogo className="h-9 w-auto object-contain" />
                   </div>
-
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <label className="block text-xs font-semibold text-foreground/80">{t('login.password')}</label>
-                      <button
-                        type="button"
-                        onClick={handleForgotPassword}
-                        className="text-xs text-primary hover:underline font-medium cursor-pointer"
-                      >
-                        {t('login.forgotPassword')}
-                      </button>
-                    </div>
-                    <div className="relative">
-                      <ShieldCheck className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-foreground/45" />
-                      <input
-                        type="password"
-                        placeholder="••••••••"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        required
-                        className="w-full bg-secondary/50 focus:bg-card border border-border focus:border-primary rounded-xl pl-10 pr-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/15 text-foreground placeholder:text-foreground/40 tracking-widest transition-all"
-                      />
-                    </div>
+                  <div>
+                    <h1 className="text-lg font-bold text-foreground tracking-tight">
+                      {publicSettings.companyName}
+                    </h1>
+                    <p className="text-xs text-foreground/55 mt-0.5 font-medium">
+                      {t('login.subtitle')}
+                    </p>
                   </div>
+                </div>
 
-                  {error && (
-                    <div className="p-3.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 rounded-xl text-xs font-semibold flex items-center gap-2.5">
-                      <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />
-                      <span>{error}</span>
-                    </div>
-                  )}
-
+                {/* Compact Segmented Mode Switcher */}
+                <div className="grid grid-cols-2 gap-1 p-1 bg-secondary border border-border rounded-xl">
                   <button
-                    type="submit"
-                    disabled={isLoggingIn}
-                    className="w-full bg-primary hover:bg-primary-dark text-primary-foreground py-3 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.99] disabled:opacity-70 cursor-pointer mt-2"
-                  >
-                    {isLoggingIn ? (
-                      <><Loader2 className="w-4 h-4 animate-spin" /> {t('login.loggingIn')}</>
-                    ) : (
-                      <>{t('login.loginBtn')} <ArrowRight className="w-4 h-4" /></>
-                    )}
-                  </button>
-                </form>
-              ) : (
-                <div className="p-6 bg-secondary/60 border border-border rounded-2xl text-center space-y-4">
-                  <div className="w-16 h-16 bg-primary-soft text-primary border border-primary-soft-border rounded-2xl flex items-center justify-center mx-auto">
-                    <ScanFace className="w-8 h-8" />
-                  </div>
-                  <div className="space-y-1">
-                    <h3 className="text-base font-bold text-foreground">{t('login.biometricTitle')}</h3>
-                    <p className="text-xs text-foreground/65 leading-relaxed max-w-[260px] mx-auto">{t('login.biometricDesc')}</p>
-                  </div>
-                  <button
-                    onClick={() => setIsScanning(true)}
+                    onClick={() => setLoginMode('credentials')}
                     type="button"
-                    className="w-full bg-primary hover:bg-primary-dark text-primary-foreground py-3 rounded-xl font-semibold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+                    className={`flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                      loginMode === 'credentials'
+                        ? 'bg-card text-primary shadow-xs border border-border/90'
+                        : 'text-foreground/60 hover:text-foreground'
+                    }`}
                   >
-                    <Camera className="w-4 h-4" /> {t('login.initScanner')}
+                    <LogIn className="w-3.5 h-3.5" />
+                    {t('login.credentials')}
+                  </button>
+                  <button
+                    onClick={() => {
+                      setLoginMode('face');
+                      setIsScanning(false);
+                      setError(null);
+                    }}
+                    type="button"
+                    className={`flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                      loginMode === 'face'
+                        ? 'bg-card text-primary shadow-xs border border-border/90'
+                        : 'text-foreground/60 hover:text-foreground'
+                    }`}
+                  >
+                    <ScanFace className="w-3.5 h-3.5" />
+                    {t('login.faceId')}
                   </button>
                 </div>
-              )}
+
+                {loginMode === 'credentials' ? (
+                  <form onSubmit={handleCredentialLogin} className="space-y-4">
+                    <div className="space-y-1.5">
+                      <label className="block text-xs font-semibold text-foreground/80">{t('login.username')}</label>
+                      <div className="relative group">
+                        <User className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-foreground/45 group-focus-within:text-primary transition-colors" />
+                        <input
+                          type="text"
+                          placeholder={t('login.username')}
+                          value={username}
+                          onChange={(e) => setUsername(e.target.value)}
+                          required
+                          autoComplete="username"
+                          className="w-full bg-secondary/40 focus:bg-card border border-border focus:border-primary rounded-xl pl-10 pr-3.5 py-3 text-sm focus:outline-none focus:ring-3 focus:ring-primary/12 text-foreground placeholder:text-foreground/40 transition-all [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_var(--sys-card)] [&:-webkit-autofill]:[-webkit-text-fill-color:var(--sys-text)]"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <label className="block text-xs font-semibold text-foreground/80">{t('login.password')}</label>
+                        <button
+                          type="button"
+                          onClick={handleForgotPassword}
+                          className="text-[11px] text-primary hover:underline font-semibold cursor-pointer"
+                        >
+                          {t('login.forgotPassword')}
+                        </button>
+                      </div>
+                      <div className="relative group">
+                        <ShieldCheck className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-foreground/45 group-focus-within:text-primary transition-colors" />
+                        <input
+                          type={showPassword ? 'text' : 'password'}
+                          placeholder="••••••••"
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          required
+                          autoComplete="current-password"
+                          className="w-full bg-secondary/40 focus:bg-card border border-border focus:border-primary rounded-xl pl-10 pr-10 py-3 text-sm focus:outline-none focus:ring-3 focus:ring-primary/12 text-foreground placeholder:text-foreground/40 transition-all [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_var(--sys-card)] [&:-webkit-autofill]:[-webkit-text-fill-color:var(--sys-text)]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword((v) => !v)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground/45 hover:text-foreground transition-colors cursor-pointer"
+                          tabIndex={-1}
+                        >
+                          {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      </div>
+                    </div>
+
+                    {error && (
+                      <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 rounded-xl text-xs font-medium flex items-center gap-2">
+                        <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />
+                        <span>{error}</span>
+                      </div>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={isLoggingIn}
+                      className="w-full bg-primary hover:bg-primary-dark text-primary-foreground py-3 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 shadow-sm hover:shadow transition-all active:scale-[0.99] disabled:opacity-70 cursor-pointer"
+                    >
+                      {isLoggingIn ? (
+                        <><Loader2 className="w-4 h-4 animate-spin" /> {t('login.loggingIn')}</>
+                      ) : (
+                        <>{t('login.loginBtn')} <ArrowRight className="w-4 h-4" /></>
+                      )}
+                    </button>
+                  </form>
+                ) : (
+                  <div className="py-6 px-4 bg-secondary/50 border border-border rounded-2xl text-center space-y-4">
+                    <div className="w-14 h-14 bg-primary-soft text-primary border border-primary-soft-border rounded-2xl flex items-center justify-center mx-auto">
+                      <ScanFace className="w-7 h-7" />
+                    </div>
+                    <div className="space-y-1">
+                      <h3 className="text-sm font-bold text-foreground">{t('login.biometricTitle')}</h3>
+                      <p className="text-xs text-foreground/60 leading-relaxed max-w-[260px] mx-auto">{t('login.biometricDesc')}</p>
+                    </div>
+                    <button
+                      onClick={() => setIsScanning(true)}
+                      type="button"
+                      className="w-full bg-primary hover:bg-primary-dark text-primary-foreground py-3 rounded-xl font-semibold text-sm transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+                    >
+                      <Camera className="w-4 h-4" /> {t('login.initScanner')}
+                    </button>
+                  </div>
+                )}
+
+                {/* Subtle security footer inside card */}
+                <div className="pt-4 border-t border-border/70 flex items-center justify-center gap-2 text-[11px] text-foreground/50">
+                  <ShieldCheck className="w-3.5 h-3.5 text-primary/80 shrink-0" />
+                  <span>{t('login.securityBadge', 'Sesi terenkripsi & dilindungi anti brute-force')}</span>
+                </div>
+              </div>
             </div>
 
-            <div className="text-center text-[11px] text-foreground/45">
-              Smart HRIS Platform · Enterprise
-            </div>
+            <p className="text-center text-[11px] text-foreground/45 font-medium">
+              {t('login.copyright')}
+            </p>
           </div>
         </>
       ) : (

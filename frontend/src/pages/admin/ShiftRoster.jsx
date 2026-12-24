@@ -331,17 +331,24 @@ const ShiftRoster = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="bg-card p-6 rounded-2xl shadow-sm border border-border">
-        <h2 className="text-xl font-bold flex items-center gap-3 mb-4">
-          <Calendar className="text-blue-600"/> {t('shiftRoster.setupTitle')}
-        </h2>
+    <div className="space-y-5 pb-10">
+      <div className="pb-3 border-b border-border/80">
+        <span className="text-[10px] font-bold uppercase tracking-widest text-foreground/55">
+          {t('navigation.groups.attendance')}
+        </span>
+        <h1 className="text-xl lg:text-2xl font-bold text-foreground tracking-tight flex items-center gap-2.5 mt-0.5">
+          <Calendar className="w-5 h-5 text-primary" />
+          {t('shiftRoster.setupTitle')}
+        </h1>
+      </div>
 
+      <div className="bg-card p-5 rounded-2xl shadow-2xs border border-border">
         {/* Tab Navigation */}
-        <div className="flex border-b border-border mb-6">
+        <div className="flex border-b border-border mb-5 overflow-x-auto no-scrollbar">
           <button
+            type="button"
             onClick={() => setActiveTab('manual')}
-            className={`py-3 px-6 font-bold text-sm border-b-2 transition-all ${
+            className={`py-2.5 px-5 font-bold text-xs uppercase tracking-wider border-b-2 -mb-px transition-all whitespace-nowrap cursor-pointer ${
               activeTab === 'manual'
                 ? 'border-blue-600 text-blue-600'
                 : 'border-transparent text-foreground/70 hover:text-foreground'
@@ -485,12 +492,12 @@ const ShiftRoster = () => {
               </div>
             </div>
 
-            <div className="flex justify-between items-center mb-6">
-              <h3 className="text-lg font-bold text-foreground">{t('shiftRoster.groupListTitle')}</h3>
+            <div className="flex flex-wrap justify-between items-center gap-3 mb-5">
+              <h3 className="text-base font-bold text-foreground">{t('shiftRoster.groupListTitle')}</h3>
               <button
                 type="button"
                 onClick={applySecurityPreset}
-                className="bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm"
+                className="bg-card hover:bg-secondary border border-border text-foreground px-3.5 py-2 rounded-xl text-xs font-semibold transition-all inline-flex items-center gap-1.5 shadow-2xs cursor-pointer"
               >
                 {t('shiftRoster.securityPresetBtn')}
               </button>

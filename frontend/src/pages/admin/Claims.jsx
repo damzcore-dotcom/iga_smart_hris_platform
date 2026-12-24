@@ -159,32 +159,37 @@ const AdminClaims = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-border/80">
         <div>
-          <h1 className="text-2xl font-black text-foreground tracking-tight">{t('claims.adminTitle')}</h1>
-          <p className="text-xs text-foreground/50 font-semibold uppercase tracking-wider mt-1">{t('claims.adminSubtitle')}</p>
+          <span className="text-[10px] font-bold uppercase tracking-widest text-foreground/55">
+            {t('navigation.groups.approvals', 'Pengajuan & Approval')}
+          </span>
+          <h1 className="text-xl lg:text-2xl font-bold text-foreground tracking-tight mt-0.5">{t('claims.adminTitle')}</h1>
+          <p className="text-xs text-foreground/60 mt-0.5">{t('claims.adminSubtitle')}</p>
         </div>
         <button 
+          type="button"
           onClick={exportToPDF}
           disabled={filteredClaims.length === 0}
-          className="bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:opacity-70 text-white px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-sm transition-all active:scale-95 cursor-pointer self-start md:self-auto shrink-0"
+          className="bg-card hover:bg-secondary disabled:opacity-50 text-foreground border border-border px-4 py-2 rounded-xl font-semibold text-xs inline-flex items-center gap-2 shadow-2xs transition-all active:scale-95 cursor-pointer self-start sm:self-auto shrink-0"
         >
-          <FileText className="w-4 h-4" />
+          <FileText className="w-3.5 h-3.5 text-primary" />
           {t('common.exportPdf', 'Ekspor PDF')}
         </button>
       </div>
 
       {/* Tabs & Search */}
-      <div className="bg-card p-4 rounded-2xl border border-border shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex bg-secondary p-1.5 rounded-xl border border-border gap-1 overflow-x-auto shrink-0">
+      <div className="bg-card p-3.5 rounded-2xl border border-border shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="inline-flex bg-secondary p-1 rounded-xl border border-border gap-1 overflow-x-auto shrink-0 self-start">
           {['PENDING', 'APPROVED', 'REJECTED', 'All'].map(statusVal => (
             <button
               key={statusVal}
+              type="button"
               onClick={() => setStatusFilter(statusVal)}
-              className={`px-4 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
                 statusFilter === statusVal
-                  ? 'bg-card text-blue-600 shadow-sm'
-                  : 'text-foreground/70 hover:text-foreground'
+                  ? 'bg-card text-primary shadow-2xs border border-border/80'
+                  : 'text-foreground/65 hover:text-foreground'
               }`}
             >
               {statusVal === 'All' ? t('claims.allClaims') : t(`claims.statuses.${statusVal}`)}
@@ -193,13 +198,13 @@ const AdminClaims = () => {
         </div>
 
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-foreground/50 absolute left-4 top-1/2 -translate-y-1/2" />
+          <Search className="w-3.5 h-3.5 text-foreground/45 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             placeholder={t('claims.searchPlaceholder')}
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
-            className="w-full pl-11 pr-4 py-2.5 bg-secondary border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 text-foreground placeholder:text-foreground/50 font-medium"
+            className="w-full pl-9 pr-3.5 py-2 bg-secondary/70 border border-border rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-primary text-foreground placeholder:text-foreground/45 font-medium"
           />
         </div>
       </div>

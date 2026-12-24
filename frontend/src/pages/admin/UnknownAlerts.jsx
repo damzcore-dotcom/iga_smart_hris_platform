@@ -100,42 +100,44 @@ const UnknownAlerts = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/80">
         <div>
-          <h1 className="text-2xl font-bold text-foreground flex items-center gap-3">
-            <Shield className="w-7 h-7 text-amber-600" />
+          <h1 className="text-xl lg:text-2xl font-bold text-foreground flex items-center gap-2.5 tracking-tight">
+            <Shield className="w-5 h-5 text-amber-600" />
             {t('unknownAlerts.title')}
           </h1>
-          <p className="text-sm text-foreground/70 mt-1">{t('unknownAlerts.subtitle')}</p>
+          <p className="text-xs text-foreground/65 mt-0.5">{t('unknownAlerts.subtitle')}</p>
         </div>
 
-        {/* Bulk Delete Button */}
+        {/* Secondary Outline Cleanup Button */}
         <button
+          type="button"
           onClick={() => setConfirmDeleteAllResolved(true)}
-          className="px-4 py-2 bg-rose-500 hover:bg-rose-600 text-white rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 shadow-sm self-start sm:self-auto"
+          className="px-3.5 py-2 bg-card hover:bg-rose-50 text-rose-600 border border-rose-200 rounded-xl text-xs font-semibold transition-all inline-flex items-center justify-center gap-1.5 shadow-2xs self-start sm:self-auto cursor-pointer"
         >
-          <Trash2 className="w-4 h-4" />
+          <Trash2 className="w-3.5 h-3.5" />
           {t('unknownAlerts.deleteAllResolved')}
         </button>
       </div>
 
-      {/* Filter Tabs */}
-      <div className="flex gap-2">
+      {/* Filter Tabs (static classes to prevent Tailwind JIT purge) */}
+      <div className="inline-flex bg-secondary p-1 rounded-xl border border-border gap-1">
         {[
-          { key: 'unresolved', label: t('unknownAlerts.tabs.unresolved'), icon: AlertTriangle, color: 'amber' },
-          { key: 'resolved', label: t('unknownAlerts.tabs.resolved'), icon: CheckCircle, color: 'green' },
-          { key: 'all', label: t('unknownAlerts.tabs.all'), icon: Eye, color: 'slate' },
+          { key: 'unresolved', label: t('unknownAlerts.tabs.unresolved'), icon: AlertTriangle, activeCls: 'bg-card text-amber-700 border-amber-200 shadow-2xs' },
+          { key: 'resolved', label: t('unknownAlerts.tabs.resolved'), icon: CheckCircle, activeCls: 'bg-card text-emerald-700 border-emerald-200 shadow-2xs' },
+          { key: 'all', label: t('unknownAlerts.tabs.all'), icon: Eye, activeCls: 'bg-card text-primary border-border shadow-2xs' },
         ].map(tab => (
           <button
             key={tab.key}
+            type="button"
             onClick={() => setFilter(tab.key)}
-            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 ${
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all inline-flex items-center gap-1.5 border cursor-pointer ${
               filter === tab.key
-                ? `bg-${tab.color}-100 text-${tab.color}-800 border border-${tab.color}-200`
-                : 'bg-card text-foreground/70 border border-border hover:bg-secondary'
+                ? tab.activeCls
+                : 'border-transparent text-foreground/65 hover:text-foreground'
             }`}
           >
-            <tab.icon className="w-4 h-4" />
+            <tab.icon className="w-3.5 h-3.5" />
             {tab.label}
           </button>
         ))}
@@ -279,20 +281,22 @@ const UnknownAlerts = () => {
               className="w-full px-3 py-2 border border-border rounded-lg text-sm resize-none h-24 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 outline-none"
             />
 
-            <div className="flex gap-3">
+            <div className="flex items-center justify-end gap-2">
               <button
-                onClick={() => resolveMutation.mutate({ id: selectedAlert.id, notes: resolveNote })}
-                disabled={resolveMutation.isPending}
-                className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-semibold hover:bg-green-700 disabled:opacity-50 flex items-center justify-center gap-2"
-              >
-                {resolveMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
-                {t('unknownAlerts.markResolved')}
-              </button>
-              <button
+                type="button"
                 onClick={() => { setSelectedAlert(null); setResolveNote(''); }}
-                className="px-4 py-2 bg-secondary text-foreground rounded-lg text-sm font-medium hover:bg-border"
+                className="px-4 py-2 bg-secondary border border-border text-foreground rounded-xl text-xs font-semibold hover:bg-secondary/80 cursor-pointer"
               >
                 {t('common.cancel')}
+              </button>
+              <button
+                type="button"
+                onClick={() => resolveMutation.mutate({ id: selectedAlert.id, notes: resolveNote })}
+                disabled={resolveMutation.isPending}
+                className="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-700 disabled:opacity-50 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                {resolveMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle className="w-3.5 h-3.5" />}
+                {t('unknownAlerts.markResolved')}
               </button>
             </div>
           </div>
@@ -316,20 +320,22 @@ const UnknownAlerts = () => {
               {t('unknownAlerts.time')}: {new Date(selectedDeleteAlert.eventTime).toLocaleString('id-ID')}
             </div>
 
-            <div className="flex gap-3">
+            <div className="flex items-center justify-end gap-2">
               <button
-                onClick={() => deleteMutation.mutate(selectedDeleteAlert.id)}
-                disabled={deleteMutation.isPending}
-                className="flex-1 px-4 py-2 bg-rose-600 text-white rounded-lg text-sm font-semibold hover:bg-rose-700 disabled:opacity-50 flex items-center justify-center gap-2"
-              >
-                {deleteMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-                {t('common.delete') || 'Hapus'}
-              </button>
-              <button
+                type="button"
                 onClick={() => setSelectedDeleteAlert(null)}
-                className="px-4 py-2 bg-secondary text-foreground rounded-lg text-sm font-medium hover:bg-border"
+                className="px-4 py-2 bg-secondary border border-border text-foreground rounded-xl text-xs font-semibold hover:bg-secondary/80 cursor-pointer"
               >
                 {t('common.cancel')}
+              </button>
+              <button
+                type="button"
+                onClick={() => deleteMutation.mutate(selectedDeleteAlert.id)}
+                disabled={deleteMutation.isPending}
+                className="px-4 py-2 bg-rose-600 text-white rounded-xl text-xs font-bold hover:bg-rose-700 disabled:opacity-50 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                {deleteMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+                {t('common.delete') || 'Hapus'}
               </button>
             </div>
           </div>
@@ -349,20 +355,22 @@ const UnknownAlerts = () => {
               {t('unknownAlerts.deleteAllResolvedConfirm')}
             </p>
 
-            <div className="flex gap-3">
+            <div className="flex items-center justify-end gap-2">
               <button
-                onClick={() => bulkDeleteMutation.mutate()}
-                disabled={bulkDeleteMutation.isPending}
-                className="flex-1 px-4 py-2 bg-rose-600 text-white rounded-lg text-sm font-semibold hover:bg-rose-700 disabled:opacity-50 flex items-center justify-center gap-2"
-              >
-                {bulkDeleteMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-                {t('common.delete') || 'Hapus'}
-              </button>
-              <button
+                type="button"
                 onClick={() => setConfirmDeleteAllResolved(false)}
-                className="px-4 py-2 bg-secondary text-foreground rounded-lg text-sm font-medium hover:bg-border"
+                className="px-4 py-2 bg-secondary border border-border text-foreground rounded-xl text-xs font-semibold hover:bg-secondary/80 cursor-pointer"
               >
                 {t('common.cancel')}
+              </button>
+              <button
+                type="button"
+                onClick={() => bulkDeleteMutation.mutate()}
+                disabled={bulkDeleteMutation.isPending}
+                className="px-4 py-2 bg-rose-600 text-white rounded-xl text-xs font-bold hover:bg-rose-700 disabled:opacity-50 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                {bulkDeleteMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+                {t('common.delete') || 'Hapus'}
               </button>
             </div>
           </div>
@@ -385,20 +393,22 @@ const UnknownAlerts = () => {
               })}
             </p>
 
-            <div className="flex gap-3">
+            <div className="flex items-center justify-end gap-2">
               <button
-                onClick={() => periodDeleteMutation.mutate()}
-                disabled={periodDeleteMutation.isPending}
-                className="flex-1 px-4 py-2 bg-rose-600 text-white rounded-lg text-sm font-semibold hover:bg-rose-700 disabled:opacity-50 flex items-center justify-center gap-2"
-              >
-                {periodDeleteMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-                {t('common.delete') || 'Hapus'}
-              </button>
-              <button
+                type="button"
                 onClick={() => setConfirmDeletePeriod(false)}
-                className="px-4 py-2 bg-secondary text-foreground rounded-lg text-sm font-medium hover:bg-border"
+                className="px-4 py-2 bg-secondary border border-border text-foreground rounded-xl text-xs font-semibold hover:bg-secondary/80 cursor-pointer"
               >
                 {t('common.cancel')}
+              </button>
+              <button
+                type="button"
+                onClick={() => periodDeleteMutation.mutate()}
+                disabled={periodDeleteMutation.isPending}
+                className="px-4 py-2 bg-rose-600 text-white rounded-xl text-xs font-bold hover:bg-rose-700 disabled:opacity-50 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                {periodDeleteMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+                {t('common.delete') || 'Hapus'}
               </button>
             </div>
           </div>

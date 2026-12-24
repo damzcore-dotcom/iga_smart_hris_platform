@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useQuery } from '@tanstack/react-query';
 import { ShieldCheck, ShieldAlert, Clock } from 'lucide-react';
 import { settingsAPI } from '../services/api';
 
@@ -7,13 +7,14 @@ const LOCALE_MAP = { id: 'id-ID', en: 'en-US', ko: 'ko-KR', zh: 'zh-CN' };
 
 const LicenseFooter = () => {
   const { t, i18n } = useTranslation();
-  const [license, setLicense] = useState(null);
 
-  useEffect(() => {
-    settingsAPI.getLicenseInfo?.()
-      .then(res => { if (res?.data) setLicense(res.data); })
-      .catch(() => {});
-  }, []);
+  const { data: licenseRes } = useQuery({
+    queryKey: ['licenseInfo'],
+    queryFn: () => settingsAPI.getLicenseInfo?.(),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
+  const license = licenseRes?.data || null;
 
   if (!license) return null;
 

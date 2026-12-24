@@ -84,26 +84,26 @@ const AuditLog = () => {
         </div>
       </div>
 
-      {/* Stats Cards */}
+      {/* Stats Cards (static class map to prevent Tailwind JIT purging) */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: t('auditLog.stats.totalLogs'), value: stats.totalLogs || 0, color: 'blue', icon: Activity, desc: t('auditLog.stats.allActivities') },
-          { label: t('auditLog.stats.todayLogs'), value: stats.todayLogs || 0, color: 'emerald', icon: Calendar, desc: t('auditLog.stats.todayDesc') },
-          { label: t('auditLog.stats.weekLogs'), value: stats.weekLogs || 0, color: 'amber', icon: Clock, desc: t('auditLog.stats.weekDesc') },
-          { label: t('auditLog.stats.activeAdmins'), value: stats.uniqueAdmins || 0, color: 'violet', icon: Users, desc: t('auditLog.stats.uniqueUsers') },
+          { label: t('auditLog.stats.totalLogs'), value: stats.totalLogs || 0, box: 'bg-blue-50 border-blue-100', text: 'text-blue-600', icon: Activity, desc: t('auditLog.stats.allActivities') },
+          { label: t('auditLog.stats.todayLogs'), value: stats.todayLogs || 0, box: 'bg-emerald-50 border-emerald-100', text: 'text-emerald-600', icon: Calendar, desc: t('auditLog.stats.todayDesc') },
+          { label: t('auditLog.stats.weekLogs'), value: stats.weekLogs || 0, box: 'bg-amber-50 border-amber-100', text: 'text-amber-600', icon: Clock, desc: t('auditLog.stats.weekDesc') },
+          { label: t('auditLog.stats.activeAdmins'), value: stats.uniqueAdmins || 0, box: 'bg-violet-50 border-violet-100', text: 'text-violet-600', icon: Users, desc: t('auditLog.stats.uniqueUsers') },
         ].map((item) => (
-          <div key={item.label} className="bg-card p-5 rounded-2xl border border-border shadow-sm flex flex-col gap-4 hover:shadow-md hover:border-blue-200 transition-all group">
+          <div key={item.label} className="bg-card p-5 rounded-2xl border border-border shadow-2xs flex flex-col gap-3 hover:border-primary/40 transition-all group">
             <div className="flex justify-between items-start">
-              <div className={`w-10 h-10 rounded-xl bg-${item.color}-50 flex items-center justify-center border border-${item.color}-100 transition-transform group-hover:scale-110 group-hover:-rotate-3`}>
-                <item.icon className={`w-5 h-5 text-${item.color}-600`} />
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center border ${item.box}`}>
+                <item.icon className={`w-5 h-5 ${item.text}`} />
               </div>
               <div className="text-right">
-                <p className="text-[10px] font-bold text-foreground/70 uppercase tracking-widest mb-0.5">{item.label}</p>
+                <p className="text-[10px] font-bold text-foreground/65 uppercase tracking-wider mb-0.5">{item.label}</p>
                 <p className="text-2xl font-bold text-foreground leading-none">{item.value}</p>
               </div>
             </div>
-            <div className="pt-3 border-t border-border">
-              <p className="text-[9px] font-bold text-foreground/50 uppercase tracking-wider">{item.desc}</p>
+            <div className="pt-2.5 border-t border-border">
+              <p className="text-[10px] font-semibold text-foreground/55">{item.desc}</p>
             </div>
           </div>
         ))}
@@ -281,14 +281,28 @@ const AuditLog = () => {
                         </span>
                       </td>
                       <td className="px-4 py-4">
-                        <div className="flex items-center gap-2">
-                          <div className={`w-7 h-7 rounded-lg bg-${actionInfo.color}-50 flex items-center justify-center border border-${actionInfo.color}-100`}>
-                            <ActionIcon className={`w-3.5 h-3.5 text-${actionInfo.color}-600`} />
-                          </div>
-                          <span className={`text-[10px] font-bold text-${actionInfo.color}-600 uppercase tracking-wider`}>
-                            {t(`auditLog.actions.${log.action.toLowerCase()}`, { defaultValue: actionInfo.label })}
-                          </span>
-                        </div>
+                        {(() => {
+                          const cMap = {
+                            emerald: { box: 'bg-emerald-50 border-emerald-100', text: 'text-emerald-600' },
+                            blue: { box: 'bg-blue-50 border-blue-100', text: 'text-blue-600' },
+                            amber: { box: 'bg-amber-50 border-amber-100', text: 'text-amber-600' },
+                            rose: { box: 'bg-rose-50 border-rose-100', text: 'text-rose-600' },
+                            red: { box: 'bg-rose-50 border-rose-100', text: 'text-rose-600' },
+                            violet: { box: 'bg-violet-50 border-violet-100', text: 'text-violet-600' },
+                            indigo: { box: 'bg-indigo-50 border-indigo-100', text: 'text-indigo-600' },
+                          };
+                          const tone = cMap[actionInfo.color] || { box: 'bg-secondary border-border', text: 'text-foreground/75' };
+                          return (
+                            <div className="flex items-center gap-2">
+                              <div className={`w-7 h-7 rounded-lg flex items-center justify-center border ${tone.box}`}>
+                                <ActionIcon className={`w-3.5 h-3.5 ${tone.text}`} />
+                              </div>
+                              <span className={`text-[10px] font-bold uppercase tracking-wider ${tone.text}`}>
+                                {t(`auditLog.actions.${log.action.toLowerCase()}`, { defaultValue: actionInfo.label })}
+                              </span>
+                            </div>
+                          );
+                        })()}
                       </td>
                       <td className="px-4 py-4">
                         <span className="px-2.5 py-1 rounded-md bg-secondary text-foreground/80 text-[10px] font-bold border border-border uppercase tracking-widest">

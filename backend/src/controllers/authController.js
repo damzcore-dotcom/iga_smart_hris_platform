@@ -5,6 +5,55 @@ const { generateAccessToken, generateRefreshToken, generateFaceVerificationToken
 const { recordAuditLog } = require('./auditLogController');
 const { handleControllerError } = require('../middleware/validate');
 
+// Dummy bcrypt hash untuk mencegah user-enumeration lewat perbedaan waktu respons (timing attack)
+const DUMMY_BCRYPT_HASH = '$2a$10$CwTycUXWue0Thq9StjUM0uJ8dY1e7y8mN5gH8tQ5K8nZ4nJ3W4e5K';
+
+// Proteksi lockout per akun + IP: 5 gagal berturut-turut -> jeda 5 menit
+const MAX_FAILED_ATTEMPTS = 5;
+const LOCKOUT_MS = 5 * 60 * 1000;
+const failedLoginAttempts = new Map();
+
+const getAttemptKey = (username, ip) => `${String(username || '').trim().toLowerCase()}::${ip || 'unknown'}`;
+
+const checkLoginLockout = (key) => {
+  const rec = failedLoginAttempts.get(key);
+  if (!rec) return { locked: false };
+  const now = Date.now();
+  if (rec.lockedUntil && rec.lockedUntil > now) {
+    return { locked: true, remainingSec: Math.ceil((rec.lockedUntil - now) / 1000) };
+  }
+  if (rec.lockedUntil && rec.lockedUntil <= now) {
+    failedLoginAttempts.delete(key);
+  }
+  return { locked: false };
+};
+
+const recordFailedAttempt = (key) => {
+  const now = Date.now();
+  if (failedLoginAttempts.size > 5000) {
+    for (const [k, v] of failedLoginAttempts.entries()) {
+      if ((v.lockedUntil && v.lockedUntil <= now) || (now - (v.lastAt || 0) > LOCKOUT_MS * 3)) {
+        failedLoginAttempts.delete(k);
+      }
+    }
+  }
+  const prev = failedLoginAttempts.get(key) || { count: 0, lastAt: now };
+  const count = prev.count + 1;
+  const next = {
+    count,
+    lastAt: now,
+    lockedUntil: count >= MAX_FAILED_ATTEMPTS ? now + LOCKOUT_MS : null,
+  };
+  failedLoginAttempts.set(key, next);
+  return next;
+};
+
+const clearFailedAttempts = (key) => {
+  failedLoginAttempts.delete(key);
+};
+
+const PRIVILEGED_AUDIT_ROLES = ['SUPER_ADMIN', 'ADMIN', 'DIREKTUR', 'MANAGER', 'ACCOUNTING'];
+
 const isEmployeeTerminated = (emp) => {
   if (!emp) return false;
   const st = String(emp.status || '').toUpperCase();
@@ -19,10 +68,28 @@ const isEmployeeTerminated = (emp) => {
  */
 const login = async (req, res) => {
   try {
-    const { username, password } = req.body;
+    const rawUsername = req.body?.username;
+    const rawPassword = req.body?.password;
 
-    if (!username || !password) {
+    if (typeof rawUsername !== 'string' || typeof rawPassword !== 'string') {
       return res.status(400).json({ success: false, message: 'Username and password are required' });
+    }
+
+    const username = rawUsername.trim();
+    const password = rawPassword;
+
+    if (!username || !password || username.length > 128 || password.length > 256) {
+      return res.status(400).json({ success: false, message: 'Username and password are required' });
+    }
+
+    const attemptKey = getAttemptKey(username, req.ip);
+    const lockState = checkLoginLockout(attemptKey);
+    if (lockState.locked) {
+      const mins = Math.max(1, Math.ceil(lockState.remainingSec / 60));
+      return res.status(429).json({
+        success: false,
+        message: `Akun sementara dikunci karena terlalu banyak percobaan login gagal. Coba lagi dalam ${mins} menit.`
+      });
     }
 
     const user = await prisma.user.findUnique({
@@ -34,13 +101,38 @@ const login = async (req, res) => {
     });
 
     if (!user) {
+      await bcrypt.compare(password, DUMMY_BCRYPT_HASH);
+      const state = recordFailedAttempt(attemptKey);
+      recordAuditLog({
+        userId: null,
+        username,
+        role: 'UNKNOWN',
+        action: 'LOGIN_FAILED',
+        entity: 'User',
+        entityId: null,
+        details: { reason: 'User not found', failedCount: state.count },
+        ipAddress: req.ip
+      }).catch(() => {});
       return res.status(401).json({ success: false, message: 'Invalid credentials' });
     }
 
     const isValid = await bcrypt.compare(password, user.password);
     if (!isValid) {
+      const state = recordFailedAttempt(attemptKey);
+      recordAuditLog({
+        userId: user.id,
+        username: user.username,
+        role: user.role,
+        action: 'LOGIN_FAILED',
+        entity: 'User',
+        entityId: user.id,
+        details: { reason: 'Wrong password', failedCount: state.count, locked: Boolean(state.lockedUntil) },
+        ipAddress: req.ip
+      }).catch(() => {});
       return res.status(401).json({ success: false, message: 'Invalid credentials' });
     }
+
+    clearFailedAttempts(attemptKey);
 
     if (user.employee && isEmployeeTerminated(user.employee)) {
       return res.status(403).json({
@@ -58,7 +150,7 @@ const login = async (req, res) => {
       data: { refreshToken },
     });
 
-    if (user.role === 'DIREKTUR' || user.role === 'MANAGER') {
+    if (PRIVILEGED_AUDIT_ROLES.includes(user.role)) {
       recordAuditLog({
         userId: user.id,
         username: user.username,
@@ -167,9 +259,14 @@ const verifyFace = async (req, res) => {
       }
     }
     
-    if (!descriptor || !Array.isArray(descriptor) || descriptor.length === 0) {
-      console.error('Verify-face failed: descriptor is not an array', typeof descriptor);
-      return res.status(400).json({ success: false, message: 'Biometric descriptor is required and must be an array' });
+    if (
+      !descriptor ||
+      !Array.isArray(descriptor) ||
+      descriptor.length !== 128 ||
+      !descriptor.every((v) => typeof v === 'number' && Number.isFinite(v))
+    ) {
+      console.error('Verify-face failed: invalid 128-d numeric descriptor');
+      return res.status(400).json({ success: false, message: 'Biometric descriptor must be a valid 128-length numeric array' });
     }
 
     // Load settings for auto enrollment and threshold
@@ -337,8 +434,13 @@ const verifySelfFace = async (req, res) => {
       }
     }
 
-    if (!descriptor || !Array.isArray(descriptor) || descriptor.length !== 128) {
-      return res.status(400).json({ success: false, message: 'Data biometrik wajah tidak valid (harus 128 dimensi).' });
+    if (
+      !descriptor ||
+      !Array.isArray(descriptor) ||
+      descriptor.length !== 128 ||
+      !descriptor.every((v) => typeof v === 'number' && Number.isFinite(v))
+    ) {
+      return res.status(400).json({ success: false, message: 'Data biometrik wajah tidak valid (harus 128 dimensi angka).' });
     }
 
     let employeeId = req.user?.employeeId;
@@ -488,7 +590,7 @@ const verifySelfFace = async (req, res) => {
 const logout = async (req, res) => {
   try {
     const userRole = req.user?.role;
-    if (userRole === 'DIREKTUR' || userRole === 'MANAGER') {
+    if (PRIVILEGED_AUDIT_ROLES.includes(userRole)) {
       recordAuditLog({
         userId: req.user.id,
         username: req.user.username,
@@ -630,12 +732,30 @@ const changePassword = async (req, res) => {
     }
 
     const hashedPassword = await bcrypt.hash(newPassword, 10);
+    const newAccessToken = generateAccessToken(user);
+    const newRefreshToken = generateRefreshToken(user);
     await prisma.user.update({
       where: { id: user.id },
-      data: { password: hashedPassword, mustChangePassword: false },
+      data: { password: hashedPassword, mustChangePassword: false, refreshToken: newRefreshToken },
     });
 
-    res.json({ success: true, message: 'Password changed successfully' });
+    recordAuditLog({
+      userId: user.id,
+      username: user.username,
+      role: user.role,
+      action: 'PASSWORD_CHANGE',
+      entity: 'User',
+      entityId: user.id,
+      details: { reason: 'password updated & refresh token rotated' },
+      ipAddress: req.ip
+    }).catch(() => {});
+
+    res.json({
+      success: true,
+      message: 'Password changed successfully',
+      accessToken: newAccessToken,
+      refreshToken: newRefreshToken,
+    });
   } catch (err) {
     handleControllerError(res, err, 'authController.changePassword');
   }

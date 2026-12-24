@@ -14,6 +14,8 @@ import {
 import * as XLSX from 'xlsx';
 import { writeFileWithDemo } from '../../utils/xlsxExport';
 import { getJakartaTodayString } from '../../utils/dateUtils';
+import TabBar from '../../components/common/TabBar';
+import StickyActionBar from '../../components/common/StickyActionBar';
 
 const STATUS_OPTIONS = [
   { val: 'PRESENT', labelKey: 'attendanceStatuses.HADIR.label', label: 'Hadir', color: 'bg-emerald-50 text-emerald-700 border-emerald-200', active: 'bg-emerald-500 text-white border-emerald-600', icon: CheckCircle2 },
@@ -312,78 +314,28 @@ const DailyWorkerAttendance = () => {
           <span className="text-[10px] font-bold text-primary uppercase tracking-wider">{t('dailyWorker.tag', 'BHL Massal')}</span>
         </div>
         
-        <div className="flex flex-col md:flex-row md:items-center justify-between w-full gap-4">
+        <div className="space-y-3">
           <div>
-            <h1 className="text-2xl xl:text-3xl font-bold text-foreground tracking-tight flex items-center gap-3">
+            <h1 className="text-xl lg:text-2xl font-bold text-foreground tracking-tight">
               {t('dailyWorker.title')}
             </h1>
-            <p className="text-xs text-foreground/70 mt-1">{t('dailyWorker.subtitle')}</p>
+            <p className="text-xs text-foreground/65 mt-0.5">{t('dailyWorker.subtitle')}</p>
           </div>
-          
-          <div className="flex items-center bg-secondary p-1 rounded-xl">
-            <button 
-              onClick={() => setActiveTab('INPUT')}
-              className={`px-6 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${
-                activeTab === 'INPUT' ? 'bg-primary-light text-primary shadow-sm' : 'text-foreground/70 hover:text-foreground'
-              }`}
-            >
-              {t('dailyWorker.tabs.input')}
-            </button>
-            <button 
-              onClick={() => setActiveTab('MASTER')}
-              className={`px-6 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 ${
-                activeTab === 'MASTER' ? 'bg-primary-light text-primary shadow-sm' : 'text-foreground/70 hover:text-foreground'
-              }`}
-            >
-              <Users className="w-3.5 h-3.5" />
-              {t('dailyWorker.tabs.master')}
-            </button>
-            <button 
-              onClick={() => setActiveTab('MONTHLY_GRID')}
-              className={`px-6 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 ${
-                activeTab === 'MONTHLY_GRID' ? 'bg-primary-light text-primary shadow-sm' : 'text-foreground/70 hover:text-foreground'
-              }`}
-            >
-              <Calendar className="w-3.5 h-3.5" />
-              {t('dailyWorker.tabs.detail')}
-            </button>
-            <button 
-              onClick={() => setActiveTab('TARGET_WORK')}
-              className={`px-6 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 ${
-                activeTab === 'TARGET_WORK' ? 'bg-primary-light text-primary shadow-sm' : 'text-foreground/70 hover:text-foreground'
-              }`}
-            >
-              <Target className="w-3.5 h-3.5 text-amber-500" />
-              Target & Hasil Kerja
-            </button>
-            <button 
-              onClick={() => setActiveTab('HISTORY')}
-              className={`px-6 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 ${
-                activeTab === 'HISTORY' ? 'bg-primary-light text-primary shadow-sm' : 'text-foreground/70 hover:text-foreground'
-              }`}
-            >
-              <History className="w-3.5 h-3.5" />
-              {t('dailyWorker.tabs.payroll')}
-            </button>
-            <button
-              onClick={() => setActiveTab('PAYROLL')}
-              className={`px-6 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 ${
-                activeTab === 'PAYROLL' ? 'bg-primary-light text-primary shadow-sm' : 'text-foreground/70 hover:text-foreground'
-              }`}
-            >
-              <Lock className="w-3.5 h-3.5" />
-              {t('dailyWorker.tabs.finalPayroll')}
-            </button>
-            <button
-              onClick={() => setActiveTab('SETTINGS')}
-              className={`px-6 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 ${
-                activeTab === 'SETTINGS' ? 'bg-primary-light text-primary shadow-sm' : 'text-foreground/70 hover:text-foreground'
-              }`}
-            >
-              <SettingsIcon className="w-3.5 h-3.5" />
-              {t('dailyWorker.tabs.settings')}
-            </button>
-          </div>
+
+          <TabBar
+            activeTab={activeTab}
+            onChange={setActiveTab}
+            variant="underline"
+            tabs={[
+              { id: 'INPUT', label: t('dailyWorker.tabs.input'), icon: HardHat },
+              { id: 'MASTER', label: t('dailyWorker.tabs.master'), icon: Users },
+              { id: 'MONTHLY_GRID', label: t('dailyWorker.tabs.detail'), icon: Calendar },
+              { id: 'TARGET_WORK', label: t('dailyWorker.tabs.targetWork', 'Target & Hasil Kerja'), icon: Target },
+              { id: 'HISTORY', label: t('dailyWorker.tabs.payroll'), icon: History },
+              { id: 'PAYROLL', label: t('dailyWorker.tabs.finalPayroll'), icon: Lock },
+              { id: 'SETTINGS', label: t('dailyWorker.tabs.settings'), icon: SettingsIcon },
+            ]}
+          />
         </div>
       </div>
 
@@ -1134,30 +1086,31 @@ const DailyWorkerAttendance = () => {
         </>
       )}
 
-      {/* Floating Save Bar - Only in INPUT mode and has employees */}
+      {/* Sticky Save Bar - Adapts automatically to Editorial/Classic/Collapsed sidebar */}
       {activeTab === 'INPUT' && filteredEmployees.length > 0 && (
-        <div className="fixed bottom-0 left-0 lg:left-64 right-0 bg-card border-t border-border shadow-[0_-10px_40px_rgba(0,0,0,0.05)] p-4 px-6 flex items-center justify-between z-40 floating-save-bar">
+        <StickyActionBar>
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-primary-light flex items-center justify-center">
-               <AlertCircle className="w-5 h-5 text-primary" />
+            <div className="w-9 h-9 rounded-xl bg-primary-soft text-primary flex items-center justify-center shrink-0">
+              <AlertCircle className="w-4.5 h-4.5" />
             </div>
             <div>
-              <p className="text-[10px] font-bold text-foreground/70 uppercase">{t('dailyWorker.floatingSave.title')}</p>
-              <p className="text-sm font-bold text-foreground">
+              <p className="text-[10px] font-bold text-foreground/60 uppercase tracking-wider">{t('dailyWorker.floatingSave.title')}</p>
+              <p className="text-xs sm:text-sm font-bold text-foreground">
                 {t('dailyWorker.willUpdateCount', { count: Object.keys(statusInputs).filter(k => statusInputs[k]).length, defaultValue: `${Object.keys(statusInputs).filter(k => statusInputs[k]).length} Karyawan akan di-update` })}
               </p>
             </div>
           </div>
-          
+
           <button
+            type="button"
             onClick={handleSaveAll}
             disabled={saveMutation.isPending}
-            className="bg-primary hover:bg-primary-dark text-white px-8 py-3 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 shadow-lg hover:shadow-xl hover:shadow-primary/20 active:scale-95 transition-all outline-none"
+            className="bg-primary hover:bg-primary-dark text-primary-foreground px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 shadow-sm active:scale-95 transition-all cursor-pointer disabled:opacity-50"
           >
             {saveMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             <span>{t('dailyWorker.floatingSave.btnSave')}</span>
           </button>
-        </div>
+        </StickyActionBar>
       )}
 
     </div>

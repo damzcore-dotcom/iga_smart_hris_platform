@@ -239,10 +239,11 @@ const LiveCameraMonitor = () => {
           </div>
 
           <button
+            type="button"
             onClick={() => setIsSimulationOpen(true)}
-            className="flex items-center gap-1.5 bg-violet-600 hover:bg-violet-700 text-white px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-md active:scale-95 uppercase tracking-wider"
+            className="inline-flex items-center gap-1.5 bg-card hover:bg-secondary text-foreground border border-border px-3.5 py-2 rounded-xl text-xs font-semibold transition-all shadow-2xs active:scale-95 cursor-pointer"
           >
-            <Activity className="w-3.5 h-3.5" />
+            <Activity className="w-3.5 h-3.5 text-primary" />
             <span>{t('liveCamera.simulationBtn')}</span>
           </button>
 
@@ -264,10 +265,11 @@ const LiveCameraMonitor = () => {
       {/* Modern Tab Navigation */}
       <div className="flex border-b border-border bg-card p-1.5 rounded-xl shadow-sm">
         <button
+          type="button"
           onClick={() => setActiveTab('monitor')}
-          className={`flex-1 md:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${
+          className={`flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
             activeTab === 'monitor'
-              ? 'bg-blue-600 text-white shadow'
+              ? 'bg-primary text-primary-foreground shadow-2xs'
               : 'text-foreground/70 hover:text-foreground hover:bg-secondary'
           }`}
         >

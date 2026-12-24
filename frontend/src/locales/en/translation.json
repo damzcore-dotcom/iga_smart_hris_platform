@@ -126,7 +126,11 @@
     "closePreview": "Close Preview",
     "retry": "Try Again",
     "exportPdf": "Export PDF",
-    "back": "Back"
+    "back": "Back",
+    "tools": "Tools",
+    "moreFilters": "More Filters",
+    "reset": "Reset",
+    "detail": "Details"
   },
   "navigation": {
     "groups": {
@@ -138,7 +142,8 @@
       "fingerprint": "Fingerprint",
       "system": "IT & System",
       "superAdmin": "Super Admin",
-      "devicesBiometric": "Devices & Biometrics"
+      "devicesBiometric": "Devices & Biometrics",
+      "approvals": "Approvals & Requests"
     },
     "dashboard": "Dashboard",
     "announcements": "Announcements",
@@ -173,7 +178,8 @@
     "claimApproval": "Claim Approval",
     "collapseMenu": "Collapse menu panel",
     "sections": {
-      "scheduleLeave": "SCHEDULE & LEAVE"
+      "scheduleLeave": "SCHEDULE & LEAVE",
+      "visionCctv": "CAMERAS & FACE"
     },
     "expandMenu": "Expand menu panel",
     "fingerprint": "Fingerprint Data",
@@ -225,7 +231,8 @@
       "verifying": "Verifying Identity...",
       "tip1": "Center your face inside the blue frame.",
       "tip2": "Ensure bright, even lighting on your face."
-    }
+    },
+    "securityBadge": "Encrypted session & brute-force protection"
   },
   "dashboard": {
     "title": "Command Center",
@@ -419,7 +426,8 @@
     "terminatedBanner": "Showing Terminated Employees. You can view tenure analytics, reason categories, or download dedicated reports on the monitoring page.",
     "terminated": {
       "tenure": "Tenure"
-    }
+    },
+    "importExportMenu": "Import / Export"
   },
   "announcements": {
     "title": "News & Broadcasts",
@@ -1611,7 +1619,8 @@
     },
     "searchPinName": "Search PIN / Name...",
     "unlinkTooltip": "Unlink (Without Deleting Device Fingerprint)",
-    "saveToDeviceAndDb": "Save to Device & DB"
+    "saveToDeviceAndDb": "Save to Device & DB",
+    "conflictBanner": "Found {{count}} PIN link conflict(s) mismatched with database."
   },
   "users": {
     "title": "User Management",
@@ -1731,7 +1740,8 @@
       "detail": "Attendance Detail",
       "payroll": "Wage Recap",
       "settings": "Settings",
-      "finalPayroll": "Final Payroll"
+      "finalPayroll": "Final Payroll",
+      "targetWork": "Target & Output"
     },
     "alerts": {
       "saveSuccess": "Daily worker attendance successfully saved!",
@@ -2161,7 +2171,9 @@
         "resetBtn": "Reset",
         "saveBtn": "Save Area",
         "saveSuccess": "Detection zone configuration saved successfully!"
-      }
+      },
+      "saveSuccess": "Camera configuration saved successfully.",
+      "deleteSuccess": "Camera deleted successfully."
     },
     "location": {
       "title": "Geofencing Nodes",
@@ -2176,10 +2188,14 @@
       "gpsToleranceHelp": "Added to the radius when GPS accuracy is low (e.g. browser/desktop). Max added = this value.",
       "alerts": {
         "deleteConfirm": "Are you sure you want to delete this location node?",
-        "deleted": "Location deleted successfully",
-        "created": "Location created successfully!",
-        "updated": "Location updated successfully!"
-      }
+        "deleted": "Location deleted successfully.",
+        "created": "Location added successfully.",
+        "updated": "Location updated successfully.",
+        "deleteFailed": "Failed to delete location.",
+        "saveFailed": "Failed to save location."
+      },
+      "protocolsHint": "Changes to GPS protocols are saved via the Save Changes button.",
+      "gpsToleranceDesc": "Effective radius = Radius + min(Accuracy × 60%, this value). Synced across mobile & server."
     },
     "shifts": {
       "title": "Temporal Protocols",
@@ -2244,9 +2260,12 @@
         "deleteConfirm": "Permanently delete shift protocol?",
         "deleteConfirmWithEmployees": "WARNING: This shift is still used by {{count}} employee(s). Deleting it will unassign the shift from those {{count}} employee(s). Continue?",
         "deleteFailed": "Failed to delete shift.",
-        "deleted": "Shift deleted successfully!",
-        "created": "Shift created successfully!",
-        "updated": "Shift updated successfully!"
+        "deleted": "Shift deleted successfully.",
+        "created": "Shift created successfully.",
+        "updated": "Shift updated successfully.",
+        "saveFailed": "Failed to save shift.",
+        "assignSuccess": "Shift assigned to selected departments.",
+        "assignFailed": "Failed to assign shift to departments."
       },
       "applyToDept": "Apply to Department",
       "noDepts": "No departments available.",
@@ -2255,7 +2274,8 @@
       "selectDeptSection": "Select Department / Section",
       "viaShift": "via Shift",
       "workHoursDetail": "Shift Work Hours Details",
-      "applyModalTitle": "Apply Shift to Departments"
+      "applyModalTitle": "Apply Shift to Departments",
+      "applyNote": "*Employees in selected departments will be reassigned to this shift."
     },
     "penaltySettings": {
       "title": "Penalty & Lateness Rules",
@@ -2409,7 +2429,11 @@
       "tooltipLabelHoliday": "Holiday",
       "tooltipLabelWorkday": "Obligatory Workday",
       "tooltipLabelWeekend": "Weekend",
-      "tooltipLabelNormal": "Normal Workday"
+      "tooltipLabelNormal": "Normal Workday",
+      "saveSuccess": "Calendar entry saved successfully.",
+      "saveFailed": "Failed to save calendar entry.",
+      "deleteSuccess": "Calendar exception deleted.",
+      "deleteFailed": "Failed to delete calendar entry."
     },
     "slipBuilder": {
       "title": "Visual Configuration",
@@ -2541,7 +2565,24 @@
       "requireCheckoutDesc": "Employees must also be within the site radius when clocking out",
       "requireCheckoutTitle": "Require Geofencing on Check-Out"
     },
-    "payrollCutoffPlaceholder": "e.g., 25 (0 for End of Month)"
+    "payrollCutoffPlaceholder": "e.g., 25 (0 for End of Month)",
+    "sections": {
+      "general": "General & Appearance",
+      "attendance": "Attendance & Schedule",
+      "security": "Devices & Security",
+      "templates": "Document Templates",
+      "biometrics": "Biometrics & Cameras",
+      "system": "Access & License"
+    },
+    "saveSuccess": "Settings saved successfully.",
+    "saveFailed": "Failed to save settings.",
+    "noChanges": "No changes to save.",
+    "selectMenuMobile": "Select Settings Menu",
+    "searchMenuPlaceholder": "Search settings...",
+    "unsavedDot": "Unsaved changes",
+    "noMenuFound": "No matching menu found",
+    "autoAppliedTag": "Applied Instantly",
+    "unsavedBanner": "{{count}} unsaved setting change(s)"
   },
   "deviceSettings": {
     "hardwareIntegration": "Hardware Integration",
@@ -2647,7 +2688,8 @@
       "lastSync": "Last Sync"
     },
     "saveAndSyncEmp": "Save & Sync Employees",
-    "runEmpSync": "Run Employee Sync"
+    "runEmpSync": "Run Employee Sync",
+    "fetchShort": "Fetch"
   },
   "attendancePage": {
     "title": "Attendance Archive",
@@ -3058,7 +3100,8 @@
     "modeManual": "Manual",
     "modeAutoHigh": "Auto ↑ (higher=better)",
     "modeAutoLow": "Auto ↓ (lower=better)",
-    "exportPdfFailed": "Failed to export KPI Report PDF."
+    "exportPdfFailed": "Failed to export KPI Report PDF.",
+    "reapplyAutoScore": "Reapply Score"
   },
   "employee": {
     "home": "Home",

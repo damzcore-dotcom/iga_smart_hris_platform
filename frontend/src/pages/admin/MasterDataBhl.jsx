@@ -9,6 +9,7 @@ import api, { employeeAPI, settingsAPI, payrollAPI, bhlTargetAPI } from '../../s
 import * as XLSX from 'xlsx';
 import { writeFileWithDemo } from '../../utils/xlsxExport';
 import { toJakartaDateString, getJakartaTodayString } from '../../utils/dateUtils';
+import ActionDropdown from '../../components/common/ActionDropdown';
 
 export default function MasterDataBhl() {
   const { t, i18n } = useTranslation();
@@ -439,8 +440,8 @@ export default function MasterDataBhl() {
           </div>
         </div>
 
-        {/* Action Utilities */}
-        <div className="flex flex-wrap items-center gap-2.5">
+        {/* Action Utilities: Grouped Excel Dropdown + Primary CTA */}
+        <div className="flex flex-wrap items-center gap-2">
           <input 
             type="file" 
             ref={fileInputRef} 
@@ -448,36 +449,37 @@ export default function MasterDataBhl() {
             accept=".xlsx,.xls" 
             className="hidden" 
           />
-          
-          <button 
-            onClick={handleDownloadTemplate}
-            className="px-3 py-2 bg-card hover:bg-secondary text-foreground/80 hover:text-foreground border border-border rounded-xl text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all active:scale-95"
-            title={t('masterDataBhl.downloadTemplateTip', 'Download Template Excel BHL')}
-          >
-            <Download className="w-3.5 h-3.5 text-blue-500" />
-            {t('masterDataBhl.template')}
-          </button>
+
+          <ActionDropdown
+            label={t('employees.importExportMenu', 'Impor / Ekspor')}
+            icon={FileSpreadsheet}
+            items={[
+              {
+                key: 'import',
+                label: isImporting ? t('common.processing', 'Memproses...') : t('masterDataBhl.import'),
+                icon: Upload,
+                disabled: isImporting,
+                onClick: () => fileInputRef.current?.click(),
+              },
+              {
+                key: 'export',
+                label: t('masterDataBhl.export'),
+                icon: FileSpreadsheet,
+                onClick: handleExportExcel,
+              },
+              {
+                key: 'template',
+                label: t('masterDataBhl.template'),
+                icon: Download,
+                onClick: handleDownloadTemplate,
+              },
+            ]}
+          />
 
           <button 
-            onClick={() => fileInputRef.current?.click()}
-            disabled={isImporting}
-            className="px-3 py-2 bg-card hover:bg-secondary text-foreground/80 hover:text-foreground border border-border rounded-xl text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-50"
-          >
-            {isImporting ? <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600" /> : <Upload className="w-3.5 h-3.5 text-blue-600" />}
-            {t('masterDataBhl.import')}
-          </button>
-
-          <button 
-            onClick={handleExportExcel}
-            className="px-3 py-2 bg-card hover:bg-secondary text-foreground/80 hover:text-foreground border border-border rounded-xl text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all active:scale-95"
-          >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-blue-700" />
-            {t('masterDataBhl.export')}
-          </button>
-
-          <button 
+            type="button"
             onClick={openAddModal}
-            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-sm transition-all active:scale-95"
+            className="px-4 py-2 bg-primary hover:bg-primary-dark text-primary-foreground rounded-xl text-xs font-bold inline-flex items-center gap-1.5 shadow-2xs transition-all active:scale-95 cursor-pointer"
           >
             <UserPlus className="w-3.5 h-3.5" /> {t('masterDataBhl.addBhl')}
           </button>

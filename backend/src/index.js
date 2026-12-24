@@ -27,8 +27,19 @@ const deviceRoutes = require('./routes/deviceRoutes');
 const { startCronJobs } = require('./utils/cronJobs');
 
 const app = express();
+// Sembunyikan header X-Powered-By & terapkan security headers standar
+app.disable('x-powered-by');
 // Percayai reverse proxy lokal (Caddy/Nginx) agar req.ip (AuditLog) dan rate-limiter membaca IP asli klien
 app.set('trust proxy', 1);
+
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('X-DNS-Prefetch-Control', 'off');
+  res.setHeader('Permissions-Policy', 'camera=(self), geolocation=(self), microphone=()');
+  next();
+});
 const PORT = process.env.PORT || 5000;
 
 // Otomatis sinkronkan port di frontend/dist/app-config.js dengan PORT backend yang aktif

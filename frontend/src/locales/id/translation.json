@@ -126,7 +126,11 @@
     "closePreview": "Tutup Preview",
     "retry": "Coba Lagi",
     "exportPdf": "Ekspor PDF",
-    "back": "Kembali"
+    "back": "Kembali",
+    "tools": "Alat",
+    "moreFilters": "Filter Lain",
+    "reset": "Reset",
+    "detail": "Detail"
   },
   "navigation": {
     "groups": {
@@ -138,7 +142,8 @@
       "fingerprint": "Sidik Jari",
       "system": "IT & Sistem",
       "superAdmin": "Super Admin",
-      "devicesBiometric": "Perangkat & Biometrik"
+      "devicesBiometric": "Perangkat & Biometrik",
+      "approvals": "Pengajuan & Approval"
     },
     "dashboard": "Dashboard",
     "announcements": "Pengumuman",
@@ -173,7 +178,8 @@
     "claimApproval": "Persetujuan Klaim",
     "collapseMenu": "Lipat panel menu",
     "sections": {
-      "scheduleLeave": "JADWAL & CUTI"
+      "scheduleLeave": "JADWAL & CUTI",
+      "visionCctv": "KAMERA & WAJAH"
     },
     "expandMenu": "Buka panel menu",
     "fingerprint": "Data Fingerprint",
@@ -225,7 +231,8 @@
       "verifying": "Memverifikasi Identitas...",
       "tip1": "Posisikan wajah tepat di tengah bingkai biru.",
       "tip2": "Pastikan pencahayaan cukup terang dan wajah tidak gelap."
-    }
+    },
+    "securityBadge": "Sesi terenkripsi & dilindungi anti brute-force"
   },
   "dashboard": {
     "title": "Command Center",
@@ -419,7 +426,8 @@
     "terminatedBanner": "Menampilkan data Karyawan Keluar (Terminated). Anda dapat melihat analisis masa kerja, kategori alasan, atau mengunduh laporan khusus di halaman monitoring.",
     "terminated": {
       "tenure": "Masa Kerja"
-    }
+    },
+    "importExportMenu": "Impor / Ekspor"
   },
   "announcements": {
     "title": "Berita & Pengumuman",
@@ -1611,7 +1619,8 @@
     },
     "searchPinName": "Cari PIN / Nama...",
     "unlinkTooltip": "Putuskan Tautan (Tanpa Hapus Sidik Jari di Mesin)",
-    "saveToDeviceAndDb": "Simpan ke Mesin & DB"
+    "saveToDeviceAndDb": "Simpan ke Mesin & DB",
+    "conflictBanner": "Ditemukan {{count}} tautan PIN yang konflik/tidak cocok dengan database."
   },
   "users": {
     "title": "Manajemen Pengguna",
@@ -1731,7 +1740,8 @@
       "detail": "Detail Kehadiran",
       "payroll": "Rekap Upah",
       "settings": "Pengaturan",
-      "finalPayroll": "Penggajian Final"
+      "finalPayroll": "Penggajian Final",
+      "targetWork": "Target & Hasil Kerja"
     },
     "alerts": {
       "saveSuccess": "Data BHL berhasil disimpan!",
@@ -2161,7 +2171,9 @@
         "resetBtn": "Reset",
         "saveBtn": "Simpan Area",
         "saveSuccess": "Konfigurasi area deteksi berhasil disimpan!"
-      }
+      },
+      "saveSuccess": "Konfigurasi kamera berhasil disimpan.",
+      "deleteSuccess": "Kamera berhasil dihapus."
     },
     "location": {
       "title": "Geofencing Nodes",
@@ -2176,10 +2188,14 @@
       "gpsToleranceHelp": "Ditambahkan ke radius saat akurasi GPS rendah (mis. browser/desktop). Maks. yang ditambahkan = nilai ini.",
       "alerts": {
         "deleteConfirm": "Yakin ingin menghapus node lokasi ini?",
-        "deleted": "Lokasi berhasil dihapus",
-        "created": "Lokasi berhasil dibuat!",
-        "updated": "Lokasi berhasil diperbarui!"
-      }
+        "deleted": "Lokasi berhasil dihapus.",
+        "created": "Lokasi berhasil ditambahkan.",
+        "updated": "Lokasi berhasil diperbarui.",
+        "deleteFailed": "Gagal menghapus lokasi.",
+        "saveFailed": "Gagal menyimpan lokasi."
+      },
+      "protocolsHint": "Perubahan pada protokol GPS disimpan melalui tombol Simpan Perubahan.",
+      "gpsToleranceDesc": "Radius efektif = Radius + min(Akurasi × 60%, nilai ini). Disinkronkan di HP & server."
     },
     "shifts": {
       "title": "Konfigurasi Waktu & Shift",
@@ -2244,9 +2260,12 @@
         "deleteConfirm": "Permanen hapus protokol shift ini?",
         "deleteConfirmWithEmployees": "PERINGATAN: Shift ini masih dipakai oleh {{count}} karyawan. Jika dihapus, penugasan shift {{count}} karyawan tersebut akan hilang (unassigned). Lanjutkan hapus?",
         "deleteFailed": "Gagal menghapus shift.",
-        "deleted": "Shift berhasil dihapus!",
-        "created": "Shift berhasil dibuat!",
-        "updated": "Shift berhasil diperbarui!"
+        "deleted": "Shift berhasil dihapus.",
+        "created": "Shift berhasil dibuat.",
+        "updated": "Shift berhasil diperbarui.",
+        "saveFailed": "Gagal menyimpan shift.",
+        "assignSuccess": "Shift berhasil diterapkan ke departemen terpilih.",
+        "assignFailed": "Gagal menerapkan shift ke departemen."
       },
       "applyToDept": "Terapkan ke Departemen",
       "noDepts": "Tidak ada data departemen.",
@@ -2255,7 +2274,8 @@
       "selectDeptSection": "Pilih Departemen / Bagian",
       "viaShift": "via Shift",
       "workHoursDetail": "Detail Jam Kerja Shift",
-      "applyModalTitle": "Terapkan Shift ke Departemen"
+      "applyModalTitle": "Terapkan Shift ke Departemen",
+      "applyNote": "*Karyawan di departemen terpilih akan diubah shift-nya menjadi shift ini."
     },
     "penaltySettings": {
       "title": "Aturan Penalti & Keterlambatan",
@@ -2409,7 +2429,11 @@
       "tooltipLabelHoliday": "Libur",
       "tooltipLabelWorkday": "Wajib Masuk",
       "tooltipLabelWeekend": "Akhir Pekan",
-      "tooltipLabelNormal": "Hari Kerja Normal"
+      "tooltipLabelNormal": "Hari Kerja Normal",
+      "saveSuccess": "Data kalender berhasil disimpan.",
+      "saveFailed": "Gagal menyimpan data kalender.",
+      "deleteSuccess": "Pengecualian kalender berhasil dihapus.",
+      "deleteFailed": "Gagal menghapus data kalender."
     },
     "slipBuilder": {
       "title": "Konfigurasi Visual",
@@ -2541,7 +2565,24 @@
       "requireCheckoutDesc": "Karyawan wajib berada di dalam radius pabrik juga saat absen pulang",
       "requireCheckoutTitle": "Wajib Geofencing saat Check-Out"
     },
-    "payrollCutoffPlaceholder": "Misal: 25 (0 untuk Akhir Bulan)"
+    "payrollCutoffPlaceholder": "Misal: 25 (0 untuk Akhir Bulan)",
+    "sections": {
+      "general": "Umum & Tampilan",
+      "attendance": "Absensi & Jadwal",
+      "security": "Perangkat & Keamanan",
+      "templates": "Template Dokumen",
+      "biometrics": "Biometrik & Kamera",
+      "system": "Akses & Lisensi"
+    },
+    "saveSuccess": "Pengaturan berhasil disimpan.",
+    "saveFailed": "Gagal menyimpan pengaturan.",
+    "noChanges": "Belum ada perubahan untuk disimpan.",
+    "selectMenuMobile": "Pilih Menu Pengaturan",
+    "searchMenuPlaceholder": "Cari menu...",
+    "unsavedDot": "Ada perubahan belum disimpan",
+    "noMenuFound": "Menu tidak ditemukan",
+    "autoAppliedTag": "Langsung Diterapkan",
+    "unsavedBanner": "{{count}} perubahan pengaturan belum disimpan"
   },
   "deviceSettings": {
     "hardwareIntegration": "Integrasi Perangkat Keras",
@@ -2647,7 +2688,8 @@
       "lastSync": "Terakhir Sync"
     },
     "saveAndSyncEmp": "Simpan & Sync Karyawan",
-    "runEmpSync": "Jalankan Sinkronisasi Karyawan"
+    "runEmpSync": "Jalankan Sinkronisasi Karyawan",
+    "fetchShort": "Tarik"
   },
   "attendancePage": {
     "title": "Arsip Absensi",
@@ -3058,7 +3100,8 @@
     "modeManual": "Manual",
     "modeAutoHigh": "Auto ↑ (tinggi=baik)",
     "modeAutoLow": "Auto ↓ (rendah=baik)",
-    "exportPdfFailed": "Gagal mengekspor PDF Rapor KPI."
+    "exportPdfFailed": "Gagal mengekspor PDF Rapor KPI.",
+    "reapplyAutoScore": "Terapkan ulang"
   },
   "employee": {
     "home": "Beranda",

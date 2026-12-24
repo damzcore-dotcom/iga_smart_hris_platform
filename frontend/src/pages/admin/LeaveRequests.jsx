@@ -88,93 +88,75 @@ const AdminLeaveRequests = () => {
   const list = requests?.data || [];
 
   return (
-    <div className="space-y-8 pb-12 animate-in fade-in duration-500">
+    <div className="space-y-5 pb-10 animate-in fade-in duration-500">
       {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 px-1">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/80">
         <div className="space-y-1">
-          <div className="flex items-center gap-3 text-foreground/70">
-            <div className="w-6 h-6 rounded-md bg-card border border-border flex items-center justify-center">
-              <FileText className="w-3 h-3 text-foreground/50" />
-            </div>
-            <span className="text-[10px] font-bold uppercase tracking-wider">{t('leave.adminOversight')}</span>
-            <div className="w-1 h-1 rounded-full bg-slate-300" />
-            <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">{t('leave.leaveProtocols')}</span>
+          <div className="flex items-center gap-2 text-foreground/60">
+            <span className="text-[10px] font-bold uppercase tracking-widest">{t('leave.adminOversight')}</span>
+            <span className="w-1 h-1 rounded-full bg-border" />
+            <span className="text-[10px] font-bold text-primary uppercase tracking-widest">{t('leave.leaveProtocols')}</span>
           </div>
-          <h1 className="text-3xl font-bold text-foreground tracking-tight flex items-center gap-4">
-            {t('leave.title')}
-            <div className="px-3 py-1 rounded-lg bg-blue-50 border border-blue-100 text-blue-600 text-[10px] font-bold uppercase tracking-widest flex items-center gap-2">
-              <div className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-xl lg:text-2xl font-bold text-foreground tracking-tight">
+              {t('leave.title')}
+            </h1>
+            <span className="px-2 py-0.5 rounded-md bg-primary-soft border border-primary-soft-border text-primary-soft-text text-[10px] font-bold uppercase tracking-wider">
               {t('leave.globalQueue')}
-            </div>
-          </h1>
+            </span>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4">
-          <button 
-            onClick={() => setMassLeaveModalOpen(true)}
-            className="flex items-center gap-2 bg-card hover:bg-secondary border border-border px-6 py-3 rounded-xl text-xs font-bold text-foreground uppercase tracking-wider transition-all shadow-sm active:scale-95"
-          >
-            <Calendar className="w-4 h-4 text-blue-600" />
-            {t('leave.massLeaveProtocolBtn')}
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => setMassLeaveModalOpen(true)}
+          className="inline-flex items-center gap-2 bg-primary hover:bg-primary-dark text-primary-foreground px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-2xs active:scale-95 cursor-pointer self-start sm:self-auto"
+        >
+          <Calendar className="w-4 h-4" />
+          {t('leave.massLeaveProtocolBtn')}
+        </button>
       </div>
 
-      {/* Filter Matrix */}
-      <div className="bg-card p-8 border border-border shadow-sm rounded-3xl">
-        <div className="flex flex-wrap items-center justify-between gap-8">
-          <div className="space-y-3">
-            <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('leave.statusFilterLabel')}</label>
-            <div className="flex bg-secondary p-1.5 rounded-2xl border border-border">
-              {['PENDING', 'APPROVED', 'REJECTED'].map((status) => (
-                <button
-                  key={status}
-                  onClick={() => setStatusFilter(status)}
-                  className={`px-6 py-2.5 rounded-xl text-xs font-bold transition-all uppercase tracking-wider ${
-                    statusFilter === status 
-                      ? 'bg-card text-blue-600 shadow-sm border border-border scale-105 relative z-10' 
-                      : 'text-foreground/70 hover:text-foreground'
-                  }`}
-                >
-                  {t(`leave.status${status.charAt(0) + status.slice(1).toLowerCase()}`)}
-                </button>
-              ))}
-            </div>
-          </div>
+      {/* Compact Single-Row Filter Toolbar */}
+      <div className="bg-card p-3.5 border border-border shadow-2xs rounded-2xl flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="inline-flex bg-secondary p-1 rounded-xl border border-border self-start">
+          {['PENDING', 'APPROVED', 'REJECTED'].map((status) => (
+            <button
+              key={status}
+              type="button"
+              onClick={() => setStatusFilter(status)}
+              className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                statusFilter === status
+                  ? 'bg-card text-primary shadow-2xs border border-border/80'
+                  : 'text-foreground/65 hover:text-foreground'
+              }`}
+            >
+              {t(`leave.status${status.charAt(0) + status.slice(1).toLowerCase()}`)}
+            </button>
+          ))}
+        </div>
 
-          <div className="flex flex-wrap items-end gap-5 w-full lg:w-auto">
-            <div className="space-y-3 min-w-[200px]">
-              <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('leave.unitScope')}</label>
-              <div className="relative">
-                <select
-                  value={deptFilter}
-                  onChange={(e) => setDeptFilter(e.target.value)}
-                  className="w-full bg-card border border-border rounded-xl px-5 py-3.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 cursor-pointer appearance-none transition-all shadow-sm"
-                >
-                  <option value="All">{t('leave.allDepartments')}</option>
-                  {departments.map(d => (
-                    <option key={d.id || d.name} value={d.name}>{d.name}</option>
-                  ))}
-                </select>
-                <div className="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none">
-                  <Filter className="w-4 h-4 text-foreground/50" />
-                </div>
-              </div>
-            </div>
+        <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
+          <select
+            value={deptFilter}
+            onChange={(e) => setDeptFilter(e.target.value)}
+            className="bg-secondary/70 border border-border rounded-xl px-3 py-2 text-xs font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer min-w-[160px]"
+          >
+            <option value="All">{t('leave.allDepartments')}</option>
+            {departments.map(d => (
+              <option key={d.id || d.name} value={d.name}>{d.name}</option>
+            ))}
+          </select>
 
-            <div className="space-y-3 flex-1 lg:flex-none lg:min-w-[280px]">
-              <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('leave.personnelSearch')}</label>
-              <div className="relative group">
-                <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-foreground/50 group-focus-within:text-blue-500 transition-colors" />
-                <input 
-                  type="text" 
-                  placeholder={t('leave.searchPersonnelPlaceholder')} 
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-card border border-border rounded-xl pl-11 pr-5 py-3.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all placeholder:text-foreground/50 shadow-sm"
-                />
-              </div>
-            </div>
+          <div className="relative flex-1 lg:flex-none lg:w-64">
+            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-foreground/45" />
+            <input
+              type="text"
+              placeholder={t('leave.searchPersonnelPlaceholder')}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full bg-secondary/70 border border-border rounded-xl pl-9 pr-3 py-2 text-xs font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-primary placeholder:text-foreground/45"
+            />
           </div>
         </div>
       </div>

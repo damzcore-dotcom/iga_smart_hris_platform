@@ -8,6 +8,7 @@ import {
 import * as XLSX from 'xlsx';
 import { writeFileWithDemo } from '../../utils/xlsxExport';
 import { getJakartaTodayString } from '../../utils/dateUtils';
+import StickyActionBar from '../../components/common/StickyActionBar';
 
 const OvertimeSPL = () => {
   const { t, i18n } = useTranslation();
@@ -990,30 +991,31 @@ const OvertimeSPL = () => {
         </div>
       </div>
 
-      {/* Floating Save Bar - Only in INPUT mode */}
+      {/* Sticky Save Bar - Only in INPUT mode */}
       {activeTab === 'INPUT' && (
-        <div className="fixed bottom-0 left-0 lg:left-64 right-0 bg-card border-t border-border shadow-[0_-10px_40px_rgba(0,0,0,0.05)] p-4 px-6 flex items-center justify-between z-40 floating-save-bar">
+        <StickyActionBar>
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center">
-               <AlertCircle className="w-5 h-5 text-indigo-600" />
+            <div className="w-9 h-9 rounded-xl bg-primary-soft text-primary flex items-center justify-center shrink-0">
+              <AlertCircle className="w-4.5 h-4.5" />
             </div>
             <div>
-              <p className="text-[10px] font-bold text-foreground/70 uppercase">{t('overtimeSpl.floating.status')}</p>
-              <p className="text-sm font-bold text-foreground">
+              <p className="text-[10px] font-bold text-foreground/60 uppercase tracking-wider">{t('overtimeSpl.floating.status')}</p>
+              <p className="text-xs sm:text-sm font-bold text-foreground">
                 {t('overtimeSpl.floating.willUpdate', { count: activeSaveList.length })}
               </p>
             </div>
           </div>
-          
+
           <button
+            type="button"
             onClick={handleSaveAll}
             disabled={saveMutation.isPending}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-3 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 shadow-lg hover:shadow-xl hover:shadow-indigo-500/20 active:scale-95 transition-all outline-none"
+            className="bg-primary hover:bg-primary-dark text-primary-foreground px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 shadow-sm active:scale-95 transition-all cursor-pointer disabled:opacity-50"
           >
             {saveMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             <span>{t('overtimeSpl.floating.saveBtn')}</span>
           </button>
-        </div>
+        </StickyActionBar>
       )}
 
     </div>

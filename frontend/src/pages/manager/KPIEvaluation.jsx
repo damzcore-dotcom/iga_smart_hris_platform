@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { kpiAPI, employeeAPI } from '../../services/api';
 import { 
-  Plus, Trash2, Award, Calculator, Loader2, Sparkles, TrendingUp, Check, X, Users, BarChart3, Medal, FileText
+  Plus, Trash2, Award, Calculator, Loader2, Sparkles, TrendingUp, Check, X, Users, BarChart3, Medal, FileText, Search
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { jsPDF } from 'jspdf';
@@ -35,6 +35,7 @@ const KPIEvaluation = () => {
   // Search and filter states
   const [searchQuery, setSearchQuery] = useState('');
   const [deptFilter, setDeptFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
   const [evalSearchQuery, setEvalSearchQuery] = useState('');
   const [evalDeptFilter, setEvalDeptFilter] = useState('');
 
@@ -122,8 +123,9 @@ const KPIEvaluation = () => {
       
     const kpiDept = kpi.employee?.department?.name || 'No Dept';
     const matchesDept = deptFilter === '' || kpiDept === deptFilter;
+    const matchesStatus = statusFilter === '' || kpi.status === statusFilter;
     
-    return matchesSearch && matchesDept;
+    return matchesSearch && matchesDept && matchesStatus;
   });
 
   const filteredEmployeesForEval = employees.filter(emp => {
@@ -614,29 +616,42 @@ const KPIEvaluation = () => {
                   <Award className="w-4 h-4 text-blue-600" /> {t('kpi.listTitle')}
                 </h3>
                 
-                <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-                  <input
-                    type="text"
-                    placeholder={t('kpi.searchPlaceholder') || "Search..."}
-                    value={searchQuery}
-                    onChange={e => setSearchQuery(e.target.value)}
-                    className="bg-secondary border border-border rounded-xl px-3 py-1.5 text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                  />
+                <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                  <div className="relative flex-1 sm:flex-none sm:w-48">
+                    <Search className="w-3.5 h-3.5 text-foreground/45 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      placeholder={t('kpi.searchPlaceholder') || 'Cari karyawan...'}
+                      value={searchQuery}
+                      onChange={e => setSearchQuery(e.target.value)}
+                      className="w-full bg-secondary border border-border rounded-xl pl-8 pr-3 py-1.5 text-xs font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                    />
+                  </div>
                   <select
                     value={deptFilter}
                     onChange={e => setDeptFilter(e.target.value)}
-                    className="bg-secondary border border-border rounded-xl px-3 py-1.5 text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                    className="bg-secondary border border-border rounded-xl px-3 py-1.5 text-xs font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
                   >
-                    <option value="">{t('kpi.filterAllDepts') || "Semua Departemen"}</option>
+                    <option value="">{t('kpi.filterAllDepts') || 'Semua Departemen'}</option>
                     {departmentsList.map(dept => (
                       <option key={dept} value={dept}>{dept}</option>
                     ))}
+                  </select>
+                  <select
+                    value={statusFilter}
+                    onChange={e => setStatusFilter(e.target.value)}
+                    className="bg-secondary border border-border rounded-xl px-3 py-1.5 text-xs font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
+                  >
+                    <option value="">{t('common.allStatus', 'Semua Status')}</option>
+                    <option value="PENDING">{t('claims.statuses.PENDING', 'Menunggu')}</option>
+                    <option value="APPROVED">{t('claims.statuses.APPROVED', 'Disetujui')}</option>
+                    <option value="REJECTED">{t('claims.statuses.REJECTED', 'Ditolak')}</option>
                   </select>
                 </div>
               </div>
 
               {isListLoading ? (
-                <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-blue-600" /></div>
+                <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
               ) : kpis.length === 0 ? (
                 <p className="text-sm text-foreground/50 text-center py-12">{t('kpi.noKpiPeriod')}</p>
               ) : filteredKpis.length === 0 ? (
@@ -645,16 +660,17 @@ const KPIEvaluation = () => {
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-border text-foreground/50 text-[10px] font-extrabold uppercase tracking-wider bg-secondary/70">
+                      <tr className="border-b border-border text-foreground/55 text-[10px] font-extrabold uppercase tracking-wider bg-secondary/70">
                         <th className="py-3 px-4">{t('kpi.table.employee')}</th>
                         <th className="py-3 px-4">{t('kpi.table.evaluation')}</th>
                         <th className="py-3 px-4">{t('kpi.table.finalScore')}</th>
-                        <th className="py-3 px-4 text-right">{t('kpi.table.status')}</th>
+                        <th className="py-3 px-4">{t('kpi.table.status')}</th>
+                        <th className="py-3 px-4 text-right">{t('common.actions', 'Aksi')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border">
                       {filteredKpis.map(kpi => (
-                        <tr key={kpi.id} className="text-sm hover:bg-secondary/50">
+                        <tr key={kpi.id} className="text-sm hover:bg-secondary/50 transition-colors">
                           <td className="py-3.5 px-4">
                             <div className="font-bold text-foreground">{kpi.employee.name}</div>
                             <div className="text-[10px] font-semibold text-foreground/50 uppercase tracking-wider mt-0.5">{kpi.employee.employeeCode} • {kpi.employee.position}</div>
@@ -663,40 +679,44 @@ const KPIEvaluation = () => {
                             <div className="font-semibold text-foreground/80">{t('kpi.periodLabel')}: {kpi.period}</div>
                             <div className="text-[10px] text-foreground/50">{t('kpi.evaluatedByLabel')}: @{kpi.evaluatedBy}</div>
                           </td>
-                          <td className="py-3.5 px-4 font-black text-blue-600 text-base">
+                          <td className="py-3.5 px-4 font-black text-primary text-base">
                             {kpi.finalScore}
                           </td>
+                          <td className="py-3.5 px-4">
+                            <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold border inline-block ${STATUS_COLORS[kpi.status]}`}>
+                              {t(`claims.statuses.${kpi.status}`)}
+                            </span>
+                          </td>
                           <td className="py-3.5 px-4 text-right">
-                            <div className="flex justify-end items-center gap-2">
-                              <button
-                                onClick={() => exportKPIToPDF(kpi)}
-                                className="p-1.5 bg-secondary hover:bg-border border border-border text-foreground rounded-lg text-xs font-bold transition-all cursor-pointer"
-                                title={t('kpi.printReport')}
-                              >
-                                <FileText className="w-3.5 h-3.5" />
-                              </button>
-                              {kpi.status === 'PENDING' && isAdminOrAccounting ? (
-                                <div className="flex gap-1">
+                            <div className="flex justify-end items-center gap-1.5">
+                              {kpi.status === 'PENDING' && isAdminOrAccounting && (
+                                <>
                                   <button
+                                    type="button"
                                     onClick={() => handleApprove(kpi.id)}
-                                    className="p-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-600 rounded-lg text-xs font-bold transition-all"
+                                    className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition-all cursor-pointer"
                                     title={t('kpi.approve')}
                                   >
                                     <Check className="w-3.5 h-3.5" />
                                   </button>
                                   <button
+                                    type="button"
                                     onClick={() => handleReject(kpi.id)}
-                                    className="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg text-xs font-bold transition-all"
+                                    className="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition-all cursor-pointer"
                                     title={t('kpi.reject')}
                                   >
                                     <X className="w-3.5 h-3.5" />
                                   </button>
-                                </div>
-                              ) : (
-                                <span className={`px-2.5 py-1 rounded-full text-xs font-bold border ${STATUS_COLORS[kpi.status]}`}>
-                                  {t(`claims.statuses.${kpi.status}`)}
-                                </span>
+                                </>
                               )}
+                              <button
+                                type="button"
+                                onClick={() => exportKPIToPDF(kpi)}
+                                className="p-1.5 bg-card hover:bg-secondary border border-border text-foreground/80 hover:text-primary rounded-lg text-xs font-bold transition-all cursor-pointer"
+                                title={t('kpi.printReport')}
+                              >
+                                <FileText className="w-3.5 h-3.5" />
+                              </button>
                             </div>
                           </td>
                         </tr>
@@ -842,9 +862,9 @@ const KPIEvaluation = () => {
                       });
                       setKpiRows(updated);
                     }}
-                    className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm shadow-blue-500/20"
+                    className="px-3.5 py-2 bg-primary-soft hover:bg-primary text-primary-soft-text hover:text-primary-foreground border border-primary-soft-border rounded-xl text-xs font-bold transition-all cursor-pointer"
                   >
-                    Terapkan ulang
+                    {t('kpi.reapplyAutoScore', 'Terapkan ulang')}
                   </button>
                 </div>
               )}
@@ -864,8 +884,8 @@ const KPIEvaluation = () => {
               </button>
             </div>
 
-            <div className="border border-border rounded-2xl overflow-hidden shadow-sm">
-              <table className="w-full text-left border-collapse">
+            <div className="border border-border rounded-2xl overflow-x-auto shadow-2xs">
+              <table className="w-full min-w-[780px] text-left border-collapse">
                 <thead>
                   <tr className="bg-secondary/70 border-b border-border text-[10px] font-extrabold text-foreground/50 uppercase tracking-wider">
                     <th className="py-3 px-4 w-[40%]">{t('kpi.tableHeaders.name')}</th>

@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { bhlPayrollAPI } from '../../services/api';
 import { getJakartaTodayString } from '../../utils/dateUtils';
 import { Loader2, Lock, Trash2, Eye, Printer, RefreshCw, ArrowLeft, X } from 'lucide-react';
+import ActionDropdown from '../../components/common/ActionDropdown';
 
 const rp = (n) => 'Rp ' + (Math.round(n || 0)).toLocaleString('id-ID');
 
@@ -41,12 +42,26 @@ const BhlPayrollTab = () => {
           <div className="flex items-center gap-2">
             {detail && !isFinal && (
               <>
-                <button onClick={() => { if (window.confirm(t('bhlPayroll.confirmFinalize'))) finM.mutate(detail.id); }} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2">
-                  <Lock className="w-4 h-4" /> {t('bhlPayroll.lockBtn')}
+                <button
+                  type="button"
+                  onClick={() => { if (window.confirm(t('bhlPayroll.confirmFinalize'))) finM.mutate(detail.id); }}
+                  className="bg-primary hover:bg-primary-dark text-primary-foreground px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-2 shadow-2xs cursor-pointer"
+                >
+                  <Lock className="w-3.5 h-3.5" /> {t('bhlPayroll.lockBtn')}
                 </button>
-                <button onClick={() => { if (window.confirm(t('bhlPayroll.confirmDelete'))) delM.mutate(detail.id); }} className="bg-rose-50 hover:bg-rose-100 text-rose-600 px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2">
-                  <Trash2 className="w-4 h-4" /> {t('bhlPayroll.deleteBtn')}
-                </button>
+                <ActionDropdown
+                  variant="icon"
+                  title={t('common.actions', 'Aksi')}
+                  items={[
+                    {
+                      key: 'delete',
+                      label: t('bhlPayroll.deleteBtn'),
+                      icon: Trash2,
+                      danger: true,
+                      onClick: () => { if (window.confirm(t('bhlPayroll.confirmDelete'))) delM.mutate(detail.id); },
+                    },
+                  ]}
+                />
               </>
             )}
           </div>

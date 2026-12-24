@@ -5,12 +5,11 @@ import {
   Calendar, Clock, Edit2, Camera, Smartphone, Key, Fingerprint, 
   ShieldCheck, ArrowRight, ArrowUpDown, ArrowUp, ArrowDown, 
   ChevronLeft, ChevronRight, Loader2, AlertTriangle, XCircle,
-  Copy, Check, PanelRightOpen
+  Copy, Check
 } from 'lucide-react';
 import { getStatusColor } from '../../../utils/statusUtils';
 import StatusBadge from '../../common/StatusBadge';
 import { useTheme } from '../../../contexts/ThemeContext';
-import { useEditorialInspector } from '../../../contexts/EditorialInspectorContext';
 
 const translateStatus = (status, lang) => {
   const isIndo = lang.startsWith('id');
@@ -121,14 +120,6 @@ const AttendanceTable = ({
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { isEditorial } = useTheme();
-  const { inspectedEmployee, openInspector, autoOpenInspector } = useEditorialInspector();
-
-  // Auto-open the first row in the 3rd-column Employee Inspector on wide desktops (Finalis A Split-View)
-  useEffect(() => {
-    if (isEditorial && activeViewTab === 'DETAIL' && filteredData.length > 0 && !inspectedEmployee) {
-      autoOpenInspector(filteredData[0]);
-    }
-  }, [isEditorial, activeViewTab, filteredData, inspectedEmployee, autoOpenInspector]);
 
   const [copiedNik, setCopiedNik] = useState(null);
   const [selectedRowIds, setSelectedRowIds] = useState(new Set());
@@ -326,7 +317,7 @@ const AttendanceTable = ({
                   </th>
                   <th className="px-4 py-4">{t('attendancePage.section')}</th>
                   <th className="px-4 py-4">{t('attendancePage.position')}</th>
-                  <th className="px-4 py-4 text-center">{t('attendancePage.actions')}</th>
+                  <th className="px-4 py-4 text-center sticky right-0 z-40 bg-secondary shadow-[-4px_0_10px_-6px_rgba(0,0,0,0.12)]">{t('attendancePage.actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -355,15 +346,8 @@ const AttendanceTable = ({
                   filteredData.map((row) => (
                     <tr
                       key={row.id}
-                      onClick={() => {
-                        if (isEditorial) openInspector(row);
-                      }}
                       className={`group transition-all duration-200 ${
-                        isEditorial ? 'cursor-pointer hover:bg-secondary/60' : 'hover:bg-blue-50/50'
-                      } ${
-                        isEditorial && inspectedEmployee && inspectedEmployee.employeeCode && inspectedEmployee.employeeCode === row.employeeCode
-                          ? 'editorial-row-selected'
-                          : ''
+                        isEditorial ? 'hover:bg-secondary/60' : 'hover:bg-blue-50/50'
                       }`}
                     >
                       <td className="px-4 py-4 text-center w-10" onClick={(e) => e.stopPropagation()}>
@@ -380,7 +364,6 @@ const AttendanceTable = ({
                           e.stopPropagation();
                           // Filter pakai NIK (unik & persis) agar tidak salah-cocok nama yang jadi sub-string nama lain
                           setAppliedFilters(prev => ({ ...prev, search: row.employeeCode || row.name, page: 1 }));
-                          if (isEditorial) openInspector(row);
                         }}
                       >
                         <div className="flex items-center gap-3">
@@ -407,19 +390,6 @@ const AttendanceTable = ({
                                   ) : (
                                     <Copy className="w-3 h-3" />
                                   )}
-                                </button>
-                              )}
-                              {isEditorial && (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    openInspector(row);
-                                  }}
-                                  className="p-0.5 rounded hover:bg-primary-soft text-foreground/40 hover:text-primary transition-colors cursor-pointer"
-                                  title={t('inspector.open', 'Buka Inspektor Karyawan')}
-                                >
-                                  <PanelRightOpen className="w-3 h-3" />
                                 </button>
                               )}
                               <span className="text-[8px] text-foreground/35">·</span>
@@ -595,8 +565,11 @@ const AttendanceTable = ({
                         )}
                       </td>
                       <td className="px-4 py-4 text-[10px] font-bold text-foreground/80 uppercase tracking-wider">{row.position || '—'}</td>
-                      <td className="px-4 py-4 text-center">
-                        <div className="flex items-center justify-center gap-2">
+                      <td
+                        className="px-3 py-3 text-center sticky right-0 z-20 bg-card group-hover:bg-secondary/90 shadow-[-4px_0_10px_-6px_rgba(0,0,0,0.12)]"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <div className="flex items-center justify-center gap-1.5">
                           {(row.status === 'Terlambat' || row.status === 'LATE') && (
                             <button
                               type="button"

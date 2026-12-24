@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { 
-  Banknote, Download, FileText, CheckCircle, XCircle, Search, Calendar, ChevronDown, Filter, Printer 
+  Banknote, Download, FileText, CheckCircle, XCircle, Eye, Calendar, ChevronDown, Filter, Printer 
 } from 'lucide-react';
 import { payrollAPI, settingsAPI, attendanceAPI } from '../../services/api';
 import PrintableSlip from '../../components/payroll/PrintableSlip';
@@ -132,21 +132,22 @@ const Payroll = () => {
   };
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
-      <div className="print:hidden space-y-6">
-        <div className="flex justify-between items-center bg-card p-6 rounded-xl shadow-sm border border-border">
+    <div className="space-y-5 pb-10">
+      <div className="print:hidden space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/80">
         <div>
-          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <Banknote className="text-blue-600" />
+          <h1 className="text-xl lg:text-2xl font-bold text-foreground flex items-center gap-2.5 tracking-tight">
+            <Banknote className="w-5 h-5 text-primary" />
             {t('payroll.title')}
           </h1>
-          <p className="text-foreground/60 mt-1">{t('payroll.subtitle')}</p>
+          <p className="text-xs text-foreground/65 mt-0.5">{t('payroll.subtitle')}</p>
         </div>
         <button 
+          type="button"
           onClick={() => setGenerateModalOpen(true)}
-          className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg flex items-center font-medium shadow-sm transition-all"
+          className="bg-primary hover:bg-primary-dark text-primary-foreground px-4 py-2.5 rounded-xl inline-flex items-center gap-2 text-xs font-bold shadow-2xs transition-all cursor-pointer self-start sm:self-auto"
         >
-          <Calendar className="w-5 h-5 mr-2" />
+          <Calendar className="w-4 h-4" />
           {t('payroll.generatePayrollBtn')}
         </button>
       </div>
@@ -231,18 +232,20 @@ const Payroll = () => {
                     </button>
                   )}
                   <button 
+                    type="button"
                     onClick={() => loadDetail(p.id)}
-                    className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                    className="p-2 text-primary hover:bg-primary-soft rounded-lg transition-colors cursor-pointer"
                     title={t('payroll.viewDetailBtn')}
                   >
-                    <Search className="w-5 h-5" />
+                    <Eye className="w-4.5 h-4.5" />
                   </button>
                   <button 
+                    type="button"
                     onClick={() => handleExport(p.id)}
-                    className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors"
+                    className="p-2 text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer"
                     title={t('payroll.exportExcelBtn')}
                   >
-                    <Download className="w-5 h-5" />
+                    <Download className="w-4.5 h-4.5" />
                   </button>
                 </td>
               </tr>

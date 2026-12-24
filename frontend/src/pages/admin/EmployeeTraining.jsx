@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { employeeAPI } from '../../services/api';
 import { 
-  GraduationCap, Search, Filter, ChevronRight, Loader2, Calendar, AlertCircle, Clock, Users, ArrowUpRight
+  GraduationCap, Search, Filter, ChevronLeft, ChevronRight, Loader2, Calendar, AlertCircle, Clock, Users, ArrowUpRight
 } from 'lucide-react';
 
 const EmployeeTraining = ({ isReadOnly = false }) => {
@@ -29,7 +29,8 @@ const EmployeeTraining = ({ isReadOnly = false }) => {
   // menarik seluruh karyawan lalu memfilter di browser.
   const { data: trainingData, isLoading } = useQuery({
     queryKey: ['training-summary'],
-    queryFn: () => employeeAPI.getTrainingSummary()
+    queryFn: () => employeeAPI.getTrainingSummary(),
+    retry: 1,
   });
   const allEmployees = trainingData?.data || [];
 
@@ -167,11 +168,12 @@ const EmployeeTraining = ({ isReadOnly = false }) => {
           
           {!isReadOnly && (
             <button 
+              type="button"
               onClick={() => navigate('/admin/employees')}
-              className="flex items-center gap-2 bg-card hover:bg-secondary px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-foreground/80 hover:text-foreground transition-all border border-border shadow-sm active:scale-95 group"
+              className="inline-flex items-center gap-1.5 bg-card hover:bg-secondary px-4 py-2 rounded-xl text-xs font-semibold text-foreground/80 hover:text-foreground transition-all border border-border shadow-2xs active:scale-95 group cursor-pointer self-start xl:self-auto"
             >
+              <ChevronLeft className="w-4 h-4 text-foreground/55 group-hover:-translate-x-0.5 transition-transform" />
               {t('training.backToEmployees')}
-              <ChevronRight className="w-4 h-4 text-foreground/50 group-hover:translate-x-0.5 transition-transform" />
             </button>
           )}
         </div>

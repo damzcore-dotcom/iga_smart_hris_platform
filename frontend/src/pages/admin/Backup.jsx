@@ -317,9 +317,10 @@ const Backup = () => {
               {t('backup.createBackupDesc')}
             </p>
             <button 
+              type="button"
               onClick={handleExport}
               disabled={isExporting}
-              className={`w-full py-3.5 bg-blue-600 text-white rounded-xl font-bold text-xs uppercase tracking-wider shadow-sm hover:bg-blue-700 transition-all flex items-center justify-center gap-3 active:scale-95 ${isExporting ? 'opacity-50 cursor-not-allowed' : ''}`}
+              className={`w-full py-3 bg-primary text-primary-foreground rounded-xl font-bold text-xs uppercase tracking-wider shadow-2xs hover:bg-primary-dark transition-all flex items-center justify-center gap-2.5 active:scale-95 cursor-pointer ${isExporting ? 'opacity-50 cursor-not-allowed' : ''}`}
             >
               {isExporting ? (
                 <>
@@ -464,9 +465,9 @@ const Backup = () => {
               <button
                 type="button"
                 onClick={openPicker}
-                className="bg-primary hover:bg-primary-dark text-white px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm transition-all active:scale-95"
+                className="bg-card hover:bg-secondary border border-border text-foreground px-4 py-2.5 rounded-xl font-semibold text-xs inline-flex items-center justify-center gap-2 shadow-2xs transition-all active:scale-95 cursor-pointer"
               >
-                <Folder className="w-4 h-4" /> {t('backup.scheduled.chooseFolder', 'Pilih Folder')}
+                <Folder className="w-4 h-4 text-primary" /> {t('backup.scheduled.chooseFolder', 'Pilih Folder')}
               </button>
               <button
                 type="button"

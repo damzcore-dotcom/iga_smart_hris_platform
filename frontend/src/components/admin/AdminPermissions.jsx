@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Save, Shield, Check, X as XIcon } from 'lucide-react';
+import { Loader2, Save, Shield, Check, X as XIcon, ChevronDown, CheckCircle2, AlertCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { userAPI } from '../../services/api';
 
@@ -10,6 +10,15 @@ const AdminPermissions = () => {
   const [selectedAdminId, setSelectedAdminId] = useState('');
   const [isLoadingPerms, setIsLoadingPerms] = useState(false);
   const [permissions, setPermissions] = useState({});
+  const [toast, setToast] = useState(null);
+
+  const showToast = (type, message) => setToast({ type, message });
+
+  useEffect(() => {
+    if (!toast) return undefined;
+    const timer = setTimeout(() => setToast(null), 4000);
+    return () => clearTimeout(timer);
+  }, [toast]);
 
   const { data: usersData, isLoading: usersLoading } = useQuery({
     queryKey: ['users'],
@@ -47,15 +56,12 @@ const AdminPermissions = () => {
         'settings-id-card'
       ];
       
-      // Initialize with false
       menus.forEach(m => {
         permMap[m] = { canRead: false, canCreate: false, canUpdate: false, canDelete: false };
       });
 
-      // Override with DB values
       if (res?.data && Array.isArray(res.data)) {
         res.data.forEach(p => {
-          // Only map permissions that exist in our new modular menus array
           if (permMap[p.menuKey]) {
             permMap[p.menuKey] = {
               canRead: p.canRead,
@@ -69,47 +75,60 @@ const AdminPermissions = () => {
       setPermissions(permMap);
     } catch (error) {
       console.error('Failed to fetch permissions', error);
-      alert(t('settingsPage.permissions.alertFailed'));
+      showToast('error', error.message || t('settingsPage.permissions.alertFailed'));
     } finally {
       setIsLoadingPerms(false);
     }
   };
 
   const updatePermMutation = useMutation({
-    mutationFn: ({ userId, permissions }) => userAPI.updatePermissions(userId, permissions),
+    mutationFn: ({ userId, permissions: perms }) => userAPI.updatePermissions(userId, perms),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
-      alert(t('settingsPage.permissions.alertSuccess'));
+      showToast('success', t('settingsPage.permissions.alertSuccess'));
+    },
+    onError: (err) => {
+      showToast('error', err.message || t('settingsPage.permissions.alertFailed'));
     }
   });
 
   const handleToggle = (menuKey, action) => {
-    setPermissions(prev => ({
-      ...prev,
-      [menuKey]: {
-        ...prev[menuKey],
-        [action]: !prev[menuKey][action]
+    setPermissions(prev => {
+      const current = prev[menuKey] || { canRead: false, canCreate: false, canUpdate: false, canDelete: false };
+      const nextVal = !current[action];
+      if (action === 'canRead' && !nextVal) {
+        return {
+          ...prev,
+          [menuKey]: { canRead: false, canCreate: false, canUpdate: false, canDelete: false }
+        };
       }
-    }));
+      if (action !== 'canRead' && nextVal) {
+        return {
+          ...prev,
+          [menuKey]: { ...current, canRead: true, [action]: true }
+        };
+      }
+      return {
+        ...prev,
+        [menuKey]: { ...current, [action]: nextVal }
+      };
+    });
   };
 
   const handleSave = () => {
     if (!selectedAdminId) return;
-    
-    // Convert permissions map to array format expected by API
     const permArray = Object.keys(permissions).map(menuKey => ({
       menuKey,
       ...permissions[menuKey]
     }));
 
     updatePermMutation.mutate({
-      userId: parseInt(selectedAdminId),
+      userId: parseInt(selectedAdminId, 10),
       permissions: permArray
     });
   };
 
   const getMenuLabel = (menuKey) => {
-    // Check settings sub-permissions first
     if (menuKey.startsWith('settings-')) {
       const mapping = {
         'settings-company-profile': 'General',
@@ -126,7 +145,6 @@ const AdminPermissions = () => {
       return tabId ? `↳ ${t('settingsPage.tabs.' + tabId)}` : menuKey;
     }
 
-    // Map other menu keys to navigation translation keys
     const mapping = {
       'dashboard': 'navigation.dashboard',
       'announcements': 'navigation.announcements',
@@ -158,101 +176,122 @@ const AdminPermissions = () => {
   };
 
   if (usersLoading) {
-    return <div className="p-8 flex justify-center"><Loader2 className="w-8 h-8 animate-spin text-blue-600" /></div>;
+    return <div className="p-8 flex justify-center"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;
   }
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-500">
-      <div className="bg-card p-8 border border-border rounded-3xl shadow-sm">
-        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-6 mb-8">
-          <div className="flex items-center gap-5">
-            <div className="w-12 h-12 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shadow-sm">
-              <Shield className="w-6 h-6" />
+    <div className="space-y-5 animate-in fade-in duration-300">
+      {toast && (
+        <div
+          className={`flex items-center justify-between gap-3 px-4 py-3 rounded-xl border text-xs font-semibold ${
+            toast.type === 'success'
+              ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
+              : 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200'
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            {toast.type === 'success' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
+            <span>{toast.message}</span>
+          </div>
+          <button type="button" onClick={() => setToast(null)} className="p-1 rounded-lg hover:bg-black/5 cursor-pointer">
+            <XIcon className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      <div className="bg-card p-5 md:p-6 border border-border rounded-2xl shadow-2xs">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 mb-6 pb-4 border-b border-border/70">
+          <div className="flex items-center gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-primary-soft border border-primary-soft-border flex items-center justify-center text-primary shrink-0">
+              <Shield className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-xl font-bold text-foreground tracking-tight">{t('settingsPage.permissions.title')}</h3>
-              <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider mt-0.5">{t('settingsPage.permissions.subtitle')}</p>
+              <h3 className="text-lg font-bold text-foreground tracking-tight">{t('settingsPage.permissions.title')}</h3>
+              <p className="text-[11px] text-foreground/65 font-medium mt-0.5">{t('settingsPage.permissions.subtitle')}</p>
             </div>
           </div>
           
-          <div className="w-full xl:w-96">
+          <div className="relative w-full xl:w-80">
             <select
               value={selectedAdminId}
               onChange={(e) => handleSelectAdmin(e.target.value)}
-              className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:border-blue-500 focus:ring-blue-500 transition-all appearance-none cursor-pointer shadow-sm"
+              className="w-full bg-secondary border border-border rounded-xl pl-4 pr-10 py-2.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all appearance-none cursor-pointer"
             >
               <option value="">{t('settingsPage.permissions.selectPlaceholder')}</option>
               {admins.map(admin => (
                 <option key={admin.id} value={admin.id}>
-                  {admin.name} [{admin.username}]
+                  {admin.name} [{admin.username}] ({admin.role})
                 </option>
               ))}
             </select>
+            <ChevronDown className="w-4 h-4 text-foreground/50 pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" />
           </div>
         </div>
 
         {selectedAdminId ? (
-          <div className="space-y-8">
+          <div className="space-y-5">
             {isLoadingPerms ? (
-              <div className="flex flex-col items-center justify-center py-16 gap-4">
-                <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
-                <p className="text-xs font-bold text-foreground/70 uppercase tracking-wider">{t('settingsPage.permissions.loadingPermissions')}</p>
+              <div className="flex flex-col items-center justify-center py-14 gap-3">
+                <Loader2 className="w-7 h-7 animate-spin text-primary" />
+                <p className="text-xs font-bold text-foreground/65 uppercase tracking-wider">{t('settingsPage.permissions.loadingPermissions')}</p>
               </div>
             ) : (
-              <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse whitespace-nowrap">
-                  <thead>
-                    <tr className="bg-secondary border-b border-border">
-                      <th className="px-6 py-4 text-[10px] font-bold text-foreground/70 uppercase tracking-wider">{t('settingsPage.permissions.thModule')}</th>
-                      <th className="px-6 py-4 text-[10px] font-bold text-foreground/70 uppercase tracking-wider text-center w-32">{t('settingsPage.permissions.thRead')}</th>
-                      <th className="px-6 py-4 text-[10px] font-bold text-foreground/70 uppercase tracking-wider text-center w-32">{t('settingsPage.permissions.thCreate')}</th>
-                      <th className="px-6 py-4 text-[10px] font-bold text-foreground/70 uppercase tracking-wider text-center w-32">{t('settingsPage.permissions.thUpdate')}</th>
-                      <th className="px-6 py-4 text-[10px] font-bold text-foreground/70 uppercase tracking-wider text-center w-32">{t('settingsPage.permissions.thDelete')}</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {Object.keys(permissions).map((menuKey) => {
-                      const isSubSettings = menuKey.startsWith('settings-');
-                      const displayLabel = getMenuLabel(menuKey);
-
-                      return (
-                        <tr key={menuKey} className="hover:bg-secondary/50 transition-colors group">
-                          <td className={`px-6 py-4 tracking-tight group-hover:text-blue-600 transition-colors ${
-                            isSubSettings 
-                              ? 'pl-12 text-foreground/50 font-semibold italic text-xs' 
-                              : 'font-bold text-foreground capitalize text-sm'
-                          }`}>
-                            {displayLabel}
-                          </td>
-                          {['canRead', 'canCreate', 'canUpdate', 'canDelete'].map(action => (
-                          <td key={action} className="px-6 py-4 text-center">
-                            <button
-                              onClick={() => handleToggle(menuKey, action)}
-                              className={`w-10 h-10 rounded-xl flex items-center justify-center mx-auto transition-all duration-300 ${
-                                permissions[menuKey][action] 
-                                  ? 'bg-emerald-50 text-emerald-600 border border-emerald-200 shadow-sm' 
-                                  : 'bg-card text-foreground/40 hover:text-foreground/70 hover:bg-secondary border border-border'
-                              }`}
-                            >
-                              {permissions[menuKey][action] ? <Check className="w-5 h-5" /> : <XIcon className="w-4 h-4" />}
-                            </button>
-                          </td>
-                        ))}
+              <div className="overflow-hidden rounded-2xl border border-border bg-card">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-secondary border-b border-border">
+                        <th className="px-4 py-3 text-[10px] font-bold text-foreground/70 uppercase tracking-wider">{t('settingsPage.permissions.thModule')}</th>
+                        <th className="px-2 py-3 text-[10px] font-bold text-foreground/70 uppercase tracking-wider text-center w-20">{t('settingsPage.permissions.thRead')}</th>
+                        <th className="px-2 py-3 text-[10px] font-bold text-foreground/70 uppercase tracking-wider text-center w-20">{t('settingsPage.permissions.thCreate')}</th>
+                        <th className="px-2 py-3 text-[10px] font-bold text-foreground/70 uppercase tracking-wider text-center w-20">{t('settingsPage.permissions.thUpdate')}</th>
+                        <th className="px-2 py-3 text-[10px] font-bold text-foreground/70 uppercase tracking-wider text-center w-20">{t('settingsPage.permissions.thDelete')}</th>
                       </tr>
-                    );
-                    })}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                      {Object.keys(permissions).map((menuKey) => {
+                        const isSubSettings = menuKey.startsWith('settings-');
+                        const displayLabel = getMenuLabel(menuKey);
+
+                        return (
+                          <tr key={menuKey} className="hover:bg-secondary/50 transition-colors group">
+                            <td className={`px-4 py-2.5 tracking-tight group-hover:text-primary transition-colors ${
+                              isSubSettings 
+                                ? 'pl-9 text-foreground/65 font-medium text-xs' 
+                                : 'font-bold text-foreground text-xs sm:text-sm'
+                            }`}>
+                              {displayLabel}
+                            </td>
+                            {['canRead', 'canCreate', 'canUpdate', 'canDelete'].map(action => (
+                              <td key={action} className="px-2 py-2.5 text-center">
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggle(menuKey, action)}
+                                  className={`w-8 h-8 rounded-lg flex items-center justify-center mx-auto transition-all cursor-pointer ${
+                                    permissions[menuKey][action] 
+                                      ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800' 
+                                      : 'bg-card text-foreground/35 hover:text-foreground/70 hover:bg-secondary border border-border'
+                                  }`}
+                                >
+                                  {permissions[menuKey][action] ? <Check className="w-4 h-4" /> : <XIcon className="w-3.5 h-3.5" />}
+                                </button>
+                              </td>
+                            ))}
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
               </div>
-            </div>
             )}
             
-            <div className="flex justify-end pt-2 border-t border-border">
+            <div className="flex justify-end pt-3 border-t border-border">
               <button
+                type="button"
                 onClick={handleSave}
                 disabled={updatePermMutation.isPending}
-                className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-3 shadow-sm disabled:opacity-50 transition-all active:scale-95"
+                className="bg-primary hover:bg-primary-dark text-primary-foreground px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 shadow-2xs disabled:opacity-50 transition-all active:scale-95 cursor-pointer"
               >
                 {updatePermMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                 {t('settingsPage.permissions.btnSave')}
@@ -260,8 +299,8 @@ const AdminPermissions = () => {
             </div>
           </div>
         ) : (
-          <div className="py-20 text-center border-2 border-dashed border-border rounded-3xl bg-secondary">
-            <Shield className="w-12 h-12 text-foreground/40 mx-auto mb-4" />
+          <div className="py-16 text-center border-2 border-dashed border-border rounded-2xl bg-secondary/50">
+            <Shield className="w-10 h-10 text-foreground/40 mx-auto mb-3" />
             <p className="text-xs font-bold text-foreground/70 uppercase tracking-wider">{t('settingsPage.permissions.emptyState')}</p>
           </div>
         )}

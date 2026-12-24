@@ -2,8 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { FileText, Save, Layout, Palette, CheckCircle2, Sliders, Type, Hash } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-const SlipTemplateBuilder = ({ formData, handleInputChange }) => {
+const SlipTemplateBuilder = ({ formData, handleInputChange, permissions = { canUpdate: true } }) => {
   const { t } = useTranslation();
+  const canUpdate = permissions?.canUpdate !== false;
   const [showFullPreview, setShowFullPreview] = useState(false);
   const [config, setConfig] = useState({
     themeStyle: 'modern',
@@ -26,6 +27,7 @@ const SlipTemplateBuilder = ({ formData, handleInputChange }) => {
   }, [formData.slipConfig]);
 
   const updateConfig = (key, value) => {
+    if (!canUpdate) return;
     const newConfig = { ...config, [key]: value };
     setConfig(newConfig);
     handleInputChange('slipConfig', JSON.stringify(newConfig));
@@ -41,31 +43,32 @@ const SlipTemplateBuilder = ({ formData, handleInputChange }) => {
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="flex flex-col 2xl:flex-row gap-6">
+      <div className="flex flex-col 2xl:flex-row gap-5">
         
         {/* LEFT PANEL: CONTROLS */}
-        <div className="w-full 2xl:w-[40%] space-y-6">
-          <div className="bg-card p-8 border border-border shadow-sm rounded-3xl">
-            <div className="flex items-center gap-4 mb-8 border-b border-slate-100 pb-6">
-              <div className="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center">
-                <Sliders className="w-6 h-6" />
+        <div className="w-full 2xl:w-[40%] space-y-5">
+          <div className="bg-card p-5 md:p-6 border border-border shadow-2xs rounded-2xl">
+            <div className="flex items-center gap-3.5 mb-5 border-b border-border/70 pb-4">
+              <div className="w-10 h-10 bg-primary-soft border border-primary-soft-border text-primary rounded-xl flex items-center justify-center shrink-0">
+                <Sliders className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-foreground">{t('settingsPage.slipBuilder.title')}</h3>
-                <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider mt-1">{t('settingsPage.slipBuilder.subtitle')}</p>
+                <h3 className="text-base font-bold text-foreground">{t('settingsPage.slipBuilder.title')}</h3>
+                <p className="text-[11px] text-foreground/65 font-medium mt-0.5">{t('settingsPage.slipBuilder.subtitle')}</p>
               </div>
             </div>
 
-            <div className="space-y-6">
+            <div className="space-y-5">
               {/* Theme Dropdown */}
-              <div className="space-y-2">
-                <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1 flex items-center gap-2">
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-0.5 flex items-center gap-2">
                   <Palette className="w-3 h-3" /> {t('settingsPage.slipBuilder.layoutTheme')}
                 </label>
                 <select
+                  disabled={!canUpdate}
                   value={config.themeStyle}
                   onChange={(e) => updateConfig('themeStyle', e.target.value)}
-                  className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                  className="w-full bg-secondary border border-border rounded-xl px-4 py-2.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary disabled:opacity-60"
                 >
                   <option value="modern">{t('settingsPage.slipBuilder.themeModern')}</option>
                   <option value="classic">{t('settingsPage.slipBuilder.themeClassic')}</option>
@@ -74,52 +77,55 @@ const SlipTemplateBuilder = ({ formData, handleInputChange }) => {
               </div>
 
               {/* Toggles */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {[
                   { key: 'showCompanyLogo', label: t('settingsPage.slipBuilder.toggleCompanyLogo'), desc: t('settingsPage.slipBuilder.descCompanyLogo') },
                   { key: 'showAttendanceStats', label: t('settingsPage.slipBuilder.toggleAttendanceStats'), desc: t('settingsPage.slipBuilder.descAttendanceStats') },
                   { key: 'hideZeroAllowances', label: t('settingsPage.slipBuilder.toggleHideZero'), desc: t('settingsPage.slipBuilder.descHideZero') },
                   { key: 'showOvertimeDetails', label: t('settingsPage.slipBuilder.toggleOvertime'), desc: t('settingsPage.slipBuilder.descOvertime') },
                 ].map(toggle => (
-                  <label key={toggle.key} className="flex items-start gap-3 p-4 border border-border rounded-2xl cursor-pointer hover:bg-secondary transition-colors">
+                  <label key={toggle.key} className={`flex items-start gap-3 p-3.5 border border-border rounded-xl transition-colors ${canUpdate ? 'cursor-pointer hover:bg-secondary' : 'opacity-60'}`}>
                     <div className="mt-0.5">
                       <input 
                         type="checkbox" 
+                        disabled={!canUpdate}
                         checked={config[toggle.key]} 
                         onChange={(e) => updateConfig(toggle.key, e.target.checked)}
-                        className="w-4 h-4 text-blue-600 rounded border-border focus:ring-blue-500"
+                        className="w-4 h-4 text-primary rounded border-border focus:ring-primary"
                       />
                     </div>
                     <div>
                       <div className="text-xs font-bold text-foreground">{toggle.label}</div>
-                      <div className="text-[9px] text-foreground/70">{toggle.desc}</div>
+                      <div className="text-[10px] text-foreground/65">{toggle.desc}</div>
                     </div>
                   </label>
                 ))}
               </div>
 
               {/* Texts */}
-              <div className="space-y-2">
-                <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1 flex items-center gap-2">
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-0.5 flex items-center gap-2">
                   <Type className="w-3 h-3" /> {t('settingsPage.slipBuilder.watermarkLabel')}
                 </label>
                 <input 
                   type="text" 
+                  disabled={!canUpdate}
                   value={config.watermarkText} 
                   onChange={(e) => updateConfig('watermarkText', e.target.value)}
-                  className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm font-semibold text-foreground"
+                  className="w-full bg-secondary border border-border rounded-xl px-4 py-2.5 text-sm font-semibold text-foreground disabled:opacity-60"
                 />
               </div>
 
-              <div className="space-y-2">
-                <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1 flex items-center gap-2">
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-0.5 flex items-center gap-2">
                   <Hash className="w-3 h-3" /> {t('settingsPage.slipBuilder.footerLabel')}
                 </label>
                 <textarea 
+                  disabled={!canUpdate}
                   value={config.footerNote} 
                   onChange={(e) => updateConfig('footerNote', e.target.value)}
                   rows="3"
-                  className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm font-medium text-foreground"
+                  className="w-full bg-secondary border border-border rounded-xl px-4 py-2.5 text-sm font-medium text-foreground disabled:opacity-60"
                 />
               </div>
 
@@ -129,27 +135,28 @@ const SlipTemplateBuilder = ({ formData, handleInputChange }) => {
 
         {/* RIGHT PANEL: LIVE PREVIEW */}
         <div className="w-full 2xl:w-[60%]">
-          <div className="sticky top-8 space-y-3">
-            <div className="flex justify-between items-center px-2">
+          <div className="sticky top-4 space-y-3">
+            <div className="flex justify-between items-center px-1">
               <h3 className="text-xs font-bold text-foreground/70 uppercase tracking-widest flex items-center gap-2">
                 <Layout className="w-4 h-4" /> {t('settingsPage.slipBuilder.livePreview')}
               </h3>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5">
                 <button 
+                  type="button"
                   onClick={() => setShowFullPreview(true)}
-                  className="text-[10px] font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg border border-blue-200 flex items-center gap-1 transition-colors"
+                  className="text-[10px] font-bold text-primary bg-primary-soft hover:bg-primary hover:text-primary-foreground px-3 py-1.5 rounded-lg border border-primary-soft-border flex items-center gap-1 transition-colors cursor-pointer"
                 >
                   <FileText className="w-3 h-3" /> {t('settingsPage.slipBuilder.btnFullSize')}
                 </button>
-                <div className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-1.5 rounded border border-emerald-200 flex items-center gap-1">
+                <div className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1.5 rounded-lg border border-emerald-200 dark:border-emerald-800 flex items-center gap-1">
                   <CheckCircle2 className="w-3 h-3" /> {t('settingsPage.slipBuilder.autoSync')}
                 </div>
               </div>
             </div>
 
-            {/* Dummy Paper Preview - Scalable/Scrollable Container */}
-            <div className="w-full overflow-x-auto pb-6 rounded-xl custom-scrollbar flex justify-center">
-              <div className={`w-full max-w-[650px] min-w-[500px] shrink-0 h-fit bg-card shadow-xl rounded-lg overflow-hidden border border-border min-h-[500px] relative p-8 ${getThemeColors()}`}>
+            {/* Dummy Paper Preview - Scrollable without left-edge clipping */}
+            <div className="w-full overflow-x-auto pb-4 rounded-xl custom-scrollbar">
+              <div className={`mx-auto w-full max-w-[650px] min-w-[500px] h-fit bg-card shadow-lg rounded-xl overflow-hidden border border-border min-h-[480px] relative p-7 ${getThemeColors()}`}>
               
               {/* Watermark */}
               {config.watermarkText && (
@@ -285,19 +292,20 @@ const SlipTemplateBuilder = ({ formData, handleInputChange }) => {
       {showFullPreview && (
         <div className="fixed inset-0 z-[999] flex flex-col justify-end lg:justify-center lg:items-center bg-slate-900/40 backdrop-blur-sm p-4 animate-in fade-in duration-300">
           <div className="w-full max-w-3xl bg-card rounded-2xl shadow-2xl flex flex-col overflow-hidden max-h-[90vh] animate-in slide-in-from-bottom-10 lg:zoom-in-95 duration-300">
-            <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-secondary/50">
+            <div className="px-6 py-4 border-b border-border flex justify-between items-center bg-secondary/50">
               <h3 className="font-bold text-foreground flex items-center gap-2">
-                <Layout className="w-5 h-5 text-blue-600" /> {t('settingsPage.slipBuilder.btnFullSize')}
+                <Layout className="w-5 h-5 text-primary" /> {t('settingsPage.slipBuilder.btnFullSize')}
               </h3>
               <button 
+                type="button"
                 onClick={() => setShowFullPreview(false)}
-                className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-200 text-foreground/70 transition-colors"
+                className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-border text-foreground/70 transition-colors cursor-pointer"
               >
                 &times;
               </button>
             </div>
-            <div className="flex-1 p-4 md:p-8 overflow-y-auto custom-scrollbar bg-secondary/50 flex justify-center items-start">
-              <div className={`w-[700px] shrink-0 h-fit bg-card shadow-sm rounded-lg overflow-hidden border border-border min-h-[600px] relative p-10 ${getThemeColors()}`}>
+            <div className="flex-1 p-4 md:p-8 overflow-auto custom-scrollbar bg-secondary/50">
+              <div className={`mx-auto w-[700px] h-fit bg-card shadow-sm rounded-lg overflow-hidden border border-border min-h-[600px] relative p-10 ${getThemeColors()}`}>
                 
                 {/* Watermark */}
                 {config.watermarkText && (

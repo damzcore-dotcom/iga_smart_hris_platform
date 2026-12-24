@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { 
   Users, Clock, CalendarCheck, FileCheck, 
   TrendingUp, TrendingDown, UserX, ChevronRight,
-  Loader2, ShieldCheck, FileText, Shield, AlertCircle
+  Loader2, ShieldCheck, FileText, Shield, AlertCircle, Award
 } from 'lucide-react';
 import { 
   AreaChart, 
@@ -67,20 +67,23 @@ const DirectorDashboard = () => {
   const weeklyTrends = trendsData?.data || [];
   const recentLate = recentLateData?.data || [];
 
+  const lateCount = stats.lateToday ?? 0;
+  const presentRate = stats.totalEmployees ? Math.round(((stats.presentToday ?? 0) / stats.totalEmployees) * 100) : 0;
+
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-5 duration-500">
-      {/* Header */}
-      <div className="bg-card p-10 border border-border rounded-2xl shadow-sm relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-blue-50 rounded-full blur-[100px] -translate-y-1/2 translate-x-1/4 pointer-events-none" />
+    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      {/* Compact Hero Header */}
+      <div className="bg-card p-5 xl:p-6 border border-border rounded-2xl shadow-2xs relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-72 h-72 bg-primary/10 rounded-full blur-[90px] -translate-y-1/2 translate-x-1/4 pointer-events-none" />
         <div className="relative">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-blue-50 text-blue-600 text-xs font-semibold rounded-lg mb-4 border border-blue-100">
-            <span className="w-2 h-2 rounded-full bg-blue-600 animate-pulse" />
+          <div className="inline-flex items-center gap-2 px-2.5 py-1 bg-primary-soft text-primary-soft-text text-[11px] font-bold rounded-lg mb-2.5 border border-primary-soft-border">
+            <span className="w-1.5 h-1.5 rounded-full bg-primary" />
             {t('directorDashboard.badgeActive')}
           </div>
-          <h1 className="text-3xl font-bold text-foreground tracking-tight mb-2">
-            {(() => { const parts = t('directorDashboard.title').split(/[,，]/); return parts.length > 1 ? <>{parts[0]}, <span className="text-blue-600">{parts[1].trim()}</span></> : t('directorDashboard.title'); })()}
+          <h1 className="text-2xl xl:text-3xl font-bold text-foreground tracking-tight mb-1">
+            {(() => { const parts = t('directorDashboard.title').split(/[,，]/); return parts.length > 1 ? <>{parts[0]}, <span className="text-primary">{parts[1].trim()}</span></> : t('directorDashboard.title'); })()}
           </h1>
-          <p className="text-foreground/70 text-sm max-w-2xl leading-relaxed">
+          <p className="text-foreground/65 text-xs sm:text-sm max-w-2xl leading-relaxed">
             {t('directorDashboard.desc')}
           </p>
         </div>
@@ -88,38 +91,38 @@ const DirectorDashboard = () => {
 
       {/* Stats */}
       {isLoading ? (
-        <div className="flex justify-center py-16">
-          <Loader2 className="w-10 h-10 animate-spin text-blue-600" />
+        <div className="flex justify-center py-14">
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard 
             title={t('directorDashboard.activePersonnel')} 
             value={stats.totalEmployees ?? 0} 
             sub={t('directorDashboard.registered')} 
             icon={Users} 
-            color="bg-blue-50 border-blue-100 text-blue-600"
-            trend="up"
+            color="bg-primary-soft border-primary-soft-border text-primary"
+            trend={(stats.totalEmployees ?? 0) > 0 ? 'up' : undefined}
             trendGood={t('common.trendGood', 'Baik')}
             trendWatch={t('common.trendWatch', 'Perhatian')}
           />
           <StatCard 
             title={t('directorDashboard.dailyPresence')} 
             value={stats.presentToday ?? 0} 
-            sub={`${t('directorDashboard.of')} ${stats.totalEmployees ?? 0}`}
+            sub={`${t('directorDashboard.of')} ${stats.totalEmployees ?? 0} (${presentRate}%)`}
             icon={CalendarCheck} 
             color="bg-emerald-50 border-emerald-100 text-emerald-600"
-            trend="up"
+            trend={presentRate >= 80 ? 'up' : presentRate > 0 ? 'warn' : undefined}
             trendGood={t('common.trendGood', 'Baik')}
             trendWatch={t('common.trendWatch', 'Perhatian')}
           />
           <StatCard 
             title={t('directorDashboard.lateToday')} 
-            value={stats.lateToday ?? 0} 
+            value={lateCount} 
             sub={t('directorDashboard.records')}
             icon={Clock} 
             color="bg-amber-50 border-amber-100 text-amber-600"
-            trend="warn"
+            trend={lateCount === 0 ? 'up' : 'warn'}
             trendGood={t('common.trendGood', 'Baik')}
             trendWatch={t('common.trendWatch', 'Perhatian')}
           />
@@ -133,11 +136,37 @@ const DirectorDashboard = () => {
         </div>
       )}
 
+      {/* Compact Quick Actions Strip (including KPI Evaluation) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+        {[
+          { to: '/director/attendance', icon: CalendarCheck, iconCls: 'bg-primary-soft text-primary border-primary-soft-border', title: t('directorDashboard.attendanceAnalytics'), desc: t('directorDashboard.attendanceDesc') },
+          { to: '/director/employees', icon: Users, iconCls: 'bg-blue-50 text-blue-600 border-blue-100', title: t('navigation.employees'), desc: t('directorDashboard.employeeListDesc') || 'Pantau data karyawan lengkap' },
+          { to: '/director/contracts', icon: FileText, iconCls: 'bg-emerald-50 text-emerald-600 border-emerald-100', title: t('directorDashboard.employeeContracts'), desc: t('directorDashboard.contractsDesc') },
+          { to: '/director/kpi', icon: Award, iconCls: 'bg-amber-50 text-amber-600 border-amber-100', title: t('navigation.kpiEvaluation'), desc: t('kpi.subtitle', 'Evaluasi & rapor kinerja karyawan') },
+        ].map((item) => (
+          <button
+            key={item.to}
+            type="button"
+            onClick={() => navigate(item.to)}
+            className="bg-card p-4 border border-border rounded-2xl hover:border-primary/40 hover:shadow-sm transition-all text-left group cursor-pointer flex items-center gap-3.5"
+          >
+            <div className={`w-11 h-11 rounded-xl flex items-center justify-center border shrink-0 transition-transform group-hover:scale-105 ${item.iconCls}`}>
+              <item.icon className="w-5 h-5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-bold text-foreground group-hover:text-primary transition-colors truncate">{item.title}</p>
+              <p className="text-[11px] text-foreground/60 truncate mt-0.5">{item.desc}</p>
+            </div>
+            <ChevronRight className="w-4 h-4 text-foreground/40 group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0" />
+          </button>
+        ))}
+      </div>
+
       {/* Analytics Widgets */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         {/* Main Chart */}
         <div className="bg-card p-6 xl:p-8 xl:col-span-2 border border-border shadow-sm relative overflow-hidden rounded-2xl group">
-          <div className="flex justify-between items-center mb-8 relative z-10">
+          <div className="flex flex-wrap justify-between items-center gap-3 mb-6 relative z-10">
             <div>
               <h3 className="font-extrabold text-xl text-foreground tracking-tight">{t('dashboard.charts.analytics') || 'Attendance Analytics'}</h3>
               <p className="text-[11px] font-bold text-foreground/50 uppercase tracking-widest mt-1">{t('dashboard.charts.punctualityTrend') || '7-DAY BIOMETRIC PUNCTUALITY TREND'}</p>
@@ -210,8 +239,12 @@ const DirectorDashboard = () => {
             ) : (
               recentLate.map((row, i) => (
                 <div key={i} className="flex items-center gap-3 group p-2.5 rounded-xl hover:bg-secondary transition-all duration-300 border border-transparent hover:border-border">
-                  <div className="w-10 h-10 rounded-xl bg-card overflow-hidden shrink-0 border border-border">
-                    <img src={row.avatar} alt="user" className="w-full h-full object-cover" />
+                  <div className="w-10 h-10 rounded-xl bg-secondary overflow-hidden shrink-0 border border-border flex items-center justify-center font-bold text-xs text-foreground/70">
+                    {row.avatar ? (
+                      <img src={row.avatar} alt={row.name || 'user'} className="w-full h-full object-cover" />
+                    ) : (
+                      (row.name || '?').charAt(0).toUpperCase()
+                    )}
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-bold text-foreground truncate">{row.name}</p>
@@ -229,94 +262,25 @@ const DirectorDashboard = () => {
           </div>
           
           <button
+            type="button"
             onClick={() => navigate('/director/attendance')}
-            className="w-full mt-4 py-3 bg-secondary hover:bg-secondary border border-border text-foreground text-xs font-bold uppercase tracking-wider rounded-xl transition-all text-center"
+            className="w-full mt-4 py-2.5 bg-secondary hover:bg-primary hover:text-primary-foreground border border-border text-foreground text-xs font-bold uppercase tracking-wider rounded-xl transition-all text-center cursor-pointer"
           >
             {t('directorDashboard.auditFullLogs', 'Lihat Semua Log')}
           </button>
         </div>
       </div>
 
-      {/* Quick Actions */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+      {/* Audit Log Footer Shortcut */}
+      <div className="flex justify-end">
         <button
-          onClick={() => navigate('/director/attendance')}
-          className="bg-card p-8 border border-border rounded-2xl hover:border-blue-300 hover:shadow-md transition-all duration-300 text-left group shadow-sm"
-        >
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6 text-center sm:text-left">
-              <div className="w-16 h-16 bg-blue-50 rounded-2xl flex items-center justify-center border border-blue-100 group-hover:scale-105 transition-transform shadow-sm">
-                <CalendarCheck className="w-8 h-8 text-blue-600" />
-              </div>
-              <div>
-                <p className="text-lg font-bold text-foreground group-hover:text-blue-600 transition-colors">{t('directorDashboard.attendanceAnalytics')}</p>
-                <p className="text-sm text-foreground/70 mt-0.5">{t('directorDashboard.attendanceDesc')}</p>
-              </div>
-            </div>
-            <div className="w-10 h-10 rounded-full flex items-center justify-center bg-secondary group-hover:bg-blue-600 group-hover:text-white text-foreground/50 transition-all duration-300">
-              <ChevronRight className="w-5 h-5" />
-            </div>
-          </div>
-        </button>
-
-        <button
-          onClick={() => navigate('/director/employees')}
-          className="bg-card p-8 border border-border rounded-2xl hover:border-blue-300 hover:shadow-md transition-all duration-300 text-left group shadow-sm"
-        >
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6 text-center sm:text-left">
-              <div className="w-16 h-16 bg-blue-50 rounded-2xl flex items-center justify-center border border-blue-100 group-hover:scale-105 transition-transform shadow-sm">
-                <Users className="w-8 h-8 text-blue-600" />
-              </div>
-              <div>
-                <p className="text-lg font-bold text-foreground group-hover:text-blue-600 transition-colors">{t('navigation.employees')}</p>
-                <p className="text-sm text-foreground/70 mt-0.5">{t('directorDashboard.employeeListDesc') || 'Kelola dan pantau data karyawan lengkap'}</p>
-              </div>
-            </div>
-            <div className="w-10 h-10 rounded-full flex items-center justify-center bg-secondary group-hover:bg-blue-600 group-hover:text-white text-foreground/50 transition-all duration-300">
-              <ChevronRight className="w-5 h-5" />
-            </div>
-          </div>
-        </button>
-
-        <button
-          onClick={() => navigate('/director/contracts')}
-          className="bg-card p-8 border border-border rounded-2xl hover:border-emerald-300 hover:shadow-md transition-all duration-300 text-left group shadow-sm"
-        >
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6 text-center sm:text-left">
-              <div className="w-16 h-16 bg-emerald-50 rounded-2xl flex items-center justify-center border border-emerald-100 group-hover:scale-105 transition-transform shadow-sm">
-                <FileText className="w-8 h-8 text-emerald-600" />
-              </div>
-              <div>
-                <p className="text-lg font-bold text-foreground group-hover:text-emerald-600 transition-colors">{t('directorDashboard.employeeContracts')}</p>
-                <p className="text-sm text-foreground/70 mt-0.5">{t('directorDashboard.contractsDesc')}</p>
-              </div>
-            </div>
-            <div className="w-10 h-10 rounded-full flex items-center justify-center bg-secondary group-hover:bg-emerald-600 group-hover:text-white text-foreground/50 transition-all duration-300">
-              <ChevronRight className="w-5 h-5" />
-            </div>
-          </div>
-        </button>
-
-        <button
+          type="button"
           onClick={() => navigate('/director/audit-log')}
-          className="bg-card p-8 border border-border rounded-2xl hover:border-amber-300 hover:shadow-md transition-all duration-300 text-left group shadow-sm"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-card hover:bg-secondary border border-border text-xs font-semibold text-foreground/80 hover:text-primary transition-colors cursor-pointer"
         >
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6 text-center sm:text-left">
-              <div className="w-16 h-16 bg-amber-50 rounded-2xl flex items-center justify-center border border-amber-100 group-hover:scale-105 transition-transform shadow-sm">
-                <Shield className="w-8 h-8 text-amber-600" />
-              </div>
-              <div>
-                <p className="text-lg font-bold text-foreground group-hover:text-amber-600 transition-colors">{t('directorDashboard.auditLogs')}</p>
-                <p className="text-sm text-foreground/70 mt-0.5">{t('directorDashboard.auditDesc')}</p>
-              </div>
-            </div>
-            <div className="w-10 h-10 rounded-full flex items-center justify-center bg-secondary group-hover:bg-amber-600 group-hover:text-white text-foreground/50 transition-all duration-300">
-              <ChevronRight className="w-5 h-5" />
-            </div>
-          </div>
+          <Shield className="w-4 h-4 text-amber-600" />
+          <span>{t('directorDashboard.auditLogs')}</span>
+          <ChevronRight className="w-3.5 h-3.5" />
         </button>
       </div>
 

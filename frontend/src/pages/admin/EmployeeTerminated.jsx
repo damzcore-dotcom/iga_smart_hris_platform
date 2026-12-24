@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { employeeAPI } from '../../services/api';
 import { 
-  UserMinus, Search, Filter, ChevronRight, Loader2, Calendar, AlertCircle, Clock, Users, ArrowUpRight, RotateCcw, AlertTriangle, FileSpreadsheet
+  UserMinus, Search, Filter, ChevronLeft, ChevronRight, Loader2, Calendar, AlertCircle, Clock, Users, ArrowUpRight, RotateCcw, AlertTriangle, FileSpreadsheet
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { writeFileWithDemo } from '../../utils/xlsxExport';
@@ -200,11 +200,12 @@ const EmployeeTerminated = ({ isReadOnly = false }) => {
 
             {!isReadOnly && (
               <button 
+                type="button"
                 onClick={() => navigate('/admin/employees')}
-                className="flex items-center gap-2 bg-card hover:bg-secondary px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-foreground/80 hover:text-foreground transition-all border border-border shadow-sm active:scale-95 group"
+                className="inline-flex items-center gap-1.5 bg-card hover:bg-secondary px-4 py-2 rounded-xl text-xs font-semibold text-foreground/80 hover:text-foreground transition-all border border-border shadow-2xs active:scale-95 group cursor-pointer"
               >
+                <ChevronLeft className="w-4 h-4 text-foreground/55 group-hover:-translate-x-0.5 transition-transform" />
                 {t('terminatedPage.backToEmployees')}
-                <ChevronRight className="w-4 h-4 text-foreground/50 group-hover:translate-x-0.5 transition-transform" />
               </button>
             )}
           </div>

@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Calendar, Save, Plus, Trash2, Loader2, AlertCircle, Edit, Sparkles, CheckCircle2 } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Calendar, Save, Plus, Trash2, Loader2, AlertCircle, Edit, Sparkles, CheckCircle2, X } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { calendarAPI, settingsAPI } from '../../services/api';
@@ -19,6 +19,16 @@ const CompanyCalendarSettings = ({ permissions = { canCreate: true, canUpdate: t
 
   const [form, setForm] = useState({ date: '', swapDate: '', type: 'HOLIDAY', description: '' });
   const [editingId, setEditingId] = useState(null);
+  const [isSwapping, setIsSwapping] = useState(false);
+  const [toast, setToast] = useState(null);
+
+  const showToast = (type, message) => setToast({ type, message });
+
+  useEffect(() => {
+    if (!toast) return undefined;
+    const timer = setTimeout(() => setToast(null), 4000);
+    return () => clearTimeout(timer);
+  }, [toast]);
 
   const { data: settingsData } = useQuery({
     queryKey: ['settings'],
@@ -44,6 +54,10 @@ const CompanyCalendarSettings = ({ permissions = { canCreate: true, canUpdate: t
       queryClient.invalidateQueries({ queryKey: ['calendar'] });
       setForm({ date: '', swapDate: '', type: 'HOLIDAY', description: '' });
       setEditingId(null);
+      showToast('success', t('settingsPage.calendar.saveSuccess', 'Data kalender berhasil disimpan.'));
+    },
+    onError: (err) => {
+      showToast('error', err.message || t('settingsPage.calendar.saveFailed', 'Gagal menyimpan data kalender.'));
     },
   });
 
@@ -53,15 +67,27 @@ const CompanyCalendarSettings = ({ permissions = { canCreate: true, canUpdate: t
       queryClient.invalidateQueries({ queryKey: ['calendar'] });
       setEditingId(null);
       setForm({ date: '', swapDate: '', type: 'HOLIDAY', description: '' });
+      showToast('success', t('settingsPage.calendar.deleteSuccess', 'Pengecualian kalender berhasil dihapus.'));
+    },
+    onError: (err) => {
+      showToast('error', err.message || t('settingsPage.calendar.deleteFailed', 'Gagal menghapus data kalender.'));
     },
   });
 
   const handleUpsert = async (e) => {
     e.preventDefault();
-    if (!form.date || !form.description) return alert(t('settingsPage.calendar.alertCompleteData'));
+    if (!form.date || !form.description) {
+      showToast('error', t('settingsPage.calendar.alertCompleteData'));
+      return;
+    }
     
     if (form.type === 'WORKDAY') {
-      if (!form.swapDate) return alert(t('settingsPage.calendar.alertSwapDateRequired'));
+      if (!form.swapDate) {
+        showToast('error', t('settingsPage.calendar.alertSwapDateRequired'));
+        return;
+      }
+      if (isSwapping) return;
+      setIsSwapping(true);
       try {
         const workdayDesc = `Tukar Hari (Wajib Masuk): ${form.description} (Diganti ke ${form.swapDate})`;
         const holidayDesc = `Tukar Hari (Libur Pengganti): ${form.description} (Dari ${form.date})`;
@@ -71,9 +97,12 @@ const CompanyCalendarSettings = ({ permissions = { canCreate: true, canUpdate: t
         
         queryClient.invalidateQueries({ queryKey: ['calendar'] });
         setForm({ date: '', swapDate: '', type: 'HOLIDAY', description: '' });
-        alert(t('settingsPage.calendar.alertSwapSuccess'));
+        setEditingId(null);
+        showToast('success', t('settingsPage.calendar.alertSwapSuccess'));
       } catch (err) {
-        alert(t('settingsPage.calendar.alertSwapFailed') + err.message);
+        showToast('error', t('settingsPage.calendar.alertSwapFailed') + (err.message || ''));
+      } finally {
+        setIsSwapping(false);
       }
     } else {
       upsertMutation.mutate(form);
@@ -137,21 +166,39 @@ const CompanyCalendarSettings = ({ permissions = { canCreate: true, canUpdate: t
   const weekdayNames = Array.isArray(weekdayNamesObj) ? weekdayNamesObj : ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 
   return (
-    <div className="space-y-6">
-      <div className="bg-blue-50 border border-blue-100 p-4 rounded-xl flex items-start gap-3">
-        <AlertCircle className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
-        <p className="text-xs text-blue-800 font-medium leading-relaxed">
+    <div className="space-y-5">
+      {toast && (
+        <div
+          className={`flex items-center justify-between gap-3 px-4 py-3 rounded-xl border text-xs font-semibold ${
+            toast.type === 'success'
+              ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
+              : 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200'
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            {toast.type === 'success' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
+            <span>{toast.message}</span>
+          </div>
+          <button type="button" onClick={() => setToast(null)} className="p-1 rounded-lg hover:bg-black/5 cursor-pointer">
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      <div className="bg-primary-soft border border-primary-soft-border p-4 rounded-xl flex items-start gap-3">
+        <AlertCircle className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+        <p className="text-xs text-primary-soft-text font-medium leading-relaxed">
           {t('settingsPage.calendar.warningBanner')}
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
         {/* Left Form & Suggestions Panel */}
-        <div className="md:col-span-1 space-y-6">
-          <div className="bg-card p-6 rounded-2xl border border-border shadow-sm h-fit">
+        <div className="xl:col-span-1 space-y-5">
+          <div className="bg-card p-5 rounded-2xl border border-border shadow-2xs h-fit">
             <h3 className="font-bold text-foreground flex items-center gap-2 mb-4 text-sm">
               {editingId ? (
-                <><Edit className="w-4 h-4 text-blue-500" /> {t('settingsPage.calendar.editException')}</>
+                <><Edit className="w-4 h-4 text-primary" /> {t('settingsPage.calendar.editException')}</>
               ) : (
                 <><Plus className="w-4 h-4 text-emerald-500" /> {t('settingsPage.calendar.addException')}</>
               )}
@@ -222,10 +269,10 @@ const CompanyCalendarSettings = ({ permissions = { canCreate: true, canUpdate: t
               </div>
               <button 
                 type="submit"
-                disabled={upsertMutation.isPending || (!editingId && !permissions.canCreate) || (editingId && !permissions.canUpdate)} 
-                className={`w-full ${editingId ? 'bg-blue-600 hover:bg-blue-700' : 'bg-emerald-600 hover:bg-emerald-700'} disabled:opacity-50 text-white rounded-xl py-2.5 text-[10px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer`}
+                disabled={upsertMutation.isPending || isSwapping || (!editingId && !permissions.canCreate) || (editingId && !permissions.canUpdate)} 
+                className={`w-full ${editingId ? 'bg-primary hover:bg-primary-dark text-primary-foreground' : 'bg-emerald-600 hover:bg-emerald-700 text-white'} disabled:opacity-50 rounded-xl py-2.5 text-[10px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer`}
               >
-                {upsertMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} {editingId ? t('settingsPage.calendar.btnUpdate') : t('settingsPage.calendar.btnSave')}
+                {(upsertMutation.isPending || isSwapping) ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} {editingId ? t('settingsPage.calendar.btnUpdate') : t('settingsPage.calendar.btnSave')}
               </button>
               {editingId && (
                 <div className="flex gap-2 mt-2">
@@ -296,8 +343,8 @@ const CompanyCalendarSettings = ({ permissions = { canCreate: true, canUpdate: t
                             {s.description}
                           </span>
                         </div>
-                        <span className="text-[9px] text-foreground/50 font-medium block mt-1.5">
-                          {new Date(s.date).toLocaleDateString(i18n.language, { weekday: 'long', day: 'numeric', month: 'long' })}
+                        <span className="text-[9px] text-foreground/55 font-medium block mt-1.5">
+                          {parseLocalDateString(s.date)}
                         </span>
                       </div>
 
@@ -324,10 +371,10 @@ const CompanyCalendarSettings = ({ permissions = { canCreate: true, canUpdate: t
         </div>
 
         {/* Right View Panel */}
-        <div className="md:col-span-2 bg-card p-6 rounded-2xl border border-border shadow-sm flex flex-col min-h-[400px]">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-5 border-b border-border pb-4">
+        <div className="xl:col-span-2 bg-card p-5 rounded-2xl border border-border shadow-2xs flex flex-col min-h-[400px]">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4 border-b border-border pb-3.5">
             <h3 className="font-bold text-foreground flex items-center gap-2 text-sm">
-              <Calendar className="w-4 h-4 text-blue-500" /> {t('settingsPage.calendar.calendarTitle')}
+              <Calendar className="w-4 h-4 text-primary" /> {t('settingsPage.calendar.calendarTitle')}
             </h3>
             <div className="flex flex-wrap gap-2 items-center w-full sm:w-auto">
               {/* Tab Selector */}
@@ -335,9 +382,9 @@ const CompanyCalendarSettings = ({ permissions = { canCreate: true, canUpdate: t
                 <button
                   type="button"
                   onClick={() => setActiveView('grid')}
-                  className={`px-3 py-1.5 text-[9px] font-bold uppercase tracking-wider rounded-md transition-all ${
+                  className={`px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider rounded-md transition-all cursor-pointer ${
                     activeView === 'grid' 
-                      ? 'bg-card text-blue-600 shadow-xs border border-border/50' 
+                      ? 'bg-card text-primary shadow-2xs border border-border/50' 
                       : 'text-foreground/70 hover:text-foreground'
                   }`}
                 >
@@ -346,9 +393,9 @@ const CompanyCalendarSettings = ({ permissions = { canCreate: true, canUpdate: t
                 <button
                   type="button"
                   onClick={() => setActiveView('list')}
-                  className={`px-3 py-1.5 text-[9px] font-bold uppercase tracking-wider rounded-md transition-all ${
+                  className={`px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider rounded-md transition-all cursor-pointer ${
                     activeView === 'list' 
-                      ? 'bg-card text-blue-600 shadow-xs border border-border/50' 
+                      ? 'bg-card text-primary shadow-2xs border border-border/50' 
                       : 'text-foreground/70 hover:text-foreground'
                   }`}
                 >

@@ -11,6 +11,8 @@ import {
   FileSpreadsheet, Printer, Eye
 } from 'lucide-react';
 import { getJakartaTodayString } from '../../utils/dateUtils';
+import TabBar from '../../components/common/TabBar';
+import StickyActionBar from '../../components/common/StickyActionBar';
 
 const ManualCorrectionHRD = () => {
   const { t, i18n } = useTranslation();
@@ -507,13 +509,25 @@ const ManualCorrectionHRD = () => {
           
           <button 
             onClick={() => navigate('/admin/attendance', { state: { date: selectedDate } })}
-            className="flex items-center gap-2 bg-card hover:bg-secondary px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-foreground/80 hover:text-foreground transition-all border border-border shadow-sm active:scale-95 group self-start xl:self-auto cursor-pointer"
+            className="flex items-center gap-2 bg-card hover:bg-secondary px-4 py-2 rounded-xl text-xs font-semibold text-foreground/80 hover:text-foreground transition-all border border-border shadow-2xs active:scale-95 group self-start xl:self-auto cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4 text-foreground/50 group-hover:-translate-x-0.5 transition-transform" />
             {t('manualCorrection.btnBackToLogs')}
           </button>
         </div>
       </div>
+
+      {/* Tab controls placed consistently directly below header */}
+      <TabBar
+        activeTab={activeTab}
+        onChange={setActiveTab}
+        variant="underline"
+        tabs={[
+          { id: 'KEHADIRAN', label: t('manualCorrection.tabs.attendance'), icon: CheckSquare },
+          { id: 'LUPA_FINGER', label: t('manualCorrection.tabs.finger'), icon: Clock },
+          { id: 'RIWAYAT', label: t('manualCorrection.tabs.history'), icon: History },
+        ]}
+      />
 
       {/* Advanced Filter Bar (Only shown for Kehadiran / Lupa Finger override) */}
       {activeTab !== 'RIWAYAT' && (
@@ -631,18 +645,20 @@ const ManualCorrectionHRD = () => {
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <button
-                  onClick={handleExportExcel}
-                  className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all shadow-sm active:scale-95 hover:shadow-lg hover:shadow-emerald-500/10"
+                  type="button"
+                  onClick={handlePrintReport}
+                  className="inline-flex items-center gap-1.5 bg-card hover:bg-secondary text-foreground border border-border px-3.5 py-2 rounded-xl text-xs font-semibold transition-all shadow-2xs active:scale-95 cursor-pointer"
                 >
-                  <FileSpreadsheet className="w-4 h-4" />
-                  <span>{t('manualCorrection.historyFilters.excel')}</span>
+                  <Printer className="w-3.5 h-3.5 text-foreground/65" />
+                  <span>{t('manualCorrection.historyFilters.print')}</span>
                 </button>
                 <button
-                  onClick={handlePrintReport}
-                  className="flex items-center gap-2 bg-rose-600 hover:bg-rose-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all shadow-sm active:scale-95 hover:shadow-lg hover:shadow-rose-500/10"
+                  type="button"
+                  onClick={handleExportExcel}
+                  className="inline-flex items-center gap-1.5 bg-primary hover:bg-primary-dark text-primary-foreground px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-2xs active:scale-95 cursor-pointer"
                 >
-                  <Printer className="w-4 h-4" />
-                  <span>{t('manualCorrection.historyFilters.print')}</span>
+                  <FileSpreadsheet className="w-3.5 h-3.5" />
+                  <span>{t('manualCorrection.historyFilters.excel')}</span>
                 </button>
               </div>
             </div>
@@ -697,31 +713,6 @@ const ManualCorrectionHRD = () => {
           </div>
         </div>
       )}
-
-      {/* Tab controls */}
-      <div className="flex gap-2 bg-secondary p-1.5 rounded-2xl w-max border border-border">
-        <button 
-          onClick={() => setActiveTab('KEHADIRAN')}
-          className={`flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-bold transition-all uppercase tracking-wider ${activeTab === 'KEHADIRAN' ? 'bg-card text-rose-600 shadow-sm border border-border' : 'text-foreground/70 hover:text-foreground'}`}
-        >
-          <CheckSquare className="w-4 h-4" />
-          {t('manualCorrection.tabs.attendance')}
-        </button>
-        <button 
-           onClick={() => setActiveTab('LUPA_FINGER')}
-           className={`flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-bold transition-all uppercase tracking-wider ${activeTab === 'LUPA_FINGER' ? 'bg-card text-rose-600 shadow-sm border border-border' : 'text-foreground/70 hover:text-foreground'}`}
-        >
-          <Clock className="w-4 h-4" />
-          {t('manualCorrection.tabs.finger')}
-        </button>
-        <button 
-           onClick={() => setActiveTab('RIWAYAT')}
-           className={`flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-bold transition-all uppercase tracking-wider ${activeTab === 'RIWAYAT' ? 'bg-card text-rose-600 shadow-sm border border-border' : 'text-foreground/70 hover:text-foreground'}`}
-        >
-          <History className="w-4 h-4" />
-          {t('manualCorrection.tabs.history')}
-        </button>
-      </div>
 
       {/* Spreadsheet / Grid (For Kehadiran and Lupa Finger tab) */}
       {activeTab !== 'RIWAYAT' && (
@@ -999,33 +990,34 @@ const ManualCorrectionHRD = () => {
         </div>
       )}
 
-      {/* Floating Save Bar (Hidden for History tab) */}
+      {/* Sticky Save Bar (Hidden for History tab) */}
       {activeTab !== 'RIWAYAT' && (
-        <div className="fixed bottom-0 left-0 lg:left-64 right-0 bg-card border-t border-border shadow-[0_-10px_40px_rgba(0,0,0,0.05)] p-4 px-6 flex items-center justify-between z-40 floating-save-bar animate-in slide-in-from-bottom-5 duration-300">
+        <StickyActionBar>
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-rose-100 flex items-center justify-center">
-               <AlertCircle className="w-5 h-5 text-rose-600" />
+            <div className="w-9 h-9 rounded-xl bg-primary-soft text-primary flex items-center justify-center shrink-0">
+              <AlertCircle className="w-4.5 h-4.5" />
             </div>
             <div>
-              <p className="text-[10px] font-bold text-foreground/70 uppercase">{t('manualCorrection.floating.savedChanges')}</p>
-              <p className="text-sm font-bold text-foreground">
-                {activeTab === 'KEHADIRAN' 
-                   ? Object.keys(attendanceInputs).filter(k => attendanceInputs[k]).length 
-                   : Object.keys(fingerInputs).filter(k => fingerInputs[k]?.checkIn || fingerInputs[k]?.checkOut).length
+              <p className="text-[10px] font-bold text-foreground/60 uppercase tracking-wider">{t('manualCorrection.floating.savedChanges')}</p>
+              <p className="text-xs sm:text-sm font-bold text-foreground">
+                {activeTab === 'KEHADIRAN'
+                  ? Object.keys(attendanceInputs).filter(k => attendanceInputs[k]).length
+                  : Object.keys(fingerInputs).filter(k => fingerInputs[k]?.checkIn || fingerInputs[k]?.checkOut).length
                 } {t('manualCorrection.floating.ready')}
               </p>
             </div>
           </div>
-          
+
           <button
+            type="button"
             onClick={handleSaveAll}
             disabled={saveMutation.isPending}
-            className="bg-rose-600 hover:bg-rose-700 text-white px-8 py-3 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 shadow-lg hover:shadow-xl hover:shadow-rose-500/20 active:scale-95 transition-all outline-none"
+            className="bg-primary hover:bg-primary-dark text-primary-foreground px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 shadow-sm active:scale-95 transition-all cursor-pointer disabled:opacity-50"
           >
             {saveMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             <span>{t('manualCorrection.floating.execute')} ({activeTab === 'KEHADIRAN' ? t('manualCorrection.tabs.attendance') : t('manualCorrection.tabs.finger')})</span>
           </button>
-        </div>
+        </StickyActionBar>
       )}
 
       {/* Hidden Print Container for Correction Log Report */}

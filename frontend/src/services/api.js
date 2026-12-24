@@ -220,10 +220,16 @@ export const authAPI = {
     });
   },
 
-  changePassword: (currentPassword, newPassword) => apiFetch('/auth/change-password', {
-    method: 'POST',
-    body: JSON.stringify({ currentPassword, newPassword }),
-  }),
+  changePassword: async (currentPassword, newPassword) => {
+    const data = await apiFetch('/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+    if (data?.accessToken) {
+      setTokens(data.accessToken, data.refreshToken);
+    }
+    return data;
+  },
 
   getMe: () => apiFetch('/auth/me'),
   getMeStats: () => apiFetch('/auth/me/stats'),

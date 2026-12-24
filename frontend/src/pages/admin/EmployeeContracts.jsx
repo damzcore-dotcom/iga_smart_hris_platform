@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { employeeAPI } from '../../services/api';
 import {
-  FileText, Search, Filter, ShieldCheck, ChevronRight, Loader2, Calendar, AlertCircle, Clock, Users, ArrowUpRight, Fingerprint, History, X
+  FileText, Search, Filter, ShieldCheck, ChevronLeft, ChevronRight, Loader2, Calendar, AlertCircle, Clock, Users, ArrowUpRight, Fingerprint, History, X
 } from 'lucide-react';
 
 const EmployeeContracts = ({ isReadOnly = false }) => {
@@ -30,7 +30,8 @@ const EmployeeContracts = ({ isReadOnly = false }) => {
   // daripada menarik seluruh karyawan lalu memfilter di browser.
   const { data: contractsData, isLoading } = useQuery({
     queryKey: ['contracts-summary'],
-    queryFn: () => employeeAPI.getContractsSummary()
+    queryFn: () => employeeAPI.getContractsSummary(),
+    retry: 1,
   });
   const allEmployees = contractsData?.data || [];
 
@@ -196,11 +197,12 @@ const EmployeeContracts = ({ isReadOnly = false }) => {
           
           {!isReadOnly && (
             <button 
+              type="button"
               onClick={() => navigate('/admin/employees')}
-              className="flex items-center gap-2 bg-card hover:bg-secondary px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-foreground/80 hover:text-foreground transition-all border border-border shadow-sm active:scale-95 group"
+              className="inline-flex items-center gap-1.5 bg-card hover:bg-secondary px-4 py-2 rounded-xl text-xs font-semibold text-foreground/80 hover:text-foreground transition-all border border-border shadow-2xs active:scale-95 group cursor-pointer self-start xl:self-auto"
             >
+              <ChevronLeft className="w-4 h-4 text-foreground/55 group-hover:-translate-x-0.5 transition-transform" />
               {t('contracts.backToEmployees')}
-              <ChevronRight className="w-4 h-4 text-foreground/50 group-hover:translate-x-0.5 transition-transform" />
             </button>
           )}
         </div>

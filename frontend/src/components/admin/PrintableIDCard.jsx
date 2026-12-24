@@ -30,9 +30,9 @@ const PrintableIDCard = ({ employee, company, config, isPreview = false, isBulk 
     return <div className={`px-3 py-1 ${isDarkBg ? 'bg-card/20 text-white' : 'bg-secondary text-foreground'} backdrop-blur-sm rounded-full border ${isDarkBg ? 'border-white/30' : 'border-border'} flex items-center justify-center font-bold text-[8px] z-20 relative`}>{t('settingsPage.idCardBuilder.logoLabel')}</div>;
   };
 
-  const renderPhoto = (sizeClass, borderStyle) => {
+  const renderPhoto = (sizeClass, borderStyle, inlineStyle = undefined) => {
     return (
-      <div className={`${sizeClass} ${borderStyle} overflow-hidden bg-slate-200 flex items-center justify-center flex-shrink-0 z-20 relative shadow-sm`}>
+      <div className={`${sizeClass} ${borderStyle} overflow-hidden bg-slate-200 flex items-center justify-center flex-shrink-0 z-20 relative shadow-sm`} style={inlineStyle}>
         {employee.profilePhoto || employee.facePhoto ? (
           <img src={getFileUrl(employee.profilePhoto || employee.facePhoto)} alt={employee.name} className="w-full h-full object-cover" />
         ) : (
@@ -182,7 +182,7 @@ const PrintableIDCard = ({ employee, company, config, isPreview = false, isBulk 
           </div>
           <div className="w-2/3 h-full flex flex-col p-4 relative bg-secondary">
             <div className="flex gap-4 items-center mb-3 relative z-10">
-              {renderPhoto("w-[18mm] h-[18mm] rounded-full", `border-4 shadow-md bg-card border-[${themeColor}]`)}
+              {renderPhoto("w-[18mm] h-[18mm] rounded-full", "border-4 shadow-md bg-card", { borderColor: themeColor })}
               <div className="flex-1">
                 <h2 className="text-[13px] font-black text-foreground leading-tight uppercase tracking-tight" style={{ color: themeColor }}>{employee.name}</h2>
                 <p className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider">{employee.position || t('settingsPage.idCardBuilder.demoStaff')}</p>

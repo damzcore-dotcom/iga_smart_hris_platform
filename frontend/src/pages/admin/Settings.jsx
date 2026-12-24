@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { 
@@ -21,8 +21,11 @@ import {
   FileText,
   CreditCard,
   Edit,
-  Palette, Moon,
-  Check
+  Palette,
+  Check,
+  Search,
+  RotateCcw,
+  Camera as CameraIcon
 } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { settingsAPI, authAPI, employeeAPI, userAPI } from '../../services/api';
@@ -33,9 +36,19 @@ import AttendanceTemplateBuilder from '../../components/admin/AttendanceTemplate
 import IDCardTemplateBuilder from '../../components/admin/IDCardTemplateBuilder';
 import CompanyCalendarSettings from '../../components/admin/CompanyCalendarSettings';
 import SettingsCameras from '../../components/admin/SettingsCameras';
-import { Camera as CameraIcon } from 'lucide-react';
 import PenaltySettings from '../../components/admin/PenaltySettings';
+import StickyActionBar from '../../components/common/StickyActionBar';
 import { useTheme } from '../../contexts/ThemeContext';
+
+const parseWorkingDays = (raw) => {
+  if (Array.isArray(raw)) return raw;
+  try {
+    const parsed = JSON.parse(raw || '[1,2,3,4,5]');
+    return Array.isArray(parsed) ? parsed : [1, 2, 3, 4, 5];
+  } catch {
+    return [1, 2, 3, 4, 5];
+  }
+};
 
 const Settings = () => {
   const { theme, setTheme, themes: availableThemes = [] } = useTheme();
@@ -45,7 +58,11 @@ const Settings = () => {
   const queryClient = useQueryClient();
   const location = useLocation();
   const [activeTab, setActiveTab] = useState(location.state?.tab || 'General');
+  const [menuSearch, setMenuSearch] = useState('');
   const [formData, setFormData] = useState({});
+  const [dirtyKeys, setDirtyKeys] = useState([]);
+  const [toast, setToast] = useState(null);
+
   const [isLocationModalOpen, setLocationModalOpen] = useState(false);
   const [isShiftModalOpen, setShiftModalOpen] = useState(false);
   const [editingLocation, setEditingLocation] = useState(null);
@@ -58,17 +75,27 @@ const Settings = () => {
   const [assigningShift, setAssigningShift] = useState(null);
   const [selectedDepts, setSelectedDepts] = useState([]);
 
+  const showToast = (type, message) => {
+    setToast({ type, message });
+  };
+
+  useEffect(() => {
+    if (!toast) return undefined;
+    const timer = setTimeout(() => setToast(null), 4000);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
   const { data: settingsData, isLoading: settingsLoading } = useQuery({
     queryKey: ['settings'],
     queryFn: () => settingsAPI.getAll(),
   });
 
-  const { data: locationsData, isLoading: locationsLoading } = useQuery({
+  const { data: locationsData } = useQuery({
     queryKey: ['locations'],
     queryFn: () => settingsAPI.getLocations(),
   });
 
-  const { data: shiftsData, isLoading: shiftsLoading } = useQuery({
+  const { data: shiftsData } = useQuery({
     queryKey: ['shifts'],
     queryFn: () => settingsAPI.getShifts(),
   });
@@ -84,10 +111,10 @@ const Settings = () => {
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['shifts'] });
       setAssignModalOpen(false);
-      alert(res.message || 'Shift successfully assigned to departments!');
+      showToast('success', res.message || t('settingsPage.shifts.alerts.assignSuccess', 'Shift berhasil diterapkan ke departemen terpilih.'));
     },
     onError: (err) => {
-      alert(err.message || 'Failed to assign shift to departments.');
+      showToast('error', err.message || t('settingsPage.shifts.alerts.assignFailed', 'Gagal menerapkan shift ke departemen.'));
     }
   });
 
@@ -117,25 +144,34 @@ const Settings = () => {
   useEffect(() => {
     if (settingsData?.data) {
       setFormData(settingsData.data);
+      setDirtyKeys([]);
     }
   }, [settingsData]);
 
   const saveMutation = useMutation({
     mutationFn: (data) => settingsAPI.update(data),
     onSuccess: () => {
+      setDirtyKeys([]);
       queryClient.invalidateQueries({ queryKey: ['settings'] });
-      alert('Settings saved successfully!');
-      // Reload halaman agar LicenseFooter dan cache lisensi terupdate
-      window.location.reload();
+      queryClient.invalidateQueries({ queryKey: ['publicSettings'] });
+      queryClient.invalidateQueries({ queryKey: ['licenseInfo'] });
+      queryClient.invalidateQueries({ queryKey: ['payrollConfig'] });
+      showToast('success', t('settingsPage.saveSuccess', 'Pengaturan berhasil disimpan.'));
     },
+    onError: (err) => {
+      showToast('error', err.message || t('settingsPage.saveFailed', 'Gagal menyimpan pengaturan.'));
+    }
   });
 
   const deleteLocationMutation = useMutation({
     mutationFn: (id) => settingsAPI.deleteLocation(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['locations'] });
-      alert('Location deleted');
+      showToast('success', t('settingsPage.location.alerts.deleted', 'Lokasi berhasil dihapus.'));
     },
+    onError: (err) => {
+      showToast('error', err.message || t('settingsPage.location.alerts.deleteFailed', 'Gagal menghapus lokasi.'));
+    }
   });
 
   const createLocationMutation = useMutation({
@@ -143,8 +179,11 @@ const Settings = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['locations'] });
       setLocationModalOpen(false);
-      alert('Location created successfully!');
+      showToast('success', t('settingsPage.location.alerts.created', 'Lokasi berhasil ditambahkan.'));
     },
+    onError: (err) => {
+      showToast('error', err.message || t('settingsPage.location.alerts.saveFailed', 'Gagal menyimpan lokasi.'));
+    }
   });
 
   const updateLocationMutation = useMutation({
@@ -152,16 +191,40 @@ const Settings = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['locations'] });
       setLocationModalOpen(false);
-      alert('Location updated successfully!');
+      showToast('success', t('settingsPage.location.alerts.updated', 'Lokasi berhasil diperbarui.'));
     },
+    onError: (err) => {
+      showToast('error', err.message || t('settingsPage.location.alerts.saveFailed', 'Gagal memperbarui lokasi.'));
+    }
   });
 
   const handleSave = () => {
-    saveMutation.mutate(formData);
+    if (dirtyKeys.length === 0) {
+      showToast('info', t('settingsPage.noChanges', 'Belum ada perubahan untuk disimpan.'));
+      return;
+    }
+    const payload = {};
+    dirtyKeys.forEach((k) => {
+      payload[k] = formData[k];
+    });
+    saveMutation.mutate(payload);
+  };
+
+  const handleDiscard = () => {
+    setFormData(settingsData?.data || {});
+    setDirtyKeys([]);
   };
 
   const handleInputChange = (key, value) => {
     setFormData(prev => ({ ...prev, [key]: value }));
+    const baseline = settingsData?.data?.[key];
+    setDirtyKeys(prev => {
+      const isDifferent = String(value ?? '') !== String(baseline ?? '');
+      if (isDifferent) {
+        return prev.includes(key) ? prev : [...prev, key];
+      }
+      return prev.filter(k => k !== key);
+    });
   };
 
   const handleOpenAddModal = () => {
@@ -201,8 +264,11 @@ const Settings = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['shifts'] });
       setShiftModalOpen(false);
-      alert('Shift created successfully!');
+      showToast('success', t('settingsPage.shifts.alerts.created', 'Shift berhasil dibuat.'));
     },
+    onError: (err) => {
+      showToast('error', err.message || t('settingsPage.shifts.alerts.saveFailed', 'Gagal menyimpan shift.'));
+    }
   });
 
   const updateShiftMutation = useMutation({
@@ -210,18 +276,21 @@ const Settings = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['shifts'] });
       setShiftModalOpen(false);
-      alert('Shift updated successfully!');
+      showToast('success', t('settingsPage.shifts.alerts.updated', 'Shift berhasil diperbarui.'));
     },
+    onError: (err) => {
+      showToast('error', err.message || t('settingsPage.shifts.alerts.saveFailed', 'Gagal memperbarui shift.'));
+    }
   });
 
   const deleteShiftMutation = useMutation({
     mutationFn: (id) => settingsAPI.deleteShift(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['shifts'] });
-      alert('Shift deleted successfully!');
+      showToast('success', t('settingsPage.shifts.alerts.deleted', 'Shift berhasil dihapus.'));
     },
     onError: (err) => {
-      alert(err.message || t('settingsPage.shifts.alerts.deleteFailed'));
+      showToast('error', err.message || t('settingsPage.shifts.alerts.deleteFailed', 'Gagal menghapus shift.'));
     },
   });
 
@@ -232,6 +301,12 @@ const Settings = () => {
     } else {
       createShiftMutation.mutate(shiftForm);
     }
+  };
+
+  const handleOpenNewShift = () => {
+    setEditingShift(null);
+    setShiftForm({ name: '', startTime: '08:00', endTime: '17:00', breakStart: '12:00', breakEnd: '13:00', gracePeriod: 15, saturdayType: 'HALF_DAY', saturdayEndTime: '13:00' });
+    setShiftModalOpen(true);
   };
 
   const handleOpenEditShift = (shift) => {
@@ -287,32 +362,51 @@ const Settings = () => {
     };
   };
 
-  const tabs = [
-    { id: 'General', icon: Building2, label: 'Company Profile' },
-    { id: 'Appearance', icon: Palette, label: 'Appearance & Theme' },
-    { id: 'Location', icon: MapPin, label: 'Geofencing' },
-    { id: 'Shifts', icon: Clock, label: t('settingsPage.tabs.shifts', 'Aturan Shift') },
-    { id: 'PenaltySettings', icon: AlertCircle, label: 'Penalty Rules' },
-    { id: 'Calendar', icon: CalendarCheck, label: 'Calendar & Holidays' },
-    { id: 'Security', icon: ShieldCheck, label: 'Biometrics' },
-    { id: 'Cameras', icon: CameraIcon, label: 'CCTV AI Cameras' },
-    { id: 'SlipBuilder', icon: FileText, label: 'Slip Configuration' },
-    { id: 'AttendanceBuilder', icon: CalendarCheck, label: 'Attendance Report' },
-    { id: 'IDCardBuilder', icon: CreditCard, label: 'ID Card Template' },
+  const tabs = useMemo(() => {
+    const base = [
+      { id: 'General', icon: Building2, group: 'general', usesGlobalSave: true, keys: ['appLogo', 'companyName', 'companyWebsite', 'companyEmail', 'companyPhone', 'companyAddress'] },
+      { id: 'Appearance', icon: Palette, group: 'general', usesGlobalSave: false, keys: [] },
+      { id: 'Location', icon: MapPin, group: 'attendance', usesGlobalSave: true, keys: ['strictGeofencing', 'geofenceOnCheckOut', 'maxGpsAccuracy', 'gpsAccuracyTolerance'] },
+      { id: 'Shifts', icon: Clock, group: 'attendance', usesGlobalSave: true, keys: ['workingDays', 'payrollCutoffDate', 'gracePeriod', 'timezoneOffset', 'checkinEarlyMinutes', 'checkoutGuardMinutes', 'overtimeMode', 'autoCalculateOvertime', 'overtimeMinMinutes', 'overtimeRoundingMinutes', 'overtimeRoundingMode', 'overtimeMaxPerDay', 'overtimeMaxPerMonth', 'overtimeDeductBreak', 'holidayOvertimeEnabled', 'holidayOvertimeCalcMode', 'holidayOvertimeStartTime', 'holidayOvertimeMaxHours', 'otNotification'] },
+      { id: 'PenaltySettings', icon: AlertCircle, group: 'attendance', usesGlobalSave: true, keys: ['lateRoundingEnabled', 'lateRoundingInterval', 'penaltyRule1Enabled', 'penaltyRule1Status', 'penaltyRule1Minutes', 'penaltyRule2Enabled', 'penaltyRule2AddPenalty', 'penaltyRule2ExtraMinutes', 'penaltyRule3Enabled', 'penaltyRule3Status', 'penaltyRule3Minutes'] },
+      { id: 'Calendar', icon: CalendarCheck, group: 'attendance', usesGlobalSave: false, keys: [] },
+      { id: 'Security', icon: ShieldCheck, group: 'biometrics', usesGlobalSave: true, keys: ['faceMatchThreshold', 'livenessDetection', 'autoEnrollment'] },
+      { id: 'Cameras', icon: CameraIcon, group: 'biometrics', usesGlobalSave: false, keys: [] },
+      { id: 'SlipBuilder', icon: FileText, group: 'templates', usesGlobalSave: true, keys: ['slipConfig'] },
+      { id: 'AttendanceBuilder', icon: CalendarCheck, group: 'templates', usesGlobalSave: true, keys: ['attendanceReportConfig'] },
+      { id: 'IDCardBuilder', icon: CreditCard, group: 'templates', usesGlobalSave: true, keys: ['idCardConfig'] },
+    ];
+    if (user?.role === 'SUPER_ADMIN') {
+      base.push({ id: 'Permissions', icon: Shield, group: 'system', usesGlobalSave: false, keys: [] });
+      base.push({ id: 'License', icon: ShieldCheck, group: 'system', usesGlobalSave: true, keys: ['licenseKey'] });
+    }
+    return base;
+  }, [user?.role]);
+
+  const tabSections = [
+    { id: 'general', title: t('settingsPage.sections.general', 'Umum & Tampilan') },
+    { id: 'attendance', title: t('settingsPage.sections.attendance', 'Absensi & Jadwal') },
+    { id: 'biometrics', title: t('settingsPage.sections.biometrics', 'Biometrik & Kamera') },
+    { id: 'templates', title: t('settingsPage.sections.templates', 'Template Dokumen') },
+    { id: 'system', title: t('settingsPage.sections.system', 'Akses & Lisensi') },
   ];
 
-  if (user?.role === 'SUPER_ADMIN') {
-    tabs.push({ id: 'Permissions', icon: Shield, label: t('settingsPage.tabs.permissions', 'Hak Akses Admin') });
-    tabs.push({ id: 'License', icon: ShieldCheck, label: 'System License' });
-  }
-
   // Filter tabs by canRead permission
-  const visibleTabs = tabs.filter(t => {
-    if (t.id === 'Permissions' || t.id === 'License') {
+  const visibleTabs = tabs.filter(tab => {
+    if (tab.id === 'Permissions' || tab.id === 'License') {
       return user?.role === 'SUPER_ADMIN';
     }
-    return hasTabPermission(t.id).canRead;
+    return hasTabPermission(tab.id).canRead;
   });
+
+  const filteredTabs = useMemo(() => {
+    const q = menuSearch.trim().toLowerCase();
+    if (!q) return visibleTabs;
+    return visibleTabs.filter(tab => {
+      const label = t('settingsPage.tabs.' + tab.id).toLowerCase();
+      return label.includes(q) || tab.id.toLowerCase().includes(q);
+    });
+  }, [visibleTabs, menuSearch, t]);
 
   // Watch for state changes to change the tab
   useEffect(() => {
@@ -324,7 +418,7 @@ const Settings = () => {
   // Enforce read permission on activeTab, fallback to first allowed tab
   useEffect(() => {
     if (visibleTabs.length > 0) {
-      const isAllowed = visibleTabs.some(t => t.id === activeTab);
+      const isAllowed = visibleTabs.some(tab => tab.id === activeTab);
       if (!isAllowed) {
         setActiveTab(visibleTabs[0].id);
       }
@@ -334,101 +428,240 @@ const Settings = () => {
   if (settingsLoading) {
     return (
       <div className="h-96 flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
       </div>
     );
   }
 
   const locations = locationsData?.data || [];
   const shifts = shiftsData?.data || [];
+  const activeTabMeta = visibleTabs.find((tab) => tab.id === activeTab);
+  const showGlobalSave = activeTabMeta ? activeTabMeta.usesGlobalSave !== false : true;
+  const hasUnsavedChanges = dirtyKeys.length > 0;
+  const canUpdateActiveTab = hasTabPermission(activeTab).canUpdate;
+  const workingDaysList = parseWorkingDays(formData.workingDays);
+
+  const toggleCls = "w-11 h-6 bg-slate-300 dark:bg-slate-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-card after:border-border after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary";
+  const inputCls = "w-full bg-secondary border border-border rounded-xl px-4 py-2.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all placeholder:text-foreground/45";
+  const labelCls = "text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-0.5 block";
 
   return (
-    <div className="space-y-8 pb-12 animate-in fade-in duration-500">
+    <div className="space-y-5 pb-10 animate-in fade-in duration-300">
       {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 px-1">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/80">
         <div className="space-y-1">
-          <div className="flex items-center gap-3 text-foreground/70">
-            <div className="w-6 h-6 rounded-md bg-card border border-border flex items-center justify-center">
-              <ShieldCheck className="w-3 h-3 text-foreground/50" />
-            </div>
-            <span className="text-[10px] font-bold uppercase tracking-wider">{t('settingsPage.categoryAdmin')}</span>
-            <div className="w-1 h-1 rounded-full bg-slate-300" />
-            <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">{t('settingsPage.categoryTitle')}</span>
+          <div className="flex items-center gap-2 text-foreground/60">
+            <span className="text-[10px] font-bold uppercase tracking-widest">{t('settingsPage.categoryAdmin')}</span>
+            <span className="w-1 h-1 rounded-full bg-border" />
+            <span className="text-[10px] font-bold text-primary uppercase tracking-widest">{t('settingsPage.categoryTitle')}</span>
           </div>
-          <h1 className="text-3xl font-bold text-foreground tracking-tight flex items-center gap-4">
-            {t('settingsPage.title')}
-            <div className="px-3 py-1 rounded-lg bg-emerald-50 border border-emerald-100 text-emerald-600 text-[10px] font-bold uppercase tracking-widest flex items-center gap-2">
-              <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-xl lg:text-2xl font-bold text-foreground tracking-tight">
+              {t('settingsPage.title')}
+            </h1>
+            <span className="px-2.5 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
               {t('settingsPage.tagSecure')}
-            </div>
-          </h1>
+            </span>
+          </div>
         </div>
 
-        <button 
-          onClick={handleSave}
-          disabled={saveMutation.isPending || !hasTabPermission(activeTab).canUpdate}
-          className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-xl text-sm font-bold uppercase tracking-wider flex items-center justify-center gap-3 disabled:opacity-50 transition-all shadow-sm active:scale-95 min-w-[200px]"
-        >
-          {saveMutation.isPending ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : (
-            <Save className="w-4 h-4" />
-          )}
-          {saveMutation.isPending ? t('settingsPage.saving') : t('settingsPage.btnSave')}
-        </button>
+        {showGlobalSave && (
+          <div className="flex items-center gap-2 shrink-0">
+            {hasUnsavedChanges && (
+              <button
+                type="button"
+                onClick={handleDiscard}
+                disabled={saveMutation.isPending}
+                className="px-3.5 py-2.5 rounded-xl text-xs font-bold text-foreground/75 hover:text-foreground bg-card hover:bg-secondary border border-border inline-flex items-center gap-1.5 transition-all cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                {t('common.cancel', 'Batal')}
+              </button>
+            )}
+            <button 
+              type="button"
+              onClick={handleSave}
+              disabled={saveMutation.isPending || !canUpdateActiveTab || !hasUnsavedChanges}
+              className="bg-primary hover:bg-primary-dark text-primary-foreground px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 disabled:opacity-45 transition-all shadow-2xs active:scale-95 cursor-pointer"
+            >
+              {saveMutation.isPending ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Save className="w-4 h-4" />
+              )}
+              {saveMutation.isPending ? t('settingsPage.saving') : t('settingsPage.btnSave')}
+              {hasUnsavedChanges && (
+                <span className="px-1.5 py-0.5 rounded-md bg-white/20 text-[10px] font-black leading-none">
+                  {dirtyKeys.length}
+                </span>
+              )}
+            </button>
+          </div>
+        )}
       </div>
 
-      <div className="flex flex-col lg:flex-row gap-8 items-start">
-        {/* Sidebar Navigation */}
-        <aside className="w-full lg:w-80 shrink-0 lg:sticky lg:top-8">
-          <div className="bg-card p-3 border border-border rounded-2xl shadow-sm space-y-1">
-            {visibleTabs.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
+      {/* Inline Toast Feedback */}
+      {toast && (
+        <div
+          className={`flex items-center justify-between gap-3 px-4 py-3 rounded-xl border text-xs font-semibold animate-in fade-in slide-in-from-top-2 duration-200 ${
+            toast.type === 'success'
+              ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
+              : toast.type === 'error'
+                ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200'
+                : 'bg-primary-soft border-primary-soft-border text-primary-soft-text'
+          }`}
+        >
+          <div className="flex items-center gap-2.5">
+            {toast.type === 'success' ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+            ) : (
+              <AlertCircle className="w-4 h-4 shrink-0" />
+            )}
+            <span>{toast.message}</span>
+          </div>
+          <button type="button" onClick={() => setToast(null)} className="p-1 rounded-lg hover:bg-black/5 cursor-pointer">
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Mobile/Tablet Quick Selector (< lg) */}
+      <div className="lg:hidden bg-card border border-border rounded-2xl p-3 shadow-2xs">
+        <label className="text-[10px] font-bold text-foreground/60 uppercase tracking-wider block mb-1.5">
+          {t('settingsPage.selectMenuMobile', 'Pilih Menu Pengaturan')}
+        </label>
+        <select
+          value={activeTab}
+          onChange={(e) => setActiveTab(e.target.value)}
+          className="w-full bg-secondary border border-border rounded-xl px-3.5 py-2.5 text-xs font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+        >
+          {tabSections.map((section) => {
+            const sectionTabs = visibleTabs.filter((tab) => tab.group === section.id);
+            if (sectionTabs.length === 0) return null;
+            return (
+              <optgroup key={section.id} label={section.title}>
+                {sectionTabs.map((tab) => (
+                  <option key={tab.id} value={tab.id}>
+                    {t('settingsPage.tabs.' + tab.id)}
+                  </option>
+                ))}
+              </optgroup>
+            );
+          })}
+        </select>
+      </div>
+
+      <div className="flex flex-col lg:flex-row gap-5 items-start">
+        {/* Desktop Grouped Sidebar Navigation (lg+) */}
+        <aside className="hidden lg:block w-60 shrink-0 sticky top-4">
+          <div className="bg-card p-2.5 border border-border rounded-2xl shadow-2xs space-y-2.5">
+            {/* Quick Sub-menu Filter */}
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-foreground/45 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={menuSearch}
+                onChange={(e) => setMenuSearch(e.target.value)}
+                placeholder={t('settingsPage.searchMenuPlaceholder', 'Cari menu...')}
+                className="w-full bg-secondary border border-border/80 rounded-xl pl-8 pr-7 py-2 text-xs font-medium text-foreground placeholder:text-foreground/45 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20"
+              />
+              {menuSearch && (
                 <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`w-full flex items-center gap-4 px-5 py-4 rounded-xl text-xs font-bold uppercase tracking-wider text-left transition-all duration-300 group relative overflow-hidden ${
-                    isActive 
-                      ? 'bg-blue-50 text-blue-700' 
-                      : 'text-foreground/70 hover:text-foreground hover:bg-secondary'
-                  }`}
+                  type="button"
+                  onClick={() => setMenuSearch('')}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-foreground/45 hover:text-foreground cursor-pointer"
                 >
-                  <Icon className={`w-4 h-4 transition-transform duration-300 ${isActive ? 'text-blue-600 scale-110' : 'text-foreground/50 group-hover:scale-110 group-hover:rotate-6 group-hover:text-blue-500'}`} />
-                  <span className="relative z-10">{t('settingsPage.tabs.' + tab.id)}</span>
-                  {isActive && (
-                    <div className="ml-auto w-1.5 h-1.5 rounded-full bg-blue-600 shadow-[0_0_8px_rgba(37,99,235,0.6)]" />
-                  )}
+                  <X className="w-3 h-3" />
                 </button>
-              );
-            })}
+              )}
+            </div>
+
+            <div className="space-y-2.5 max-h-[calc(100vh-14rem)] overflow-y-auto pr-0.5">
+              {tabSections.map((section) => {
+                const sectionTabs = filteredTabs.filter((tab) => tab.group === section.id);
+                if (sectionTabs.length === 0) return null;
+                return (
+                  <div key={section.id} className="space-y-0.5">
+                    <div className="px-2.5 pt-1 pb-0.5 text-[9.5px] font-bold uppercase tracking-widest text-foreground/45">
+                      {section.title}
+                    </div>
+                    {sectionTabs.map((tab) => {
+                      const Icon = tab.icon;
+                      const isActive = activeTab === tab.id;
+                      const tabHasDirty = tab.keys?.some(k => dirtyKeys.includes(k));
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setActiveTab(tab.id)}
+                          className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-left transition-all cursor-pointer ${
+                            isActive
+                              ? 'bg-primary-soft text-primary-soft-text border border-primary-soft-border'
+                              : 'text-foreground/75 hover:text-foreground hover:bg-secondary border border-transparent'
+                          }`}
+                        >
+                          <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-primary' : 'text-foreground/50'}`} />
+                          <span className="truncate">{t('settingsPage.tabs.' + tab.id)}</span>
+                          {tabHasDirty ? (
+                            <span
+                              title={t('settingsPage.unsavedDot', 'Ada perubahan belum disimpan')}
+                              className="ml-auto w-2 h-2 rounded-full bg-amber-500 shrink-0"
+                            />
+                          ) : isActive ? (
+                            <span className="ml-auto w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              })}
+              {filteredTabs.length === 0 && (
+                <p className="text-center py-4 text-[11px] text-foreground/50 font-medium">
+                  {t('settingsPage.noMenuFound', 'Menu tidak ditemukan')}
+                </p>
+              )}
+            </div>
           </div>
           
-          <div className="mt-6 px-6 py-5 bg-blue-50/50 border border-blue-100 rounded-2xl relative overflow-hidden group">
-            <div className="relative z-10 space-y-2">
+          <div className="mt-3 px-3.5 py-3 bg-primary-soft/50 border border-primary-soft-border rounded-2xl">
+            <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <Shield className="w-4 h-4 text-blue-600" />
-                <span className="text-[10px] font-bold text-blue-700 uppercase tracking-widest">{t('settingsPage.sidebar.checkTitle')}</span>
+                <Shield className="w-3.5 h-3.5 text-primary shrink-0" />
+                <span className="text-[9.5px] font-bold text-primary-soft-text uppercase tracking-widest">{t('settingsPage.sidebar.checkTitle')}</span>
               </div>
-              <p className="text-[10px] text-foreground/70 font-medium leading-relaxed tracking-wider">
+              <p className="text-[11px] text-foreground/70 font-medium leading-relaxed">
                 {t('settingsPage.sidebar.checkDesc')}
               </p>
             </div>
           </div>
         </aside>
 
-        <div className="flex-1 min-w-0">
+        {/* Main Content Panel */}
+        <div className="flex-1 min-w-0 w-full">
           {activeTab === 'SlipBuilder' && (
-            <SlipTemplateBuilder formData={formData} handleInputChange={handleInputChange} />
+            <SlipTemplateBuilder
+              formData={formData}
+              handleInputChange={handleInputChange}
+              permissions={hasTabPermission('SlipBuilder')}
+            />
           )}
 
           {activeTab === 'AttendanceBuilder' && (
-            <AttendanceTemplateBuilder formData={formData} handleInputChange={handleInputChange} />
+            <AttendanceTemplateBuilder
+              formData={formData}
+              handleInputChange={handleInputChange}
+              permissions={hasTabPermission('AttendanceBuilder')}
+            />
           )}
 
           {activeTab === 'IDCardBuilder' && (
-            <IDCardTemplateBuilder formData={formData} handleInputChange={handleInputChange} />
+            <IDCardTemplateBuilder
+              formData={formData}
+              handleInputChange={handleInputChange}
+              permissions={hasTabPermission('IDCardBuilder')}
+            />
           )}
 
           {activeTab === 'Cameras' && (
@@ -436,19 +669,24 @@ const Settings = () => {
           )}
 
           {activeTab === 'Appearance' && (
-            <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-              <div className="bg-card p-8 md:p-10 border border-border rounded-3xl shadow-sm relative overflow-hidden">
-                <div className="flex items-center gap-5 mb-10">
-                  <div className="w-12 h-12 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shadow-sm">
-                    <Palette className="w-6 h-6" />
+            <div className="space-y-5 animate-in fade-in duration-300">
+              <div className="bg-card p-5 md:p-6 border border-border rounded-2xl shadow-2xs">
+                <div className="flex items-center gap-3.5 mb-6 pb-4 border-b border-border/70">
+                  <div className="w-10 h-10 rounded-xl bg-primary-soft border border-primary-soft-border flex items-center justify-center text-primary shrink-0">
+                    <Palette className="w-5 h-5" />
                   </div>
-                  <div>
-                    <h3 className="text-xl font-bold text-foreground tracking-tight">{t('settingsPage.appearance.title', 'Tampilan Antarmuka')}</h3>
-                    <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider mt-1">{t('settingsPage.appearance.subtitle', 'Pengaturan Tema Sistem')}</p>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-lg font-bold text-foreground tracking-tight">{t('settingsPage.appearance.title', 'Tampilan Antarmuka')}</h3>
+                      <span className="px-2 py-0.5 rounded-md bg-secondary text-foreground/60 text-[10px] font-bold uppercase tracking-wider">
+                        {t('settingsPage.autoAppliedTag', 'Langsung Diterapkan')}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-foreground/65 font-medium mt-0.5">{t('settingsPage.appearance.subtitle', 'Pengaturan Tema Sistem')}</p>
                   </div>
                 </div>
 
-                <div className="space-y-8">
+                <div className="space-y-6">
                   {[
                     { mode: 'light', label: t('themes.lightGroup', 'Tema Terang') },
                     { mode: 'dark', label: t('themes.darkGroup', 'Tema Gelap') }
@@ -456,10 +694,10 @@ const Settings = () => {
                     const items = availableThemes.filter(th => th.mode === group.mode);
                     return (
                       <div key={group.mode}>
-                        <h4 className="text-xs font-bold text-foreground/60 uppercase tracking-widest mb-3">
+                        <h4 className="text-[11px] font-bold text-foreground/60 uppercase tracking-widest mb-3">
                           {group.label} ({items.length})
                         </h4>
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
                           {items.map(th => {
                             const isActive = theme === th.id;
                             return (
@@ -467,28 +705,28 @@ const Settings = () => {
                                 key={th.id}
                                 type="button"
                                 onClick={() => setTheme(th.id)}
-                                className={`text-left p-5 rounded-2xl border-2 transition-all duration-200 relative overflow-hidden flex items-start gap-4 cursor-pointer ${
+                                className={`text-left p-4 rounded-2xl border-2 transition-all duration-200 relative overflow-hidden flex items-start gap-3.5 cursor-pointer ${
                                   isActive
-                                    ? 'border-primary bg-primary-soft/60 shadow-sm'
+                                    ? 'border-primary bg-primary-soft/60 shadow-2xs'
                                     : 'border-border hover:border-primary/50 bg-card'
                                 }`}
                               >
                                 <div
-                                  className="w-11 h-11 rounded-xl flex-shrink-0 flex items-center justify-center border border-black/10 shadow-xs overflow-hidden relative"
+                                  className="w-10 h-10 rounded-xl flex-shrink-0 flex items-center justify-center border border-black/10 shadow-2xs overflow-hidden relative"
                                   style={{ background: th.swatches?.bg }}
                                 >
-                                  <div className="absolute left-0 top-0 bottom-0 w-3" style={{ background: th.swatches?.rail }} />
-                                  <div className="w-4 h-4 rounded-full ml-2 shadow-xs" style={{ background: th.swatches?.primary }} />
+                                  <div className="absolute left-0 top-0 bottom-0 w-2.5" style={{ background: th.swatches?.rail }} />
+                                  <div className="w-3.5 h-3.5 rounded-full ml-1.5 shadow-2xs" style={{ background: th.swatches?.primary }} />
                                 </div>
                                 <div className="flex-1 min-w-0 pr-5">
                                   <h5 className={`font-bold text-sm truncate ${isActive ? 'text-primary' : 'text-foreground'}`}>
                                     {t(th.nameKey, th.defaultName)}
                                   </h5>
-                                  <p className="text-xs text-foreground/65 mt-1 line-clamp-2">
+                                  <p className="text-xs text-foreground/65 mt-0.5 line-clamp-2">
                                     {t(th.descKey, th.defaultDesc)}
                                   </p>
                                 </div>
-                                {isActive && <Check className="w-5 h-5 text-primary absolute top-4 right-4" />}
+                                {isActive && <Check className="w-4 h-4 text-primary absolute top-3.5 right-3.5" />}
                               </button>
                             );
                           })}
@@ -502,30 +740,31 @@ const Settings = () => {
           )}
 
           {activeTab === 'General' && (
-            <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-              <div className="bg-card p-8 md:p-10 border border-border rounded-3xl shadow-sm relative overflow-hidden">
-                <div className="flex items-center gap-5 mb-10">
-                  <div className="w-12 h-12 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shadow-sm">
-                    <Building2 className="w-6 h-6" />
+            <div className="space-y-5 animate-in fade-in duration-300">
+              <div className="bg-card p-5 md:p-6 border border-border rounded-2xl shadow-2xs">
+                <div className="flex items-center gap-3.5 mb-6 pb-4 border-b border-border/70">
+                  <div className="w-10 h-10 rounded-xl bg-primary-soft border border-primary-soft-border flex items-center justify-center text-primary shrink-0">
+                    <Building2 className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-xl font-bold text-foreground tracking-tight">{t('settingsPage.general.title')}</h3>
-                    <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider mt-1">{t('settingsPage.general.subtitle')}</p>
+                    <h3 className="text-lg font-bold text-foreground tracking-tight">{t('settingsPage.general.title')}</h3>
+                    <p className="text-[11px] text-foreground/65 font-medium mt-0.5">{t('settingsPage.general.subtitle')}</p>
                   </div>
                 </div>
 
-                <div className="mb-8 p-6 bg-secondary border border-border rounded-2xl flex flex-col md:flex-row gap-6 items-center">
-                  <div className="h-24 w-auto min-w-[6rem] max-w-[16rem] rounded-xl border border-border bg-card flex items-center justify-center overflow-hidden shrink-0 shadow-sm relative group px-4">
+                <div className="mb-6 p-4 md:p-5 bg-secondary border border-border rounded-2xl flex flex-col sm:flex-row gap-5 items-center">
+                  <div className="h-20 w-auto min-w-[5.5rem] max-w-[14rem] rounded-xl border border-border bg-card flex items-center justify-center overflow-hidden shrink-0 shadow-2xs relative group px-3">
                     {formData.appLogo ? (
-                      <img src={formData.appLogo} alt="App Logo" className="max-h-full max-w-full object-contain p-2" />
+                      <img src={formData.appLogo} alt="App Logo" className="max-h-full max-w-full object-contain p-1.5" />
                     ) : (
-                      <Building2 className="w-8 h-8 text-foreground/40" />
+                      <Building2 className="w-7 h-7 text-foreground/40" />
                     )}
-                    {formData.appLogo && (
+                    {formData.appLogo && canUpdateActiveTab && (
                       <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                         <button 
+                          type="button"
                           onClick={() => handleInputChange('appLogo', '')}
-                          className="w-8 h-8 rounded-full bg-card/20 hover:bg-rose-500 text-white flex items-center justify-center backdrop-blur-sm transition-colors"
+                          className="w-8 h-8 rounded-full bg-card/20 hover:bg-rose-500 text-white flex items-center justify-center backdrop-blur-sm transition-colors cursor-pointer"
                           title={t('settingsPage.general.removeLogo')}
                         >
                           <X className="w-4 h-4" />
@@ -533,18 +772,19 @@ const Settings = () => {
                       </div>
                     )}
                   </div>
-                  <div className="space-y-2 flex-1 w-full text-center md:text-left">
-                    <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider block">{t('settingsPage.general.logoLabel')}</label>
-                    <div className="flex flex-wrap items-center gap-3 mt-1.5 justify-center md:justify-start">
+                  <div className="space-y-1.5 flex-1 w-full text-center sm:text-left">
+                    <label className={labelCls}>{t('settingsPage.general.logoLabel')}</label>
+                    <div className="flex flex-wrap items-center gap-3 mt-1 justify-center sm:justify-start">
                       <input 
                         type="file" 
                         id="logo-upload"
+                        disabled={!canUpdateActiveTab}
                         accept="image/png, image/jpeg, image/svg+xml"
                         onChange={(e) => {
                           const file = e.target.files[0];
                           if (file) {
                             if (file.size > 2 * 1024 * 1024) {
-                              alert(t('settingsPage.general.alerts.logoSize'));
+                              showToast('error', t('settingsPage.general.alerts.logoSize'));
                               return;
                             }
                             const reader = new FileReader();
@@ -556,7 +796,7 @@ const Settings = () => {
                       />
                       <label 
                         htmlFor="logo-upload"
-                        className="cursor-pointer py-2.5 px-4 rounded-xl text-xs font-bold uppercase tracking-wider bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors inline-block"
+                        className={`py-2 px-3.5 rounded-xl text-xs font-bold uppercase tracking-wider bg-primary-soft text-primary-soft-text border border-primary-soft-border hover:bg-primary hover:text-primary-foreground transition-colors inline-block ${canUpdateActiveTab ? 'cursor-pointer' : 'opacity-50 pointer-events-none'}`}
                       >
                         {t('settingsPage.general.chooseFileBtn')}
                       </label>
@@ -564,134 +804,145 @@ const Settings = () => {
                         {formData.appLogo ? t('settingsPage.general.fileSelected') : t('settingsPage.general.noFileChosen')}
                       </span>
                     </div>
-                    <p className="text-[10px] text-foreground/50 mt-1">{t('settingsPage.general.logoHelp')}</p>
+                    <p className="text-[11px] text-foreground/55">{t('settingsPage.general.logoHelp')}</p>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('settingsPage.general.companyName')}</label>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div className="space-y-1.5">
+                    <label className={labelCls}>{t('settingsPage.general.companyName')}</label>
                     <input 
                       type="text" 
+                      disabled={!canUpdateActiveTab}
                       value={formData.companyName || ''} 
                       onChange={(e) => handleInputChange('companyName', e.target.value)}
-                      className="w-full bg-secondary border border-border rounded-xl px-5 py-3.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all placeholder:text-foreground/50"
+                      className={inputCls}
                     />
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('settingsPage.general.companyWebsite')}</label>
+                  <div className="space-y-1.5">
+                    <label className={labelCls}>{t('settingsPage.general.companyWebsite')}</label>
                     <input 
                       type="url" 
+                      disabled={!canUpdateActiveTab}
                       value={formData.companyWebsite || ''} 
                       onChange={(e) => handleInputChange('companyWebsite', e.target.value)}
-                      className="w-full bg-secondary border border-border rounded-xl px-5 py-3.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all placeholder:text-foreground/50"
+                      className={inputCls}
                     />
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('settingsPage.general.companyEmail')}</label>
+                  <div className="space-y-1.5">
+                    <label className={labelCls}>{t('settingsPage.general.companyEmail')}</label>
                     <input 
                       type="email" 
+                      disabled={!canUpdateActiveTab}
                       value={formData.companyEmail || ''} 
                       onChange={(e) => handleInputChange('companyEmail', e.target.value)}
-                      className="w-full bg-secondary border border-border rounded-xl px-5 py-3.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all placeholder:text-foreground/50"
+                      className={inputCls}
                     />
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('settingsPage.general.companyPhone')}</label>
+                  <div className="space-y-1.5">
+                    <label className={labelCls}>{t('settingsPage.general.companyPhone')}</label>
                     <input 
                       type="tel" 
+                      disabled={!canUpdateActiveTab}
                       value={formData.companyPhone || ''} 
                       onChange={(e) => handleInputChange('companyPhone', e.target.value)}
-                      className="w-full bg-secondary border border-border rounded-xl px-5 py-3.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all placeholder:text-foreground/50"
+                      className={inputCls}
                     />
                   </div>
                 </div>
 
-                <div className="mt-8 space-y-2">
-                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('settingsPage.general.companyAddress')}</label>
+                <div className="mt-5 space-y-1.5">
+                  <label className={labelCls}>{t('settingsPage.general.companyAddress')}</label>
                   <textarea 
-                    className="w-full bg-secondary border border-border rounded-2xl px-6 py-5 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all placeholder:text-foreground/50 min-h-[120px] resize-none"
+                    disabled={!canUpdateActiveTab}
+                    className={`${inputCls} min-h-[96px] resize-none`}
                     value={formData.companyAddress || ''}
                     onChange={(e) => handleInputChange('companyAddress', e.target.value)}
-                  ></textarea>
+                  />
                 </div>
               </div>
             </div>
           )}
 
           {activeTab === 'Location' && (
-            <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-              <div className="bg-card p-8 md:p-10 border border-border shadow-sm rounded-3xl">
-                <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-6 mb-10">
-                  <div className="flex items-center gap-5">
-                    <div className="w-12 h-12 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shadow-sm">
-                      <MapPin className="w-6 h-6" />
+            <div className="space-y-5 animate-in fade-in duration-300">
+              <div className="bg-card p-5 md:p-6 border border-border shadow-2xs rounded-2xl">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5 pb-4 border-b border-border/70">
+                  <div className="flex items-center gap-3.5">
+                    <div className="w-10 h-10 rounded-xl bg-primary-soft border border-primary-soft-border flex items-center justify-center text-primary shrink-0">
+                      <MapPin className="w-5 h-5" />
                     </div>
                     <div>
-                      <h3 className="text-xl font-bold text-foreground tracking-tight">{t('settingsPage.location.title')}</h3>
-                      <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider mt-1">{t('settingsPage.location.subtitle')}</p>
+                      <h3 className="text-lg font-bold text-foreground tracking-tight">{t('settingsPage.location.title')}</h3>
+                      <p className="text-[11px] text-foreground/65 font-medium mt-0.5">{t('settingsPage.location.subtitle')}</p>
                     </div>
                   </div>
                   {hasTabPermission('Location').canCreate && (
                     <button 
+                      type="button"
                       onClick={handleOpenAddModal}
-                      className="bg-card hover:bg-secondary text-foreground border border-border px-6 py-3 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-sm cursor-pointer"
+                      className="bg-primary hover:bg-primary-dark text-primary-foreground px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 transition-all shadow-2xs cursor-pointer shrink-0"
                     >
                       <Plus className="w-4 h-4" /> {t('settingsPage.location.newBtn')}
                     </button>
                   )}
                 </div>
 
-                <div className="grid grid-cols-1 gap-5">
+                <div className="grid grid-cols-1 gap-3.5">
                   {locations.length === 0 ? (
-                    <div className="py-16 text-center border-2 border-dashed border-border rounded-2xl bg-secondary/50">
-                      <MapPin className="w-10 h-10 text-foreground/40 mx-auto mb-3" />
+                    <div className="py-12 text-center border-2 border-dashed border-border rounded-2xl bg-secondary/50">
+                      <MapPin className="w-9 h-9 text-foreground/40 mx-auto mb-2.5" />
                       <p className="text-xs font-bold text-foreground/70 uppercase tracking-wider">{t('settingsPage.location.empty')}</p>
                     </div>
                   ) : (
                     locations.map((loc) => (
-                      <div key={loc.id} className="group relative bg-card border border-border rounded-2xl p-6 hover:border-blue-300 hover:shadow-md transition-all duration-300">
-                        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                          <div className="flex items-start gap-5">
-                            <div className="w-14 h-14 bg-secondary rounded-xl flex items-center justify-center text-foreground/50 group-hover:text-blue-600 group-hover:bg-blue-50 border border-border group-hover:border-blue-100 transition-all duration-300">
-                              <Target className="w-6 h-6" />
+                      <div key={loc.id} className="group bg-card border border-border rounded-2xl p-4 md:p-5 hover:border-primary/40 hover:shadow-sm transition-all">
+                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                          <div className="flex items-start gap-3.5 min-w-0">
+                            <div className="w-11 h-11 bg-secondary rounded-xl flex items-center justify-center text-foreground/55 group-hover:text-primary group-hover:bg-primary-soft border border-border group-hover:border-primary-soft-border transition-all shrink-0">
+                              <Target className="w-5 h-5" />
                             </div>
-                            <div className="space-y-1">
-                              <h4 className="text-lg font-bold text-foreground tracking-tight group-hover:text-blue-600 transition-colors uppercase">{loc.name}</h4>
-                              <p className="text-[11px] text-foreground/70 font-medium leading-relaxed max-w-xl">{loc.address}</p>
-                              <div className="flex flex-wrap gap-3 mt-3">
-                                <div className="flex items-center gap-1.5 bg-secondary px-3 py-1.5 rounded-lg border border-border">
+                            <div className="space-y-1 min-w-0">
+                              <h4 className="text-base font-bold text-foreground tracking-tight group-hover:text-primary transition-colors uppercase truncate">{loc.name}</h4>
+                              {loc.address && (
+                                <p className="text-xs text-foreground/70 font-medium leading-relaxed line-clamp-2">{loc.address}</p>
+                              )}
+                              <div className="flex flex-wrap gap-2 pt-1.5">
+                                <div className="flex items-center gap-1.5 bg-secondary px-2.5 py-1 rounded-lg border border-border">
                                   <Globe className="w-3.5 h-3.5 text-foreground/50" />
-                                  <span className="text-[10px] font-bold text-foreground/80 tracking-wider">{loc.lat}, {loc.lng}</span>
+                                  <span className="text-[11px] font-semibold text-foreground/80 font-mono">{loc.lat}, {loc.lng}</span>
                                 </div>
-                                <div className="flex items-center gap-1.5 bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-100">
-                                  <Target className="w-3.5 h-3.5 text-emerald-600" />
-                                  <span className="text-[10px] font-bold text-emerald-700 tracking-wider">{loc.radius}m {t('settingsPage.locationModal.radius')}</span>
+                                <div className="flex items-center gap-1.5 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 rounded-lg border border-emerald-200/70 dark:border-emerald-800">
+                                  <Target className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                                  <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">{loc.radius}m {t('settingsPage.locationModal.radius')}</span>
                                 </div>
                               </div>
                             </div>
                           </div>
                           
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 shrink-0">
                             <button 
+                              type="button"
                               onClick={() => handleOpenMap(loc)}
-                              className="px-4 py-2.5 bg-card hover:bg-blue-50 text-foreground/80 hover:text-blue-700 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all border border-border hover:border-blue-200 flex items-center gap-2"
+                              className="px-3.5 py-2 bg-card hover:bg-primary-soft text-foreground/80 hover:text-primary rounded-xl text-[10px] font-bold uppercase tracking-wider transition-all border border-border hover:border-primary-soft-border flex items-center gap-1.5 cursor-pointer"
                             >
                               <Globe className="w-3.5 h-3.5" /> {t('settingsPage.location.testMap')}
                             </button>
                             {hasTabPermission('Location').canUpdate && (
                               <button 
+                                type="button"
                                 onClick={() => handleOpenEditModal(loc)}
-                                className="w-10 h-10 flex items-center justify-center bg-card hover:bg-secondary text-foreground/50 hover:text-blue-600 rounded-lg transition-all border border-border hover:border-blue-200 cursor-pointer"
+                                className="w-9 h-9 flex items-center justify-center bg-card hover:bg-primary-soft text-foreground/60 hover:text-primary rounded-xl transition-all border border-border hover:border-primary-soft-border cursor-pointer"
                                 title={t('settingsPage.locationModal.editTitle')}
                               >
-                                <Save className="w-4 h-4" />
+                                <Edit className="w-4 h-4" />
                               </button>
                             )}
                             {hasTabPermission('Location').canDelete && (
                               <button 
-                                onClick={() => { if(confirm(t('settingsPage.location.alerts.deleteConfirm'))) deleteLocationMutation.mutate(loc.id) }}
-                                className="w-10 h-10 flex items-center justify-center bg-card hover:bg-rose-50 text-foreground/50 hover:text-rose-600 rounded-lg transition-all border border-border hover:border-rose-200 cursor-pointer"
+                                type="button"
+                                onClick={() => { if (window.confirm(t('settingsPage.location.alerts.deleteConfirm'))) deleteLocationMutation.mutate(loc.id); }}
+                                className="w-9 h-9 flex items-center justify-center bg-card hover:bg-rose-50 text-foreground/55 hover:text-rose-600 rounded-xl transition-all border border-border hover:border-rose-200 cursor-pointer"
                                 title={t('settingsPage.location.alerts.deleteConfirm')}
                               >
                                 <Trash2 className="w-4 h-4" />
@@ -705,72 +956,79 @@ const Settings = () => {
                 </div>
               </div>
 
-              <div className="bg-card p-8 md:p-10 border border-border shadow-sm rounded-3xl">
-                <div className="flex items-center gap-5 mb-8">
-                  <div className="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600">
+              <div className="bg-card p-5 md:p-6 border border-border shadow-2xs rounded-2xl">
+                <div className="flex items-center gap-3.5 mb-5 pb-3.5 border-b border-border/70">
+                  <div className="w-9 h-9 rounded-xl bg-primary-soft border border-primary-soft-border flex items-center justify-center text-primary shrink-0">
                     <ShieldCheck className="w-5 h-5" />
                   </div>
-                  <h3 className="text-lg font-bold text-foreground tracking-tight">{t('settingsPage.location.protocols')}</h3>
+                  <div>
+                    <h3 className="text-base font-bold text-foreground tracking-tight">{t('settingsPage.location.protocols')}</h3>
+                    <p className="text-[11px] text-foreground/60 font-medium">{t('settingsPage.location.protocolsHint', 'Perubahan pada protokol GPS disimpan melalui tombol Simpan Perubahan.')}</p>
+                  </div>
                 </div>
                 
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between p-6 bg-secondary border border-border rounded-2xl hover:border-blue-200 transition-all duration-300">
-                    <div className="space-y-1">
+                <div className="space-y-3.5">
+                  <div className="flex items-center justify-between gap-4 p-4 bg-secondary border border-border rounded-xl hover:border-primary/40 transition-all">
+                    <div className="space-y-0.5">
                       <p className="text-sm font-bold text-foreground tracking-tight">{t('settingsPage.location.strictTitle')}</p>
-                      <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider">{t('settingsPage.location.strictDesc')}</p>
+                      <p className="text-[11px] text-foreground/65 font-medium">{t('settingsPage.location.strictDesc')}</p>
                     </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
+                    <label className="relative inline-flex items-center cursor-pointer shrink-0">
                       <input 
                         type="checkbox" 
                         className="sr-only peer" 
+                        disabled={!canUpdateActiveTab}
                         checked={formData.strictGeofencing === 'true'} 
                         onChange={(e) => handleInputChange('strictGeofencing', String(e.target.checked))}
                       />
-                      <div className="w-12 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-card after:border-border after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                      <div className={toggleCls}></div>
                     </label>
                   </div>
 
-                  <div className="flex items-center justify-between p-6 bg-secondary border border-border rounded-2xl hover:border-blue-200 transition-all duration-300">
-                    <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-4 p-4 bg-secondary border border-border rounded-xl hover:border-primary/40 transition-all">
+                    <div className="space-y-0.5">
                       <p className="text-sm font-bold text-foreground tracking-tight">{t('settingsPage.geofence.requireCheckoutTitle', 'Wajib Geofencing saat Check-Out')}</p>
-                      <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider">{t('settingsPage.geofence.requireCheckoutDesc', 'Karyawan wajib berada di dalam radius pabrik juga saat absen pulang')}</p>
+                      <p className="text-[11px] text-foreground/65 font-medium">{t('settingsPage.geofence.requireCheckoutDesc', 'Karyawan wajib berada di dalam radius pabrik juga saat absen pulang')}</p>
                     </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
+                    <label className="relative inline-flex items-center cursor-pointer shrink-0">
                       <input 
                         type="checkbox" 
                         className="sr-only peer" 
+                        disabled={!canUpdateActiveTab}
                         checked={formData.geofenceOnCheckOut !== 'false'} 
                         onChange={(e) => handleInputChange('geofenceOnCheckOut', String(e.target.checked))}
                       />
-                      <div className="w-12 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-card after:border-border after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                      <div className={toggleCls}></div>
                     </label>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="p-6 bg-secondary border border-border rounded-2xl space-y-2">
-                      <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('settingsPage.geofence.maxGpsAccuracyTitle', 'Batas Maksimal Akurasi GPS (meter)')}</label>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                    <div className="p-4 bg-secondary border border-border rounded-xl space-y-1.5">
+                      <label className={labelCls}>{t('settingsPage.geofence.maxGpsAccuracyTitle', 'Batas Maksimal Akurasi GPS (meter)')}</label>
                       <input
                         type="number"
                         min="20"
                         max="500"
+                        disabled={!canUpdateActiveTab}
                         value={formData.maxGpsAccuracy ?? 100}
                         onChange={(e) => handleInputChange('maxGpsAccuracy', e.target.value)}
-                        className="w-full bg-card border border-border rounded-xl px-5 py-3.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                        className="w-full bg-card border border-border rounded-xl px-4 py-2.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
                       />
-                      <p className="text-[10px] text-foreground/50 ml-1 normal-case">{t('settingsPage.geofence.maxGpsAccuracyDesc', 'Tolak sinyal GPS jika error akurasi lebih besar dari batas ini (default: 100m).')}</p>
+                      <p className="text-[11px] text-foreground/55">{t('settingsPage.geofence.maxGpsAccuracyDesc', 'Tolak sinyal GPS jika error akurasi lebih besar dari batas ini (default: 100m).')}</p>
                     </div>
 
-                    <div className="p-6 bg-secondary border border-border rounded-2xl space-y-2">
-                      <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('settingsPage.location.gpsTolerance', 'Toleransi Akurasi GPS Indoor (meter)')}</label>
+                    <div className="p-4 bg-secondary border border-border rounded-xl space-y-1.5">
+                      <label className={labelCls}>{t('settingsPage.location.gpsTolerance', 'Toleransi Akurasi GPS Indoor (meter)')}</label>
                       <input
                         type="number"
                         min="0"
                         max="150"
+                        disabled={!canUpdateActiveTab}
                         value={formData.gpsAccuracyTolerance ?? 50}
                         onChange={(e) => handleInputChange('gpsAccuracyTolerance', e.target.value)}
-                        className="w-full bg-card border border-border rounded-xl px-5 py-3.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                        className="w-full bg-card border border-border rounded-xl px-4 py-2.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
                       />
-                      <p className="text-[10px] text-foreground/50 ml-1 normal-case">Radius efektif = Radius + min(Akurasi × 60%, nilai ini). Disinkronkan di HP & server.</p>
+                      <p className="text-[11px] text-foreground/55">{t('settingsPage.location.gpsToleranceDesc', 'Radius efektif = Radius + min(Akurasi × 60%, nilai ini). Disinkronkan di HP & server.')}</p>
                     </div>
                   </div>
                 </div>
@@ -779,45 +1037,42 @@ const Settings = () => {
           )}
 
           {activeTab === 'Calendar' && (
-            <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-              <div className="bg-card p-8 md:p-10 border border-border shadow-sm rounded-3xl">
-                <CompanyCalendarSettings permissions={hasTabPermission('Calendar')} />
-              </div>
+            <div className="animate-in fade-in duration-300">
+              <CompanyCalendarSettings permissions={hasTabPermission('Calendar')} />
             </div>
           )}
 
           {activeTab === 'PenaltySettings' && (
-            <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-              <div className="bg-card p-8 md:p-10 border border-border shadow-sm rounded-3xl">
-                <PenaltySettings formData={formData} handleInputChange={handleInputChange} permissions={hasTabPermission('Shifts')} />
-              </div>
+            <div className="bg-card p-5 md:p-6 border border-border shadow-2xs rounded-2xl animate-in fade-in duration-300">
+              <PenaltySettings formData={formData} handleInputChange={handleInputChange} permissions={hasTabPermission('Shifts')} />
             </div>
           )}
           
           {activeTab === 'Shifts' && (
-            <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-              <div className="bg-card p-8 md:p-10 border border-border shadow-sm rounded-3xl">
-                <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-6 mb-10">
-                  <div className="flex items-center gap-5">
-                    <div className="w-12 h-12 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shadow-sm">
-                      <Clock className="w-6 h-6" />
+            <div className="space-y-5 animate-in fade-in duration-300">
+              <div className="bg-card p-5 md:p-6 border border-border shadow-2xs rounded-2xl">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5 pb-4 border-b border-border/70">
+                  <div className="flex items-center gap-3.5">
+                    <div className="w-10 h-10 rounded-xl bg-primary-soft border border-primary-soft-border flex items-center justify-center text-primary shrink-0">
+                      <Clock className="w-5 h-5" />
                     </div>
                     <div>
-                      <h3 className="text-xl font-bold text-foreground tracking-tight">{t('settingsPage.shifts.title')}</h3>
-                      <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider mt-1">{t('settingsPage.shifts.subtitle')}</p>
+                      <h3 className="text-lg font-bold text-foreground tracking-tight">{t('settingsPage.shifts.title')}</h3>
+                      <p className="text-[11px] text-foreground/65 font-medium mt-0.5">{t('settingsPage.shifts.subtitle')}</p>
                     </div>
                   </div>
                   {hasTabPermission('Shifts').canCreate && (
                     <button 
-                      onClick={() => { setShiftForm({ name: '', startTime: '08:00', endTime: '17:00', breakStart: '12:00', breakEnd: '13:00', gracePeriod: 15, saturdayType: 'HALF_DAY', saturdayEndTime: '13:00' }); setShiftModalOpen(true); }}
-                      className="bg-card hover:bg-secondary text-foreground border border-border px-6 py-3 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-sm cursor-pointer"
+                      type="button"
+                      onClick={handleOpenNewShift}
+                      className="bg-primary hover:bg-primary-dark text-primary-foreground px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 transition-all shadow-2xs cursor-pointer shrink-0"
                     >
                       <Plus className="w-4 h-4" /> {t('settingsPage.shifts.newBtn')}
                     </button>
                   )}
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {shifts.map(shift => {
                     const departments = Array.from(new Set(
                       shift.employees
@@ -825,79 +1080,86 @@ const Settings = () => {
                         .filter(Boolean)
                     ));
                     return (
-                      <div key={shift.id} className="group relative bg-card border border-border rounded-2xl p-6 hover:border-blue-300 hover:shadow-md transition-all duration-300">
-                        <div className="flex justify-between items-start mb-5">
-                          <div className="w-12 h-12 bg-secondary rounded-xl flex items-center justify-center text-foreground/50 group-hover:text-blue-600 group-hover:bg-blue-50 border border-border group-hover:border-blue-100 transition-all duration-300">
-                            <Clock className="w-6 h-6" />
+                      <div key={shift.id} className="group bg-card border border-border rounded-2xl p-4 md:p-5 hover:border-primary/40 hover:shadow-sm transition-all">
+                        <div className="flex justify-between items-start gap-2 mb-3.5">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-10 h-10 bg-secondary rounded-xl flex items-center justify-center text-foreground/55 group-hover:text-primary group-hover:bg-primary-soft border border-border group-hover:border-primary-soft-border transition-all shrink-0">
+                              <Clock className="w-5 h-5" />
+                            </div>
+                            <h4 className="text-sm font-bold text-foreground tracking-tight group-hover:text-primary transition-colors uppercase truncate">{shift.name}</h4>
                           </div>
-                          <div className="flex gap-2">
+                          <div className="flex gap-1.5 shrink-0">
                             {hasTabPermission('Shifts').canUpdate && (
                               <>
                                 <button 
+                                  type="button"
                                   onClick={() => handleOpenEditShift(shift)}
                                   title={t('settingsPage.shiftModal.editTitle')}
-                                  className="w-9 h-9 flex items-center justify-center bg-card hover:bg-secondary text-foreground/50 hover:text-blue-600 rounded-lg transition-all border border-border hover:border-blue-200 cursor-pointer"
+                                  className="w-8 h-8 flex items-center justify-center bg-card hover:bg-primary-soft text-foreground/55 hover:text-primary rounded-lg transition-all border border-border hover:border-primary-soft-border cursor-pointer"
                                 >
-                                  <Edit className="w-4 h-4" />
+                                  <Edit className="w-3.5 h-3.5" />
                                 </button>
                                 <button 
+                                  type="button"
                                   onClick={() => handleOpenAssignDept(shift)}
                                   title={t('settingsPage.shifts.applyToDept', 'Terapkan ke Departemen')}
-                                  className="w-9 h-9 flex items-center justify-center bg-card hover:bg-secondary text-foreground/50 hover:text-blue-600 rounded-lg transition-all border border-border hover:border-blue-200 cursor-pointer"
+                                  className="w-8 h-8 flex items-center justify-center bg-card hover:bg-primary-soft text-foreground/55 hover:text-primary rounded-lg transition-all border border-border hover:border-primary-soft-border cursor-pointer"
                                 >
-                                  <Building2 className="w-4 h-4" />
+                                  <Building2 className="w-3.5 h-3.5" />
                                 </button>
                               </>
                             )}
                             {hasTabPermission('Shifts').canDelete && (
                               <button
+                                type="button"
                                 onClick={() => {
                                   const empCount = shift._count?.employees || 0;
                                   const confirmMsg = empCount > 0
                                     ? t('settingsPage.shifts.alerts.deleteConfirmWithEmployees', { count: empCount })
                                     : t('settingsPage.shifts.alerts.deleteConfirm');
-                                  if (confirm(confirmMsg)) deleteShiftMutation.mutate(shift.id);
+                                  if (window.confirm(confirmMsg)) deleteShiftMutation.mutate(shift.id);
                                 }}
-                                className="w-9 h-9 flex items-center justify-center bg-card hover:bg-rose-50 text-foreground/50 hover:text-rose-600 rounded-lg transition-all border border-border hover:border-rose-200 cursor-pointer"
+                                className="w-8 h-8 flex items-center justify-center bg-card hover:bg-rose-50 text-foreground/55 hover:text-rose-600 rounded-lg transition-all border border-border hover:border-rose-200 cursor-pointer"
                                 title={t('settingsPage.shifts.alerts.deleteConfirm')}
                               >
-                                <Trash2 className="w-4 h-4" />
+                                <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             )}
                           </div>
                         </div>
-                        <h4 className="text-base font-bold text-foreground tracking-tight group-hover:text-blue-600 transition-colors uppercase mb-4">{shift.name}</h4>
-                        <div className="space-y-3">
-                          <div className="flex items-center justify-between px-4 py-2.5 bg-secondary rounded-lg border border-border">
-                            <span className="text-[9px] font-bold text-foreground/70 uppercase tracking-widest">{t('settingsPage.shifts.span')}</span>
-                            <span className="text-xs font-bold text-foreground">{shift.startTime} <span className="text-foreground/50 mx-1">—</span> {shift.endTime}</span>
+
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between px-3 py-2 bg-secondary rounded-lg border border-border/80">
+                            <span className="text-[10px] font-bold text-foreground/65 uppercase tracking-wider">{t('settingsPage.shifts.span')}</span>
+                            <span className="text-xs font-bold text-foreground font-mono">{shift.startTime} — {shift.endTime}</span>
                           </div>
-                          <div className="flex items-center justify-between px-4 py-2.5 bg-secondary rounded-lg border border-border">
-                             <span className="text-[9px] font-bold text-foreground/70 uppercase tracking-widest">{t('settingsPage.shifts.grace')}</span>
-                             <span className="text-xs font-bold text-amber-600">{shift.gracePeriod}m PROTOCOL</span>
-                           </div>
-                           <div className="flex items-center justify-between px-4 py-2.5 bg-secondary rounded-lg border border-border">
-                             <span className="text-[9px] font-bold text-foreground/70 uppercase tracking-widest">{t('settingsPage.shifts.saturday')}</span>
-                             <span className="text-xs font-bold text-indigo-600 uppercase">
-                               {
-                                 shift.saturdayType === 'OFF' ? t('settingsPage.shifts.saturdayTypes.OFF') :
-                                 shift.saturdayType === 'FULL_DAY' ? t('settingsPage.shifts.saturdayTypes.FULL_DAY') :
-                                 `${t('settingsPage.shifts.saturdayTypes.HALF_DAY')} (${shift.saturdayEndTime || '13:00'})`
-                               }
-                             </span>
-                           </div>
-                          <div className="flex flex-wrap gap-2 pt-2 items-center">
-                            <div className="px-3 py-1 bg-emerald-50 text-emerald-700 text-[9px] font-bold uppercase tracking-widest rounded-md border border-emerald-100">
+                          <div className="flex items-center justify-between px-3 py-2 bg-secondary rounded-lg border border-border/80">
+                            <span className="text-[10px] font-bold text-foreground/65 uppercase tracking-wider">{t('settingsPage.shifts.grace')}</span>
+                            <span className="text-xs font-bold text-amber-600 dark:text-amber-400">{shift.gracePeriod}m</span>
+                          </div>
+                          <div className="flex items-center justify-between px-3 py-2 bg-secondary rounded-lg border border-border/80">
+                            <span className="text-[10px] font-bold text-foreground/65 uppercase tracking-wider">{t('settingsPage.shifts.saturday')}</span>
+                            <span className="text-xs font-bold text-primary uppercase">
+                              {
+                                shift.saturdayType === 'OFF' ? t('settingsPage.shifts.saturdayTypes.OFF') :
+                                shift.saturdayType === 'FULL_DAY' ? t('settingsPage.shifts.saturdayTypes.FULL_DAY') :
+                                `${t('settingsPage.shifts.saturdayTypes.HALF_DAY')} (${shift.saturdayEndTime || '13:00'})`
+                              }
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap gap-1.5 pt-1.5 items-center">
+                            <div className="px-2.5 py-0.5 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold uppercase tracking-wider rounded-md border border-emerald-200/70 dark:border-emerald-800">
                               {shift._count?.employees || 0} {t('settingsPage.license.personnel')}
                             </div>
-                            {departments.length > 0 && (
-                              <div className="flex flex-wrap gap-1">
-                                {departments.map(dept => (
-                                  <span key={dept} className="px-2 py-0.5 bg-blue-50 text-blue-700 text-[9px] font-bold uppercase tracking-wider rounded-md border border-blue-100">
-                                    {dept}
-                                  </span>
-                                ))}
-                              </div>
+                            {departments.slice(0, 4).map(dept => (
+                              <span key={dept} className="px-2 py-0.5 bg-primary-soft text-primary-soft-text text-[10px] font-bold uppercase tracking-wider rounded-md border border-primary-soft-border">
+                                {dept}
+                              </span>
+                            ))}
+                            {departments.length > 4 && (
+                              <span className="px-2 py-0.5 bg-secondary text-foreground/70 text-[10px] font-bold rounded-md border border-border">
+                                +{departments.length - 4}
+                              </span>
                             )}
                           </div>
                         </div>
@@ -905,23 +1167,27 @@ const Settings = () => {
                     );
                   })}
                   {shifts.length === 0 && (
-                    <div className="col-span-1 md:col-span-2 py-16 text-center border-2 border-dashed border-border rounded-2xl bg-secondary/50">
-                      <Clock className="w-10 h-10 text-foreground/40 mx-auto mb-3" />
+                    <div className="col-span-1 md:col-span-2 py-12 text-center border-2 border-dashed border-border rounded-2xl bg-secondary/50">
+                      <Clock className="w-9 h-9 text-foreground/40 mx-auto mb-2.5" />
                       <p className="text-xs font-bold text-foreground/70 uppercase tracking-wider">{t('settingsPage.shifts.empty')}</p>
                     </div>
                   )}
                 </div>
               </div>
 
-              <div className="bg-card p-8 md:p-10 border border-border shadow-sm rounded-3xl">
-                <div className="flex items-center gap-5 mb-8">
-                  <div className="w-10 h-10 rounded-xl bg-purple-50 border border-purple-100 flex items-center justify-center text-purple-600">
-                    <CalendarCheck className="w-5 h-5" />
+              {/* Working Days Matrix */}
+              <div className="bg-card p-5 md:p-6 border border-border shadow-2xs rounded-2xl">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-9 h-9 rounded-xl bg-primary-soft border border-primary-soft-border flex items-center justify-center text-primary shrink-0">
+                    <CalendarCheck className="w-4 h-4" />
                   </div>
-                  <h3 className="text-lg font-bold text-foreground tracking-tight">{t('settingsPage.shifts.matrix')}</h3>
+                  <div>
+                    <h3 className="text-base font-bold text-foreground tracking-tight">{t('settingsPage.shifts.matrix')}</h3>
+                    <p className="text-[11px] text-foreground/65">{t('settingsPage.shifts.satMovedToShift', 'Aturan hari Sabtu (Setengah Hari / Penuh / Libur) diatur per-shift pada kartu Shift di atas.')}</p>
+                  </div>
                 </div>
                 
-                <div className="flex flex-wrap gap-3">
+                <div className="grid grid-cols-4 sm:grid-cols-7 gap-2.5">
                   {[
                     { id: 0, label: weekdayNames[0]?.toUpperCase() || 'SUN' },
                     { id: 1, label: weekdayNames[1]?.toUpperCase() || 'MON' },
@@ -931,38 +1197,36 @@ const Settings = () => {
                     { id: 5, label: weekdayNames[5]?.toUpperCase() || 'FRI' },
                     { id: 6, label: weekdayNames[6]?.toUpperCase() || 'SAT' },
                   ].map((day) => {
-                    const workingDays = JSON.parse(formData.workingDays || '[1,2,3,4,5]');
-                    const isSelected = workingDays.includes(day.id);
-                    // Sabtu (id 6) diatur PER-SHIFT (saturdayType), jadi di matriks global dibuat read-only.
+                    const isSelected = workingDaysList.includes(day.id);
                     const isSaturday = day.id === 6;
                     return (
                       <button
                         key={day.id}
                         type="button"
-                        disabled={isSaturday}
+                        disabled={isSaturday || !canUpdateActiveTab}
                         title={isSaturday ? t('settingsPage.shifts.satManagedInShift', 'Diatur di Shift (Setengah Hari / Penuh / Libur)') : undefined}
                         onClick={() => {
                           if (isSaturday) return;
                           const newDays = isSelected
-                            ? workingDays.filter(d => d !== day.id)
-                            : [...workingDays, day.id].sort();
+                            ? workingDaysList.filter(d => d !== day.id)
+                            : [...workingDaysList, day.id].sort();
                           handleInputChange('workingDays', JSON.stringify(newDays));
                         }}
-                        className={`w-20 h-20 rounded-2xl flex flex-col items-center justify-center gap-2 border transition-all duration-300 ${
+                        className={`h-16 rounded-xl flex flex-col items-center justify-center gap-1.5 border transition-all ${
                           isSaturday
-                            ? 'bg-secondary border-dashed border-border text-foreground/40 cursor-not-allowed'
+                            ? 'bg-secondary border-dashed border-border text-foreground/45 cursor-not-allowed'
                             : isSelected
-                              ? 'bg-blue-600 border-blue-600 text-white shadow-md shadow-blue-500/20 scale-105'
-                              : 'bg-card border-border text-foreground/70 hover:border-blue-300 hover:text-foreground'
+                              ? 'bg-primary border-primary text-primary-foreground shadow-2xs cursor-pointer'
+                              : 'bg-card border-border text-foreground/70 hover:border-primary/50 hover:text-foreground cursor-pointer'
                         }`}
                       >
-                        <span className="text-[10px] font-bold uppercase tracking-wider">{day.label}</span>
+                        <span className="text-[11px] font-bold uppercase tracking-wider">{day.label}</span>
                         {isSaturday ? (
-                          <span className="text-[7px] font-bold uppercase tracking-tight text-blue-500 leading-none text-center px-1">{t('settingsPage.shifts.viaShift', 'via Shift')}</span>
+                          <span className="text-[8px] font-bold uppercase tracking-tight text-primary leading-none text-center px-1">{t('settingsPage.shifts.viaShift', 'via Shift')}</span>
                         ) : isSelected ? (
-                          <div className="w-1.5 h-1.5 bg-card rounded-full animate-pulse" />
+                          <div className="w-1.5 h-1.5 bg-primary-foreground rounded-full" />
                         ) : (
-                          <div className="w-1.5 h-1.5 bg-slate-300 rounded-full" />
+                          <div className="w-1.5 h-1.5 bg-border rounded-full" />
                         )}
                       </button>
                     );
@@ -970,97 +1234,86 @@ const Settings = () => {
                 </div>
               </div>
 
-              {/* Aturan Sabtu kini diatur PER-SHIFT (Setengah Hari / Penuh / Libur) di kartu Shift di atas. */}
-              <div className="bg-blue-50/40 border border-blue-100 rounded-3xl p-6 flex items-start gap-4">
-                <div className="w-10 h-10 rounded-xl bg-blue-100 border border-blue-200 flex items-center justify-center text-blue-600 flex-shrink-0">
-                  <Clock className="w-5 h-5" />
-                </div>
-                <div className="space-y-1">
-                  <h3 className="text-sm font-bold text-foreground tracking-tight">{t('settingsPage.shifts.satRules')}</h3>
-                  <p className="text-xs text-foreground/70 leading-relaxed">
-                    {t('settingsPage.shifts.satMovedToShift', 'Aturan hari Sabtu (Setengah Hari / Penuh / Libur) kini diatur per-shift pada setiap kartu Shift di atas — bukan lagi pengaturan global. Buka Edit pada shift terkait untuk mengubahnya.')}
-                  </p>
-                </div>
-              </div>
+              {/* Compliance, Attendance Window & Overtime Rules */}
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+                <div className="space-y-5">
+                  <div className="bg-card p-5 md:p-6 border border-border shadow-2xs rounded-2xl">
+                    <h3 className="text-xs font-bold text-foreground uppercase tracking-widest mb-4 border-l-4 border-primary pl-3">{t('settingsPage.shifts.compliance')}</h3>
+                    <div className="space-y-4">
+                      <div className="space-y-1.5">
+                        <label className={labelCls}>{t('settingsPage.shifts.cutoff')}</label>
+                        <input 
+                          type="number" 
+                          min="0"
+                          max="31"
+                          disabled={!canUpdateActiveTab}
+                          placeholder={t('settingsPage.payrollCutoffPlaceholder', 'Misal: 25 (0 untuk Akhir Bulan)')}
+                          value={formData.payrollCutoffDate ?? '0'} 
+                          onChange={(e) => handleInputChange('payrollCutoffDate', e.target.value)}
+                          className={inputCls}
+                        />
+                        <p className="text-[11px] text-foreground/55">{t('settingsPage.shifts.cutoffHelp')}</p>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="space-y-1.5">
+                          <label className={labelCls}>{t('settingsPage.shifts.graceMin')}</label>
+                          <input 
+                            type="number" 
+                            min="0"
+                            disabled={!canUpdateActiveTab}
+                            value={formData.gracePeriod ?? 15} 
+                            onChange={(e) => handleInputChange('gracePeriod', e.target.value)}
+                            className={inputCls}
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <label className={labelCls}>{t('settingsPage.shifts.timezone')}</label>
+                          <input 
+                            type="number" 
+                            disabled={!canUpdateActiveTab}
+                            value={formData.timezoneOffset ?? 420} 
+                            onChange={(e) => handleInputChange('timezoneOffset', e.target.value)}
+                            className={inputCls}
+                          />
+                        </div>
+                      </div>
+                      <p className="text-[11px] text-foreground/55">{t('settingsPage.shifts.timezoneHelp')}</p>
+                    </div>
+                  </div>
 
-              <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
-                <div className="bg-card p-8 border border-border shadow-sm rounded-3xl">
-                  <h3 className="text-xs font-bold text-foreground uppercase tracking-widest mb-6 border-l-4 border-blue-500 pl-4">{t('settingsPage.shifts.compliance')}</h3>
-                  <div className="space-y-6">
-                    <div className="space-y-2">
-                      <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('settingsPage.shifts.cutoff')}</label>
-                      <input 
-                        type="number" 
-                        min="0"
-                        max="31"
-                        placeholder={t('settingsPage.payrollCutoffPlaceholder', 'Misal: 25 (0 untuk Akhir Bulan)')}
-                        value={formData.payrollCutoffDate || '0'} 
-                        onChange={(e) => handleInputChange('payrollCutoffDate', e.target.value)}
-                        className="w-full bg-secondary border border-border rounded-xl px-5 py-3.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                      />
-                      <p className="text-[10px] text-foreground/50 ml-1">{t('settingsPage.shifts.cutoffHelp')}</p>
-                    </div>
-                    <div className="space-y-2">
-                      <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('settingsPage.shifts.graceMin')}</label>
-                      <input 
-                        type="number" 
-                        value={formData.gracePeriod || 15} 
-                        onChange={(e) => handleInputChange('gracePeriod', e.target.value)}
-                        className="w-full bg-secondary border border-border rounded-xl px-5 py-3.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('settingsPage.shifts.timezone')}</label>
-                      <input 
-                        type="number" 
-                        value={formData.timezoneOffset || 420} 
-                        onChange={(e) => handleInputChange('timezoneOffset', e.target.value)}
-                        className="w-full bg-secondary border border-border rounded-xl px-5 py-3.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                      />
-                      <p className="text-[10px] text-foreground/50 ml-1">{t('settingsPage.shifts.timezoneHelp')}</p>
-                    </div>
-                    <div className="space-y-2">
-                      <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('settingsPage.shifts.autoCheckout')}</label>
-                      <input 
-                        type="time" 
-                        value={formData.autoCheckoutTime || '23:59'} 
-                        onChange={(e) => handleInputChange('autoCheckoutTime', e.target.value)}
-                        className="w-full bg-secondary border border-border rounded-xl px-5 py-3.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                      />
+                  <div className="bg-card p-5 md:p-6 border border-border shadow-2xs rounded-2xl">
+                    <h3 className="text-xs font-bold text-foreground uppercase tracking-widest mb-4 border-l-4 border-primary pl-3">{t('settingsPage.shifts.attWindow', 'Aturan Presensi (Jendela & Guard)')}</h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <label className={labelCls}>{t('settingsPage.shifts.checkinEarly', 'Buka check-in sebelum jam masuk (menit)')}</label>
+                        <input
+                          type="number"
+                          min="0"
+                          disabled={!canUpdateActiveTab}
+                          value={formData.checkinEarlyMinutes ?? 120}
+                          onChange={(e) => handleInputChange('checkinEarlyMinutes', e.target.value)}
+                          className={inputCls}
+                        />
+                        <p className="text-[11px] text-foreground/55">{t('settingsPage.shifts.checkinEarlyHelp', 'Check-in tetap tersedia sampai jam pulang shift (mendukung izin datang telat).')}</p>
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className={labelCls}>{t('settingsPage.shifts.checkoutGuard', 'Jeda minimal sebelum check-out (menit)')}</label>
+                        <input
+                          type="number"
+                          min="0"
+                          disabled={!canUpdateActiveTab}
+                          value={formData.checkoutGuardMinutes ?? 30}
+                          onChange={(e) => handleInputChange('checkoutGuardMinutes', e.target.value)}
+                          className={inputCls}
+                        />
+                        <p className="text-[11px] text-foreground/55">{t('settingsPage.shifts.checkoutGuardHelp', 'Mencegah salah-pencet ganda; pulang sebelum jam pulang ditandai EARLY_DEPARTURE.')}</p>
+                      </div>
                     </div>
                   </div>
                 </div>
 
-                <div className="bg-card p-8 border border-border shadow-sm rounded-3xl">
-                  <h3 className="text-xs font-bold text-foreground uppercase tracking-widest mb-6 border-l-4 border-blue-500 pl-4">{t('settingsPage.shifts.attWindow', 'Aturan Presensi (Jendela & Guard)')}</h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('settingsPage.shifts.checkinEarly', 'Buka check-in sebelum jam masuk (menit)')}</label>
-                      <input
-                        type="number"
-                        min="0"
-                        value={formData.checkinEarlyMinutes ?? 120}
-                        onChange={(e) => handleInputChange('checkinEarlyMinutes', e.target.value)}
-                        className="w-full bg-secondary border border-border rounded-xl px-5 py-3.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                      />
-                      <p className="text-[10px] text-foreground/50 ml-1 normal-case">{t('settingsPage.shifts.checkinEarlyHelp', 'Check-in tetap tersedia sampai jam pulang shift (mendukung izin datang telat).')}</p>
-                    </div>
-                    <div className="space-y-2">
-                      <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('settingsPage.shifts.checkoutGuard', 'Jeda minimal sebelum check-out (menit)')}</label>
-                      <input
-                        type="number"
-                        min="0"
-                        value={formData.checkoutGuardMinutes ?? 30}
-                        onChange={(e) => handleInputChange('checkoutGuardMinutes', e.target.value)}
-                        className="w-full bg-secondary border border-border rounded-xl px-5 py-3.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                      />
-                      <p className="text-[10px] text-foreground/50 ml-1 normal-case">{t('settingsPage.shifts.checkoutGuardHelp', 'Mencegah salah-pencet ganda; pulang sebelum jam pulang ditandai EARLY_DEPARTURE.')}</p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="bg-card p-8 border border-border shadow-sm rounded-3xl">
-                  <h3 className="text-xs font-bold text-foreground uppercase tracking-widest mb-6 border-l-4 border-amber-500 pl-4">{t('settingsPage.shifts.otIntel')}</h3>
+                <div className="bg-card p-5 md:p-6 border border-border shadow-2xs rounded-2xl">
+                  <h3 className="text-xs font-bold text-foreground uppercase tracking-widest mb-4 border-l-4 border-amber-500 pl-3">{t('settingsPage.shifts.otIntel')}</h3>
 
                   {(() => {
                     const otMode = formData.overtimeMode || (formData.autoCalculateOvertime === 'false' ? 'MANUAL' : 'AUTO');
@@ -1068,111 +1321,106 @@ const Settings = () => {
                       handleInputChange('overtimeMode', mode);
                       handleInputChange('autoCalculateOvertime', mode === 'MANUAL' ? 'false' : 'true');
                     };
-                    const inputCls = "w-full bg-secondary border border-border rounded-xl px-5 py-3.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all";
-                    const labelCls = "text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1";
-                    const toggleCls = "w-12 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-card after:border-border after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600";
                     const holidayOn = formData.holidayOvertimeEnabled !== 'false';
                     const holidayMode = formData.holidayOvertimeCalcMode || 'FULL_WORKED';
                     return (
                       <>
                         {/* Pemilih Mode Lembur */}
-                        <div className="mb-6">
+                        <div className="mb-4">
                           <label className={labelCls}>{t('settingsPage.shifts.otModeTitle', 'Mode Perhitungan Lembur')}</label>
-                          <div className="grid grid-cols-2 gap-3 mt-2">
-                            <button type="button" onClick={() => setOtMode('AUTO')}
-                              className={`flex flex-col items-start gap-1 p-4 rounded-2xl border-2 text-left transition-all ${otMode === 'AUTO' ? 'border-blue-500 bg-blue-50' : 'border-border bg-secondary hover:border-blue-200'}`}>
-                              <span className="text-sm font-bold text-foreground">{t('settingsPage.shifts.otModeAuto', 'Otomatis')}</span>
-                              <span className="text-[10px] text-foreground/70 font-semibold leading-tight">{t('settingsPage.shifts.otModeAutoDesc', 'Sistem menghitung lembur saat absen pulang')}</span>
+                          <div className="grid grid-cols-2 gap-3 mt-1.5">
+                            <button type="button" disabled={!canUpdateActiveTab} onClick={() => setOtMode('AUTO')}
+                              className={`flex flex-col items-start gap-1 p-3.5 rounded-xl border-2 text-left transition-all cursor-pointer ${otMode === 'AUTO' ? 'border-primary bg-primary-soft' : 'border-border bg-secondary hover:border-primary/40'}`}>
+                              <span className="text-xs font-bold text-foreground">{t('settingsPage.shifts.otModeAuto', 'Otomatis')}</span>
+                              <span className="text-[10px] text-foreground/70 font-medium leading-tight">{t('settingsPage.shifts.otModeAutoDesc', 'Sistem menghitung lembur saat absen pulang')}</span>
                             </button>
-                            <button type="button" onClick={() => setOtMode('MANUAL')}
-                              className={`flex flex-col items-start gap-1 p-4 rounded-2xl border-2 text-left transition-all ${otMode === 'MANUAL' ? 'border-blue-500 bg-blue-50' : 'border-border bg-secondary hover:border-blue-200'}`}>
-                              <span className="text-sm font-bold text-foreground">{t('settingsPage.shifts.otModeManual', 'Manual (SPL)')}</span>
-                              <span className="text-[10px] text-foreground/70 font-semibold leading-tight">{t('settingsPage.shifts.otModeManualDesc', 'Lembur hanya dari input Manajemen Lembur')}</span>
+                            <button type="button" disabled={!canUpdateActiveTab} onClick={() => setOtMode('MANUAL')}
+                              className={`flex flex-col items-start gap-1 p-3.5 rounded-xl border-2 text-left transition-all cursor-pointer ${otMode === 'MANUAL' ? 'border-primary bg-primary-soft' : 'border-border bg-secondary hover:border-primary/40'}`}>
+                              <span className="text-xs font-bold text-foreground">{t('settingsPage.shifts.otModeManual', 'Manual (SPL)')}</span>
+                              <span className="text-[10px] text-foreground/70 font-medium leading-tight">{t('settingsPage.shifts.otModeManualDesc', 'Lembur hanya dari input Manajemen Lembur')}</span>
                             </button>
                           </div>
                         </div>
 
                         {otMode === 'MANUAL' ? (
-                          <div className="flex items-start gap-3 p-5 bg-amber-50 border border-amber-100 rounded-2xl">
-                            <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-                            <p className="text-xs text-amber-800 font-semibold leading-relaxed">{t('settingsPage.shifts.otManualNote', 'Mode Manual aktif: sistem tidak menghitung lembur otomatis saat absen pulang. Input jam lembur melalui menu Manajemen Lembur (SPL).')}</p>
+                          <div className="flex items-start gap-3 p-4 bg-amber-50 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800 rounded-xl">
+                            <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                            <p className="text-xs text-amber-800 dark:text-amber-200 font-semibold leading-relaxed">{t('settingsPage.shifts.otManualNote', 'Mode Manual aktif: sistem tidak menghitung lembur otomatis saat absen pulang. Input jam lembur melalui menu Manajemen Lembur (SPL).')}</p>
                           </div>
                         ) : (
                           <>
-                            {/* Parameter mode Otomatis */}
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
-                              <div className="space-y-2">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-4">
+                              <div className="space-y-1.5">
                                 <label className={labelCls}>{t('settingsPage.shifts.otMinMinutes', 'Ambang Minimal (menit)')}</label>
-                                <input type="number" min="0" value={formData.overtimeMinMinutes ?? 30} onChange={(e) => handleInputChange('overtimeMinMinutes', e.target.value)} className={inputCls} />
+                                <input type="number" min="0" disabled={!canUpdateActiveTab} value={formData.overtimeMinMinutes ?? 30} onChange={(e) => handleInputChange('overtimeMinMinutes', e.target.value)} className={inputCls} />
                               </div>
-                              <div className="space-y-2">
+                              <div className="space-y-1.5">
                                 <label className={labelCls}>{t('settingsPage.shifts.otRounding', 'Pembulatan (menit)')}</label>
-                                <input type="number" min="0" value={formData.overtimeRoundingMinutes ?? 30} onChange={(e) => handleInputChange('overtimeRoundingMinutes', e.target.value)} className={inputCls} />
+                                <input type="number" min="0" disabled={!canUpdateActiveTab} value={formData.overtimeRoundingMinutes ?? 30} onChange={(e) => handleInputChange('overtimeRoundingMinutes', e.target.value)} className={inputCls} />
                               </div>
-                              <div className="space-y-2">
+                              <div className="space-y-1.5">
                                 <label className={labelCls}>{t('settingsPage.shifts.otRoundingMode', 'Arah Pembulatan')}</label>
-                                <select value={formData.overtimeRoundingMode || 'DOWN'} onChange={(e) => handleInputChange('overtimeRoundingMode', e.target.value)} className={inputCls}>
+                                <select disabled={!canUpdateActiveTab} value={formData.overtimeRoundingMode || 'DOWN'} onChange={(e) => handleInputChange('overtimeRoundingMode', e.target.value)} className={inputCls}>
                                   <option value="DOWN">{t('settingsPage.shifts.otRoundDown', 'Ke bawah')}</option>
                                   <option value="NEAREST">{t('settingsPage.shifts.otRoundNearest', 'Terdekat')}</option>
                                   <option value="UP">{t('settingsPage.shifts.otRoundUp', 'Ke atas')}</option>
                                 </select>
                               </div>
-                              <div className="space-y-2">
+                              <div className="space-y-1.5">
                                 <label className={labelCls}>{t('settingsPage.shifts.otMaxDay')}</label>
-                                <input type="number" min="0" value={formData.overtimeMaxPerDay || 4} onChange={(e) => handleInputChange('overtimeMaxPerDay', e.target.value)} className={inputCls} />
+                                <input type="number" min="0" disabled={!canUpdateActiveTab} value={formData.overtimeMaxPerDay ?? 4} onChange={(e) => handleInputChange('overtimeMaxPerDay', e.target.value)} className={inputCls} />
                               </div>
-                              <div className="space-y-2">
+                              <div className="space-y-1.5 sm:col-span-2">
                                 <label className={labelCls}>{t('settingsPage.shifts.otMaxMonth')}</label>
-                                <input type="number" min="0" value={formData.overtimeMaxPerMonth || 40} onChange={(e) => handleInputChange('overtimeMaxPerMonth', e.target.value)} className={inputCls} />
+                                <input type="number" min="0" disabled={!canUpdateActiveTab} value={formData.overtimeMaxPerMonth ?? 40} onChange={(e) => handleInputChange('overtimeMaxPerMonth', e.target.value)} className={inputCls} />
                               </div>
                             </div>
 
-                            {/* Potong jam istirahat */}
-                            <div className="flex items-center justify-between p-5 bg-secondary border border-border rounded-2xl mb-4">
-                              <div className="space-y-1 pr-4">
-                                <p className="text-sm font-bold text-foreground tracking-tight">{t('settingsPage.shifts.otDeductBreak', 'Potong Jam Istirahat')}</p>
-                                <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider">{t('settingsPage.shifts.otDeductBreakDesc', 'Kurangi durasi istirahat dari jam lembur')}</p>
+                            <div className="flex items-center justify-between gap-3 p-3.5 bg-secondary border border-border rounded-xl mb-3.5">
+                              <div className="space-y-0.5">
+                                <p className="text-xs font-bold text-foreground">{t('settingsPage.shifts.otDeductBreak', 'Potong Jam Istirahat')}</p>
+                                <p className="text-[11px] text-foreground/65">{t('settingsPage.shifts.otDeductBreakDesc', 'Kurangi durasi istirahat dari jam lembur')}</p>
                               </div>
-                              <label className="relative inline-flex items-center cursor-pointer">
-                                <input type="checkbox" className="sr-only peer" checked={formData.overtimeDeductBreak === 'true'} onChange={(e) => handleInputChange('overtimeDeductBreak', String(e.target.checked))} />
+                              <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                                <input type="checkbox" className="sr-only peer" disabled={!canUpdateActiveTab} checked={formData.overtimeDeductBreak === 'true'} onChange={(e) => handleInputChange('overtimeDeductBreak', String(e.target.checked))} />
                                 <div className={toggleCls}></div>
                               </label>
                             </div>
 
                             {/* Sub-kartu Lembur Hari Libur */}
-                            <div className="p-6 bg-gradient-to-br from-rose-50 to-amber-50 border border-rose-100 rounded-2xl">
-                              <div className="flex items-center justify-between">
+                            <div className="p-4 bg-secondary border border-border rounded-xl">
+                              <div className="flex items-center justify-between gap-3">
                                 <div className="flex items-center gap-3">
-                                  <div className="w-10 h-10 bg-card border border-rose-100 rounded-xl flex items-center justify-center text-rose-500"><CalendarCheck className="w-5 h-5" /></div>
+                                  <div className="w-9 h-9 bg-rose-50 dark:bg-rose-950/40 border border-rose-200/70 dark:border-rose-800 rounded-xl flex items-center justify-center text-rose-500 shrink-0"><CalendarCheck className="w-4 h-4" /></div>
                                   <div className="space-y-0.5">
-                                    <p className="text-sm font-bold text-foreground tracking-tight">{t('settingsPage.shifts.holidayOt', 'Lembur Hari Libur')}</p>
-                                    <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider">{t('settingsPage.shifts.holidayOtDesc', 'Hitung lembur otomatis saat masuk di hari libur')}</p>
+                                    <p className="text-xs font-bold text-foreground">{t('settingsPage.shifts.holidayOt', 'Lembur Hari Libur')}</p>
+                                    <p className="text-[11px] text-foreground/65">{t('settingsPage.shifts.holidayOtDesc', 'Hitung lembur otomatis saat masuk di hari libur')}</p>
                                   </div>
                                 </div>
-                                <label className="relative inline-flex items-center cursor-pointer">
-                                  <input type="checkbox" className="sr-only peer" checked={holidayOn} onChange={(e) => handleInputChange('holidayOvertimeEnabled', String(e.target.checked))} />
+                                <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                                  <input type="checkbox" className="sr-only peer" disabled={!canUpdateActiveTab} checked={holidayOn} onChange={(e) => handleInputChange('holidayOvertimeEnabled', String(e.target.checked))} />
                                   <div className={toggleCls}></div>
                                 </label>
                               </div>
 
                               {holidayOn && (
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5">
-                                  <div className="space-y-2">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mt-4 pt-3.5 border-t border-border">
+                                  <div className="space-y-1.5">
                                     <label className={labelCls}>{t('settingsPage.shifts.holidayOtMode', 'Cara Hitung')}</label>
-                                    <select value={holidayMode} onChange={(e) => handleInputChange('holidayOvertimeCalcMode', e.target.value)} className={inputCls}>
+                                    <select disabled={!canUpdateActiveTab} value={holidayMode} onChange={(e) => handleInputChange('holidayOvertimeCalcMode', e.target.value)} className="w-full bg-card border border-border rounded-xl px-3.5 py-2 text-xs font-semibold text-foreground focus:outline-none focus:border-primary">
                                       <option value="FULL_WORKED">{t('settingsPage.shifts.holidayOtFull', 'Seluruh durasi kerja')}</option>
                                       <option value="AFTER_TIME">{t('settingsPage.shifts.holidayOtAfter', 'Setelah jam tertentu')}</option>
                                     </select>
                                   </div>
                                   {holidayMode === 'AFTER_TIME' && (
-                                    <div className="space-y-2">
+                                    <div className="space-y-1.5">
                                       <label className={labelCls}>{t('settingsPage.shifts.holidayOtStart', 'Jam Mulai')}</label>
-                                      <input type="time" value={formData.holidayOvertimeStartTime || '08:00'} onChange={(e) => handleInputChange('holidayOvertimeStartTime', e.target.value)} className={inputCls} />
+                                      <input type="time" disabled={!canUpdateActiveTab} value={formData.holidayOvertimeStartTime || '08:00'} onChange={(e) => handleInputChange('holidayOvertimeStartTime', e.target.value)} className="w-full bg-card border border-border rounded-xl px-3.5 py-2 text-xs font-semibold text-foreground focus:outline-none focus:border-primary" />
                                     </div>
                                   )}
-                                  <div className="space-y-2">
+                                  <div className="space-y-1.5">
                                     <label className={labelCls}>{t('settingsPage.shifts.holidayOtMax', 'Maks. Jam Libur')}</label>
-                                    <input type="number" min="0" value={formData.holidayOvertimeMaxHours || 12} onChange={(e) => handleInputChange('holidayOvertimeMaxHours', e.target.value)} className={inputCls} />
+                                    <input type="number" min="0" disabled={!canUpdateActiveTab} value={formData.holidayOvertimeMaxHours ?? 12} onChange={(e) => handleInputChange('holidayOvertimeMaxHours', e.target.value)} className="w-full bg-card border border-border rounded-xl px-3.5 py-2 text-xs font-semibold text-foreground focus:outline-none focus:border-primary" />
                                   </div>
                                 </div>
                               )}
@@ -1180,19 +1428,18 @@ const Settings = () => {
                           </>
                         )}
 
-                        {/* Notifikasi lembur (selalu tampil) */}
-                        <div className="flex items-center justify-between p-6 bg-secondary border border-border rounded-2xl hover:border-blue-200 transition-all duration-300 mt-4">
-                          <div className="flex items-center gap-4">
-                            <div className="w-10 h-10 bg-amber-50 border border-amber-100 rounded-xl flex items-center justify-center text-amber-600">
-                              <Bell className="w-5 h-5" />
+                        <div className="flex items-center justify-between gap-3 p-4 bg-secondary border border-border rounded-xl mt-3.5">
+                          <div className="flex items-center gap-3">
+                            <div className="w-9 h-9 bg-amber-50 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-800 rounded-xl flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
+                              <Bell className="w-4 h-4" />
                             </div>
-                            <div className="space-y-1">
-                              <p className="text-sm font-bold text-foreground tracking-tight">{t('settingsPage.shifts.otNotify')}</p>
-                              <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider">{t('settingsPage.shifts.otNotifyDesc')}</p>
+                            <div className="space-y-0.5">
+                              <p className="text-xs font-bold text-foreground">{t('settingsPage.shifts.otNotify')}</p>
+                              <p className="text-[11px] text-foreground/65">{t('settingsPage.shifts.otNotifyDesc')}</p>
                             </div>
                           </div>
-                          <label className="relative inline-flex items-center cursor-pointer">
-                            <input type="checkbox" className="sr-only peer" checked={formData.otNotification === 'true'} onChange={(e) => handleInputChange('otNotification', String(e.target.checked))} />
+                          <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                            <input type="checkbox" className="sr-only peer" disabled={!canUpdateActiveTab} checked={formData.otNotification === 'true'} onChange={(e) => handleInputChange('otNotification', String(e.target.checked))} />
                             <div className={toggleCls}></div>
                           </label>
                         </div>
@@ -1205,26 +1452,26 @@ const Settings = () => {
           )}
 
           {activeTab === 'Security' && (
-            <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-              <div className="bg-card p-8 md:p-10 border border-border shadow-sm rounded-3xl relative overflow-hidden">
-                <div className="flex items-center gap-5 mb-10">
-                  <div className="w-12 h-12 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shadow-sm">
-                    <ShieldCheck className="w-6 h-6" />
+            <div className="space-y-5 animate-in fade-in duration-300">
+              <div className="bg-card p-5 md:p-6 border border-border shadow-2xs rounded-2xl">
+                <div className="flex items-center gap-3.5 mb-6 pb-4 border-b border-border/70">
+                  <div className="w-10 h-10 rounded-xl bg-primary-soft border border-primary-soft-border flex items-center justify-center text-primary shrink-0">
+                    <ShieldCheck className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-xl font-bold text-foreground tracking-tight">{t('settingsPage.security.title')}</h3>
-                    <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider mt-1">{t('settingsPage.security.subtitle')}</p>
+                    <h3 className="text-lg font-bold text-foreground tracking-tight">{t('settingsPage.security.title')}</h3>
+                    <p className="text-[11px] text-foreground/65 font-medium mt-0.5">{t('settingsPage.security.subtitle')}</p>
                   </div>
                 </div>
 
-                <div className="space-y-10">
-                  <div className="space-y-4">
-                    <div className="flex justify-between items-end px-2">
-                      <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">{t('settingsPage.security.match')}</label>
-                        <p className="text-[9px] text-foreground/50 font-semibold uppercase tracking-tight">{t('settingsPage.security.matchDesc')}</p>
+                <div className="space-y-6">
+                  <div className="space-y-3">
+                    <div className="flex justify-between items-end px-1">
+                      <div className="space-y-0.5">
+                        <label className={labelCls}>{t('settingsPage.security.match')}</label>
+                        <p className="text-[11px] text-foreground/55 font-medium">{t('settingsPage.security.matchDesc')}</p>
                       </div>
-                      <span className="text-xl font-bold text-blue-600 tabular-nums">{formData.faceMatchThreshold || 85}%</span>
+                      <span className="text-xl font-bold text-primary tabular-nums">{formData.faceMatchThreshold ?? 85}%</span>
                     </div>
                     <div className="relative h-8 flex items-center">
                       <div className="absolute inset-0 bg-secondary rounded-full border border-border" />
@@ -1232,58 +1479,59 @@ const Settings = () => {
                         type="range" 
                         min="50" 
                         max="100" 
-                        value={formData.faceMatchThreshold || 85}
+                        disabled={!canUpdateActiveTab}
+                        value={formData.faceMatchThreshold ?? 85}
                         onChange={(e) => handleInputChange('faceMatchThreshold', e.target.value)}
-                        className="relative z-10 w-full h-1 bg-transparent appearance-none cursor-pointer accent-blue-600 px-4"
+                        className="relative z-10 w-full h-1 bg-transparent appearance-none cursor-pointer accent-primary px-3"
                       />
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-
-
-                    <div className="flex items-center justify-between p-6 bg-secondary border border-border rounded-2xl hover:border-blue-200 transition-all duration-300">
-                      <div className="space-y-1">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="flex items-center justify-between gap-4 p-4 bg-secondary border border-border rounded-xl hover:border-primary/40 transition-all">
+                      <div className="space-y-0.5">
                         <p className="text-sm font-bold text-foreground tracking-tight">{t('settingsPage.face.activeLivenessTitle', 'Deteksi Liveness Aktif (Kedip 1x)')}</p>
-                        <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider">{t('settingsPage.face.activeLivenessDesc', 'Wajibkan kedipan mata saat absen wajah untuk mencegah titip absen pakai foto')}</p>
+                        <p className="text-[11px] text-foreground/65 font-medium">{t('settingsPage.face.activeLivenessDesc', 'Wajibkan kedipan mata saat absen wajah untuk mencegah titip absen pakai foto')}</p>
                       </div>
-                      <label className="relative inline-flex items-center cursor-pointer">
+                      <label className="relative inline-flex items-center cursor-pointer shrink-0">
                         <input 
                           type="checkbox" 
                           className="sr-only peer" 
+                          disabled={!canUpdateActiveTab}
                           checked={formData.livenessDetection !== 'false'}
                           onChange={(e) => handleInputChange('livenessDetection', String(e.target.checked))}
                         />
-                        <div className="w-12 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-card after:border-border after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                        <div className={toggleCls}></div>
                       </label>
                     </div>
 
-                    <div className="flex items-center justify-between p-6 bg-secondary border border-border rounded-2xl hover:border-blue-200 transition-all duration-300">
-                      <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-4 p-4 bg-secondary border border-border rounded-xl hover:border-primary/40 transition-all">
+                      <div className="space-y-0.5">
                         <p className="text-sm font-bold text-foreground tracking-tight">{t('settingsPage.security.autoEnroll')}</p>
-                        <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider">{t('settingsPage.security.autoEnrollDesc')}</p>
+                        <p className="text-[11px] text-foreground/65 font-medium">{t('settingsPage.security.autoEnrollDesc')}</p>
                       </div>
-                      <label className="relative inline-flex items-center cursor-pointer">
+                      <label className="relative inline-flex items-center cursor-pointer shrink-0">
                         <input 
                           type="checkbox" 
                           className="sr-only peer" 
+                          disabled={!canUpdateActiveTab}
                           checked={formData.autoEnrollment === 'true'}
                           onChange={(e) => handleInputChange('autoEnrollment', String(e.target.checked))}
                         />
-                        <div className="w-12 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-card after:border-border after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                        <div className={toggleCls}></div>
                       </label>
                     </div>
                   </div>
                 </div>
               </div>
 
-              <div className="bg-emerald-50 border border-emerald-100 p-8 rounded-3xl flex flex-col md:flex-row gap-6 items-center">
-                <div className="w-16 h-16 bg-emerald-100 rounded-2xl flex items-center justify-center text-emerald-600 shrink-0">
-                  <ShieldCheck className="w-8 h-8" />
+              <div className="bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800 p-5 rounded-2xl flex flex-col sm:flex-row gap-4 items-center">
+                <div className="w-12 h-12 bg-emerald-100 dark:bg-emerald-900/50 rounded-xl flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
+                  <ShieldCheck className="w-6 h-6" />
                 </div>
-                <div className="space-y-2 text-center md:text-left">
-                  <h4 className="text-base font-bold text-emerald-900 tracking-tight">{t('settingsPage.security.encryption')}</h4>
-                  <p className="text-xs text-emerald-700 font-medium leading-relaxed">
+                <div className="space-y-1 text-center sm:text-left">
+                  <h4 className="text-sm font-bold text-emerald-900 dark:text-emerald-200 tracking-tight">{t('settingsPage.security.encryption')}</h4>
+                  <p className="text-xs text-emerald-700 dark:text-emerald-300/90 font-medium leading-relaxed">
                     {t('settingsPage.security.encryptionDesc').split('ISO/IEC 27001')[0]}
                     <span className="font-bold">ISO/IEC 27001</span>
                   </p>
@@ -1291,31 +1539,32 @@ const Settings = () => {
               </div>
             </div>
           )}
+
           {activeTab === 'Permissions' && (
             <AdminPermissions />
           )}
 
           {activeTab === 'License' && (
-            <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-              <div className="bg-card p-8 md:p-10 border border-border rounded-3xl shadow-sm relative overflow-hidden">
-                <div className="flex items-center gap-5 mb-10">
-                  <div className="w-12 h-12 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shadow-sm">
-                    <ShieldCheck className="w-6 h-6" />
+            <div className="space-y-5 animate-in fade-in duration-300">
+              <div className="bg-card p-5 md:p-6 border border-border rounded-2xl shadow-2xs">
+                <div className="flex items-center gap-3.5 mb-6 pb-4 border-b border-border/70">
+                  <div className="w-10 h-10 rounded-xl bg-primary-soft border border-primary-soft-border flex items-center justify-center text-primary shrink-0">
+                    <ShieldCheck className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-xl font-bold text-foreground tracking-tight">{t('settingsPage.license.title')}</h3>
-                    <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider mt-1">{t('settingsPage.license.subtitle')}</p>
+                    <h3 className="text-lg font-bold text-foreground tracking-tight">{t('settingsPage.license.title')}</h3>
+                    <p className="text-[11px] text-foreground/65 font-medium mt-0.5">{t('settingsPage.license.subtitle')}</p>
                   </div>
                 </div>
 
                 <div className="space-y-4">
-                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('settingsPage.license.key')}</label>
+                  <label className={labelCls}>{t('settingsPage.license.key')}</label>
                   <textarea 
-                    className="w-full bg-secondary border border-border rounded-2xl px-6 py-5 text-sm font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all placeholder:text-foreground/50 min-h-[120px] resize-none"
+                    className="w-full bg-secondary border border-border rounded-xl px-4 py-3.5 text-sm font-mono text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all placeholder:text-foreground/45 min-h-[110px] resize-none"
                     value={formData.licenseKey || ''}
                     onChange={(e) => handleInputChange('licenseKey', e.target.value)}
                     placeholder={t('settingsPage.license.placeholder')}
-                  ></textarea>
+                  />
                   
                   {(() => {
                     if (!formData.licenseKey) return null;
@@ -1325,40 +1574,40 @@ const Settings = () => {
                       const payload = JSON.parse(atob(parts[0]));
                       const isExpired = new Date() > new Date(payload.expiry);
                       return (
-                        <div className={`mt-6 p-6 rounded-2xl border ${isExpired ? 'bg-red-50 border-red-200' : 'bg-emerald-50 border-emerald-200'}`}>
-                          <div className="flex items-center gap-3 mb-4">
-                            {isExpired ? <AlertCircle className="w-6 h-6 text-red-600" /> : <CheckCircle2 className="w-6 h-6 text-emerald-600" />}
-                            <h4 className={`text-sm font-bold ${isExpired ? 'text-red-900' : 'text-emerald-900'}`}>
+                        <div className={`p-5 rounded-2xl border ${isExpired ? 'bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800' : 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800'}`}>
+                          <div className="flex items-center gap-2.5 mb-3.5">
+                            {isExpired ? <AlertCircle className="w-5 h-5 text-rose-600 dark:text-rose-400" /> : <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />}
+                            <h4 className={`text-sm font-bold ${isExpired ? 'text-rose-900 dark:text-rose-200' : 'text-emerald-900 dark:text-emerald-200'}`}>
                               {isExpired ? t('settingsPage.license.expired') : t('settingsPage.license.valid')}
                             </h4>
                           </div>
                           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                             <div>
-                              <p className="text-[10px] uppercase font-bold text-foreground/70 mb-1">{t('settingsPage.license.to')}</p>
+                              <p className="text-[10px] uppercase font-bold text-foreground/65 mb-0.5">{t('settingsPage.license.to')}</p>
                               <p className="text-sm font-semibold text-foreground">{payload.client}</p>
                             </div>
                             <div>
-                              <p className="text-[10px] uppercase font-bold text-foreground/70 mb-1">{t('settingsPage.license.expiry')}</p>
-                              <p className={`text-sm font-semibold ${isExpired ? 'text-red-600' : 'text-foreground'}`}>{payload.expiry}</p>
+                              <p className="text-[10px] uppercase font-bold text-foreground/65 mb-0.5">{t('settingsPage.license.expiry')}</p>
+                              <p className={`text-sm font-semibold ${isExpired ? 'text-rose-600 dark:text-rose-400' : 'text-foreground'}`}>{payload.expiry}</p>
                             </div>
                             <div>
-                              <p className="text-[10px] uppercase font-bold text-foreground/70 mb-1">{t('settingsPage.license.limit')}</p>
+                              <p className="text-[10px] uppercase font-bold text-foreground/65 mb-0.5">{t('settingsPage.license.limit')}</p>
                               <p className="text-sm font-semibold text-foreground">{payload.limit} {t('settingsPage.license.personnel')}</p>
                             </div>
                           </div>
                         </div>
                       );
-                    } catch (err) {
+                    } catch {
                       return (
-                        <div className="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 text-sm flex items-center gap-3">
-                          <AlertCircle className="w-5 h-5" />
+                        <div className="p-4 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-xl text-amber-800 dark:text-amber-200 text-xs font-semibold flex items-center gap-2.5">
+                          <AlertCircle className="w-4 h-4 shrink-0" />
                           {t('settingsPage.license.invalid')}
                         </div>
                       );
                     }
                   })()}
                   
-                  <p className="text-xs text-foreground/70 mt-2">
+                  <p className="text-xs text-foreground/65">
                     {t('settingsPage.license.help')}
                   </p>
                 </div>
@@ -1368,87 +1617,120 @@ const Settings = () => {
         </div>
       </div>
 
-      {/* Modals */}
-      
+      {/* Sticky Save Bar whenever any global setting has unsaved changes */}
+      {hasUnsavedChanges && (
+        <StickyActionBar>
+          <div className="flex items-center gap-2.5 text-xs font-semibold text-foreground">
+            <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0" />
+            <span>
+              {t('settingsPage.unsavedBanner', {
+                count: dirtyKeys.length,
+                defaultValue: `${dirtyKeys.length} perubahan pengaturan belum disimpan`
+              })}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleDiscard}
+              disabled={saveMutation.isPending}
+              className="px-3.5 py-2 rounded-xl text-xs font-bold text-foreground/75 hover:text-foreground bg-secondary hover:bg-border/60 border border-border inline-flex items-center gap-1.5 transition-all cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              {t('common.cancel', 'Batal')}
+            </button>
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={saveMutation.isPending}
+              className="bg-primary hover:bg-primary-dark text-primary-foreground px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 disabled:opacity-50 transition-all shadow-2xs cursor-pointer"
+            >
+              {saveMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+              {saveMutation.isPending ? t('settingsPage.saving') : t('settingsPage.btnSave')}
+            </button>
+          </div>
+        </StickyActionBar>
+      )}
+
       {/* Location Modal */}
       {isLocationModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-300" onClick={() => setLocationModalOpen(false)}></div>
-          <div className="bg-card shadow-2xl w-full max-w-xl relative z-10 overflow-hidden animate-in zoom-in-95 duration-300 rounded-3xl">
-            <div className="p-8 border-b border-border flex justify-between items-center bg-secondary">
-              <div className="flex items-center gap-4">
-                <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600">
-                  <MapPin className="w-5 h-5" />
+          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200" onClick={() => setLocationModalOpen(false)}></div>
+          <div className="bg-card shadow-2xl w-full max-w-lg relative z-10 overflow-hidden animate-in zoom-in-95 duration-200 rounded-2xl border border-border">
+            <div className="px-6 py-4 border-b border-border flex justify-between items-center bg-secondary">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-primary-soft border border-primary-soft-border flex items-center justify-center text-primary">
+                  <MapPin className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-foreground tracking-tight">
+                  <h3 className="text-base font-bold text-foreground tracking-tight">
                     {editingLocation ? t('settingsPage.locationModal.editTitle') : t('settingsPage.locationModal.addTitle')}
                   </h3>
-                  <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider mt-0.5">{t('settingsPage.locationModal.subtitle')}</p>
+                  <p className="text-[10px] text-foreground/65 font-bold uppercase tracking-wider">{t('settingsPage.locationModal.subtitle')}</p>
                 </div>
               </div>
-              <button onClick={() => setLocationModalOpen(false)} className="w-8 h-8 flex items-center justify-center hover:bg-border rounded-lg transition-colors text-foreground/70">
+              <button type="button" onClick={() => setLocationModalOpen(false)} className="w-8 h-8 flex items-center justify-center hover:bg-border rounded-lg transition-colors text-foreground/70 cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
             
-            <form onSubmit={handleLocationSubmit} className="p-8 space-y-6">
-              <div className="space-y-2">
-                <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('settingsPage.locationModal.name')}</label>
+            <form onSubmit={handleLocationSubmit} className="p-6 space-y-4">
+              <div className="space-y-1.5">
+                <label className={labelCls}>{t('settingsPage.locationModal.name')}</label>
                 <input 
                   type="text" 
                   required
                   value={locationForm.name}
                   onChange={(e) => setLocationForm({...locationForm, name: e.target.value})}
-                  className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm"
+                  className={inputCls}
                   placeholder={t('settingsPage.locationModal.namePlaceholder')}
                 />
               </div>
               
-              <div className="space-y-2">
-                <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('settingsPage.locationModal.address')}</label>
+              <div className="space-y-1.5">
+                <label className={labelCls}>{t('settingsPage.locationModal.address')}</label>
                 <input 
                   type="text" 
                   value={locationForm.address}
                   onChange={(e) => setLocationForm({...locationForm, address: e.target.value})}
-                  className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm"
+                  className={inputCls}
                   placeholder={t('settingsPage.locationModal.addressPlaceholder')}
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-5">
-                <div className="space-y-2">
-                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('settingsPage.locationModal.lat')}</label>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className={labelCls}>{t('settingsPage.locationModal.lat')}</label>
                   <input 
                     type="number" 
                     step="any"
                     required
                     value={locationForm.lat}
                     onChange={(e) => setLocationForm({...locationForm, lat: e.target.value})}
-                    className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm"
+                    className={inputCls}
                     placeholder="-6.XXXX"
                   />
                 </div>
-                <div className="space-y-2">
-                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('settingsPage.locationModal.lng')}</label>
+                <div className="space-y-1.5">
+                  <label className={labelCls}>{t('settingsPage.locationModal.lng')}</label>
                   <input 
                     type="number" 
                     step="any"
                     required
                     value={locationForm.lng}
                     onChange={(e) => setLocationForm({...locationForm, lng: e.target.value})}
-                    className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm"
+                    className={inputCls}
                     placeholder="106.XXXX"
                   />
                 </div>
               </div>
 
-              <div className="space-y-4">
-                <div className="flex justify-between items-end px-2">
-                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">{t('settingsPage.locationModal.radius')}</label>
-                  <span className="text-lg font-bold text-blue-600 tabular-nums">{locationForm.radius}m</span>
+              <div className="space-y-2.5">
+                <div className="flex justify-between items-end px-1">
+                  <label className={labelCls}>{t('settingsPage.locationModal.radius')}</label>
+                  <span className="text-base font-bold text-primary tabular-nums">{locationForm.radius}m</span>
                 </div>
-                <div className="relative h-8 flex items-center">
+                <div className="relative h-7 flex items-center">
                   <div className="absolute inset-0 bg-secondary rounded-full border border-border" />
                   <input 
                     type="range" 
@@ -1456,24 +1738,24 @@ const Settings = () => {
                     max="1000" 
                     step="50"
                     value={locationForm.radius}
-                    onChange={(e) => setLocationForm({...locationForm, radius: parseInt(e.target.value)})}
-                    className="relative z-10 w-full h-1 bg-transparent appearance-none cursor-pointer accent-blue-600 px-4"
+                    onChange={(e) => setLocationForm({...locationForm, radius: parseInt(e.target.value, 10)})}
+                    className="relative z-10 w-full h-1 bg-transparent appearance-none cursor-pointer accent-primary px-3"
                   />
                 </div>
               </div>
               
-              <div className="flex gap-3 pt-4 border-t border-border">
+              <div className="flex gap-3 pt-3 border-t border-border">
                 <button 
                   type="button"
                   onClick={() => setLocationModalOpen(false)}
-                  className="flex-1 py-3 text-xs font-bold text-foreground/70 uppercase tracking-wider hover:text-foreground hover:bg-secondary rounded-xl transition-all"
+                  className="flex-1 py-2.5 text-xs font-bold text-foreground/70 uppercase tracking-wider hover:text-foreground hover:bg-secondary rounded-xl transition-all cursor-pointer"
                 >
                   {t('settingsPage.locationModal.cancel')}
                 </button>
                 <button 
                   type="submit"
                   disabled={createLocationMutation.isPending || updateLocationMutation.isPending}
-                  className="flex-[2] bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl text-xs font-bold tracking-wider uppercase flex items-center justify-center gap-2 disabled:opacity-50 transition-all shadow-sm"
+                  className="flex-[2] bg-primary hover:bg-primary-dark text-primary-foreground py-2.5 rounded-xl text-xs font-bold tracking-wider uppercase flex items-center justify-center gap-2 disabled:opacity-50 transition-all shadow-2xs cursor-pointer"
                 >
                   {createLocationMutation.isPending || updateLocationMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                   {t('settingsPage.locationModal.submit')}
@@ -1487,100 +1769,100 @@ const Settings = () => {
       {/* Shift Modal */}
       {isShiftModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-300" onClick={() => setShiftModalOpen(false)}></div>
-          <div className="bg-card shadow-2xl w-full max-w-xl relative z-10 overflow-hidden animate-in zoom-in-95 duration-300 rounded-3xl">
-            <div className="p-8 border-b border-border flex justify-between items-center bg-secondary">
-              <div className="flex items-center gap-4">
-                <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600">
-                  <Clock className="w-5 h-5" />
+          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200" onClick={() => setShiftModalOpen(false)}></div>
+          <div className="bg-card shadow-2xl w-full max-w-lg relative z-10 overflow-hidden animate-in zoom-in-95 duration-200 rounded-2xl border border-border max-h-[90vh] flex flex-col">
+            <div className="px-6 py-4 border-b border-border flex justify-between items-center bg-secondary shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-primary-soft border border-primary-soft-border flex items-center justify-center text-primary">
+                  <Clock className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-foreground tracking-tight">
+                  <h3 className="text-base font-bold text-foreground tracking-tight">
                     {editingShift ? t('settingsPage.shiftModal.editTitle') : t('settingsPage.shiftModal.addTitle')}
                   </h3>
-                  <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider mt-0.5">{t('settingsPage.shiftModal.subtitle')}</p>
+                  <p className="text-[10px] text-foreground/65 font-bold uppercase tracking-wider">{t('settingsPage.shiftModal.subtitle')}</p>
                 </div>
               </div>
-              <button onClick={() => setShiftModalOpen(false)} className="w-8 h-8 flex items-center justify-center hover:bg-border rounded-lg transition-colors text-foreground/70">
+              <button type="button" onClick={() => setShiftModalOpen(false)} className="w-8 h-8 flex items-center justify-center hover:bg-border rounded-lg transition-colors text-foreground/70 cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
             
-            <form onSubmit={handleShiftSubmit} className="p-8 space-y-6">
-              <div className="space-y-2">
-                <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('settingsPage.shiftModal.name')}</label>
+            <form onSubmit={handleShiftSubmit} className="p-6 space-y-4 overflow-y-auto">
+              <div className="space-y-1.5">
+                <label className={labelCls}>{t('settingsPage.shiftModal.name')}</label>
                 <input 
                   type="text" 
                   required
                   value={shiftForm.name}
                   onChange={(e) => setShiftForm({...shiftForm, name: e.target.value})}
-                  className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm"
+                  className={inputCls}
                   placeholder={t('settingsPage.shiftModal.namePlaceholder')}
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-5">
-                <div className="space-y-2">
-                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('settingsPage.shiftModal.start')}</label>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className={labelCls}>{t('settingsPage.shiftModal.start')}</label>
                   <input 
                     type="time" 
                     required
                     value={shiftForm.startTime}
                     onChange={(e) => setShiftForm({...shiftForm, startTime: e.target.value})}
-                    className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm"
+                    className={inputCls}
                   />
                 </div>
-                <div className="space-y-2">
-                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('settingsPage.shiftModal.end')}</label>
+                <div className="space-y-1.5">
+                  <label className={labelCls}>{t('settingsPage.shiftModal.end')}</label>
                   <input 
                     type="time" 
                     required
                     value={shiftForm.endTime}
                     onChange={(e) => setShiftForm({...shiftForm, endTime: e.target.value})}
-                    className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm"
+                    className={inputCls}
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-5">
-                <div className="space-y-2">
-                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('settingsPage.shiftModal.breakStart')}</label>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className={labelCls}>{t('settingsPage.shiftModal.breakStart')}</label>
                   <input 
                     type="time" 
                     value={shiftForm.breakStart}
                     onChange={(e) => setShiftForm({...shiftForm, breakStart: e.target.value})}
-                    className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm"
+                    className={inputCls}
                   />
                 </div>
-                <div className="space-y-2">
-                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('settingsPage.shiftModal.breakEnd')}</label>
+                <div className="space-y-1.5">
+                  <label className={labelCls}>{t('settingsPage.shiftModal.breakEnd')}</label>
                   <input 
                     type="time" 
                     value={shiftForm.breakEnd}
                     onChange={(e) => setShiftForm({...shiftForm, breakEnd: e.target.value})}
-                    className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm"
+                    className={inputCls}
                   />
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('settingsPage.shiftModal.grace')}</label>
+              <div className="space-y-1.5">
+                <label className={labelCls}>{t('settingsPage.shiftModal.grace')}</label>
                 <input
                   type="number"
                   min="0"
                   value={shiftForm.gracePeriod}
                   onChange={(e) => setShiftForm({...shiftForm, gracePeriod: e.target.value === '' ? '' : parseInt(e.target.value, 10) || 0})}
-                  className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm"
+                  className={inputCls}
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-5">
-                <div className="space-y-2">
-                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('settingsPage.shiftModal.saturday')}</label>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className={labelCls}>{t('settingsPage.shiftModal.saturday')}</label>
                   <select 
                     value={shiftForm.saturdayType || 'HALF_DAY'}
                     onChange={(e) => setShiftForm({...shiftForm, saturdayType: e.target.value})}
-                    className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm"
+                    className={inputCls}
                   >
                     <option value="HALF_DAY">{t('settingsPage.shiftModal.saturdayOptions.HALF_DAY')}</option>
                     <option value="FULL_DAY">{t('settingsPage.shiftModal.saturdayOptions.FULL_DAY')}</option>
@@ -1588,31 +1870,31 @@ const Settings = () => {
                   </select>
                 </div>
                 {(shiftForm.saturdayType || 'HALF_DAY') === 'HALF_DAY' && (
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('settingsPage.shiftModal.saturdayEnd')}</label>
+                  <div className="space-y-1.5">
+                    <label className={labelCls}>{t('settingsPage.shiftModal.saturdayEnd')}</label>
                     <input 
                       type="time" 
                       required={(shiftForm.saturdayType || 'HALF_DAY') === 'HALF_DAY'}
                       value={shiftForm.saturdayEndTime || '13:00'}
                       onChange={(e) => setShiftForm({...shiftForm, saturdayEndTime: e.target.value})}
-                      className="w-full bg-card border border-border rounded-xl px-4 py-3 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm animate-in slide-in-from-top-2 duration-200"
+                      className={inputCls}
                     />
                   </div>
                 )}
               </div>
               
-              <div className="flex gap-3 pt-4 border-t border-border">
+              <div className="flex gap-3 pt-3 border-t border-border">
                 <button 
                   type="button"
                   onClick={() => setShiftModalOpen(false)}
-                  className="flex-1 py-3 text-xs font-bold text-foreground/70 uppercase tracking-wider hover:text-foreground hover:bg-secondary rounded-xl transition-all"
+                  className="flex-1 py-2.5 text-xs font-bold text-foreground/70 uppercase tracking-wider hover:text-foreground hover:bg-secondary rounded-xl transition-all cursor-pointer"
                 >
                   {t('settingsPage.shiftModal.cancel')}
                 </button>
                 <button 
                   type="submit"
                   disabled={createShiftMutation.isPending || updateShiftMutation.isPending}
-                  className="flex-[2] bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl text-xs font-bold tracking-wider uppercase flex items-center justify-center gap-2 disabled:opacity-50 transition-all shadow-sm"
+                  className="flex-[2] bg-primary hover:bg-primary-dark text-primary-foreground py-2.5 rounded-xl text-xs font-bold tracking-wider uppercase flex items-center justify-center gap-2 disabled:opacity-50 transition-all shadow-2xs cursor-pointer"
                 >
                   {createShiftMutation.isPending || updateShiftMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                   {t('settingsPage.shiftModal.submit')}
@@ -1626,71 +1908,71 @@ const Settings = () => {
       {/* Assign Shift to Departments Modal */}
       {isAssignModalOpen && assigningShift && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-300" onClick={() => setAssignModalOpen(false)}></div>
-          <div className="bg-card shadow-2xl w-full max-w-lg relative z-10 overflow-hidden animate-in zoom-in-95 duration-300 rounded-3xl">
-            <div className="p-8 border-b border-border flex justify-between items-center bg-secondary">
-              <div className="flex items-center gap-4">
-                <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600">
-                  <Building2 className="w-5 h-5" />
+          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200" onClick={() => setAssignModalOpen(false)}></div>
+          <div className="bg-card shadow-2xl w-full max-w-lg relative z-10 overflow-hidden animate-in zoom-in-95 duration-200 rounded-2xl border border-border">
+            <div className="px-6 py-4 border-b border-border flex justify-between items-center bg-secondary">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-primary-soft border border-primary-soft-border flex items-center justify-center text-primary">
+                  <Building2 className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-foreground tracking-tight">
+                  <h3 className="text-base font-bold text-foreground tracking-tight">
                     {t('settingsPage.shifts.applyModalTitle', 'Terapkan Shift ke Departemen')}
                   </h3>
-                  <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider mt-0.5">{assigningShift.name}</p>
+                  <p className="text-[10px] text-foreground/65 font-bold uppercase tracking-wider">{assigningShift.name}</p>
                 </div>
               </div>
-              <button onClick={() => setAssignModalOpen(false)} className="w-8 h-8 flex items-center justify-center hover:bg-border rounded-lg transition-colors text-foreground/70">
+              <button type="button" onClick={() => setAssignModalOpen(false)} className="w-8 h-8 flex items-center justify-center hover:bg-border rounded-lg transition-colors text-foreground/70 cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
             
-            <form onSubmit={handleAssignSubmit} className="p-8 space-y-6">
-              <div className="p-4 bg-blue-50 border border-blue-100 rounded-2xl flex items-start gap-3">
-                <Clock className="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0" />
+            <form onSubmit={handleAssignSubmit} className="p-6 space-y-5">
+              <div className="p-4 bg-primary-soft border border-primary-soft-border rounded-xl flex items-start gap-3">
+                <Clock className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
                 <div>
-                  <h4 className="text-xs font-bold text-blue-900 uppercase tracking-wide">{t('settingsPage.shifts.workHoursDetail', 'Detail Jam Kerja Shift')}</h4>
-                  <p className="text-xs font-semibold text-blue-700 mt-1">
-                    Jam: {assigningShift.startTime} — {assigningShift.endTime} | Toleransi: {assigningShift.gracePeriod} Menit
+                  <h4 className="text-xs font-bold text-primary-soft-text uppercase tracking-wide">{t('settingsPage.shifts.workHoursDetail', 'Detail Jam Kerja Shift')}</h4>
+                  <p className="text-xs font-semibold text-foreground/85 mt-0.5">
+                    {assigningShift.startTime} — {assigningShift.endTime} | {t('settingsPage.shifts.grace')}: {assigningShift.gracePeriod}m
                   </p>
-                  <p className="text-[10px] font-medium text-blue-600 mt-0.5">
-                    *Karyawan di departemen terpilih akan diubah shift-nya menjadi shift ini.
+                  <p className="text-[11px] font-medium text-foreground/65 mt-0.5">
+                    {t('settingsPage.shifts.applyNote', '*Karyawan di departemen terpilih akan diubah shift-nya menjadi shift ini.')}
                   </p>
                 </div>
               </div>
 
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 <div className="flex justify-between items-center">
-                  <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider ml-1">{t('settingsPage.shifts.selectDeptSection', 'Pilih Departemen / Bagian')}</label>
+                  <label className={labelCls}>{t('settingsPage.shifts.selectDeptSection', 'Pilih Departemen / Bagian')}</label>
                   <div className="flex gap-2">
                     <button
                       type="button"
                       onClick={() => setSelectedDepts(departmentsList.map(d => d.id))}
-                      className="text-[9px] font-bold text-blue-600 uppercase hover:underline"
+                      className="text-[10px] font-bold text-primary uppercase hover:underline cursor-pointer"
                     >
                       {t('common.selectAll', 'Pilih Semua')}
                     </button>
-                    <span className="text-[9px] text-foreground/30 font-bold">•</span>
+                    <span className="text-[10px] text-foreground/30 font-bold">•</span>
                     <button
                       type="button"
                       onClick={() => setSelectedDepts([])}
-                      className="text-[9px] font-bold text-rose-600 uppercase hover:underline"
+                      className="text-[10px] font-bold text-rose-600 uppercase hover:underline cursor-pointer"
                     >
                       {t('common.clear', 'Hapus Semua')}
                     </button>
                   </div>
                 </div>
                 
-                <div className="max-h-60 overflow-y-auto border border-border rounded-2xl p-4 bg-secondary/50 space-y-3 custom-scrollbar">
+                <div className="max-h-56 overflow-y-auto border border-border rounded-xl p-3 bg-secondary/50 space-y-2 custom-scrollbar">
                   {departmentsList.map(dept => {
                     const isChecked = selectedDepts.includes(dept.id);
                     return (
                       <label 
                         key={dept.id} 
-                        className={`flex items-center gap-3 p-3 rounded-xl border transition-all cursor-pointer ${
+                        className={`flex items-center gap-3 p-2.5 rounded-xl border transition-all cursor-pointer ${
                           isChecked 
-                            ? 'bg-card border-blue-200 shadow-sm' 
-                            : 'bg-card border-border hover:border-foreground/20'
+                            ? 'bg-primary-soft border-primary-soft-border' 
+                            : 'bg-card border-border hover:border-foreground/25'
                         }`}
                       >
                         <input
@@ -1703,7 +1985,7 @@ const Settings = () => {
                               setSelectedDepts(selectedDepts.filter(id => id !== dept.id));
                             }
                           }}
-                          className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-border"
+                          className="w-4 h-4 rounded text-primary focus:ring-primary border-border"
                         />
                         <span className="text-xs font-bold text-foreground uppercase tracking-wide">
                           {dept.name}
@@ -1717,18 +1999,18 @@ const Settings = () => {
                 </div>
               </div>
 
-              <div className="flex gap-3 pt-4 border-t border-border">
+              <div className="flex gap-3 pt-3 border-t border-border">
                 <button 
                   type="button"
                   onClick={() => setAssignModalOpen(false)}
-                  className="flex-1 py-3 text-xs font-bold text-foreground/70 uppercase tracking-wider hover:text-foreground hover:bg-secondary rounded-xl transition-all"
+                  className="flex-1 py-2.5 text-xs font-bold text-foreground/70 uppercase tracking-wider hover:text-foreground hover:bg-secondary rounded-xl transition-all cursor-pointer"
                 >
                   {t('common.cancel', 'Batal')}
                 </button>
                 <button 
                   type="submit"
                   disabled={assignShiftMutation.isPending}
-                  className="flex-[2] bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl text-xs font-bold tracking-wider uppercase flex items-center justify-center gap-2 disabled:opacity-50 transition-all shadow-sm"
+                  className="flex-[2] bg-primary hover:bg-primary-dark text-primary-foreground py-2.5 rounded-xl text-xs font-bold tracking-wider uppercase flex items-center justify-center gap-2 disabled:opacity-50 transition-all shadow-2xs cursor-pointer"
                 >
                   {assignShiftMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                   {t('common.saveChanges', 'Simpan Perubahan')}

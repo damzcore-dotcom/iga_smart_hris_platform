@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Trash2, Plus, RefreshCw, Wifi, Download, Users, MonitorSmartphone, Clock, CheckCircle, AlertTriangle, Info, Pencil, Eraser, FileText } from 'lucide-react';
+import ActionDropdown from '../../components/common/ActionDropdown';
 import api from '../../services/api';
 import { getStatusLabel, getStatusColor } from '../../utils/statusUtils';
 import { toJakartaDateString } from '../../utils/dateUtils';
@@ -667,59 +668,58 @@ const DeviceSettings = () => {
               </div>
             </div>
 
-            {viewMode === 'list' && devices.length > 0 && (
-              <div className="flex flex-col sm:flex-row gap-3 items-center bg-secondary p-4 rounded-2xl border border-border mb-6 text-xs font-bold">
-                <span className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider whitespace-nowrap">{t('deviceSettings.pullRangeGlobal')}</span>
-                <div className="flex items-center gap-2 w-full sm:w-auto">
-                  <input 
-                    type="date"
-                    value={syncDates.startDate}
-                    onChange={(e) => setSyncDates({...syncDates, startDate: e.target.value})}
-                    className="w-full sm:w-auto bg-card border border-border rounded-lg px-3 py-2 font-bold text-foreground outline-none focus:border-blue-500"
-                  />
-                  <span className="text-[10px] font-bold text-foreground/50">S/D</span>
-                  <input 
-                    type="date"
-                    value={syncDates.endDate}
-                    onChange={(e) => setSyncDates({...syncDates, endDate: e.target.value})}
-                    className="w-full sm:w-auto bg-card border border-border rounded-lg px-3 py-2 font-bold text-foreground outline-none focus:border-blue-500"
-                  />
-                </div>
-              </div>
-            )}
-
             {devices.length > 0 && (
-              <div className="bg-secondary border border-border p-4 rounded-2xl mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 animate-in fade-in slide-in-from-top-2 duration-300">
-                <div className="flex items-center gap-3">
-                  <div className="w-2.5 h-2.5 rounded-full bg-blue-600 animate-pulse" />
-                  <span className="text-xs font-bold text-foreground uppercase tracking-wider">
-                    {t('deviceSettings.bulkAction')} ({selectedDeviceIds.length} {t('deviceSettings.of')} {devices.length} {t('deviceSettings.machinesSelected')})
+              <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 bg-secondary/70 p-3.5 rounded-2xl border border-border mb-5">
+                {/* Single Global Date Range Picker (applies consistently to both Card & Table views) */}
+                <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                  <span className="text-[10px] font-bold text-foreground/65 uppercase tracking-wider whitespace-nowrap">
+                    {t('deviceSettings.pullRangeGlobal')}
                   </span>
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="date"
+                      value={syncDates.startDate}
+                      onChange={(e) => setSyncDates({ ...syncDates, startDate: e.target.value })}
+                      className="bg-card border border-border rounded-xl px-2.5 py-1.5 text-xs font-semibold text-foreground outline-none focus:border-primary"
+                    />
+                    <span className="text-[10px] font-bold text-foreground/45">–</span>
+                    <input
+                      type="date"
+                      value={syncDates.endDate}
+                      onChange={(e) => setSyncDates({ ...syncDates, endDate: e.target.value })}
+                      className="bg-card border border-border rounded-xl px-2.5 py-1.5 text-xs font-semibold text-foreground outline-none focus:border-primary"
+                    />
+                  </div>
                 </div>
-                
-                <div className="flex flex-wrap gap-2">
-                  <button 
+
+                {/* Bulk Actions */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-bold text-foreground/70 mr-1">
+                    {selectedDeviceIds.length}/{devices.length} {t('deviceSettings.machinesSelected')}
+                  </span>
+                  <button
+                    type="button"
                     onClick={() => runBulkAction('test')}
                     disabled={selectedDeviceIds.length === 0}
-                    className="bg-card border border-border text-blue-600 hover:border-blue-300 font-bold py-2.5 px-4 rounded-xl flex items-center gap-2 text-xs uppercase tracking-wider shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                    className="bg-card border border-border text-foreground hover:border-primary/40 font-semibold py-1.5 px-3 rounded-xl inline-flex items-center gap-1.5 text-xs transition-all disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
                   >
-                    <Wifi className="w-3.5 h-3.5" />
+                    <Wifi className="w-3.5 h-3.5 text-primary" />
                     {t('deviceSettings.testConnection')}
                   </button>
-                  
-                  <button 
+                  <button
+                    type="button"
                     onClick={() => runBulkAction('sync-users')}
                     disabled={selectedDeviceIds.length === 0}
-                    className="bg-card border border-border text-foreground hover:border-border font-bold py-2.5 px-4 rounded-xl flex items-center gap-2 text-xs uppercase tracking-wider shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                    className="bg-card border border-border text-foreground hover:border-primary/40 font-semibold py-1.5 px-3 rounded-xl inline-flex items-center gap-1.5 text-xs transition-all disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
                   >
-                    <Users className="w-3.5 h-3.5" />
+                    <Users className="w-3.5 h-3.5 text-foreground/70" />
                     {t('deviceSettings.syncUsers')}
                   </button>
-                  
-                  <button 
+                  <button
+                    type="button"
                     onClick={() => runBulkAction('sync-attendance')}
                     disabled={selectedDeviceIds.length === 0}
-                    className="bg-blue-600 text-white hover:bg-blue-700 font-bold py-2.5 px-4 rounded-xl flex items-center gap-2 text-xs uppercase tracking-wider shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                    className="bg-primary text-primary-foreground hover:bg-primary-dark font-bold py-1.5 px-3.5 rounded-xl inline-flex items-center gap-1.5 text-xs shadow-2xs transition-all disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
                     {t('deviceSettings.fetchAttendance')}
@@ -730,7 +730,7 @@ const DeviceSettings = () => {
 
             {loading ? (
               <div className="flex justify-center py-20">
-                <RefreshCw className="w-8 h-8 animate-spin text-blue-600" />
+                <RefreshCw className="w-8 h-8 animate-spin text-primary" />
               </div>
             ) : devices.length === 0 ? (
               <div className="text-center py-20 bg-secondary border border-border rounded-2xl flex flex-col items-center gap-4">
@@ -740,276 +740,244 @@ const DeviceSettings = () => {
                 <p className="text-xs font-bold text-foreground/70 uppercase tracking-wider">{t('deviceSettings.noRegisteredDevices')}</p>
               </div>
             ) : viewMode === 'card' ? (
-              <div className="space-y-5">
+              <div className="space-y-4">
                 {devices.map(device => (
-                  <div key={device.id} className="p-6 border border-border rounded-2xl hover:border-blue-300 hover:shadow-sm transition-all bg-card group">
-                    <div className="flex flex-col sm:flex-row justify-between sm:items-start gap-4 mb-6">
-                      <div className="flex items-start gap-4">
-                        <div className="flex items-center gap-3 shrink-0">
+                  <div key={device.id} className="p-5 border border-border rounded-2xl hover:border-primary/40 hover:shadow-sm transition-all bg-card group">
+                    <div className="flex flex-col sm:flex-row justify-between sm:items-start gap-4">
+                      <div className="flex items-start gap-3.5 min-w-0">
+                        <div className="flex items-center gap-2.5 shrink-0 pt-0.5">
                           <input 
                             type="checkbox" 
                             checked={selectedDeviceIds.includes(device.id)}
                             onChange={() => toggleDeviceSelection(device.id)}
-                            className="w-4.5 h-4.5 text-blue-600 rounded border-border focus:ring-blue-500 cursor-pointer shadow-sm shrink-0"
+                            className="w-4 h-4 text-primary rounded border-border focus:ring-primary cursor-pointer"
                           />
-                          <div className="w-12 h-12 bg-secondary border border-border rounded-xl flex items-center justify-center shrink-0">
-                            <MonitorSmartphone className="w-6 h-6 text-foreground/50 group-hover:text-blue-600 transition-colors" />
+                          <div className="w-11 h-11 bg-secondary border border-border rounded-xl flex items-center justify-center shrink-0">
+                            <MonitorSmartphone className="w-5 h-5 text-foreground/55 group-hover:text-primary transition-colors" />
                           </div>
                         </div>
-                        <div>
-                          <h4 className="font-bold text-foreground flex items-center gap-3 text-lg">
-                            {device.name}
-                            <span className={`text-[9px] px-2.5 py-1 rounded-md font-bold uppercase tracking-wider ${device.status === 'ONLINE' ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' : 'bg-secondary text-foreground/70 border border-border'}`}>
+                        <div className="min-w-0">
+                          <h4 className="font-bold text-foreground flex flex-wrap items-center gap-2 text-base">
+                            <span className="truncate">{device.name}</span>
+                            <span className={`text-[9px] px-2 py-0.5 rounded-md font-bold uppercase tracking-wider ${device.status === 'ONLINE' ? 'bg-emerald-50 text-emerald-600 border border-emerald-200' : 'bg-secondary text-foreground/65 border border-border'}`}>
                               {device.status}
                             </span>
                           </h4>
-                          <p className="text-xs font-semibold text-foreground/70 flex items-center gap-1.5 mt-2 uppercase tracking-wider">
-                            <Wifi className="w-3.5 h-3.5" />
-                            {device.ipAddress}:{device.port}
-                          </p>
-                          <p className="text-[10px] font-bold text-foreground/50 mt-1 uppercase tracking-wider">
-                            {t('deviceSettings.lastSync')} {device.lastSync ? new Date(device.lastSync).toLocaleString('id-ID', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) : t('deviceSettings.neverSynced')}
-                          </p>
-                          <div className="flex items-center gap-3 mt-3 p-2 bg-secondary border border-border rounded-xl">
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs text-foreground/65">
+                            <span className="font-mono font-semibold inline-flex items-center gap-1">
+                              <Wifi className="w-3 h-3" /> {device.ipAddress}:{device.port}
+                            </span>
+                            <span className="text-[11px] text-foreground/50">
+                              {t('deviceSettings.lastSync')} {device.lastSync ? new Date(device.lastSync).toLocaleString('id-ID', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }) : t('deviceSettings.neverSynced')}
+                            </span>
+                          </div>
+                          <div className="inline-flex items-center gap-2.5 mt-2.5 px-2.5 py-1.5 bg-secondary/70 border border-border rounded-xl">
                             <label className="flex items-center gap-2 cursor-pointer">
                               <input 
                                 type="checkbox" 
                                 checked={device.autoSyncEnabled} 
                                 onChange={(e) => handleUpdate(device.id, { ...device, autoSyncEnabled: e.target.checked })}
-                                className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500 cursor-pointer"
+                                className="w-3.5 h-3.5 text-primary rounded focus:ring-primary cursor-pointer"
                               />
-                              <span className="text-[10px] font-bold text-foreground/80 uppercase tracking-widest">{t('deviceSettings.autoSync')}</span>
+                              <span className="text-[10px] font-bold text-foreground/80 uppercase tracking-wider">{t('deviceSettings.autoSync')}</span>
                             </label>
                             {device.autoSyncEnabled && (
-                              <div className="flex items-center gap-2 border-l border-border pl-3">
-                                <Clock className="w-3.5 h-3.5 text-foreground/50" />
+                              <div className="flex items-center gap-1.5 border-l border-border pl-2.5">
+                                <Clock className="w-3 h-3 text-foreground/50" />
                                 <input 
                                   type="time" 
                                   value={device.autoSyncTime || ''}
                                   onChange={(e) => handleUpdate(device.id, { ...device, autoSyncTime: e.target.value })}
-                                  className="bg-card border border-border rounded-md px-2 py-1 text-xs font-bold text-foreground outline-none focus:border-blue-500"
+                                  className="bg-card border border-border rounded-md px-1.5 py-0.5 text-xs font-bold text-foreground outline-none focus:border-primary"
                                 />
                               </div>
                             )}
                           </div>
                         </div>
                       </div>
-                      
-                      <div className="flex gap-2 shrink-0">
-                        <button 
-                          onClick={() => testConnection(device)}
-                          disabled={syncing === 'test-' + device.id}
-                          className="p-3 text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl flex items-center justify-center transition-colors border border-blue-200 animate-pulse-slow"
-                          title={t('deviceSettings.testConnection')}
-                        >
-                          <Wifi className={`w-4 h-4 ${syncing === 'test-' + device.id ? 'animate-pulse' : ''}`} />
-                        </button>
-                        <button 
-                          onClick={() => setEditingDevice({ ...device })}
-                          className="p-3 text-foreground/80 bg-secondary hover:bg-secondary rounded-xl flex items-center justify-center transition-colors border border-border"
-                          title={t('deviceSettings.editMachine')}
-                        >
-                          <Pencil className="w-4 h-4" />
-                        </button>
-                        <button 
-                          onClick={() => handleDelete(device.id)}
-                          className="p-3 text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl flex items-center justify-center transition-colors border border-rose-200"
-                          title={t('deviceSettings.deleteDevice')}
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-                    
-                    {/* Aksi Sinkronisasi */}
-                    <div className="pt-5 border-t border-border space-y-4">
-                      {/* Date Filter */}
-                      <div className="flex flex-col sm:flex-row gap-3 items-center bg-secondary p-3 rounded-xl border border-border">
-                        <span className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider whitespace-nowrap">{t('deviceSettings.pullData')}</span>
-                        <input 
-                          type="date"
-                          value={syncDates.startDate}
-                          onChange={(e) => setSyncDates({...syncDates, startDate: e.target.value})}
-                          className="w-full text-xs bg-card border border-border rounded-lg px-3 py-2 font-bold text-foreground outline-none focus:border-blue-500"
-                        />
-                        <span className="text-[10px] font-bold text-foreground/50">S/D</span>
-                        <input 
-                          type="date"
-                          value={syncDates.endDate}
-                          onChange={(e) => setSyncDates({...syncDates, endDate: e.target.value})}
-                          className="w-full text-xs bg-card border border-border rounded-lg px-3 py-2 font-bold text-foreground outline-none focus:border-blue-500"
-                        />
-                      </div>
-                      
-                      <div className="flex flex-col sm:flex-row gap-3">
-                      <button 
-                        onClick={() => syncUsers(device.id)}
-                        disabled={syncing !== null}
-                        className="flex-1 bg-card border border-border text-foreground/80 hover:border-blue-300 hover:text-blue-600 font-bold py-3 px-4 rounded-xl flex items-center justify-center gap-2 text-xs uppercase tracking-wider transition-all shadow-sm disabled:opacity-50 cursor-pointer"
-                      >
-                        {syncing === 'users-' + device.id ? (
-                          <RefreshCw className="w-4 h-4 animate-spin" />
-                        ) : (
-                          <Users className="w-4 h-4" />
-                        )}
-                        {t('deviceSettings.syncUsers')}
-                      </button>
-                      
-                      <button 
-                        onClick={() => syncAttendance(device.id)}
-                        disabled={syncing !== null}
-                        className="flex-1 bg-blue-600 text-white hover:bg-blue-700 font-bold py-3 px-4 rounded-xl flex items-center justify-center gap-2 text-xs uppercase tracking-wider shadow-sm transition-all disabled:opacity-50 active:scale-95 cursor-pointer"
-                      >
-                        {syncing === 'attend-' + device.id ? (
-                          <RefreshCw className="w-4 h-4 animate-spin" />
-                        ) : (
-                          <Download className="w-4 h-4" />
-                        )}
-                        {t('deviceSettings.fetchAttendance')}
-                      </button>
 
-                      <button 
-                        onClick={() => clearLogs(device)}
-                        disabled={syncing !== null}
-                        className="flex-1 bg-rose-50 border border-rose-200 text-rose-600 hover:bg-rose-100 font-bold py-3 px-4 rounded-xl flex items-center justify-center gap-2 text-xs uppercase tracking-wider transition-all shadow-sm disabled:opacity-50 active:scale-95 cursor-pointer"
-                      >
-                        {syncing === 'clear-' + device.id ? (
-                          <RefreshCw className="w-4 h-4 animate-spin" />
-                        ) : (
-                          <Eraser className="w-4 h-4" />
-                        )}
-                        {t('deviceSettings.clearMachineLog')}
-                      </button>
+                      {/* Clean Action Cluster: 1 Primary + 1 Secondary + Overflow Menu (separating destructive Clear Log / Delete) */}
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => syncUsers(device.id)}
+                          disabled={syncing !== null}
+                          className="bg-card border border-border text-foreground/85 hover:bg-secondary font-semibold py-2 px-3 rounded-xl inline-flex items-center gap-1.5 text-xs transition-all disabled:opacity-50 cursor-pointer"
+                        >
+                          {syncing === 'users-' + device.id ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Users className="w-3.5 h-3.5 text-foreground/65" />}
+                          {t('deviceSettings.syncUsers')}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => syncAttendance(device.id)}
+                          disabled={syncing !== null}
+                          className="bg-primary text-primary-foreground hover:bg-primary-dark font-bold py-2 px-3.5 rounded-xl inline-flex items-center gap-1.5 text-xs shadow-2xs transition-all disabled:opacity-50 active:scale-95 cursor-pointer"
+                        >
+                          {syncing === 'attend-' + device.id ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                          {t('deviceSettings.fetchAttendance')}
+                        </button>
+
+                        <ActionDropdown
+                          variant="icon"
+                          title={t('common.actions', 'Aksi')}
+                          items={[
+                            {
+                              key: 'test',
+                              label: t('deviceSettings.testConnection'),
+                              icon: Wifi,
+                              disabled: syncing === 'test-' + device.id,
+                              onClick: () => testConnection(device),
+                            },
+                            {
+                              key: 'edit',
+                              label: t('deviceSettings.editMachine'),
+                              icon: Pencil,
+                              onClick: () => setEditingDevice({ ...device }),
+                            },
+                            { divider: true },
+                            {
+                              key: 'clear',
+                              label: t('deviceSettings.clearMachineLog'),
+                              icon: Eraser,
+                              danger: true,
+                              disabled: syncing !== null,
+                              onClick: () => clearLogs(device),
+                            },
+                            {
+                              key: 'delete',
+                              label: t('deviceSettings.deleteDevice'),
+                              icon: Trash2,
+                              danger: true,
+                              onClick: () => handleDelete(device.id),
+                            },
+                          ]}
+                        />
                       </div>
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="border border-border rounded-2xl overflow-hidden overflow-x-auto shadow-sm bg-card">
+              <div className="border border-border rounded-2xl overflow-hidden overflow-x-auto shadow-2xs bg-card">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-secondary border-b border-border text-[10px] font-bold text-foreground/70 uppercase tracking-wider">
-                      <th className="px-5 py-4 w-12 text-center">
+                      <th className="px-4 py-3.5 w-12 text-center">
                         <input 
                           type="checkbox"
                           checked={devices.length > 0 && selectedDeviceIds.length === devices.length}
                           onChange={toggleAllDevices}
-                          className="w-4 h-4 text-blue-600 rounded border-border focus:ring-blue-500 cursor-pointer"
+                          className="w-4 h-4 text-primary rounded border-border focus:ring-primary cursor-pointer"
                         />
                       </th>
-                      <th className="px-5 py-4">{t('deviceSettings.machineName')}</th>
-                      <th className="px-5 py-4">{t('deviceSettings.table.ipPort', 'IP & Port')}</th>
-                      <th className="px-5 py-4">{t('deviceSettings.table.autoSync', 'Auto Sync')}</th>
-                      <th className="px-5 py-4">{t('deviceSettings.table.lastSync', 'Terakhir Sync')}</th>
-                      <th className="px-5 py-4 text-right">{t('common.actions', 'Aksi')}</th>
+                      <th className="px-4 py-3.5">{t('deviceSettings.machineName')}</th>
+                      <th className="px-4 py-3.5">{t('deviceSettings.table.ipPort', 'IP & Port')}</th>
+                      <th className="px-4 py-3.5">{t('deviceSettings.table.autoSync', 'Auto Sync')}</th>
+                      <th className="px-4 py-3.5">{t('deviceSettings.table.lastSync', 'Terakhir Sync')}</th>
+                      <th className="px-4 py-3.5 text-right">{t('common.actions', 'Aksi')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
                     {devices.map(device => (
                       <tr key={device.id} className="hover:bg-secondary/50 transition-colors">
-                        <td className="px-5 py-4 w-12 text-center">
+                        <td className="px-4 py-3.5 w-12 text-center">
                           <input 
                             type="checkbox"
                             checked={selectedDeviceIds.includes(device.id)}
                             onChange={() => toggleDeviceSelection(device.id)}
-                            className="w-4 h-4 text-blue-600 rounded border-border focus:ring-blue-500 cursor-pointer"
+                            className="w-4 h-4 text-primary rounded border-border focus:ring-primary cursor-pointer"
                           />
                         </td>
-                        <td className="px-5 py-4 font-bold text-foreground">
+                        <td className="px-4 py-3.5 font-bold text-foreground">
                           <div className="flex items-center gap-2">
                             {device.name}
-                            <span className={`text-[8px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wider ${device.status === 'ONLINE' ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' : 'bg-secondary text-foreground/70 border border-border'}`}>
+                            <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wider ${device.status === 'ONLINE' ? 'bg-emerald-50 text-emerald-600 border border-emerald-200' : 'bg-secondary text-foreground/70 border border-border'}`}>
                               {device.status}
                             </span>
                           </div>
                         </td>
-                        <td className="px-5 py-4 text-foreground/80 font-semibold font-mono">
+                        <td className="px-4 py-3.5 text-foreground/80 font-semibold font-mono">
                           {device.ipAddress}:{device.port}
                         </td>
-                        <td className="px-5 py-4">
+                        <td className="px-4 py-3.5">
                           <div className="flex items-center gap-2">
                             <input 
                               type="checkbox" 
                               checked={device.autoSyncEnabled} 
                               onChange={(e) => handleUpdate(device.id, { ...device, autoSyncEnabled: e.target.checked })}
-                              className="w-3.5 h-3.5 text-blue-600 rounded focus:ring-blue-500 cursor-pointer"
+                              className="w-3.5 h-3.5 text-primary rounded focus:ring-primary cursor-pointer"
                             />
                             {device.autoSyncEnabled ? (
                               <input 
                                 type="time" 
                                 value={device.autoSyncTime || ''}
                                 onChange={(e) => handleUpdate(device.id, { ...device, autoSyncTime: e.target.value })}
-                                className="bg-secondary border border-border rounded px-1.5 py-0.5 text-[10px] font-bold text-foreground outline-none focus:border-blue-500"
+                                className="bg-secondary border border-border rounded px-1.5 py-0.5 text-[10px] font-bold text-foreground outline-none focus:border-primary"
                               />
                             ) : (
-                              <span className="text-[10px] font-bold text-foreground/50 uppercase tracking-widest">OFF</span>
+                              <span className="text-[10px] font-bold text-foreground/45 uppercase tracking-wider">OFF</span>
                             )}
                           </div>
                         </td>
-                        <td className="px-5 py-4 text-[10px] font-bold text-foreground/70 uppercase tracking-wider">
-                          {device.lastSync ? new Date(device.lastSync).toLocaleString('id-ID', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) : t('deviceSettings.neverSynced')}
+                        <td className="px-4 py-3.5 text-[11px] font-medium text-foreground/70">
+                          {device.lastSync ? new Date(device.lastSync).toLocaleString('id-ID', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }) : t('deviceSettings.neverSynced')}
                         </td>
-                        <td className="px-5 py-4 text-right">
+                        <td className="px-4 py-3.5 text-right">
                           <div className="flex items-center justify-end gap-1.5">
                             <button
-                              onClick={() => testConnection(device)}
-                              disabled={syncing === 'test-' + device.id}
-                              className="p-2 text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg flex items-center justify-center transition-colors border border-blue-100 cursor-pointer"
-                              title={t('deviceSettings.testConnection')}
-                            >
-                              <Wifi className={`w-3.5 h-3.5 ${syncing === 'test-' + device.id ? 'animate-pulse' : ''}`} />
-                            </button>
-                            <button
-                              onClick={() => syncUsers(device.id)}
-                              disabled={syncing !== null}
-                              className="p-2 text-foreground/80 bg-secondary hover:bg-secondary rounded-lg flex items-center justify-center transition-colors border border-border cursor-pointer"
-                              title={t('deviceSettings.syncUsers')}
-                            >
-                              {syncing === 'users-' + device.id ? (
-                                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                              ) : (
-                                <Users className="w-3.5 h-3.5" />
-                              )}
-                            </button>
-                            <button
+                              type="button"
                               onClick={() => syncAttendance(device.id)}
                               disabled={syncing !== null}
-                              className="p-2 text-white bg-blue-600 hover:bg-blue-700 rounded-lg flex items-center justify-center transition-colors shadow-sm cursor-pointer"
+                              className="px-2.5 py-1.5 text-primary-foreground bg-primary hover:bg-primary-dark rounded-lg inline-flex items-center gap-1.5 text-[11px] font-bold transition-colors shadow-2xs disabled:opacity-50 cursor-pointer"
                               title={t('deviceSettings.fetchAttendance')}
                             >
-                              {syncing === 'attend-' + device.id ? (
-                                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                              ) : (
-                                <Download className="w-3.5 h-3.5" />
-                              )}
+                              {syncing === 'attend-' + device.id ? <RefreshCw className="w-3 h-3 animate-spin" /> : <Download className="w-3 h-3" />}
+                              <span>{t('deviceSettings.fetchShort', 'Tarik')}</span>
                             </button>
-                            <button
-                              onClick={() => clearLogs(device)}
-                              disabled={syncing !== null}
-                              className="p-2 text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg flex items-center justify-center transition-colors border border-rose-100 cursor-pointer"
-                              title={t('deviceSettings.clearMachineLog')}
-                            >
-                              {syncing === 'clear-' + device.id ? (
-                                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                              ) : (
-                                <Eraser className="w-3.5 h-3.5" />
-                              )}
-                            </button>
-                            <button
-                              onClick={() => setEditingDevice({ ...device })}
-                              className="p-2 text-foreground/80 bg-secondary hover:bg-secondary rounded-lg flex items-center justify-center transition-colors border border-border cursor-pointer"
-                              title={t('deviceSettings.editMachine')}
-                            >
-                              <Pencil className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              onClick={() => handleDelete(device.id)}
-                              className="p-2 text-rose-700 hover:bg-secondary rounded-lg flex items-center justify-center transition-colors ml-1.5 cursor-pointer"
-                              title={t('deviceSettings.deleteDevice')}
-                            >
-                              <Trash2 className="w-3.5 h-3.5 text-foreground/50 hover:text-rose-600" />
-                            </button>
+                            <ActionDropdown
+                              variant="icon"
+                              size="sm"
+                              title={t('common.actions', 'Aksi')}
+                              items={[
+                                {
+                                  key: 'sync-users',
+                                  label: t('deviceSettings.syncUsers'),
+                                  icon: Users,
+                                  disabled: syncing !== null,
+                                  onClick: () => syncUsers(device.id),
+                                },
+                                {
+                                  key: 'test',
+                                  label: t('deviceSettings.testConnection'),
+                                  icon: Wifi,
+                                  disabled: syncing === 'test-' + device.id,
+                                  onClick: () => testConnection(device),
+                                },
+                                {
+                                  key: 'edit',
+                                  label: t('deviceSettings.editMachine'),
+                                  icon: Pencil,
+                                  onClick: () => setEditingDevice({ ...device }),
+                                },
+                                { divider: true },
+                                {
+                                  key: 'clear',
+                                  label: t('deviceSettings.clearMachineLog'),
+                                  icon: Eraser,
+                                  danger: true,
+                                  disabled: syncing !== null,
+                                  onClick: () => clearLogs(device),
+                                },
+                                {
+                                  key: 'delete',
+                                  label: t('deviceSettings.deleteDevice'),
+                                  icon: Trash2,
+                                  danger: true,
+                                  onClick: () => handleDelete(device.id),
+                                },
+                              ]}
+                            />
                           </div>
                         </td>
                       </tr>

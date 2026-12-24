@@ -165,6 +165,17 @@ const requireAdminOrDirektur = (req, res, next) => {
   next();
 };
 
+/**
+ * Require ADMIN, SUPER_ADMIN, ACCOUNTING, DIREKTUR, or MANAGER role (read-only management views)
+ */
+const requireManagement = (req, res, next) => {
+  const allowed = ['ADMIN', 'SUPER_ADMIN', 'ACCOUNTING', 'DIREKTUR', 'MANAGER'];
+  if (!allowed.includes(req.user.role)) {
+    return res.status(403).json({ success: false, message: 'Management access required' });
+  }
+  next();
+};
+
 module.exports = { 
   verifyToken, 
   requireAdmin, 
@@ -174,6 +185,7 @@ module.exports = {
   requireDirektur, 
   requireAdminOrManager,
   requireAdminOrDirektur,
+  requireManagement,
   generateAccessToken, 
   generateRefreshToken,
   generateFaceVerificationToken,

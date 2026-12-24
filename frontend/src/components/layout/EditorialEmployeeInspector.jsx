@@ -1,5 +1,5 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -47,25 +47,28 @@ const formatDayShort = (dateStr, lang) => {
 const EditorialEmployeeInspector = ({ basePath = '/admin', isReadOnly = false }) => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
   const { inspectedEmployee, closeInspector } = useEditorialInspector();
 
+  // Only show Employee Inspector on the Employees menu (never on Attendance or other pages)
+  const isEmployeesRoute = location.pathname.replace(/\/+$/, '').endsWith('/employees');
   const searchKey = inspectedEmployee?.employeeCode || inspectedEmployee?.name || '';
 
   const { data: empDetailRes } = useQuery({
     queryKey: ['editorial-inspector-emp', searchKey],
     queryFn: () => employeeAPI.getAll({ search: searchKey, limit: 1, light: 'true' }),
-    enabled: Boolean(searchKey),
+    enabled: isEmployeesRoute && Boolean(searchKey),
     staleTime: 60000,
   });
 
   const { data: recentAttRes, isLoading: loadingAtt } = useQuery({
     queryKey: ['editorial-inspector-att', searchKey],
     queryFn: () => attendanceAPI.getAll({ period: 'Last 7 Days', search: searchKey, limit: 7, includeAbsent: 'true' }),
-    enabled: Boolean(searchKey),
+    enabled: isEmployeesRoute && Boolean(searchKey),
     staleTime: 30000,
   });
 
-  if (!inspectedEmployee) return null;
+  if (!isEmployeesRoute || !inspectedEmployee) return null;
 
   const liveEmp = empDetailRes?.data?.[0] || null;
   const name = liveEmp?.name || inspectedEmployee.name;
@@ -243,7 +246,7 @@ const EditorialEmployeeInspector = ({ basePath = '/admin', isReadOnly = false })
                       className="flex flex-col items-center gap-1"
                     >
                       <span className="text-[10px] font-medium text-foreground/55">
-                        {formatDayShort(row.date, i18n.language)}
+                        {formatDayShort(row.rawDate || row.date, i18n.language)}
                       </span>
                       <div
                         className={`w-full py-2.5 rounded-lg text-[10px] font-mono font-bold text-center border ${

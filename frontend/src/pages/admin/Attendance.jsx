@@ -5,9 +5,10 @@ import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { attendanceAPI, employeeAPI, settingsAPI, calendarAPI, getFileUrl } from '../../services/api';
 import PrintableAttendanceReport from '../../components/payroll/PrintableAttendanceReport';
 import { 
-  Edit2, LayoutDashboard, Clock, RefreshCw, Upload, 
-  FileSpreadsheet, Printer, FileText, Calendar 
+  Edit2, LayoutDashboard, Clock, RefreshCw, ArrowLeftRight, Upload, 
+  FileSpreadsheet, Printer, FileText, Calendar, Wrench, ChevronDown, ChevronUp, Building2
 } from 'lucide-react';
+import ActionDropdown from '../../components/common/ActionDropdown';
 import * as XLSX from 'xlsx';
 import { writeFileWithDemo } from '../../utils/xlsxExport';
 import jsPDF from 'jspdf';
@@ -1414,102 +1415,101 @@ const Attendance = () => {
     }
   };
 
-  return (
-    <div className="space-y-5 pb-10 animate-in fade-in duration-500">
-      <div className="print:hidden space-y-5">
-        {/* Header */}
-        <div className="px-1 space-y-2.5">
-          <div className="flex items-center gap-3 text-foreground/70">
-            <div className="w-6 h-6 rounded-md bg-card border border-border flex items-center justify-center">
-              <LayoutDashboard className="w-3 h-3 text-foreground/50" />
-            </div>
-            <span className="text-[10px] font-bold uppercase tracking-wider">{t('attendancePage.categoryTitle')}</span>
-            <div className="w-1 h-1 rounded-full bg-slate-300" />
-            <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">{t('attendancePage.syncCenter')}</span>
-          </div>
-          
-          <div className="flex flex-col xl:flex-row xl:items-center justify-between w-full gap-3">
-            <h1 className="text-2xl font-bold text-foreground tracking-tight flex flex-wrap items-center gap-2.5">
-              <span>{t('attendancePage.title')}</span>
-              <div className="px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-100 text-blue-600 text-[10px] font-bold uppercase tracking-widest flex items-center gap-1.5">
-                <div className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse" />
-                {t('attendancePage.realtimeData')}
-              </div>
-            </h1>
+  const [showDeptSummary, setShowDeptSummary] = useState(false);
 
-            {/* Right Actions — selalu wrap rapi, tidak pernah terpotong ke kanan */}
-            <div className="flex flex-wrap items-center gap-2 w-full xl:w-auto">
-              <div className="flex flex-wrap items-center gap-1.5 bg-secondary p-1 rounded-2xl border border-border shadow-sm">
-                <button 
-                  onClick={() => setRecalcModalOpen(true)}
-                  disabled={isRecalculating}
-                  className="group flex items-center gap-1.5 bg-card px-3 py-1.5 rounded-xl text-[11px] font-bold text-foreground/80 hover:text-blue-600 hover:border-blue-200 transition-all border border-border shadow-sm active:scale-95 uppercase tracking-wider whitespace-nowrap"
-                >
-                  <RefreshCw className={`w-3.5 h-3.5 ${isRecalculating ? 'animate-spin' : 'group-hover:rotate-180 transition-transform duration-500'}`} /> 
-                  <span>{t('attendancePage.btnSync')}</span>
-                </button>
-                <button 
-                  onClick={() => setSwapModalOpen(true)}
-                  className="group flex items-center gap-1.5 bg-card px-3 py-1.5 rounded-xl text-[11px] font-bold text-foreground/80 hover:text-indigo-600 hover:border-indigo-200 transition-all border border-border shadow-sm active:scale-95 uppercase tracking-wider whitespace-nowrap"
-                >
-                  <RefreshCw className="w-3.5 h-3.5 group-hover:rotate-90 transition-transform duration-500" /> 
-                  <span>{t('attendancePage.btnShift')}</span>
-                </button>
-                <button 
-                  onClick={() => setImportOpen(true)}
-                  className="group flex items-center gap-1.5 bg-card px-3 py-1.5 rounded-xl text-[11px] font-bold text-foreground/80 hover:text-emerald-600 hover:border-emerald-200 transition-all border border-border shadow-sm active:scale-95 uppercase tracking-wider whitespace-nowrap"
-                >
-                  <Upload className="w-3.5 h-3.5 group-hover:-translate-y-0.5 transition-transform" /> 
-                  <span>{t('attendancePage.btnUpload')}</span>
-                </button>
-              </div>
-              
-              <div className="flex flex-wrap items-center gap-1.5 bg-secondary p-1 rounded-2xl border border-border shadow-sm">
-                <button 
-                  onClick={openReportModal}
-                  className="w-8 h-8 flex items-center justify-center rounded-xl bg-card border border-border hover:bg-emerald-50 hover:border-emerald-200 hover:text-emerald-600 transition-all group shadow-sm"
-                  title={t('attendancePage.tooltipPrintDetail')}
-                >
-                  <Printer className="w-3.5 h-3.5 text-foreground/70 group-hover:text-emerald-600 transition-all" />
-                </button>
-                <button 
-                  onClick={handleExportPDF}
-                  className="w-8 h-8 flex items-center justify-center rounded-xl bg-card border border-border hover:bg-rose-50 hover:border-rose-200 hover:text-rose-600 transition-all group shadow-sm"
-                  title={t('attendancePage.tooltipExportPDF')}
-                >
-                  <FileText className="w-3.5 h-3.5 text-foreground/70 group-hover:text-rose-600 transition-all" />
-                </button>
-                <button 
-                  onClick={() => {
-                    if (activeViewTab === 'MATRIKS_BULANAN') {
-                      setExportDialogConfig({ ...appliedFilters, reportType: 'MONTHLY_MATRIX', period: 'THIS_MONTH' });
-                    } else {
-                      setExportDialogConfig(null);
-                    }
-                    setIsExportDialogOpen(true);
-                  }}
-                  className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all shadow-sm active:scale-95 group whitespace-nowrap"
-                  title={t('attendancePage.openExportDialogTooltip', 'Buka dialog Export lengkap')}
-                >
-                  <FileSpreadsheet className="w-3.5 h-3.5 group-hover:rotate-12 transition-transform" /> 
-                  <span>{t('attendancePage.btnExportExcel')}</span>
-                </button>
-                
-                <button 
-                  onClick={() => {
-                    let activeDate = getJakartaTodayString();
-                    if (appliedFilters.period !== 'Today' && appliedFilters.startDate) {
-                      activeDate = appliedFilters.startDate;
-                    }
-                    navigate('/admin/manual-correction', { state: { date: activeDate } });
-                  }}
-                  className="flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all shadow-sm active:scale-95 group cursor-pointer whitespace-nowrap"
-                >
-                  <Edit2 className="w-3.5 h-3.5 group-hover:scale-110 transition-transform" /> 
-                  <span>{t('attendancePage.btnBulkCorrection')}</span>
-                </button>
-              </div>
+  return (
+    <div className="space-y-4 pb-10 animate-in fade-in duration-500">
+      <div className="print:hidden space-y-4">
+        {/* Standardized Clean Header: 1 Primary CTA + 1 Secondary CTA + 1 Tools Dropdown */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-border/80">
+          <div className="min-w-0 space-y-1">
+            <div className="flex items-center gap-2 text-foreground/60">
+              <span className="text-[10px] font-bold uppercase tracking-widest">{t('attendancePage.categoryTitle')}</span>
+              <span className="w-1 h-1 rounded-full bg-border" />
+              <span className="text-[10px] font-bold text-primary uppercase tracking-widest">{t('attendancePage.syncCenter')}</span>
             </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-xl lg:text-2xl font-bold text-foreground tracking-tight">
+                {t('attendancePage.title')}
+              </h1>
+              <span className="px-2 py-0.5 rounded-md bg-primary-soft border border-primary-soft-border text-primary-soft-text text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+                {t('attendancePage.realtimeData')}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <ActionDropdown
+              label={t('common.tools', 'Alat')}
+              icon={Wrench}
+              items={[
+                {
+                  key: 'recalc',
+                  label: t('attendancePage.btnSync'),
+                  icon: RefreshCw,
+                  disabled: isRecalculating,
+                  onClick: () => setRecalcModalOpen(true),
+                },
+                {
+                  key: 'swap',
+                  label: t('attendancePage.btnShift'),
+                  icon: ArrowLeftRight,
+                  onClick: () => setSwapModalOpen(true),
+                },
+                {
+                  key: 'import',
+                  label: t('attendancePage.btnUpload'),
+                  icon: Upload,
+                  onClick: () => setImportOpen(true),
+                },
+                { divider: true },
+                {
+                  key: 'pdf',
+                  label: t('attendancePage.tooltipExportPDF', 'Export PDF Cepat'),
+                  icon: FileText,
+                  onClick: handleExportPDF,
+                },
+                {
+                  key: 'print',
+                  label: t('attendancePage.tooltipPrintDetail', 'Cetak Rincian'),
+                  icon: Printer,
+                  onClick: openReportModal,
+                },
+              ]}
+            />
+
+            <button
+              type="button"
+              onClick={() => {
+                let activeDate = getJakartaTodayString();
+                if (appliedFilters.period !== 'Today' && appliedFilters.startDate) {
+                  activeDate = appliedFilters.startDate;
+                }
+                navigate('/admin/manual-correction', { state: { date: activeDate } });
+              }}
+              className="inline-flex items-center gap-1.5 bg-card hover:bg-secondary text-foreground border border-border px-3.5 py-2 rounded-xl text-xs font-semibold transition-all shadow-2xs active:scale-95 cursor-pointer whitespace-nowrap"
+            >
+              <Edit2 className="w-3.5 h-3.5 text-primary" />
+              <span>{t('attendancePage.btnBulkCorrection')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (activeViewTab === 'MATRIKS_BULANAN') {
+                  setExportDialogConfig({ ...appliedFilters, reportType: 'MONTHLY_MATRIX', period: 'THIS_MONTH' });
+                } else {
+                  setExportDialogConfig(null);
+                }
+                setIsExportDialogOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 bg-primary hover:bg-primary-dark text-primary-foreground px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-xs active:scale-95 cursor-pointer whitespace-nowrap"
+              title={t('attendancePage.openExportDialogTooltip', 'Buka dialog Export lengkap')}
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5" />
+              <span>{t('attendancePage.btnExportExcel')}</span>
+            </button>
           </div>
         </div>
 
@@ -1532,51 +1532,74 @@ const Attendance = () => {
           dataList={data?.data}
         />
 
-        {/* Department Summary Table Component (Fase 3.4 & U.3) */}
-        <DepartmentSummaryTable 
-          deptSummary={data?.summary?.deptSummary}
-          selectedDepts={appliedFilters.dept}
-          onSelectDept={(deptName) => {
-            const currentList = (appliedFilters.dept || '').split(',').map(s => s.trim()).filter(Boolean);
-            let nextList;
-            if (currentList.includes(deptName)) {
-              nextList = currentList.filter(d => d !== deptName);
-            } else {
-              nextList = [...currentList, deptName];
-            }
-            setAppliedFilters(prev => ({ ...prev, dept: nextList.join(','), page: 1 }));
-          }}
-          isLoading={isLoading}
-        />
+        {/* Collapsible Department Summary so the main table stays above the fold */}
+        {Array.isArray(data?.summary?.deptSummary) && data.summary.deptSummary.length > 0 && (
+          <div className="space-y-2">
+            <button
+              type="button"
+              onClick={() => setShowDeptSummary((v) => !v)}
+              className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl bg-card border border-border hover:bg-secondary/60 text-xs font-semibold text-foreground transition-colors cursor-pointer"
+            >
+              <span className="flex items-center gap-2">
+                <Building2 className="w-4 h-4 text-primary" />
+                <span>{t('attendancePage.deptSummaryTitle', 'Ringkasan Kehadiran per Departemen')}</span>
+                <span className="px-2 py-0.5 rounded-full bg-secondary text-[10px] font-bold text-foreground/70">
+                  {data.summary.deptSummary.length}
+                </span>
+              </span>
+              {showDeptSummary ? <ChevronUp className="w-4 h-4 text-foreground/55" /> : <ChevronDown className="w-4 h-4 text-foreground/55" />}
+            </button>
+            {showDeptSummary && (
+              <DepartmentSummaryTable 
+                deptSummary={data?.summary?.deptSummary}
+                selectedDepts={appliedFilters.dept}
+                onSelectDept={(deptName) => {
+                  const currentList = (appliedFilters.dept || '').split(',').map(s => s.trim()).filter(Boolean);
+                  let nextList;
+                  if (currentList.includes(deptName)) {
+                    nextList = currentList.filter(d => d !== deptName);
+                  } else {
+                    nextList = [...currentList, deptName];
+                  }
+                  setAppliedFilters(prev => ({ ...prev, dept: nextList.join(','), page: 1 }));
+                }}
+                isLoading={isLoading}
+              />
+            )}
+          </div>
+        )}
 
         {/* Navigation Tabs (Detail / Recap / Monthly Matrix) */}
-        <div className="flex border-b border-border">
+        <div className="flex items-center gap-1 border-b border-border overflow-x-auto no-scrollbar">
           <button
+            type="button"
             onClick={() => setActiveViewTab('DETAIL')}
-            className={`flex-1 sm:flex-initial px-6 py-3.5 transition-all text-center border-b-2 font-bold text-xs uppercase tracking-wider ${
+            className={`px-4 py-2.5 transition-all text-center border-b-2 -mb-px font-bold text-xs uppercase tracking-wider whitespace-nowrap cursor-pointer ${
               activeViewTab === 'DETAIL'
-                ? 'border-blue-600 text-blue-600 bg-card'
-                : 'border-transparent text-foreground/70 hover:text-foreground'
+                ? 'border-primary text-primary'
+                : 'border-transparent text-foreground/65 hover:text-foreground'
             }`}
           >
             {t('attendancePage.tabDetail')}
           </button>
           <button
+            type="button"
             onClick={() => setActiveViewTab('REKAPITULASI')}
-            className={`flex-1 sm:flex-initial px-6 py-3.5 transition-all text-center border-b-2 font-bold text-xs uppercase tracking-wider ${
+            className={`px-4 py-2.5 transition-all text-center border-b-2 -mb-px font-bold text-xs uppercase tracking-wider whitespace-nowrap cursor-pointer ${
               activeViewTab === 'REKAPITULASI'
-                ? 'border-blue-600 text-blue-600 bg-card'
-                : 'border-transparent text-foreground/70 hover:text-foreground'
+                ? 'border-primary text-primary'
+                : 'border-transparent text-foreground/65 hover:text-foreground'
             }`}
           >
             {t('attendancePage.tabDeptRecap')}
           </button>
           <button
+            type="button"
             onClick={() => setActiveViewTab('MATRIKS_BULANAN')}
-            className={`flex-1 sm:flex-initial px-6 py-3.5 transition-all text-center border-b-2 font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 ${
+            className={`px-4 py-2.5 transition-all text-center border-b-2 -mb-px font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
               activeViewTab === 'MATRIKS_BULANAN'
-                ? 'border-blue-600 text-blue-600 bg-card'
-                : 'border-transparent text-foreground/70 hover:text-foreground'
+                ? 'border-primary text-primary'
+                : 'border-transparent text-foreground/65 hover:text-foreground'
             }`}
           >
             <Calendar className="w-3.5 h-3.5" />

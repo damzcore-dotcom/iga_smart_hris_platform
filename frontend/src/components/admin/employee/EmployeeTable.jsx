@@ -2,8 +2,9 @@ import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { 
-  ChevronUp, ChevronDown, Loader2, Printer, Trash2, Fingerprint, ScanFace, Clock, ChevronRight, Calendar, Eye, ListFilter
+  ChevronUp, ChevronDown, Loader2, Printer, Trash2, Fingerprint, ScanFace, Clock, ChevronRight, Calendar, Eye, ListFilter, Edit3
 } from 'lucide-react';
+import ActionDropdown from '../../common/ActionDropdown';
 import { getFileUrl } from '../../../services/api';
 import { isTerminated } from '../../../utils/statusUtils';
 import { formatJakartaDate } from '../../../utils/dateUtils';
@@ -53,9 +54,9 @@ const EmployeeTable = ({
   return (
     <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-sm">
       {/* Bar Kontrol Tampilan Ringkas (Atasan) vs Lengkap (HRD) */}
-      <div className="px-6 py-3 bg-secondary/60 border-b border-border flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-xs font-bold text-foreground/70">
-          <ListFilter className="w-4 h-4 text-blue-600" />
+      <div className="px-5 py-2.5 bg-secondary/60 border-b border-border flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-xs font-semibold text-foreground/70">
+          <ListFilter className="w-4 h-4 text-primary" />
           <span>{t('employees.table.tableMode', 'Mode Tabel:')}</span>
           <span className="text-foreground">{isCompact ? t('employees.table.modeCompactDesc', 'Ringkas (Fokus Jabatan, Departemen & Kehadiran)') : t('employees.table.modeFullDesc', 'Lengkap (Seluruh Biodata & Dokumen HRD)')}</span>
         </div>
@@ -63,8 +64,8 @@ const EmployeeTable = ({
           <button
             type="button"
             onClick={() => setViewMode('compact')}
-            className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-              isCompact ? 'bg-blue-600 text-white shadow-xs' : 'text-foreground/70 hover:text-foreground'
+            className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
+              isCompact ? 'bg-primary text-primary-foreground shadow-2xs' : 'text-foreground/70 hover:text-foreground'
             }`}
           >
             {t('employees.table.compactBtn', 'Tampilan Ringkas (Atasan)')}
@@ -72,8 +73,8 @@ const EmployeeTable = ({
           <button
             type="button"
             onClick={() => setViewMode('full')}
-            className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-              !isCompact ? 'bg-blue-600 text-white shadow-xs' : 'text-foreground/70 hover:text-foreground'
+            className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
+              !isCompact ? 'bg-primary text-primary-foreground shadow-2xs' : 'text-foreground/70 hover:text-foreground'
             }`}
           >
             {t('employees.table.fullBtn', 'Tampilan Lengkap (HRD)')}
@@ -85,37 +86,34 @@ const EmployeeTable = ({
         <table className={`w-full text-left whitespace-nowrap ${isCompact ? 'min-w-[1350px]' : 'min-w-[2800px]'} border-separate border-spacing-0`}>
           <thead className="sticky top-0 z-20 bg-secondary">
             <tr>
-              <th className="px-6 py-4 sticky left-0 z-30 bg-secondary border-b border-r border-border shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)] text-center">
-                <span className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">{t('employees.table.actions')}</span>
-              </th>
               <th 
-                className={`px-6 py-4 sticky ${isReadOnly ? 'left-0' : 'left-[120px]'} z-30 bg-secondary border-b border-r border-border text-center cursor-pointer hover:bg-secondary transition-colors group`}
+                className="px-4 py-3.5 sticky left-0 z-30 w-[125px] min-w-[125px] bg-secondary border-b border-r border-border text-center cursor-pointer hover:bg-secondary transition-colors group"
                 onClick={() => handleSort('employeeCode')}
               >
-                <div className="flex items-center justify-center gap-2">
+                <div className="flex items-center justify-center gap-1.5">
                   <span className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">{t('employees.table.nik')}</span>
                   {sortConfig.key === 'employeeCode' ? (
-                    sortConfig.direction === 'asc' ? <ChevronUp className="w-3 h-3 text-blue-600" /> : <ChevronDown className="w-3 h-3 text-blue-600" />
+                    sortConfig.direction === 'asc' ? <ChevronUp className="w-3 h-3 text-primary" /> : <ChevronDown className="w-3 h-3 text-primary" />
                   ) : (
                     <ChevronDown className="w-3 h-3 text-foreground/40 opacity-0 group-hover:opacity-100 transition-opacity" />
                   )}
                 </div>
-              </th>
-              <th className="px-6 py-4 border-b border-border">
-                <span className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider text-center block">{t('employees.table.fingerprint')}</span>
               </th>
               <th 
-                className={`px-6 py-4 sticky ${isReadOnly ? 'left-[130px]' : 'left-[250px]'} z-30 bg-secondary border-b border-r border-border shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)] cursor-pointer hover:bg-secondary transition-colors group`}
+                className="px-4 py-3.5 sticky left-[125px] z-30 min-w-[210px] bg-secondary border-b border-r border-border shadow-[2px_0_6px_-2px_rgba(0,0,0,0.06)] cursor-pointer hover:bg-secondary transition-colors group"
                 onClick={() => handleSort('name')}
               >
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5">
                   <span className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">{t('employees.table.name')}</span>
                   {sortConfig.key === 'name' ? (
-                    sortConfig.direction === 'asc' ? <ChevronUp className="w-3 h-3 text-blue-600" /> : <ChevronDown className="w-3 h-3 text-blue-600" />
+                    sortConfig.direction === 'asc' ? <ChevronUp className="w-3 h-3 text-primary" /> : <ChevronDown className="w-3 h-3 text-primary" />
                   ) : (
                     <ChevronDown className="w-3 h-3 text-foreground/40 opacity-0 group-hover:opacity-100 transition-opacity" />
                   )}
                 </div>
+              </th>
+              <th className="px-4 py-3.5 border-b border-border">
+                <span className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider text-center block">{t('employees.table.fingerprint')}</span>
               </th>
               <th className="px-6 py-4 border-b border-border">
                 <span className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider text-center block">{t('employees.table.photo')}</span>
@@ -256,6 +254,9 @@ const EmployeeTable = ({
                   </th>
                 </>
               )}
+              <th className="px-4 py-3.5 sticky right-0 z-30 bg-secondary border-b border-l border-border shadow-[-4px_0_10px_-6px_rgba(0,0,0,0.1)] text-center">
+                <span className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">{t('employees.table.actions')}</span>
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
@@ -288,56 +289,16 @@ const EmployeeTable = ({
                     : ''
                 }`}
               >
-                <td
-                  onClick={(e) => e.stopPropagation()}
-                  className="px-6 py-3 sticky left-0 z-10 bg-card group-hover:bg-secondary/60 transition-colors border-r border-border text-center shadow-[2px_0_5px_-2px_rgba(0,0,0,0.02)]"
-                >
-                  <div className="flex justify-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleViewAttendance(emp)}
-                      className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-600 text-indigo-600 hover:text-white rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all border border-indigo-100 hover:border-indigo-600 shadow-sm flex items-center gap-1 cursor-pointer"
-                      title={t('employees.table.viewAttendanceTooltip', 'Lihat Riwayat Absensi Karyawan Ini')}
-                    >
-                      <Calendar className="w-3 h-3" /> {t('employees.table.attendanceBtn', 'Absen')}
-                    </button>
-                    {!isReadOnly && (
-                      <>
-                        <button 
-                          onClick={() => handleEditEmployee(emp)} 
-                          className="px-3.5 py-1.5 bg-blue-50 hover:bg-blue-600 text-blue-600 hover:text-white rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all border border-blue-100 hover:border-blue-600 shadow-sm"
-                        >
-                          {t('common.edit', 'Ubah')}
-                        </button>
-                        <button 
-                          onClick={() => {
-                            setPrintIDCardEmp(emp);
-                            setTimeout(() => {
-                              window.print();
-                              setTimeout(() => { setPrintIDCardEmp(null); }, 1000);
-                            }, 500);
-                          }} 
-                          className="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-600 text-emerald-600 hover:text-white rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all border border-emerald-100 hover:border-emerald-600 shadow-sm flex items-center gap-1"
-                          title={t('employees.table.printIdTooltip', 'Cetak Kartu ID')}
-                        >
-                          <Printer className="w-3 h-3" />
-                        </button>
-                        <button 
-                          onClick={() => handleDeleteEmployee(emp)} 
-                          disabled={deleteMutationPending}
-                          className="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all border border-rose-100 hover:border-rose-600 shadow-sm flex items-center gap-1 disabled:opacity-50"
-                          title={t('employees.table.deleteTooltip', 'Hapus Karyawan')}
-                        >
-                          <Trash2 className="w-3 h-3" />
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </td>
-                <td className={`px-6 py-3 sticky ${isReadOnly ? 'left-0' : 'left-[120px]'} z-10 bg-card group-hover:bg-blue-50/50 transition-colors border-r border-border text-center text-xs font-semibold text-foreground`}>
+                <td className="px-4 py-3 sticky left-0 z-10 w-[125px] min-w-[125px] bg-card group-hover:bg-secondary/80 transition-colors border-r border-border text-center text-xs font-mono font-semibold text-foreground">
                   {emp.id}
                 </td>
-                <td className="px-6 py-3 border-r border-border text-center">
+                <td className="px-4 py-3 sticky left-[125px] z-10 min-w-[210px] bg-card group-hover:bg-secondary/80 transition-colors border-r border-border shadow-[2px_0_6px_-2px_rgba(0,0,0,0.06)]">
+                  <div className="flex flex-col min-w-[180px]">
+                    <span className="text-sm font-bold text-foreground truncate">{emp.name || t('common.unknown', 'Tidak Diketahui')}</span>
+                    <span className="text-[10px] text-foreground/50 font-medium truncate">{emp.email || t('employees.table.noEmail', 'Tidak Ada Email')}</span>
+                  </div>
+                </td>
+                <td className="px-4 py-3 border-r border-border text-center">
                   {emp.fingerPrintId ? (
                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 rounded-md border border-emerald-200">
                        <Fingerprint className="w-3 h-3" /> {emp.fingerPrintId}
@@ -345,12 +306,6 @@ const EmployeeTable = ({
                   ) : (
                      <span className="text-xs font-bold text-foreground/50 bg-secondary px-2 py-1 rounded-md">-</span>
                   )}
-                </td>
-                <td className={`px-6 py-3 sticky ${isReadOnly ? 'left-[130px]' : 'left-[250px]'} z-10 bg-card group-hover:bg-blue-50/50 transition-colors border-r border-border shadow-[2px_0_5px_-2px_rgba(0,0,0,0.02)]`}>
-                  <div className="flex flex-col min-w-[200px]">
-                    <span className="text-sm font-bold text-foreground truncate">{emp.name || t('common.unknown', 'Tidak Diketahui')}</span>
-                    <span className="text-[10px] text-foreground/50 font-medium">{emp.email || t('employees.table.noEmail', 'Tidak Ada Email')}</span>
-                  </div>
                 </td>
                 <td className="px-6 py-3 text-center">
                   <div className="w-10 h-10 rounded-full border-2 border-white shadow-sm overflow-hidden bg-border flex items-center justify-center mx-auto">
@@ -441,6 +396,67 @@ const EmployeeTable = ({
                     <td className="px-6 py-3 text-xs text-foreground/70 italic">{emp.notes || '-'}</td>
                   </>
                 )}
+                <td
+                  onClick={(e) => e.stopPropagation()}
+                  className="px-3 py-3 sticky right-0 z-10 bg-card group-hover:bg-secondary/90 transition-colors border-l border-border text-center shadow-[-4px_0_10px_-6px_rgba(0,0,0,0.1)]"
+                >
+                  <div className="flex items-center justify-center gap-1.5">
+                    {isReadOnly ? (
+                      <button
+                        type="button"
+                        onClick={() => handleViewAttendance(emp)}
+                        className="px-2.5 py-1.5 bg-primary-soft hover:bg-primary text-primary-soft-text hover:text-primary-foreground rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all border border-primary-soft-border inline-flex items-center gap-1 cursor-pointer"
+                        title={t('employees.table.viewAttendanceTooltip', 'Lihat Riwayat Absensi Karyawan Ini')}
+                      >
+                        <Calendar className="w-3 h-3" /> {t('employees.table.attendanceBtn', 'Absen')}
+                      </button>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleEditEmployee(emp)}
+                          className="px-2.5 py-1.5 bg-primary-soft hover:bg-primary text-primary-soft-text hover:text-primary-foreground rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all border border-primary-soft-border inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <Edit3 className="w-3 h-3" /> {t('common.edit', 'Ubah')}
+                        </button>
+                        <ActionDropdown
+                          variant="icon"
+                          size="sm"
+                          title={t('common.actions', 'Aksi')}
+                          items={[
+                            {
+                              key: 'attendance',
+                              label: t('employees.table.viewAttendanceTooltip', 'Lihat Riwayat Absensi'),
+                              icon: Calendar,
+                              onClick: () => handleViewAttendance(emp),
+                            },
+                            {
+                              key: 'print',
+                              label: t('employees.table.printIdTooltip', 'Cetak Kartu ID'),
+                              icon: Printer,
+                              onClick: () => {
+                                setPrintIDCardEmp(emp);
+                                setTimeout(() => {
+                                  window.print();
+                                  setTimeout(() => { setPrintIDCardEmp(null); }, 1000);
+                                }, 500);
+                              },
+                            },
+                            { divider: true },
+                            {
+                              key: 'delete',
+                              label: t('employees.table.deleteTooltip', 'Hapus Karyawan'),
+                              icon: Trash2,
+                              danger: true,
+                              disabled: deleteMutationPending,
+                              onClick: () => handleDeleteEmployee(emp),
+                            },
+                          ]}
+                        />
+                      </>
+                    )}
+                  </div>
+                </td>
               </tr>
             ))}
           </tbody>

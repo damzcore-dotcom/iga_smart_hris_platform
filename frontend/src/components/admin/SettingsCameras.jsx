@@ -1,8 +1,13 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Camera, Plus, Trash2, Edit, Wifi, WifiOff, Loader2, XCircle, Server, History, Sliders, Crop } from 'lucide-react';
+import { Camera, Plus, Trash2, Edit, Wifi, WifiOff, Loader2, XCircle, Server, History, Sliders, Crop, CheckCircle2, AlertCircle, X } from 'lucide-react';
 import api, { getAiEngineUrl } from '../../services/api';
+
+const maskRtspCredentials = (url) => {
+  if (!url) return '';
+  return String(url).replace(/:([^:@]+)@/, ':******@');
+};
 
 // Helper for parsing RTSP URLs back into structured parameters
 const parseRtspUrl = (url) => {
@@ -106,7 +111,16 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
-  const [formData, setFormData] = useState({ id: '', name: '', ipAddress: '', rtspUrl: '', location: '', direction: 'BOTH', detectUnknown: true, captureInStart: '06:00', captureInEnd: '10:00', captureOutStart: '15:00', captureOutEnd: '21:00' });
+  const [toast, setToast] = useState(null);
+  const [formData, setFormData] = useState({ id: '', name: '', ipAddress: '', rtspUrl: '', location: '', direction: 'BOTH', active: true, detectUnknown: true, captureInStart: '06:00', captureInEnd: '10:00', captureOutStart: '15:00', captureOutEnd: '21:00' });
+
+  const showToast = (type, message) => setToast({ type, message });
+
+  useEffect(() => {
+    if (!toast) return undefined;
+    const timer = setTimeout(() => setToast(null), 4500);
+    return () => clearTimeout(timer);
+  }, [toast]);
 
   // ROI Visual Editor States
   const [isRoiModalOpen, setIsRoiModalOpen] = useState(false);
@@ -152,14 +166,14 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
       };
       const res = await api.post('/bridge/cameras/rois', payload);
       if (res.data && res.data.success) {
-        alert(t('settingsPage.cameras.roi.saveSuccess') || "Konfigurasi area deteksi berhasil disimpan!");
+        showToast('success', t('settingsPage.cameras.roi.saveSuccess') || "Konfigurasi area deteksi berhasil disimpan!");
         setIsRoiModalOpen(false);
       } else {
-        alert(res.data.message || "Gagal menyimpan konfigurasi ROI.");
+        showToast('error', res.data.message || "Gagal menyimpan konfigurasi ROI.");
       }
     } catch (err) {
       console.error("Error saving ROI:", err);
-      alert("Terjadi kesalahan saat menghubungi AI Engine.");
+      showToast('error', err.message || "Terjadi kesalahan saat menghubungi AI Engine.");
     } finally {
       setIsSavingRoi(false);
     }
@@ -184,21 +198,23 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
   const saveMutation = useMutation({
     mutationFn: (data) => isEditing ? api.put(`/bridge/cameras/${data.id}`, data) : api.post('/bridge/cameras', data),
     onSuccess: () => {
-      queryClient.invalidateQueries(['cameras']);
+      queryClient.invalidateQueries({ queryKey: ['cameras'] });
       closeModal();
+      showToast('success', t('settingsPage.cameras.saveSuccess', 'Konfigurasi kamera berhasil disimpan.'));
     },
     onError: (err) => {
-      alert(err.message || t('settingsPage.cameras.saveFailed'));
+      showToast('error', err.message || t('settingsPage.cameras.saveFailed'));
     }
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id) => api.delete(`/bridge/cameras/${id}`),
     onSuccess: () => {
-      queryClient.invalidateQueries(['cameras']);
+      queryClient.invalidateQueries({ queryKey: ['cameras'] });
+      showToast('success', t('settingsPage.cameras.deleteSuccess', 'Kamera berhasil dihapus.'));
     },
     onError: (err) => {
-      alert(err.message || t('settingsPage.cameras.deleteFailed'));
+      showToast('error', err.message || t('settingsPage.cameras.deleteFailed'));
     }
   });
 
@@ -246,7 +262,7 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
       setStreamType(parsed.streamType);
       setManualRtspUrl(parsed.manualRtspUrl || cam.rtspUrl || '');
     } else {
-      setFormData({ id: '', name: '', ipAddress: '', rtspUrl: '', location: '', direction: 'BOTH', detectUnknown: true, captureInStart: '06:00', captureInEnd: '10:00', captureOutStart: '15:00', captureOutEnd: '21:00' });
+      setFormData({ id: '', name: '', ipAddress: '', rtspUrl: '', location: '', direction: 'BOTH', active: true, detectUnknown: true, captureInStart: '06:00', captureInEnd: '10:00', captureOutStart: '15:00', captureOutEnd: '21:00' });
       setIsEditing(false);
       
       setSourceType('STANDALONE');
@@ -263,7 +279,7 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
 
   const closeModal = () => {
     setIsModalOpen(false);
-    setFormData({ id: '', name: '', ipAddress: '', rtspUrl: '', location: '', direction: 'BOTH', detectUnknown: true, captureInStart: '06:00', captureInEnd: '10:00', captureOutStart: '15:00', captureOutEnd: '21:00' });
+    setFormData({ id: '', name: '', ipAddress: '', rtspUrl: '', location: '', direction: 'BOTH', active: true, detectUnknown: true, captureInStart: '06:00', captureInEnd: '10:00', captureOutStart: '15:00', captureOutEnd: '21:00' });
     setIsEditing(false);
   };
 
@@ -284,34 +300,53 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
     try {
       const res = await api.post('/bridge/cameras/test', { rtspUrl: formData.rtspUrl });
       if (res.data && res.data.success) {
-        alert(t('settingsPage.cameras.testSuccess'));
+        showToast('success', t('settingsPage.cameras.testSuccess'));
       } else {
-        alert(`${t('settingsPage.cameras.testFailed')} ${res.data?.message || 'Unknown error'}`);
+        showToast('error', `${t('settingsPage.cameras.testFailed')} ${res.data?.message || 'Unknown error'}`);
       }
     } catch (err) {
-      alert(`${t('settingsPage.cameras.testFailed')} ${err.response?.data?.message || err.message}`);
+      showToast('error', `${t('settingsPage.cameras.testFailed')} ${err.message || 'Connection failed'}`);
     } finally {
       setIsTesting(false);
     }
   };
 
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="bg-card p-8 md:p-10 border border-border shadow-sm rounded-3xl">
-        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-6 mb-10">
-          <div className="flex items-center gap-5">
-            <div className="w-12 h-12 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shadow-sm">
-              <Camera className="w-6 h-6" />
+    <div className="space-y-5 animate-in fade-in duration-300">
+      {toast && (
+        <div
+          className={`flex items-center justify-between gap-3 px-4 py-3 rounded-xl border text-xs font-semibold ${
+            toast.type === 'success'
+              ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
+              : 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200'
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            {toast.type === 'success' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
+            <span>{toast.message}</span>
+          </div>
+          <button type="button" onClick={() => setToast(null)} className="p-1 rounded-lg hover:bg-black/5 cursor-pointer">
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      <div className="bg-card p-5 md:p-6 border border-border shadow-2xs rounded-2xl">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5 pb-4 border-b border-border/70">
+          <div className="flex items-center gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-primary-soft border border-primary-soft-border flex items-center justify-center text-primary shrink-0">
+              <Camera className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-xl font-bold text-foreground tracking-tight">{t('settingsPage.cameras.title')}</h3>
-              <p className="text-[10px] text-foreground/70 font-bold uppercase tracking-wider mt-1">{t('settingsPage.cameras.subtitle')}</p>
+              <h3 className="text-lg font-bold text-foreground tracking-tight">{t('settingsPage.cameras.title')}</h3>
+              <p className="text-[11px] text-foreground/65 font-medium mt-0.5">{t('settingsPage.cameras.subtitle')}</p>
             </div>
           </div>
           {permissions.canCreate && (
             <button 
+              type="button"
               onClick={() => openModal()}
-              className="bg-card hover:bg-secondary text-foreground border border-border px-6 py-3 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-sm cursor-pointer"
+              className="bg-primary hover:bg-primary-dark text-primary-foreground px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 transition-all shadow-2xs cursor-pointer shrink-0"
             >
               <Plus className="w-4 h-4" /> {t('settingsPage.cameras.newCameraBtn')}
             </button>
@@ -319,40 +354,41 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
         </div>
 
         {isLoading ? (
-          <div className="py-16 flex justify-center"><Loader2 className="w-8 h-8 animate-spin text-blue-600" /></div>
+          <div className="py-12 flex justify-center"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
         ) : cameras.length === 0 ? (
-          <div className="py-16 text-center border-2 border-dashed border-border rounded-2xl bg-secondary/50">
-            <Camera className="w-10 h-10 text-foreground/40 mx-auto mb-3" />
+          <div className="py-12 text-center border-2 border-dashed border-border rounded-2xl bg-secondary/50">
+            <Camera className="w-9 h-9 text-foreground/40 mx-auto mb-2.5" />
             <p className="text-xs font-bold text-foreground/70 uppercase tracking-wider">{t('settingsPage.cameras.empty')}</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 2xl:grid-cols-2 gap-4">
             {cameras.map(cam => (
-              <div key={cam.id} className="group relative bg-card border border-border rounded-2xl p-6 hover:border-blue-300 hover:shadow-md transition-all duration-300">
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                  <div className="flex items-start gap-5">
-                    <div className="w-14 h-14 bg-secondary rounded-xl flex items-center justify-center text-foreground/50 group-hover:text-blue-600 group-hover:bg-blue-50 border border-border group-hover:border-blue-100 transition-all duration-300">
-                      {cam.active ? <Wifi className="w-6 h-6 text-green-500" /> : <WifiOff className="w-6 h-6 text-red-400" />}
+              <div key={cam.id} className="group bg-card border border-border rounded-2xl p-4 md:p-5 hover:border-primary/40 hover:shadow-sm transition-all">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-start gap-3.5 min-w-0">
+                    <div className="w-11 h-11 bg-secondary rounded-xl flex items-center justify-center text-foreground/50 group-hover:bg-primary-soft border border-border group-hover:border-primary-soft-border transition-all shrink-0">
+                      {cam.active ? <Wifi className="w-5 h-5 text-emerald-500" /> : <WifiOff className="w-5 h-5 text-rose-400" />}
                     </div>
-                    <div className="space-y-1">
-                      <h4 className="text-lg font-bold text-foreground tracking-tight group-hover:text-blue-600 transition-colors uppercase">{cam.name}</h4>
-                      <p className="text-[11px] text-foreground/70 font-medium leading-relaxed max-w-xl">{cam.ipAddress}</p>
-                      <div className="flex flex-wrap gap-3 mt-3">
-                        <div className="flex items-center gap-1.5 bg-secondary px-3 py-1.5 rounded-lg border border-border">
-                          <span className="text-[10px] font-bold text-foreground/80 tracking-wider w-32 truncate">{cam.rtspUrl}</span>
+                    <div className="space-y-1 min-w-0">
+                      <h4 className="text-base font-bold text-foreground tracking-tight group-hover:text-primary transition-colors uppercase truncate">{cam.name}</h4>
+                      <p className="text-xs text-foreground/65 font-medium truncate">{cam.location ? `${cam.location} • ` : ''}{cam.ipAddress}</p>
+                      <div className="flex flex-wrap gap-2 pt-1.5">
+                        <div className="flex items-center gap-1.5 bg-secondary px-2.5 py-1 rounded-lg border border-border max-w-[210px]">
+                          <span className="text-[10px] font-mono font-semibold text-foreground/80 truncate">{maskRtspCredentials(cam.rtspUrl)}</span>
                         </div>
-                        <div className="flex items-center gap-1.5 bg-blue-50 px-3 py-1.5 rounded-lg border border-blue-100">
-                          <span className="text-[10px] font-bold text-blue-700 tracking-wider uppercase">{t('settingsPage.cameras.form.dir_label')}: {t(`settingsPage.cameras.form.dir_${cam.direction.toLowerCase()}`)}</span>
+                        <div className="flex items-center gap-1.5 bg-primary-soft px-2.5 py-1 rounded-lg border border-primary-soft-border">
+                          <span className="text-[10px] font-bold text-primary-soft-text tracking-wider uppercase">{t('settingsPage.cameras.form.dir_label')}: {t(`settingsPage.cameras.form.dir_${(cam.direction || 'both').toLowerCase()}`)}</span>
                         </div>
                       </div>
                     </div>
                   </div>
                   
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     {permissions.canUpdate && (
                       <button 
+                        type="button"
                         onClick={() => openRoiModal(cam)}
-                        className="w-10 h-10 flex items-center justify-center bg-card hover:bg-secondary text-foreground/50 hover:text-amber-600 rounded-lg transition-all border border-border hover:border-amber-200 cursor-pointer"
+                        className="w-9 h-9 flex items-center justify-center bg-card hover:bg-amber-50 text-foreground/55 hover:text-amber-600 rounded-xl transition-all border border-border hover:border-amber-200 cursor-pointer"
                         title={t('settingsPage.cameras.roi.buttonTooltip') || "Atur Area Deteksi"}
                       >
                         <Crop className="w-4 h-4" />
@@ -360,8 +396,9 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
                     )}
                     {permissions.canUpdate && (
                       <button 
+                        type="button"
                         onClick={() => openModal(cam)}
-                        className="w-10 h-10 flex items-center justify-center bg-card hover:bg-secondary text-foreground/50 hover:text-blue-600 rounded-lg transition-all border border-border hover:border-blue-200 cursor-pointer"
+                        className="w-9 h-9 flex items-center justify-center bg-card hover:bg-primary-soft text-foreground/55 hover:text-primary rounded-xl transition-all border border-border hover:border-primary-soft-border cursor-pointer"
                         title={t('settingsPage.cameras.form.editTooltip')}
                       >
                         <Edit className="w-4 h-4" />
@@ -369,8 +406,9 @@ const SettingsCameras = ({ permissions = { canCreate: true, canUpdate: true, can
                     )}
                     {permissions.canDelete && (
                       <button 
+                        type="button"
                         onClick={() => handleDelete(cam.id)}
-                        className="w-10 h-10 flex items-center justify-center bg-card hover:bg-rose-50 text-foreground/50 hover:text-rose-600 rounded-lg transition-all border border-border hover:border-rose-200 cursor-pointer"
+                        className="w-9 h-9 flex items-center justify-center bg-card hover:bg-rose-50 text-foreground/55 hover:text-rose-600 rounded-xl transition-all border border-border hover:border-rose-200 cursor-pointer"
                         title={t('settingsPage.cameras.form.deleteTooltip')}
                       >
                         <Trash2 className="w-4 h-4" />

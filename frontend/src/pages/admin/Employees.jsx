@@ -8,8 +8,9 @@ import * as XLSX from 'xlsx';
 import { writeFileWithDemo } from '../../utils/xlsxExport';
 import { 
   Search, Filter, CheckCircle2, Clock, UserPlus, FileSpreadsheet, Upload, X, Download, Save, Camera,
-  ScanFace, Loader2, AlertCircle, RefreshCw, ShieldCheck, ChevronRight, ChevronUp, ChevronDown, FileText, Banknote, Printer, Fingerprint, Trash2, Users, UserMinus
+  ScanFace, Loader2, AlertCircle, RefreshCw, ShieldCheck, ChevronRight, ChevronUp, ChevronDown, FileText, Banknote, Printer, Fingerprint, Trash2, Users, UserMinus, SlidersHorizontal, Layers
 } from 'lucide-react';
+import ActionDropdown from '../../components/common/ActionDropdown';
 import PrintableIDCard from '../../components/admin/PrintableIDCard';
 import EmployeeTable from '../../components/admin/employee/EmployeeTable';
 import EmployeeFormModal from '../../components/admin/employee/EmployeeFormModal';
@@ -784,80 +785,129 @@ const Employees = ({ isReadOnly = false }) => {
   const pendingBiometricsCount = activeEmployees.filter(e => e.faceStatus !== 'ENROLLED' && e.faceIdDisplay !== 'Enrolled').length;
   const withoutFingerCount = activeEmployees.filter(e => !e.fingerPrintId).length;
 
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  const advancedEmpFilterCount =
+    (sectionFilter ? 1 : 0) +
+    (positionFilter ? 1 : 0) +
+    (empStatusFilter ? 1 : 0) +
+    (locationFilter ? 1 : 0);
+  const hasAnyEmpFilter = Boolean(
+    searchTerm || deptFilter || sectionFilter || positionFilter || empStatusFilter || locationFilter || selectedStatsFilter || statusFilter !== 'ACTIVE'
+  );
+  const resetEmpFilters = () => {
+    setSearchTerm('');
+    setDeptFilter('');
+    setSectionFilter('');
+    setPositionFilter('');
+    setEmpStatusFilter('');
+    setStatusFilter('ACTIVE');
+    setLocationFilter('');
+    setSelectedStatsFilter('');
+    setPage(1);
+  };
+
+  const handleBulkPrintID = () => {
+    if (filteredEmployees.length === 0) return alert('Tidak ada karyawan untuk dicetak.');
+    if (filteredEmployees.length > 50) {
+      if (!window.confirm(`Anda akan mencetak ${filteredEmployees.length} ID Card sekaligus. Lanjutkan?`)) return;
+    }
+    setPrintBulkIDCards(filteredEmployees);
+    setTimeout(() => {
+      window.print();
+      setTimeout(() => { setPrintBulkIDCards(null); }, 1000);
+    }, 1000);
+  };
+
   return (
     <div className="space-y-4 pb-8 animate-in fade-in duration-500">
       <div className="print:hidden space-y-4">
-      {/* 1. Page Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 px-1">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2.5 text-foreground/70">
-            <div className="w-5 h-5 rounded-md bg-card border border-border flex items-center justify-center">
-              <ShieldCheck className="w-3 h-3 text-foreground/50" />
-            </div>
-            <span className="text-[10px] font-bold uppercase tracking-wider">{t('employees.adminOversight')}</span>
-            <div className="w-1 h-1 rounded-full bg-slate-300" />
-            <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">{t('employees.subtitle')}</span>
+      {/* 1. Clean Standardized Header */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-border/80">
+        <div className="space-y-1 min-w-0">
+          <div className="flex items-center gap-2 text-foreground/60">
+            <span className="text-[10px] font-bold uppercase tracking-widest">{t('employees.adminOversight')}</span>
+            <span className="w-1 h-1 rounded-full bg-border" />
+            <span className="text-[10px] font-bold text-primary uppercase tracking-widest">{t('employees.subtitle')}</span>
           </div>
-          <h1 className="text-2xl font-bold text-foreground tracking-tight flex items-center gap-3">
-            {t('employees.title')}
-            <div className="px-2.5 py-0.5 rounded-lg bg-blue-50 border border-blue-100 text-blue-600 text-[10px] font-bold uppercase tracking-wider shadow-sm flex items-center gap-1.5">
-              <div className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse" />
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-xl lg:text-2xl font-bold text-foreground tracking-tight">
+              {t('employees.title')}
+            </h1>
+            <span className="px-2 py-0.5 rounded-md bg-primary-soft border border-primary-soft-border text-primary-soft-text text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-primary" />
               {t('employees.activeDb')}
-            </div>
-          </h1>
+            </span>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <ActionDropdown
+            label={t('employees.importExportMenu', 'Impor / Ekspor')}
+            icon={FileSpreadsheet}
+            items={[
+              {
+                key: 'export',
+                label: isExporting ? t('common.processing', 'Memproses...') : t('employees.exportExcel'),
+                icon: FileSpreadsheet,
+                disabled: isExporting,
+                onClick: handleExportToExcel,
+              },
+              {
+                key: 'import',
+                label: t('employees.importExcel'),
+                icon: Upload,
+                hidden: isReadOnly,
+                onClick: () => setImportModalOpen(true),
+              },
+              {
+                key: 'template',
+                label: t('employees.excelTemplate'),
+                icon: Download,
+                hidden: isReadOnly,
+                onClick: handleDownloadTemplate,
+              },
+            ]}
+          />
+
           {!isReadOnly && (
-            <button 
+            <ActionDropdown
+              label={t('employees.bulk.title', 'Aksi Massal')}
+              icon={Layers}
+              items={[
+                {
+                  key: 'shift',
+                  label: t('employees.bulk.changeShift'),
+                  icon: RefreshCw,
+                  onClick: () => setQuickShiftModalOpen(true),
+                },
+                {
+                  key: 'print-id',
+                  label: t('employees.bulk.printId'),
+                  icon: Printer,
+                  onClick: handleBulkPrintID,
+                },
+              ]}
+            />
+          )}
+
+          {!isReadOnly && (
+            <button
+              type="button"
               onClick={() => {
                 setNewEmployee(emptyEmployee);
                 setActiveTab('basic');
                 setAddModalOpen(true);
-              }} 
-              className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-[0.98]"
+              }}
+              className="bg-primary hover:bg-primary-dark text-primary-foreground px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-2xs transition-all active:scale-95 cursor-pointer whitespace-nowrap"
             >
               <UserPlus className="w-3.5 h-3.5" /> {t('employees.addEmp')}
             </button>
           )}
-          
-          {!isReadOnly && (
-            <button 
-              onClick={() => setImportModalOpen(true)} 
-              className="flex items-center gap-1.5 bg-card hover:bg-secondary px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider text-foreground/80 hover:text-foreground transition-all border border-border shadow-sm active:scale-95 group"
-            >
-              <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600 group-hover:scale-110 transition-transform" />
-              {t('employees.importExcel')}
-            </button>
-          )}
-
-          {!isReadOnly && (
-            <button 
-              onClick={handleDownloadTemplate} 
-              className="flex items-center gap-1.5 bg-card hover:bg-secondary px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider text-foreground/80 hover:text-foreground transition-all border border-border shadow-sm active:scale-95 group"
-            >
-              <Download className="w-3.5 h-3.5 text-foreground/70 group-hover:scale-110 transition-transform" />
-              {t('employees.excelTemplate')}
-            </button>
-          )}
-
-          <button 
-            onClick={handleExportToExcel}
-            disabled={isExporting}
-            className="flex items-center gap-1.5 bg-card hover:bg-secondary px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider text-foreground/80 hover:text-foreground transition-all border border-border shadow-sm active:scale-95 disabled:opacity-50 group"
-          >
-            {isExporting ? (
-              <Loader2 className="w-3.5 h-3.5 text-blue-600 animate-spin" />
-            ) : (
-              <FileSpreadsheet className="w-3.5 h-3.5 text-blue-600 group-hover:scale-110 transition-transform" />
-            )}
-            {t('employees.exportExcel')}
-          </button>
         </div>
       </div>
 
       {/* 2. Dashboard Information Cards */}
-      <div className={`grid grid-cols-1 sm:grid-cols-2 ${isReadOnly ? 'lg:grid-cols-2' : 'lg:grid-cols-4'} gap-3 px-1`}>
+      <div className={`grid grid-cols-1 sm:grid-cols-2 ${isReadOnly ? 'lg:grid-cols-2' : 'lg:grid-cols-3'} gap-3`}>
         {/* Card 1: Total Karyawan */}
         <div 
           onClick={() => {
@@ -865,10 +915,10 @@ const Employees = ({ isReadOnly = false }) => {
             setStatusFilter('ACTIVE');
             setPage(1);
           }}
-          className={`p-3.5 border rounded-2xl shadow-sm flex items-center justify-between transition-all group cursor-pointer active:scale-[0.98] ${
+          className={`p-3.5 border rounded-2xl shadow-2xs flex items-center justify-between transition-all group cursor-pointer active:scale-[0.98] ${
             selectedStatsFilter === '' 
-              ? 'border-blue-500 bg-blue-50/20 ring-2 ring-blue-500/20' 
-              : 'bg-card border-border hover:border-blue-300'
+              ? 'border-primary bg-primary-soft/30 ring-1 ring-primary/25' 
+              : 'bg-card border-border hover:border-primary/40'
           }`}
         >
           <div className="space-y-0.5 min-w-0">
@@ -880,10 +930,10 @@ const Employees = ({ isReadOnly = false }) => {
               {activeAndOnLeaveEmployees.length} {t('employees.stats.activeOnLeave')}
             </p>
           </div>
-          <div className={`w-10 h-10 shrink-0 rounded-xl flex items-center justify-center border transition-all shadow-sm ${
+          <div className={`w-10 h-10 shrink-0 rounded-xl flex items-center justify-center border transition-all ${
             selectedStatsFilter === ''
-              ? 'bg-blue-600 text-white border-blue-600'
-              : 'bg-blue-50 text-blue-600 border-blue-100 group-hover:bg-blue-600 group-hover:text-white'
+              ? 'bg-primary text-primary-foreground border-primary'
+              : 'bg-primary-soft text-primary border-primary-soft-border group-hover:bg-primary group-hover:text-primary-foreground'
           }`}>
             <Users className="w-4 h-4" />
           </div>
@@ -893,9 +943,9 @@ const Employees = ({ isReadOnly = false }) => {
         {!isReadOnly && (
           <div 
             onClick={() => handleStatsFilterChange('noFingerprint')}
-            className={`p-3.5 border rounded-2xl shadow-sm flex items-center justify-between transition-all group cursor-pointer active:scale-[0.98] ${
+            className={`p-3.5 border rounded-2xl shadow-2xs flex items-center justify-between transition-all group cursor-pointer active:scale-[0.98] ${
               selectedStatsFilter === 'noFingerprint' 
-                ? 'border-rose-500 bg-rose-50/20 ring-2 ring-rose-500/20' 
+                ? 'border-rose-500 bg-rose-50/20 ring-1 ring-rose-500/25' 
                 : 'bg-card border-border hover:border-rose-300'
             }`}
           >
@@ -908,7 +958,7 @@ const Employees = ({ isReadOnly = false }) => {
                 {t('employees.stats.fingerprintReg')}
               </p>
             </div>
-            <div className={`w-10 h-10 shrink-0 rounded-xl flex items-center justify-center border transition-all shadow-sm ${
+            <div className={`w-10 h-10 shrink-0 rounded-xl flex items-center justify-center border transition-all ${
               selectedStatsFilter === 'noFingerprint'
                 ? 'bg-rose-600 text-white border-rose-600'
                 : 'bg-rose-50 text-rose-600 border-rose-100 group-hover:bg-rose-600 group-hover:text-white'
@@ -918,13 +968,13 @@ const Employees = ({ isReadOnly = false }) => {
           </div>
         )}
 
-        {/* Card 3: Pendaftaran Wajah Tertunda */}
-        {!isReadOnly && (
+        {/* Card 3: Pendaftaran Wajah Tertunda (disembunyikan sementara di Admin, Direktur & Manager) */}
+        {false && !isReadOnly && (
           <div 
             onClick={() => handleStatsFilterChange('noFace')}
-            className={`p-3.5 border rounded-2xl shadow-sm flex items-center justify-between transition-all group cursor-pointer active:scale-[0.98] ${
+            className={`p-3.5 border rounded-2xl shadow-2xs flex items-center justify-between transition-all group cursor-pointer active:scale-[0.98] ${
               selectedStatsFilter === 'noFace' 
-                ? 'border-amber-500 bg-amber-50/20 ring-2 ring-amber-500/20' 
+                ? 'border-amber-500 bg-amber-50/20 ring-1 ring-amber-500/25' 
                 : 'bg-card border-border hover:border-amber-300'
             }`}
           >
@@ -937,7 +987,7 @@ const Employees = ({ isReadOnly = false }) => {
                 {t('employees.stats.cctvReg')}
               </p>
             </div>
-            <div className={`w-10 h-10 shrink-0 rounded-xl flex items-center justify-center border transition-all shadow-sm ${
+            <div className={`w-10 h-10 shrink-0 rounded-xl flex items-center justify-center border transition-all ${
               selectedStatsFilter === 'noFace'
                 ? 'bg-amber-600 text-white border-amber-600'
                 : 'bg-amber-50 text-amber-600 border-amber-100 group-hover:bg-amber-600 group-hover:text-white'
@@ -953,7 +1003,7 @@ const Employees = ({ isReadOnly = false }) => {
             const prefix = window.location.pathname.startsWith('/director') ? '/director' : (window.location.pathname.startsWith('/manager') ? '/manager' : '/admin');
             navigate(`${prefix}/contracts`, { state: { filter: 'critical' } });
           }}
-          className="bg-card p-3.5 border border-border rounded-2xl shadow-sm flex items-center justify-between hover:border-orange-300 transition-all group cursor-pointer active:scale-[0.98]"
+          className="bg-card p-3.5 border border-border rounded-2xl shadow-2xs flex items-center justify-between hover:border-orange-300 transition-all group cursor-pointer active:scale-[0.98]"
         >
           <div className="space-y-0.5 min-w-0">
             <span className="text-[10px] font-bold text-foreground/50 uppercase tracking-wider block truncate">{t('employees.stats.expiringContract')}</span>
@@ -964,194 +1014,147 @@ const Employees = ({ isReadOnly = false }) => {
               {t('employees.stats.expires30Days')}
             </p>
           </div>
-          <div className="w-10 h-10 shrink-0 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center border border-orange-100 group-hover:bg-orange-600 group-hover:text-white transition-all shadow-sm">
+          <div className="w-10 h-10 shrink-0 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center border border-orange-100 group-hover:bg-orange-600 group-hover:text-white transition-all">
             <FileText className="w-4 h-4" />
           </div>
         </div>
       </div>
 
-      {/* 3. Aksi Massal & Integrasi Toolbar */}
-      {!isReadOnly && (
-        <div className="bg-secondary border border-border py-2.5 px-4 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2 shrink-0">
-            <div className="w-2 h-2 rounded-full bg-blue-600 animate-pulse" />
-            <span className="text-xs font-bold text-foreground uppercase tracking-wider">
-              {t('employees.bulk.title')}
-            </span>
-          </div>
-          
-          <div className="flex flex-wrap gap-2">
-            <button 
-              onClick={() => setQuickShiftModalOpen(true)} 
-              className="bg-card border border-border text-foreground hover:border-blue-300 hover:text-blue-600 font-bold py-1.5 px-3 rounded-xl flex items-center gap-1.5 text-xs uppercase tracking-wider shadow-sm transition-all active:scale-95 cursor-pointer group"
-            >
-              <RefreshCw className="w-3.5 h-3.5 text-blue-600 group-hover:scale-110 transition-transform" />
-              {t('employees.bulk.changeShift')}
-            </button>
-            
-            <button 
-              onClick={() => {
-                if (filteredEmployees.length === 0) return alert('Tidak ada karyawan untuk dicetak.');
-                if (filteredEmployees.length > 50) {
-                  if(!window.confirm(`Anda akan mencetak ${filteredEmployees.length} ID Card sekaligus. Lanjutkan?`)) return;
-                }
-                setPrintBulkIDCards(filteredEmployees);
-                setTimeout(() => {
-                  window.print();
-                  setTimeout(() => { setPrintBulkIDCards(null); }, 1000);
-                }, 1000);
-              }} 
-              className="bg-card border border-border text-foreground hover:border-indigo-300 hover:text-indigo-600 font-bold py-1.5 px-3 rounded-xl flex items-center justify-center gap-1.5 text-xs uppercase tracking-wider shadow-sm transition-all active:scale-95 cursor-pointer group"
-            >
-              <Printer className="w-3.5 h-3.5 text-indigo-500 group-hover:scale-110 transition-transform" /> 
-              {t('employees.bulk.printId')}
-            </button>
-  
-            <button 
-              onClick={() => navigate('/admin/contracts')} 
-              className="bg-card border border-border text-foreground hover:border-orange-300 hover:text-orange-600 font-bold py-1.5 px-3 rounded-xl flex items-center gap-1.5 text-xs uppercase tracking-wider shadow-sm transition-all active:scale-95 cursor-pointer relative group"
-            >
-              <FileText className="w-3.5 h-3.5 text-orange-500 group-hover:scale-110 transition-transform" />
-              {t('employees.bulk.contracts')}
-              {criticalAlertsCount > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 bg-rose-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full shadow-sm">
-                  {criticalAlertsCount}
-                </span>
-              )}
-            </button>
-  
-            <button 
-              onClick={() => navigate('/admin/terminated')} 
-              className="bg-card border border-border text-foreground hover:border-rose-300 hover:text-rose-600 font-bold py-1.5 px-3 rounded-xl flex items-center gap-1.5 text-xs uppercase tracking-wider shadow-sm transition-all active:scale-95 cursor-pointer group"
-            >
-              <UserMinus className="w-3.5 h-3.5 text-rose-500 group-hover:scale-110 transition-transform" />
-              {t('navigation.terminated')}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* 2. Global Filter Matrix */}
-      <div className="bg-card p-4 border border-border rounded-2xl shadow-sm">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-7 gap-3">
-          <div className="space-y-2">
-            <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1">{t('employees.filters.search')}</label>
+      {/* 3. Compact 2-Tier Filter Bar */}
+      <div className="bg-card p-3.5 border border-border rounded-2xl shadow-2xs space-y-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-end">
+          <div className="space-y-1 lg:col-span-4">
+            <label className="text-[10px] font-bold text-foreground/65 uppercase tracking-wider ml-0.5">{t('employees.filters.search')}</label>
             <div className="relative group">
-              <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-foreground/50 group-focus-within:text-blue-500 transition-colors" />
+              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-foreground/45 group-focus-within:text-primary transition-colors" />
               <input 
                 type="text" 
                 placeholder={t('employees.filters.placeholder')} 
-                className="w-full bg-secondary border border-border rounded-xl pl-11 pr-4 py-3 text-sm font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 transition-all placeholder:text-foreground/50"
+                className="w-full bg-secondary/70 border border-border rounded-xl pl-9 pr-8 py-2 text-xs font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-primary transition-all placeholder:text-foreground/45"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
+              {searchTerm && (
+                <button
+                  type="button"
+                  onClick={() => setSearchTerm('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-foreground/45 hover:text-foreground cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
           </div>
 
-          <div className="space-y-2">
-            <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1">{t('employees.filters.department')}</label>
-            <div className="relative">
-              <select 
-                value={deptFilter} 
-                onChange={e => { setDeptFilter(e.target.value); setSectionFilter(''); setPositionFilter(''); }} 
-                className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 cursor-pointer appearance-none transition-all"
+          <div className="space-y-1 lg:col-span-3">
+            <label className="text-[10px] font-bold text-foreground/65 uppercase tracking-wider ml-0.5">{t('employees.filters.department')}</label>
+            <select 
+              value={deptFilter} 
+              onChange={e => { setDeptFilter(e.target.value); setSectionFilter(''); setPositionFilter(''); }} 
+              className="w-full bg-secondary/70 border border-border rounded-xl px-3 py-2 text-xs font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
+            >
+              <option value="">{t('employees.filters.allDepts')}</option>
+              {masterOptions.departments.map(d => <option key={d.id} value={d.name}>{d.name}</option>)}
+            </select>
+          </div>
+
+          <div className="space-y-1 lg:col-span-2">
+            <label className="text-[10px] font-bold text-foreground/65 uppercase tracking-wider ml-0.5">{t('employees.filters.activityStatus', 'Status Keaktifan')}</label>
+            <select 
+              value={statusFilter} 
+              onChange={e => setStatusFilter(e.target.value)} 
+              className="w-full bg-secondary/70 border border-border rounded-xl px-3 py-2 text-xs font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
+            >
+              <option value="ACTIVE">{t('employees.filters.activeOnly', 'Hanya Aktif')}</option>
+              <option value="All">{t('employees.filters.allStatus', 'Semua Status')}</option>
+              <option value="ON_LEAVE">{t('attendancePage.empStatusOnLeave', 'Sedang Cuti')}</option>
+              <option value="TERMINATED">{t('attendancePage.empStatusTerminated', 'Sudah Keluar')}</option>
+            </select>
+          </div>
+
+          <div className="lg:col-span-3 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowAdvancedFilters((v) => !v)}
+              className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                showAdvancedFilters || advancedEmpFilterCount > 0
+                  ? 'bg-primary-soft text-primary-soft-text border-primary-soft-border'
+                  : 'bg-card text-foreground/80 border-border hover:bg-secondary'
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{t('common.moreFilters', 'Filter Lain')}</span>
+              {advancedEmpFilterCount > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold leading-none">
+                  {advancedEmpFilterCount}
+                </span>
+              )}
+              {showAdvancedFilters ? <ChevronUp className="w-3.5 h-3.5 shrink-0" /> : <ChevronDown className="w-3.5 h-3.5 shrink-0" />}
+            </button>
+            {hasAnyEmpFilter && (
+              <button
+                type="button"
+                onClick={resetEmpFilters}
+                title={t('common.reset', 'Reset')}
+                className="px-3 py-2 rounded-xl border border-border bg-card hover:bg-secondary text-foreground/70 hover:text-foreground text-xs font-semibold transition-colors cursor-pointer shrink-0"
               >
-                <option value="">{t('employees.filters.allDepts')}</option>
-                {masterOptions.departments.map(d => <option key={d.id} value={d.name}>{d.name}</option>)}
-              </select>
-              <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
-                <Filter className="w-4 h-4 text-foreground/50" />
-              </div>
-            </div>
+                {t('common.reset', 'Reset')}
+              </button>
+            )}
           </div>
+        </div>
 
-          <div className="space-y-2">
-            <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1">{t('employees.filters.section')}</label>
-            <div className="relative">
+        {showAdvancedFilters && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2.5 border-t border-border/70 animate-in fade-in slide-in-from-top-1 duration-150">
+            <div className="space-y-1">
+              <label className="text-[10px] font-bold text-foreground/65 uppercase tracking-wider ml-0.5">{t('employees.filters.section')}</label>
               <select 
                 value={sectionFilter} 
                 onChange={e => { setSectionFilter(e.target.value); setPositionFilter(''); }} 
-                className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 cursor-pointer appearance-none transition-all"
+                className="w-full bg-secondary/70 border border-border rounded-xl px-3 py-2 text-xs font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
               >
                 <option value="">{t('employees.filters.allSections')}</option>
                 {masterOptions.sections.map(s => <option key={s} value={s}>{s}</option>)}
               </select>
-              <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
-                <Filter className="w-4 h-4 text-foreground/50" />
-              </div>
             </div>
-          </div>
 
-          <div className="space-y-2">
-            <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1">{t('employees.filters.position')}</label>
-            <div className="relative">
+            <div className="space-y-1">
+              <label className="text-[10px] font-bold text-foreground/65 uppercase tracking-wider ml-0.5">{t('employees.filters.position')}</label>
               <select 
                 value={positionFilter} 
                 onChange={e => setPositionFilter(e.target.value)} 
-                className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 cursor-pointer appearance-none transition-all"
+                className="w-full bg-secondary/70 border border-border rounded-xl px-3 py-2 text-xs font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
               >
                 <option value="">{t('employees.filters.allPositions')}</option>
                 {masterOptions.positions.map(p => <option key={p} value={p}>{p}</option>)}
               </select>
-              <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
-                <Filter className="w-4 h-4 text-foreground/50" />
-              </div>
             </div>
-          </div>
 
-          <div className="space-y-2">
-            <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1">{t('employees.filters.employmentType', 'Status Kerja')}</label>
-            <div className="relative">
+            <div className="space-y-1">
+              <label className="text-[10px] font-bold text-foreground/65 uppercase tracking-wider ml-0.5">{t('employees.filters.employmentType', 'Status Kerja')}</label>
               <select 
                 value={empStatusFilter} 
                 onChange={e => setEmpStatusFilter(e.target.value)} 
-                className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 cursor-pointer appearance-none transition-all"
+                className="w-full bg-secondary/70 border border-border rounded-xl px-3 py-2 text-xs font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
               >
                 <option value="">{t('employees.filters.allStatus')}</option>
                 {masterOptions.employmentStatuses.map(s => <option key={s} value={s}>{s}</option>)}
               </select>
-              <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
-                <Filter className="w-4 h-4 text-foreground/50" />
-              </div>
             </div>
-          </div>
 
-          <div className="space-y-2">
-            <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1">{t('employees.filters.activityStatus', 'Status Keaktifan')}</label>
-            <div className="relative">
-              <select 
-                value={statusFilter} 
-                onChange={e => setStatusFilter(e.target.value)} 
-                className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 cursor-pointer appearance-none transition-all"
-              >
-                <option value="ACTIVE">{t('employees.filters.activeOnly', 'Hanya Aktif')}</option>
-                <option value="All">{t('employees.filters.allStatus', 'Semua Status')}</option>
-                <option value="ON_LEAVE">{t('attendancePage.empStatusOnLeave', 'Sedang Cuti')}</option>
-                <option value="TERMINATED">{t('attendancePage.empStatusTerminated', 'Sudah Keluar')}</option>
-              </select>
-              <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
-                <Filter className="w-4 h-4 text-foreground/50" />
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <label className="text-[10px] font-semibold text-foreground/70 uppercase tracking-wider ml-1">{t('attendancePage.branchLocationLabel', 'Cabang / Lokasi')}</label>
-            <div className="relative">
+            <div className="space-y-1">
+              <label className="text-[10px] font-bold text-foreground/65 uppercase tracking-wider ml-0.5">{t('attendancePage.branchLocationLabel', 'Cabang / Lokasi')}</label>
               <select 
                 value={locationFilter} 
                 onChange={e => setLocationFilter(e.target.value)} 
-                className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300 cursor-pointer appearance-none transition-all"
+                className="w-full bg-secondary/70 border border-border rounded-xl px-3 py-2 text-xs font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
               >
                 <option value="">{t('employees.filters.allBranches', 'Semua Cabang')}</option>
                 {locations.map(loc => <option key={loc.id} value={loc.id}>{loc.name}</option>)}
               </select>
-              <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
-                <Filter className="w-4 h-4 text-foreground/50" />
-              </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
 
       {statusFilter === 'TERMINATED' && (

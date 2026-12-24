@@ -384,29 +384,41 @@ const FaceEnrollment = () => {
           <canvas ref={canvasRef} className="hidden" />
 
           {/* Controls */}
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-2.5">
             {!cameraActive ? (
-              <button onClick={startCamera}
-                className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 transition-all flex items-center gap-2 shadow-sm">
+              <button
+                type="button"
+                onClick={startCamera}
+                className="px-4 py-2 bg-primary text-primary-foreground rounded-xl text-xs font-bold hover:bg-primary-dark transition-all inline-flex items-center gap-2 shadow-2xs cursor-pointer"
+              >
                 <Camera className="w-4 h-4" /> {t('faceEnrollment.activateCameraBtn')}
               </button>
             ) : (
               <>
                 {phaseState === 'idle' && enrollmentStatus !== 'processing' && enrollmentStatus !== 'success' && (
-                  <button onClick={startSequence}
+                  <button
+                    type="button"
+                    onClick={startSequence}
                     disabled={!selectedEmployee}
-                    className="px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-semibold hover:bg-green-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 shadow-sm">
+                    className="px-4 py-2 bg-primary text-primary-foreground rounded-xl text-xs font-bold hover:bg-primary-dark transition-all disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-2 shadow-2xs cursor-pointer"
+                  >
                     <Upload className="w-4 h-4" /> {t('faceEnrollment.startGuideBtn')}
                   </button>
                 )}
                 {phaseState === 'failed' && (
-                  <button onClick={retryPhase}
-                    className="px-4 py-2 bg-amber-500 text-white rounded-lg text-sm font-semibold hover:bg-amber-600 transition-all flex items-center gap-2 shadow-sm animate-bounce">
+                  <button
+                    type="button"
+                    onClick={retryPhase}
+                    className="px-4 py-2 bg-amber-600 text-white rounded-xl text-xs font-bold hover:bg-amber-700 transition-all inline-flex items-center gap-2 shadow-2xs cursor-pointer"
+                  >
                     <RotateCcw className="w-4 h-4" /> {t('faceEnrollment.retryPhaseBtn')}
                   </button>
                 )}
-                <button onClick={stopCamera}
-                  className="px-4 py-2 bg-border text-foreground rounded-lg text-sm font-medium hover:bg-slate-300 transition-all">
+                <button
+                  type="button"
+                  onClick={stopCamera}
+                  className="px-4 py-2 bg-secondary border border-border text-foreground rounded-xl text-xs font-semibold hover:bg-secondary/80 transition-all cursor-pointer"
+                >
                   {t('faceEnrollment.deactivateCameraBtn')}
                 </button>
               </>

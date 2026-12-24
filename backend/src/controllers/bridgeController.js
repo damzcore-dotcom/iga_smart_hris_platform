@@ -590,10 +590,11 @@ const triggerAiCamerasReload = () => {
 // POST /api/v1/bridge/cameras
 const postCameras = async (req, res) => {
   try {
-    const { id, name, location, ipAddress, rtspUrl, direction, detectUnknown, captureInStart, captureInEnd, captureOutStart, captureOutEnd } = req.body;
+    const { id, name, location, ipAddress, rtspUrl, direction, active, detectUnknown, captureInStart, captureInEnd, captureOutStart, captureOutEnd } = req.body;
     const camera = await prisma.camera.create({
       data: { 
         id, name, location, ipAddress, rtspUrl, direction: direction || 'BOTH',
+        active: active !== false,
         detectUnknown: detectUnknown !== false,
         captureInStart: captureInStart || '06:00',
         captureInEnd: captureInEnd || '10:00',

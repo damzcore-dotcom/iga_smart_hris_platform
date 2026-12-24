@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { 
-  Banknote, FileText, Clock, Users, Plus, Edit, Trash2, Save, X, AlertCircle, Settings2, LayoutGrid, Loader2, ChevronDown
+  Banknote, FileText, Clock, Users, Plus, Edit, Trash2, Save, X, AlertCircle, Settings2, LayoutGrid, Loader2, ChevronDown, Percent, Coins
 } from 'lucide-react';
 import { payrollAPI, settingsAPI, employeeAPI } from '../../services/api';
 import { toJakartaDateString } from '../../utils/dateUtils';
@@ -64,36 +64,35 @@ const PayrollSettings = () => {
     { id: 'matrix', label: t('payrollSettings.tabs.matrix'), icon: LayoutGrid },
     { id: 'overtime', label: t('payrollSettings.tabs.overtime'), icon: Clock },
     { id: 'assign', label: t('payrollSettings.tabs.assign'), icon: Settings2 },
-    { id: 'tax', label: t('payrollSettings.tabs.tax'), icon: FileText },
-    { id: 'umk', label: t('payrollSettings.tabs.umk'), icon: FileText },
+    { id: 'tax', label: t('payrollSettings.tabs.tax'), icon: Percent },
+    { id: 'umk', label: t('payrollSettings.tabs.umk'), icon: Coins },
   ];
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">{t('payrollSettings.title')}</h1>
-          <p className="text-foreground/70 text-sm mt-1">{t('payrollSettings.subtitle')}</p>
-        </div>
+    <div className="space-y-5 pb-10">
+      <div className="pb-3 border-b border-border/80">
+        <h1 className="text-xl lg:text-2xl font-bold text-foreground tracking-tight">{t('payrollSettings.title')}</h1>
+        <p className="text-foreground/65 text-xs mt-0.5">{t('payrollSettings.subtitle')}</p>
       </div>
 
-      {/* Tabs */}
-      <div className="flex space-x-1 bg-card p-1 rounded-xl shadow-sm border border-border mb-6 overflow-x-auto">
+      {/* Scrollable Tabs with visible labels on all screens */}
+      <div className="flex items-center gap-1 border-b border-border overflow-x-auto no-scrollbar">
         {tabs.map(tab => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
           return (
             <button
               key={tab.id}
+              type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`flex-1 flex items-center justify-center space-x-2 py-2.5 px-4 rounded-lg font-medium text-sm transition-all ${
-                isActive 
-                  ? 'bg-blue-50 text-blue-700 shadow-sm' 
-                  : 'text-foreground/60 hover:text-foreground/80 hover:bg-secondary'
+              className={`inline-flex items-center gap-2 py-2.5 px-3.5 text-xs font-semibold whitespace-nowrap border-b-2 -mb-px transition-colors cursor-pointer shrink-0 ${
+                isActive
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-foreground/65 hover:text-foreground hover:border-border'
               }`}
             >
-              <Icon size={18} />
-              <span className="hidden sm:inline">{tab.label}</span>
+              <Icon className="w-3.5 h-3.5 shrink-0" />
+              <span>{tab.label}</span>
             </button>
           );
         })}

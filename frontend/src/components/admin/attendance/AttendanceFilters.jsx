@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { 
-  Calendar, ArrowRight, Search, Loader2, RefreshCw, X
+  Calendar, ArrowRight, Search, Loader2, RefreshCw, X, SlidersHorizontal, ChevronDown, ChevronUp
 } from 'lucide-react';
 import { attendanceAPI, settingsAPI } from '../../../services/api';
 import MultiSelectFilter from '../../common/MultiSelectFilter';
@@ -363,21 +363,28 @@ const AttendanceFilters = ({ onApply, isLoading, currentSearch, initialFilters }
     locationOptions, searchQuery
   ]);
 
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const advancedFilterCount =
+    selectedSections.length +
+    selectedPositions.length +
+    selectedEmpStatuses.length +
+    selectedLocations.length;
+
   return (
-    <div className="bg-card p-4 border border-border shadow-xs rounded-2xl space-y-3">
+    <div className="bg-card p-3.5 border border-border shadow-2xs rounded-2xl space-y-3">
       {/* 1. Quick Period Row & Include Absent */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-2 min-w-max">
-            <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/60 flex items-center justify-center text-blue-600">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1.5 min-w-max">
+            <div className="w-7 h-7 rounded-lg bg-primary-soft flex items-center justify-center text-primary">
               <Calendar className="w-3.5 h-3.5" />
             </div>
-            <label className="text-[10px] font-bold text-foreground/70 uppercase tracking-wider">
+            <label className="text-[10px] font-bold text-foreground/65 uppercase tracking-wider hidden sm:inline">
               {t('attendancePage.filterTimeRange')}:
             </label>
           </div>
 
-          {/* Quick period buttons: Today, This Week, This Month, Last Month, Custom */}
+          {/* Quick period buttons */}
           <div className="flex flex-wrap bg-secondary p-1 rounded-xl border border-border">
             {[
               { id: 'Today', label: t('attendancePage.filterToday', 'Hari Ini') },
@@ -391,10 +398,10 @@ const AttendanceFilters = ({ onApply, isLoading, currentSearch, initialFilters }
                 key={period.id}
                 type="button"
                 onClick={() => handlePeriodChange(period.id)}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all uppercase tracking-wider whitespace-nowrap ${
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all whitespace-nowrap cursor-pointer ${
                   filterDate === period.id 
-                    ? 'bg-card text-blue-600 shadow-xs border border-border relative z-10' 
-                    : 'text-foreground/70 hover:text-foreground hover:bg-card/50'
+                    ? 'bg-card text-primary shadow-2xs border border-border relative z-10' 
+                    : 'text-foreground/65 hover:text-foreground hover:bg-card/50'
                 }`}
               >
                 {period.label}
@@ -404,24 +411,24 @@ const AttendanceFilters = ({ onApply, isLoading, currentSearch, initialFilters }
 
           {/* Custom Date Range Picker */}
           {filterDate === 'Custom' && (
-            <div className="flex items-center gap-2 animate-in slide-in-from-left-4 duration-300">
+            <div className="flex items-center gap-1.5 animate-in slide-in-from-left-4 duration-200">
               <input 
                 type="date" 
                 value={customStart}
                 onChange={(e) => setCustomStart(e.target.value)}
-                className="bg-card border border-border rounded-xl px-3 py-1.5 text-xs font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 shadow-xs"
+                className="bg-card border border-border rounded-xl px-2.5 py-1.5 text-xs font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-primary shadow-2xs"
               />
               <ArrowRight className="w-3.5 h-3.5 text-foreground/40" />
               <input 
                 type="date" 
                 value={customEnd}
                 onChange={(e) => setCustomEnd(e.target.value)}
-                className="bg-card border border-border rounded-xl px-3 py-1.5 text-xs font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 shadow-xs"
+                className="bg-card border border-border rounded-xl px-2.5 py-1.5 text-xs font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-primary shadow-2xs"
               />
               <button
                 type="button"
                 onClick={() => triggerApply()}
-                className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition-all shadow-xs"
+                className="px-3 py-1.5 bg-primary hover:bg-primary-dark text-primary-foreground text-xs font-bold rounded-xl transition-all shadow-2xs cursor-pointer"
               >
                 {t('common.apply', 'Terapkan')}
               </button>
@@ -429,38 +436,36 @@ const AttendanceFilters = ({ onApply, isLoading, currentSearch, initialFilters }
           )}
         </div>
 
-        {/* Toggle Show Absent / Not Clocked In Employees */}
-        <div className="flex items-center">
-          <label className="flex items-center gap-2 bg-secondary/80 hover:bg-secondary py-2 px-3.5 rounded-xl border border-border cursor-pointer select-none transition-all shadow-xs group">
-            <input 
-              type="checkbox" 
-              checked={includeAbsent}
-              onChange={handleToggleIncludeAbsent}
-              className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-border cursor-pointer transition-all"
-            />
-            <span className="text-[10px] font-bold uppercase tracking-wider text-foreground/80 group-hover:text-foreground">
-              {t('attendancePage.showAbsentEmployees', 'Tampilkan Karyawan Belum/Tidak Absen')}
-            </span>
-          </label>
-        </div>
+        {/* Toggle Show Absent */}
+        <label className="inline-flex items-center gap-2 bg-secondary/70 hover:bg-secondary py-1.5 px-3 rounded-xl border border-border cursor-pointer select-none transition-all self-start lg:self-auto">
+          <input 
+            type="checkbox" 
+            checked={includeAbsent}
+            onChange={handleToggleIncludeAbsent}
+            className="w-3.5 h-3.5 rounded text-primary focus:ring-primary border-border cursor-pointer"
+          />
+          <span className="text-[11px] font-semibold text-foreground/80">
+            {t('attendancePage.showAbsentEmployees', 'Tampilkan Karyawan Belum/Tidak Absen')}
+          </span>
+        </label>
       </div>
 
-      {/* 2. Search & Multi-Select Dropdowns Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-3 items-end bg-secondary/50 p-4 rounded-2xl border border-border">
+      {/* 2. Tier 1 Core Filters (Search + Dept + Status + Advanced Toggle) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-end bg-secondary/40 p-3 rounded-xl border border-border">
         {/* Search */}
-        <div className="space-y-1.5 xl:col-span-1">
-          <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">
+        <div className="space-y-1 lg:col-span-4">
+          <label className="text-[10px] font-bold text-foreground/65 uppercase tracking-wider ml-0.5">
             {t('attendancePage.filterSearch', 'Cari Karyawan')}
           </label>
           <div className="relative group">
-            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-foreground/40 group-focus-within:text-blue-500 transition-colors" />
+            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-foreground/45 group-focus-within:text-primary transition-colors" />
             <input 
               type="text" 
               placeholder={t('attendancePage.placeholderSearch', 'Nama / NIK...')} 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && triggerApply({ search: searchQuery })}
-              className="w-full bg-card border border-border rounded-xl pl-9 pr-7 py-2.5 text-xs font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 transition-all placeholder:text-foreground/40 shadow-xs"
+              className="w-full bg-card border border-border rounded-xl pl-9 pr-7 py-2 text-xs font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-primary transition-all placeholder:text-foreground/40 shadow-2xs"
             />
             {searchQuery && (
               <button
@@ -469,7 +474,7 @@ const AttendanceFilters = ({ onApply, isLoading, currentSearch, initialFilters }
                   setSearchQuery('');
                   triggerApply({ search: '' });
                 }}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-foreground/40 hover:text-foreground p-0.5"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-foreground/40 hover:text-foreground p-0.5 cursor-pointer"
               >
                 <X className="w-3 h-3" />
               </button>
@@ -478,8 +483,8 @@ const AttendanceFilters = ({ onApply, isLoading, currentSearch, initialFilters }
         </div>
 
         {/* Departemen */}
-        <div className="space-y-1.5">
-          <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">
+        <div className="space-y-1 lg:col-span-3">
+          <label className="text-[10px] font-bold text-foreground/65 uppercase tracking-wider ml-0.5">
             {t('attendancePage.department', 'Departemen')}
           </label>
           <MultiSelectFilter
@@ -491,37 +496,9 @@ const AttendanceFilters = ({ onApply, isLoading, currentSearch, initialFilters }
           />
         </div>
 
-        {/* Bagian */}
-        <div className="space-y-1.5">
-          <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">
-            {t('attendancePage.section', 'Bagian')}
-          </label>
-          <MultiSelectFilter
-            label={t('attendancePage.section', 'Bagian')}
-            placeholder={t('attendancePage.searchSectionPlaceholder', 'Cari bagian...')}
-            options={sectionOptions}
-            selectedValues={selectedSections}
-            onChange={handleSectionChange}
-          />
-        </div>
-
-        {/* Jabatan */}
-        <div className="space-y-1.5">
-          <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">
-            {t('attendancePage.position', 'Jabatan')}
-          </label>
-          <MultiSelectFilter
-            label={t('attendancePage.position', 'Jabatan')}
-            placeholder={t('attendancePage.searchPositionPlaceholder', 'Cari jabatan...')}
-            options={positionOptions}
-            selectedValues={selectedPositions}
-            onChange={handlePositionChange}
-          />
-        </div>
-
         {/* Status Kehadiran */}
-        <div className="space-y-1.5">
-          <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">
+        <div className="space-y-1 lg:col-span-3">
+          <label className="text-[10px] font-bold text-foreground/65 uppercase tracking-wider ml-0.5">
             {t('attendancePage.filterStatus', 'Status Kehadiran')}
           </label>
           <MultiSelectFilter
@@ -533,34 +510,89 @@ const AttendanceFilters = ({ onApply, isLoading, currentSearch, initialFilters }
           />
         </div>
 
-        {/* Status Karyawan */}
-        <div className="space-y-1.5">
-          <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">
-            {t('attendancePage.employeeStatusLabel', 'Status Karyawan')}
-          </label>
-          <MultiSelectFilter
-            label={t('attendancePage.employeeStatusLabel', 'Status Karyawan')}
-            placeholder={t('attendancePage.selectStatusPlaceholder', 'Pilih status...')}
-            options={EMPLOYEE_STATUS_OPTIONS}
-            selectedValues={selectedEmpStatuses}
-            onChange={handleEmpStatusChange}
-          />
-        </div>
-
-        {/* Cabang / Lokasi */}
-        <div className="space-y-1.5">
-          <label className="text-[9px] font-bold text-foreground/70 uppercase tracking-wider ml-1">
-            {t('attendancePage.branchLocationLabel', 'Cabang / Lokasi')}
-          </label>
-          <MultiSelectFilter
-            label={t('attendancePage.branchLabel', 'Cabang')}
-            placeholder={t('attendancePage.searchBranchPlaceholder', 'Cari cabang...')}
-            options={locationOptions}
-            selectedValues={selectedLocations}
-            onChange={handleLocationChange}
-          />
+        {/* Advanced Filter Toggle */}
+        <div className="lg:col-span-2 flex items-end">
+          <button
+            type="button"
+            onClick={() => setShowAdvanced((v) => !v)}
+            className={`w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+              showAdvanced || advancedFilterCount > 0
+                ? 'bg-primary-soft text-primary-soft-text border-primary-soft-border'
+                : 'bg-card text-foreground/80 border-border hover:bg-secondary'
+            }`}
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">{t('common.moreFilters', 'Filter Lain')}</span>
+            {advancedFilterCount > 0 && (
+              <span className="px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold leading-none">
+                {advancedFilterCount}
+              </span>
+            )}
+            {showAdvanced ? <ChevronUp className="w-3.5 h-3.5 shrink-0" /> : <ChevronDown className="w-3.5 h-3.5 shrink-0" />}
+          </button>
         </div>
       </div>
+
+      {/* 2B. Tier 2 Collapsible Advanced Filters */}
+      {showAdvanced && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 items-end bg-secondary/25 p-3 rounded-xl border border-border/80 animate-in fade-in slide-in-from-top-1 duration-150">
+          {/* Bagian */}
+          <div className="space-y-1">
+            <label className="text-[10px] font-bold text-foreground/65 uppercase tracking-wider ml-0.5">
+              {t('attendancePage.section', 'Bagian')}
+            </label>
+            <MultiSelectFilter
+              label={t('attendancePage.section', 'Bagian')}
+              placeholder={t('attendancePage.searchSectionPlaceholder', 'Cari bagian...')}
+              options={sectionOptions}
+              selectedValues={selectedSections}
+              onChange={handleSectionChange}
+            />
+          </div>
+
+          {/* Jabatan */}
+          <div className="space-y-1">
+            <label className="text-[10px] font-bold text-foreground/65 uppercase tracking-wider ml-0.5">
+              {t('attendancePage.position', 'Jabatan')}
+            </label>
+            <MultiSelectFilter
+              label={t('attendancePage.position', 'Jabatan')}
+              placeholder={t('attendancePage.searchPositionPlaceholder', 'Cari jabatan...')}
+              options={positionOptions}
+              selectedValues={selectedPositions}
+              onChange={handlePositionChange}
+            />
+          </div>
+
+          {/* Status Karyawan */}
+          <div className="space-y-1">
+            <label className="text-[10px] font-bold text-foreground/65 uppercase tracking-wider ml-0.5">
+              {t('attendancePage.employeeStatusLabel', 'Status Karyawan')}
+            </label>
+            <MultiSelectFilter
+              label={t('attendancePage.employeeStatusLabel', 'Status Karyawan')}
+              placeholder={t('attendancePage.selectStatusPlaceholder', 'Pilih status...')}
+              options={EMPLOYEE_STATUS_OPTIONS}
+              selectedValues={selectedEmpStatuses}
+              onChange={handleEmpStatusChange}
+            />
+          </div>
+
+          {/* Cabang / Lokasi */}
+          <div className="space-y-1">
+            <label className="text-[10px] font-bold text-foreground/65 uppercase tracking-wider ml-0.5">
+              {t('attendancePage.branchLocationLabel', 'Cabang / Lokasi')}
+            </label>
+            <MultiSelectFilter
+              label={t('attendancePage.branchLabel', 'Cabang')}
+              placeholder={t('attendancePage.searchBranchPlaceholder', 'Cari cabang...')}
+              options={locationOptions}
+              selectedValues={selectedLocations}
+              onChange={handleLocationChange}
+            />
+          </div>
+        </div>
+      )}
 
       {/* 3. Filter Chips Bar (U.3) */}
       <FilterChips

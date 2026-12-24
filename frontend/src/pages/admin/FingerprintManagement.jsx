@@ -5,8 +5,9 @@ import { fingerprintAPI } from '../../services/api';
 import api from '../../services/api';
 import { 
   Fingerprint, Monitor, Users, Upload, Download, Trash2, Loader2, 
-  CheckCircle2, AlertCircle, XCircle, RefreshCw, ChevronLeft, Search, Info, Edit2, Unlink
+  CheckCircle2, AlertCircle, XCircle, RefreshCw, ChevronLeft, Search, Info, Edit2, Unlink, MoreHorizontal
 } from 'lucide-react';
+import ActionDropdown from '../../components/common/ActionDropdown';
 
 const DeviceStats = ({ deviceId, status }) => {
   const { t } = useTranslation();
@@ -321,25 +322,32 @@ const FingerprintManagement = () => {
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
       {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/80">
         <div>
-          <div className="flex items-center gap-3 text-foreground/70 mb-1">
-            <Fingerprint className="w-5 h-5 text-blue-600" />
-            <span className="text-[10px] font-bold uppercase tracking-wider">{t('fingerprint.titleDesc')}</span>
+          <div className="flex items-center gap-2 text-foreground/60 mb-1">
+            <Fingerprint className="w-4 h-4 text-primary" />
+            <span className="text-[10px] font-bold uppercase tracking-widest">{t('fingerprint.titleDesc')}</span>
           </div>
-          <h1 className="text-2xl font-bold text-foreground">{t('fingerprint.title')}</h1>
+          <h1 className="text-xl lg:text-2xl font-bold text-foreground tracking-tight">{t('fingerprint.title')}</h1>
         </div>
-        <div className="flex gap-2">
-          {['devices', 'push'].map(tab => (
-            <button key={tab} onClick={() => { setActiveTab(tab); setSelectedDeviceId(null); }}
-              className={`px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all ${
-                activeTab === tab || (tab === 'devices' && activeTab === 'detail')
-                  ? 'bg-blue-600 text-white shadow-md' 
-                  : 'bg-card text-foreground/80 border border-border hover:bg-secondary'
-              }`}>
-              {tab === 'devices' ? t('fingerprint.tabs.dashboard') : t('fingerprint.tabs.push')}
-            </button>
-          ))}
+        <div className="inline-flex bg-secondary p-1 rounded-xl border border-border self-start sm:self-auto">
+          {['devices', 'push'].map(tab => {
+            const isTabActive = activeTab === tab || (tab === 'devices' && activeTab === 'detail');
+            return (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => { setActiveTab(tab); setSelectedDeviceId(null); }}
+                className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  isTabActive
+                    ? 'bg-card text-primary shadow-2xs border border-border/80'
+                    : 'text-foreground/65 hover:text-foreground'
+                }`}
+              >
+                {tab === 'devices' ? t('fingerprint.tabs.dashboard') : t('fingerprint.tabs.push')}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -425,46 +433,80 @@ const FingerprintManagement = () => {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap gap-3 mt-6">
-                  <button onClick={() => refetchDetail()} className="px-4 py-2.5 bg-card border border-border rounded-xl text-xs font-bold flex items-center gap-2 hover:bg-secondary transition-all">
-                    <RefreshCw className="w-4 h-4" /> {t('fingerprint.detail.refresh')}
-                  </button>
-                  <button onClick={() => pullMutation.mutate(selectedDeviceId)} disabled={pullMutation.isPending}
-                    className="px-4 py-2.5 bg-emerald-600 text-white rounded-xl text-xs font-bold flex items-center gap-2 hover:bg-emerald-700 transition-all disabled:opacity-50">
-                    {pullMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-                    {t('fingerprint.detail.pull')}
-                  </button>
-                  <button onClick={() => setEnrollState({ open: true, step: 1, employeeId: '', fingerId: '0', status: 'idle', message: '', uid: null, acNo: null })}
-                    className="px-4 py-2.5 bg-blue-600 text-white rounded-xl text-xs font-bold flex items-center gap-2 hover:bg-blue-700 transition-all shadow-sm">
+                <div className="flex flex-wrap items-center gap-2 mt-5 pt-4 border-t border-border">
+                  <button
+                    type="button"
+                    onClick={() => setEnrollState({ open: true, step: 1, employeeId: '', fingerId: '0', status: 'idle', message: '', uid: null, acNo: null })}
+                    className="px-4 py-2 bg-primary hover:bg-primary-dark text-primary-foreground rounded-xl text-xs font-bold inline-flex items-center gap-2 transition-all shadow-2xs cursor-pointer"
+                  >
                     <Fingerprint className="w-4 h-4" /> {t('fingerprint.detail.register')}
                   </button>
                   <button
                     type="button"
-                    onClick={handleOpenRepairPreview}
-                    disabled={repairModal.loading}
-                    className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all shadow-sm cursor-pointer ${
-                      (detail.conflictCount || 0) > 0
-                        ? 'bg-amber-500 hover:bg-amber-600 text-white animate-pulse'
-                        : 'bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200'
-                    }`}
-                    title={t('fingerprint.repairLinkTooltip', 'Cocokkan ulang PIN karyawan di DB berdasarkan nama & PIN aktual pada mesin ini')}
+                    onClick={() => pullMutation.mutate(selectedDeviceId)}
+                    disabled={pullMutation.isPending}
+                    className="px-3.5 py-2 bg-card hover:bg-secondary border border-border text-foreground rounded-xl text-xs font-semibold inline-flex items-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
                   >
-                    <AlertCircle className="w-4 h-4" />
-                    {t('fingerprint.repairLinkBtn', 'Perbaiki Link dari Mesin')}{(detail.conflictCount || 0) > 0 ? ` (${detail.conflictCount})` : ''}
+                    {pullMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" /> : <Download className="w-3.5 h-3.5 text-emerald-600" />}
+                    {t('fingerprint.detail.pull')}
                   </button>
-                  <button 
-                    onClick={() => {
-                      if (confirm(t('fingerprint.detail.clearLogsConfirm', { name: detail.device.name }))) {
-                        clearLogsMutation.mutate(selectedDeviceId);
-                      }
-                    }}
-                    disabled={clearLogsMutation.isPending}
-                    className="px-4 py-2.5 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-xl text-xs font-bold flex items-center gap-2 transition-all disabled:opacity-50 animate-in fade-in"
+                  <button
+                    type="button"
+                    onClick={() => refetchDetail()}
+                    className="px-3.5 py-2 bg-card border border-border text-foreground/80 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-secondary transition-all cursor-pointer"
                   >
-                    {clearLogsMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-                    {t('fingerprint.detail.clearLogs')}
+                    <RefreshCw className="w-3.5 h-3.5" /> {t('fingerprint.detail.refresh')}
                   </button>
+                  <ActionDropdown
+                    label={t('common.more', 'Lainnya')}
+                    icon={MoreHorizontal}
+                    items={[
+                      {
+                        key: 'repair',
+                        label: t('fingerprint.repairLinkBtn', 'Perbaiki Link dari Mesin'),
+                        icon: AlertCircle,
+                        disabled: repairModal.loading,
+                        badge: (detail.conflictCount || 0) > 0 ? detail.conflictCount : undefined,
+                        onClick: handleOpenRepairPreview,
+                      },
+                      { divider: true },
+                      {
+                        key: 'clear-logs',
+                        label: t('fingerprint.detail.clearLogs'),
+                        icon: Trash2,
+                        danger: true,
+                        disabled: clearLogsMutation.isPending,
+                        onClick: () => {
+                          if (confirm(t('fingerprint.detail.clearLogsConfirm', { name: detail.device.name }))) {
+                            clearLogsMutation.mutate(selectedDeviceId);
+                          }
+                        },
+                      },
+                    ]}
+                  />
                 </div>
+
+                {(detail.conflictCount || 0) > 0 && (
+                  <div className="mt-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5 text-xs text-amber-900 font-semibold">
+                      <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                      <span>
+                        {t('fingerprint.conflictBanner', {
+                          count: detail.conflictCount,
+                          defaultValue: `Ditemukan ${detail.conflictCount} tautan PIN yang konflik/tidak cocok dengan database.`,
+                        })}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleOpenRepairPreview}
+                      disabled={repairModal.loading}
+                      className="px-3.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shrink-0 cursor-pointer transition-colors"
+                    >
+                      {t('fingerprint.repairLinkBtn', 'Perbaiki Link dari Mesin')} ({detail.conflictCount})
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* Users Table */}
