@@ -3499,6 +3499,10 @@
     "espressoMocha": {
       "name": "摩卡浓缩",
       "desc": "低蓝光暖调深烘可可与焦糖拿铁暗色主题，夜间使用更柔和优雅。"
+    },
+    "editorialForest": {
+      "name": "极简森屿",
+      "desc": "纯净纸白画布与暖石色搭配沉稳森绿 — 极简分栏布局专属主题。"
     }
   },
   "portalLayout": {
@@ -4105,5 +4109,41 @@
     "title": "页面未找到",
     "desc": "您访问的页面不存在或已被移动，请返回首页。",
     "homeBtn": "返回首页"
+  },
+  "layout": {
+    "editorial": "极简分栏",
+    "classic": "经典布局",
+    "switchToClassic": "切换至经典布局",
+    "switchToEditorial": "切换至极简分栏布局"
+  },
+  "inspector": {
+    "title": "员工速览面板",
+    "open": "打开员工速览面板",
+    "noPin": "未绑定 PIN",
+    "faceEnrolled": "人脸已录入",
+    "facePending": "人脸待录入",
+    "verification": "打卡方式",
+    "weeklyAttendance": "近7天考勤记录",
+    "noRecentLogs": "近7天暂无考勤记录",
+    "leaveBalance": "剩余年假额度",
+    "editProfile": "编辑档案",
+    "fullLog": "完整考勤"
+  },
+  "loginEditorial": {
+    "statusPill": "生物识别 · CCTV AI · 薪酬",
+    "badge": "极简分栏智能工作台",
+    "headline": "从容精准地管理考勤、生物识别与薪酬。",
+    "description": "一体化整合指纹机考勤、CCTV人脸识别、手机GPS打卡、劳动合同(PKWT)及月薪/日结(BHL)薪酬核算。",
+    "pillar1Title": "指纹考勤机",
+    "pillar1Value": "100% 完整同步",
+    "pillar1Sub": "ZKTeco · Solution SDK",
+    "pillar2Title": "人脸与定位",
+    "pillar2Value": "AI 防代打卡",
+    "pillar2Sub": "活体检测 + 电子围栏",
+    "pillar3Title": "人事与薪酬",
+    "pillar3Value": "自动精准核算",
+    "pillar3Sub": "合同 · 加班 · 日结",
+    "signInTitle": "登录系统",
+    "signInSubtitle": "请使用人事管理员、经理、总监或员工工号(NIK)登录。"
   }
 }

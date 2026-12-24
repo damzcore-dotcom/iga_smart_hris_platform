@@ -7,6 +7,8 @@ import {
 import { getFileUrl } from '../../../services/api';
 import { isTerminated } from '../../../utils/statusUtils';
 import { formatJakartaDate } from '../../../utils/dateUtils';
+import { useTheme } from '../../../contexts/ThemeContext';
+import { useEditorialInspector } from '../../../contexts/EditorialInspectorContext';
 
 const EmployeeTable = ({
   isReadOnly = false,
@@ -26,6 +28,8 @@ const EmployeeTable = ({
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
+  const { isEditorial } = useTheme();
+  const { inspectedEmployee, openInspector } = useEditorialInspector();
   // Mode tampilan: 'compact' (Ringkas untuk Atasan/Eksekutif) vs 'full' (Lengkap 39 kolom HRD)
   const [viewMode, setViewMode] = useState('compact');
   const isCompact = viewMode === 'compact';
@@ -265,8 +269,23 @@ const EmployeeTable = ({
                 </td>
               </tr>
             ) : filteredEmployees.map((emp) => (
-              <tr key={emp.dbId} className={`group hover:bg-blue-50/50 transition-colors duration-200 ${isTerminated(emp) ? 'opacity-80 bg-slate-50/60 dark:bg-slate-900/40' : ''}`}>
-                <td className="px-6 py-3 sticky left-0 z-10 bg-card group-hover:bg-blue-50/50 transition-colors border-r border-border text-center shadow-[2px_0_5px_-2px_rgba(0,0,0,0.02)]">
+              <tr
+                key={emp.dbId}
+                onClick={() => {
+                  if (isEditorial) openInspector(emp);
+                }}
+                className={`group transition-colors duration-200 ${
+                  isEditorial ? 'cursor-pointer hover:bg-secondary/60' : 'hover:bg-blue-50/50'
+                } ${isTerminated(emp) ? 'opacity-80 bg-slate-50/60 dark:bg-slate-900/40' : ''} ${
+                  isEditorial && inspectedEmployee && inspectedEmployee.employeeCode && inspectedEmployee.employeeCode === (emp.employeeCode || emp.id)
+                    ? 'editorial-row-selected'
+                    : ''
+                }`}
+              >
+                <td
+                  onClick={(e) => e.stopPropagation()}
+                  className="px-6 py-3 sticky left-0 z-10 bg-card group-hover:bg-secondary/60 transition-colors border-r border-border text-center shadow-[2px_0_5px_-2px_rgba(0,0,0,0.02)]"
+                >
                   <div className="flex justify-center gap-2">
                     <button
                       type="button"

@@ -36,17 +36,22 @@ import {
   GraduationCap,
   UserMinus,
   Sun,
-  Moon
+  Moon,
+  Columns3,
+  LayoutGrid
 } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { authAPI, dashboardAPI, employeeAPI } from '../../services/api';
 import LicenseFooter from '../LicenseFooter';
 import AiAssistantChat from '../chat/AiAssistantChat';
+import EditorialEmployeeInspector from './EditorialEmployeeInspector';
+import { useEditorialInspector } from '../../contexts/EditorialInspectorContext';
 
 const AdminLayout = () => {
   const { t } = useTranslation();
-  const { isDark, toggleDarkMode } = useTheme();
+  const { isDark, toggleDarkMode, isEditorial, toggleLayoutMode } = useTheme();
+  const { closeInspector } = useEditorialInspector();
   const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' ? window.innerWidth < 1024 : false);
   const [isSidebarOpen, setSidebarOpen] = useState(typeof window !== 'undefined' ? window.innerWidth >= 1024 : true);
   const [isNotificationsOpen, setNotificationsOpen] = useState(false);
@@ -80,8 +85,9 @@ const AdminLayout = () => {
     mainRef.current?.scrollTo({ top: 0, left: 0, behavior: 'auto' });
     setSearchOpen(false);
     setProfileOpen(false);
+    closeInspector();
     if (isMobile) setSidebarOpen(false);
-  }, [location.pathname, isMobile]);
+  }, [location.pathname, isMobile, closeInspector]);
 
   // Collapsible menus state
   const [expandedMenus, setExpandedMenus] = useState({
@@ -276,8 +282,19 @@ const AdminLayout = () => {
 
   const userInitials = (user.name || 'A').split(' ').map(s => s[0]).join('').slice(0, 2).toUpperCase();
 
+  // Active page title for Editorial Header
+  const activePageTitle = (() => {
+    for (const g of visibleGroups) {
+      for (const it of g.items) {
+        if (location.pathname === it.path) return it.name;
+        if (it.subItems?.some(s => location.pathname === s.path)) return it.name;
+      }
+    }
+    return t('navigation.dashboard');
+  })();
+
   return (
-    <div className={`flex h-screen print:h-auto relative overflow-hidden print:overflow-visible font-sans bg-secondary print:bg-card ${isSidebarOpen ? 'sidebar-open' : 'sidebar-collapsed'}`}>
+    <div className={`flex h-screen print:h-auto relative overflow-hidden print:overflow-visible font-sans ${isEditorial ? 'editorial-canvas' : 'bg-secondary'} print:bg-card ${isSidebarOpen ? 'sidebar-open' : 'sidebar-collapsed'}`}>
 
       {/* Mobile Drawer Backdrop */}
       {isMobile && isSidebarOpen && (
@@ -287,7 +304,141 @@ const AdminLayout = () => {
         />
       )}
 
-      {/* Dual-Rail Sidebar (100% Theme-Tokenized + Mobile Responsive Drawer) */}
+      {isEditorial ? (
+        /* ═══ EDITORIAL SINGLE WARM-STONE SIDEBAR (FINALIS A) ═══ */
+        <aside
+          className={`editorial-sidebar border-r border-border flex flex-col shrink-0 print:hidden transition-all duration-300 ${
+            isMobile
+              ? `fixed inset-y-0 left-0 z-50 w-[240px] shadow-2xl ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}`
+              : `relative z-30 ${isSidebarOpen ? 'w-[236px] opacity-100' : 'w-0 opacity-0 overflow-hidden border-r-0'}`
+          }`}
+        >
+          {/* Brand Row */}
+          <div className="h-13 px-4 flex items-center justify-between border-b border-border shrink-0">
+            <Link to="/admin" className="flex items-center gap-2.5 min-w-0 group">
+              <div className="w-8 h-8 rounded-lg bg-primary text-primary-foreground font-black text-xs tracking-wider flex items-center justify-center shrink-0 transition-transform group-hover:scale-105">
+                IGA
+              </div>
+              <div className="min-w-0">
+                <div className="text-[13px] font-bold text-foreground leading-tight truncate">Smart HRIS</div>
+                <div className="text-[10px] text-foreground/50 font-medium truncate">Editorial Workspace</div>
+              </div>
+            </Link>
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(false)}
+              title={t('navigation.collapseMenu', 'Lipat panel menu')}
+              className="w-7 h-7 rounded-lg flex items-center justify-center text-foreground/50 hover:text-foreground hover:bg-card transition-colors shrink-0 cursor-pointer"
+            >
+              {isMobile ? <X className="w-4 h-4" /> : <ChevronsLeft className="w-4 h-4" />}
+            </button>
+          </div>
+
+          {/* All Menu Groups in Clean Editorial Hierarchy */}
+          <nav className="flex-1 px-3 py-3 space-y-4 overflow-y-auto custom-scrollbar">
+            {visibleGroups.map((group, gIdx) => (
+              <div key={group.title || gIdx} className="space-y-0.5">
+                <div className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-widest text-foreground/45 truncate">
+                  {group.title}
+                </div>
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const hasSubItems = item.subItems && item.subItems.length > 0;
+                  const visibleSubItems = hasSubItems
+                    ? item.subItems.filter(sub => !sub.superAdminOnly || user.role === 'SUPER_ADMIN')
+                    : [];
+                  const isExpanded = expandedMenus[item.key];
+                  const isCurrentItem = location.pathname === item.path;
+
+                  if (visibleSubItems.length > 0) {
+                    const anySubActive = visibleSubItems.some(sub =>
+                      location.pathname === sub.path &&
+                      (location.state?.tab === sub.tab || (!location.state?.tab && sub.tab === 'General'))
+                    );
+                    return (
+                      <div key={item.path + item.name} className="space-y-0.5">
+                        <button
+                          type="button"
+                          onClick={() => toggleMenu(item.key)}
+                          className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left transition-colors cursor-pointer ${
+                            anySubActive
+                              ? 'bg-primary-soft text-primary-soft-text font-semibold'
+                              : 'text-foreground/75 hover:text-foreground hover:bg-card/80'
+                          }`}
+                        >
+                          <Icon className="w-4 h-4 shrink-0 opacity-80" />
+                          <span className="flex-1 text-[12.5px] truncate">{item.name}</span>
+                          {isExpanded ? <ChevronUp className="w-3.5 h-3.5 opacity-50" /> : <ChevronDown className="w-3.5 h-3.5 opacity-50" />}
+                        </button>
+                        {isExpanded && (
+                          <div className="space-y-0.5 pl-6 pt-0.5">
+                            {visibleSubItems.map(sub => {
+                              const isActive = location.pathname === sub.path &&
+                                (location.state?.tab === sub.tab || (!location.state?.tab && sub.tab === 'General'));
+                              return (
+                                <Link
+                                  key={sub.name}
+                                  to={sub.path}
+                                  state={{ tab: sub.tab }}
+                                  className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[12px] transition-colors ${
+                                    isActive
+                                      ? 'editorial-nav-active font-semibold'
+                                      : 'text-foreground/70 hover:text-foreground hover:bg-card/80'
+                                  }`}
+                                >
+                                  <span className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-primary-foreground' : 'bg-foreground/30'}`} />
+                                  <span className="truncate">{sub.name}</span>
+                                </Link>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <Link
+                      key={item.path + item.name}
+                      to={item.path}
+                      className={`flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[12.5px] transition-all ${
+                        isCurrentItem
+                          ? 'editorial-nav-active font-semibold'
+                          : 'text-foreground/75 hover:text-foreground hover:bg-card/80 font-medium'
+                      }`}
+                    >
+                      <Icon className={`w-4 h-4 shrink-0 ${isCurrentItem ? 'text-primary-foreground' : 'text-foreground/50'}`} />
+                      <span className="truncate">{item.name}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            ))}
+          </nav>
+
+          {/* Editorial Sidebar Footer: User & Logout */}
+          <div className="p-3 border-t border-border flex items-center justify-between gap-2 shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-full bg-primary-soft text-primary-soft-text border border-primary-soft-border font-bold text-xs flex items-center justify-center shrink-0">
+                {userInitials}
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-foreground truncate">{user.name}</div>
+                <div className="text-[10px] font-semibold text-foreground/55 uppercase tracking-wider truncate">{user.role}</div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              title={t('common.logout')}
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-foreground/50 hover:text-rose-600 hover:bg-rose-500/10 transition-colors cursor-pointer shrink-0"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          </div>
+        </aside>
+      ) : (
+      /* ═══ CLASSIC DUAL-RAIL SIDEBAR ═══ */
       <aside
         className={`flex shrink-0 print:hidden shadow-sm transition-transform duration-300 ${
           isMobile
@@ -471,21 +622,27 @@ const AdminLayout = () => {
           )}
         </div>
       </aside>
+      )}
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col overflow-hidden min-w-0 print:overflow-visible">
         {/* Top Navbar */}
-        <header className="h-14 bg-card border-b border-border flex items-center justify-between px-4 lg:px-5 z-20 shrink-0 print:hidden">
-          <div className="flex items-center gap-2.5">
+        <header className={`${isEditorial ? 'h-13 bg-card' : 'h-14 bg-card'} border-b border-border flex items-center justify-between px-4 lg:px-5 z-20 shrink-0 print:hidden`}>
+          <div className="flex items-center gap-2.5 min-w-0">
             {(isMobile || !isSidebarOpen) && (
               <button
                 type="button"
                 onClick={() => setSidebarOpen(true)}
                 title={t('navigation.expandMenu', 'Buka panel menu')}
-                className="w-9 h-9 flex items-center justify-center hover:bg-secondary rounded-xl text-foreground/70 hover:text-foreground transition-all cursor-pointer"
+                className="w-9 h-9 flex items-center justify-center hover:bg-secondary rounded-xl text-foreground/70 hover:text-foreground transition-all cursor-pointer shrink-0"
               >
                 {isMobile ? <Menu className="w-5 h-5" /> : <PanelLeftOpen className="w-4 h-4" />}
               </button>
+            )}
+            {isEditorial && (
+              <div className="hidden lg:flex items-center gap-2 pr-2 mr-1 border-r border-border min-w-0">
+                <span className="text-sm font-bold text-foreground tracking-tight truncate">{activePageTitle}</span>
+              </div>
             )}
 
             <div className="relative hidden md:block">
@@ -614,7 +771,18 @@ const AdminLayout = () => {
               )}
             </div>
 
-            {/* Quick Theme Switcher (9 Themes + 1-click Light/Dark) */}
+            {/* 1-Click Layout Mode Toggle (Editorial ⇄ Klasik) */}
+            <button
+              type="button"
+              onClick={toggleLayoutMode}
+              title={isEditorial ? t('layout.switchToClassic', 'Beralih ke Layout Klasik') : t('layout.switchToEditorial', 'Beralih ke Layout Editorial')}
+              className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-border bg-card hover:bg-secondary text-foreground/80 hover:text-foreground text-xs font-semibold transition-all cursor-pointer active:scale-95"
+            >
+              {isEditorial ? <Columns3 className="w-3.5 h-3.5 text-primary" /> : <LayoutGrid className="w-3.5 h-3.5 text-primary" />}
+              <span className="hidden xl:inline">{isEditorial ? t('layout.editorial', 'Editorial') : t('layout.classic', 'Klasik')}</span>
+            </button>
+
+            {/* Quick Theme Switcher (12 Themes + Layout + Light/Dark) */}
             <ThemeSwitcher />
 
             {/* Language Selector */}
@@ -680,12 +848,15 @@ const AdminLayout = () => {
           </div>
         </header>
 
-        {/* Page Container */}
-        <main ref={mainRef} className="main-panel flex-1 overflow-y-auto px-4 lg:px-5 py-4 print:p-0 print:overflow-visible">
-          <div className="animate-in fade-in slide-in-from-bottom-4 duration-300 print:animate-none">
-            <Outlet />
-          </div>
-        </main>
+        {/* Page Container (+ 3rd Column Editorial Employee Inspector when active) */}
+        <div className="flex-1 flex overflow-hidden min-w-0 print:overflow-visible">
+          <main ref={mainRef} className={`main-panel flex-1 overflow-y-auto px-4 lg:px-6 py-4 print:p-0 print:overflow-visible ${isEditorial ? 'editorial-canvas' : ''}`}>
+            <div className="animate-in fade-in slide-in-from-bottom-4 duration-300 print:animate-none">
+              <Outlet />
+            </div>
+          </main>
+          {isEditorial && <EditorialEmployeeInspector basePath="/admin" />}
+        </div>
         <div className="print:hidden">
           <LicenseFooter />
         </div>

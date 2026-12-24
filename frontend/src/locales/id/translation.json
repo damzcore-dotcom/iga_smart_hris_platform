@@ -3499,6 +3499,10 @@
     "espressoMocha": {
       "name": "Espresso Mocha",
       "desc": "Mode gelap hangat bernuansa kopi sangrai dan karamel latte minim cahaya biru untuk kerja malam nyaman."
+    },
+    "editorialForest": {
+      "name": "Editorial Forest",
+      "desc": "Kanvas kertas putih bersih & batu hangat (warm stone) berpadu hijau hutan elegan — tema khas Layout Editorial."
     }
   },
   "portalLayout": {
@@ -4105,5 +4109,41 @@
     "title": "Halaman Tidak Ditemukan",
     "desc": "Halaman yang Anda cari tidak ada atau telah dipindahkan. Silakan kembali ke halaman utama.",
     "homeBtn": "Halaman Utama"
+  },
+  "layout": {
+    "editorial": "Editorial",
+    "classic": "Klasik",
+    "switchToClassic": "Beralih ke Layout Klasik",
+    "switchToEditorial": "Beralih ke Layout Editorial"
+  },
+  "inspector": {
+    "title": "Inspektor Karyawan",
+    "open": "Buka Inspektor Karyawan",
+    "noPin": "Belum PIN",
+    "faceEnrolled": "Wajah Aktif",
+    "facePending": "Wajah Tertunda",
+    "verification": "Metode",
+    "weeklyAttendance": "Kehadiran 7 Hari Terakhir",
+    "noRecentLogs": "Belum ada log 7 hari terakhir",
+    "leaveBalance": "Sisa Kuota Cuti",
+    "editProfile": "Edit Profil",
+    "fullLog": "Riwayat Absen"
+  },
+  "loginEditorial": {
+    "statusPill": "Biometrik · CCTV AI · Payroll",
+    "badge": "Editorial Minimalist Workspace",
+    "headline": "Kelola kehadiran, biometrik, dan penggajian dengan tenang & presisi.",
+    "description": "Satu ruang kerja terpadu untuk memantau absensi mesin fingerprint, pengenalan wajah CCTV, absen GPS karyawan, kontrak PKWT, hingga proses payroll bulanan & harian (BHL).",
+    "pillar1Title": "Mesin Finger",
+    "pillar1Value": "Sinkron 100% Utuh",
+    "pillar1Sub": "ZKTeco & Solution SDK",
+    "pillar2Title": "Wajah & GPS",
+    "pillar2Value": "AI Anti-Titip Absen",
+    "pillar2Sub": "Liveness + Geofencing",
+    "pillar3Title": "HRD & Payroll",
+    "pillar3Value": "Otomatis & Akurat",
+    "pillar3Sub": "PKWT · Lembur · BHL",
+    "signInTitle": "Masuk ke Sistem",
+    "signInSubtitle": "Gunakan akun Admin HRD, Manager, Direktur, atau NIK Karyawan."
   }
 }

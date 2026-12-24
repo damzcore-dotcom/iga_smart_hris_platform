@@ -3499,6 +3499,10 @@
     "espressoMocha": {
       "name": "에스프레소 모카",
       "desc": "블루라이트를 최소화한 따뜻한 로스팅 코코아와 캐러멜 라떼 톤의 아늑한 다크 모드입니다."
+    },
+    "editorialForest": {
+      "name": "에디토리얼 포레스트",
+      "desc": "깔끔한 화이트 캔버스와 웜 스톤, 딥 포레스트 그린이 조화된 에디토리얼 전용 테마."
     }
   },
   "portalLayout": {
@@ -4105,5 +4109,41 @@
     "title": "페이지를 찾을 수 없습니다",
     "desc": "찾으시는 페이지가 없거나 이동되었습니다. 메인 페이지로 돌아가 주세요.",
     "homeBtn": "메인 페이지"
+  },
+  "layout": {
+    "editorial": "에디토리얼",
+    "classic": "클래식",
+    "switchToClassic": "클래식 레이아웃으로 전환",
+    "switchToEditorial": "에디토리얼 레이아웃으로 전환"
+  },
+  "inspector": {
+    "title": "직원 인스펙터",
+    "open": "직원 인스펙터 열기",
+    "noPin": "PIN 없음",
+    "faceEnrolled": "얼굴 등록됨",
+    "facePending": "얼굴 미등록",
+    "verification": "인증 방식",
+    "weeklyAttendance": "최근 7일 출퇴근",
+    "noRecentLogs": "최근 7일 기록이 없습니다",
+    "leaveBalance": "잔여 연차",
+    "editProfile": "프로필 수정",
+    "fullLog": "출퇴근 기록"
+  },
+  "loginEditorial": {
+    "statusPill": "생체인식 · CCTV AI · 급여",
+    "badge": "에디토리얼 미니멀 워크스페이스",
+    "headline": "근태, 생체인식, 급여 관리를 차분하고 정밀하게.",
+    "description": "지문 단말기, CCTV 안면인식, 모바일 GPS 출퇴근, 근로계약(PKWT) 및 월급·일급(BHL) 급여를 한 곳에서 관리하세요.",
+    "pillar1Title": "지문 단말기",
+    "pillar1Value": "100% 무손실 동기화",
+    "pillar1Sub": "ZKTeco · Solution SDK",
+    "pillar2Title": "안면 & GPS",
+    "pillar2Value": "AI 대리출석 방지",
+    "pillar2Sub": "라이브니스 + 지오펜싱",
+    "pillar3Title": "인사 & 급여",
+    "pillar3Value": "자동화 · 고정밀",
+    "pillar3Sub": "계약 · 잔업 · 일용직",
+    "signInTitle": "시스템 로그인",
+    "signInSubtitle": "HR 관리자, 매니저, 임원 또는 사번(NIK) 계정으로 로그인하세요."
   }
 }

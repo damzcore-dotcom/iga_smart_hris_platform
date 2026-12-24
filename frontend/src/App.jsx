@@ -63,6 +63,7 @@ const KPIEvaluation = React.lazy(() => import('./pages/manager/KPIEvaluation'));
 import { usePermission } from './hooks/usePermission';
 import { authAPI } from './services/api';
 import { ThemeProvider } from './contexts/ThemeContext';
+import { EditorialInspectorProvider } from './contexts/EditorialInspectorContext';
 
 const queryClient = new QueryClient();
 
@@ -168,6 +169,7 @@ function App() {
   return (
     <ErrorBoundary>
       <ThemeProvider>
+        <EditorialInspectorProvider>
         <QueryClientProvider client={queryClient}>
           <Router>
             {isDemoMode && <DemoBanner expiry={demoExpiry} />}
@@ -260,6 +262,7 @@ function App() {
           </div>
         </Router>
       </QueryClientProvider>
+      </EditorialInspectorProvider>
       </ThemeProvider>
     </ErrorBoundary>
   );

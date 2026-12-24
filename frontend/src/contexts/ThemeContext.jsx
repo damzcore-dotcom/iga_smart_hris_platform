@@ -3,6 +3,15 @@ import React, { createContext, useContext, useEffect, useState, useMemo } from '
 export const THEMES = [
   // ─── LIGHT THEMES ─────────────────────────────────────────
   {
+    id: 'editorial-forest',
+    mode: 'light',
+    nameKey: 'themes.editorialForest.name',
+    descKey: 'themes.editorialForest.desc',
+    defaultName: 'Editorial Forest',
+    defaultDesc: 'Kanvas kertas putih bersih & batu hangat (warm stone) berpadu hijau hutan elegan — tema khas Layout Editorial.',
+    swatches: { bg: '#F8F7F4', card: '#FFFFFF', rail: '#1B4332', primary: '#1B4332', accent: '#2D6A4F' },
+  },
+  {
     id: 'warm',
     mode: 'light',
     nameKey: 'themes.warm.name',
@@ -107,11 +116,12 @@ export const THEMES = [
 
 export const VALID_THEME_IDS = new Set(THEMES.map((t) => t.id));
 export const DARK_THEME_IDS = new Set(THEMES.filter((t) => t.mode === 'dark').map((t) => t.id));
+export const VALID_LAYOUT_MODES = new Set(['editorial', 'classic']);
 
 const ThemeContext = createContext();
 
 const applyThemeToDom = (themeId) => {
-  const safeId = VALID_THEME_IDS.has(themeId) ? themeId : 'warm';
+  const safeId = VALID_THEME_IDS.has(themeId) ? themeId : 'editorial-forest';
   const isDark = DARK_THEME_IDS.has(safeId);
   const root = document.documentElement;
   root.setAttribute('data-theme', safeId);
@@ -119,14 +129,24 @@ const applyThemeToDom = (themeId) => {
   root.classList.toggle('dark', isDark);
 };
 
+const applyLayoutToDom = (layoutMode) => {
+  const safeLayout = VALID_LAYOUT_MODES.has(layoutMode) ? layoutMode : 'editorial';
+  document.documentElement.setAttribute('data-layout', safeLayout);
+};
+
 export const ThemeProvider = ({ children }) => {
   const [theme, setThemeState] = useState(() => {
-    const saved = localStorage.getItem('hris_theme') || 'warm';
-    return VALID_THEME_IDS.has(saved) ? saved : 'warm';
+    const saved = localStorage.getItem('hris_theme') || 'editorial-forest';
+    return VALID_THEME_IDS.has(saved) ? saved : 'editorial-forest';
+  });
+
+  const [layoutMode, setLayoutModeState] = useState(() => {
+    const saved = localStorage.getItem('hris_layout') || 'editorial';
+    return VALID_LAYOUT_MODES.has(saved) ? saved : 'editorial';
   });
 
   const setTheme = (newTheme) => {
-    const safeTheme = VALID_THEME_IDS.has(newTheme) ? newTheme : 'warm';
+    const safeTheme = VALID_THEME_IDS.has(newTheme) ? newTheme : 'editorial-forest';
     setThemeState(safeTheme);
     localStorage.setItem('hris_theme', safeTheme);
     if (DARK_THEME_IDS.has(safeTheme)) {
@@ -137,21 +157,37 @@ export const ThemeProvider = ({ children }) => {
     applyThemeToDom(safeTheme);
   };
 
+  const setLayoutMode = (newLayout) => {
+    const safeLayout = VALID_LAYOUT_MODES.has(newLayout) ? newLayout : 'editorial';
+    setLayoutModeState(safeLayout);
+    localStorage.setItem('hris_layout', safeLayout);
+    applyLayoutToDom(safeLayout);
+  };
+
+  const toggleLayoutMode = () => {
+    setLayoutMode(layoutMode === 'editorial' ? 'classic' : 'editorial');
+  };
+
   const isDark = DARK_THEME_IDS.has(theme);
+  const isEditorial = layoutMode === 'editorial';
 
   const toggleDarkMode = () => {
     if (isDark) {
-      const lastLight = localStorage.getItem('hris_last_light_theme') || 'warm';
-      setTheme(VALID_THEME_IDS.has(lastLight) && !DARK_THEME_IDS.has(lastLight) ? lastLight : 'warm');
+      const lastLight = localStorage.getItem('hris_last_light_theme') || 'editorial-forest';
+      setTheme(VALID_THEME_IDS.has(lastLight) && !DARK_THEME_IDS.has(lastLight) ? lastLight : 'editorial-forest');
     } else {
-      const lastDark = localStorage.getItem('hris_last_dark_theme') || (theme === 'royal-gold' ? 'gold-dark' : 'ember-dark');
-      setTheme(VALID_THEME_IDS.has(lastDark) && DARK_THEME_IDS.has(lastDark) ? lastDark : 'gold-dark');
+      const lastDark = localStorage.getItem('hris_last_dark_theme') || (theme === 'editorial-forest' ? 'forest-canopy' : (theme === 'royal-gold' ? 'gold-dark' : 'ember-dark'));
+      setTheme(VALID_THEME_IDS.has(lastDark) && DARK_THEME_IDS.has(lastDark) ? lastDark : 'forest-canopy');
     }
   };
 
   useEffect(() => {
     applyThemeToDom(theme);
   }, [theme]);
+
+  useEffect(() => {
+    applyLayoutToDom(layoutMode);
+  }, [layoutMode]);
 
   const currentTheme = useMemo(
     () => THEMES.find((t) => t.id === theme) || THEMES[0],
@@ -167,6 +203,10 @@ export const ThemeProvider = ({ children }) => {
         toggleDarkMode,
         themes: THEMES,
         currentTheme,
+        layoutMode,
+        setLayoutMode,
+        toggleLayoutMode,
+        isEditorial,
       }}
     >
       {children}

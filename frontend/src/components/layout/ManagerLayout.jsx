@@ -2,6 +2,9 @@ import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { LanguageSelector } from '../common/LanguageSelector';
 import { ThemeSwitcher } from '../common/ThemeSwitcher';
+import { useTheme } from '../../contexts/ThemeContext';
+import EditorialEmployeeInspector from './EditorialEmployeeInspector';
+import { useEditorialInspector } from '../../contexts/EditorialInspectorContext';
 import { 
   LayoutDashboard, 
   CalendarCheck, 
@@ -16,7 +19,9 @@ import {
   FileText,
   GraduationCap,
   UserMinus,
-  CheckCircle2
+  CheckCircle2,
+  Columns3,
+  LayoutGrid
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -27,6 +32,8 @@ import AiAssistantChat from '../chat/AiAssistantChat';
 
 const ManagerLayout = () => {
   const { t } = useTranslation();
+  const { isEditorial, toggleLayoutMode } = useTheme();
+  const { closeInspector } = useEditorialInspector();
   const [isSidebarOpen, setSidebarOpen] = useState(window.innerWidth > 1024);
   const [isNotificationsOpen, setNotificationsOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 1024);
@@ -45,8 +52,9 @@ const ManagerLayout = () => {
   }, []);
 
   useEffect(() => {
+    closeInspector();
     if (isMobile) setSidebarOpen(false);
-  }, [location.pathname, isMobile]);
+  }, [location.pathname, isMobile, closeInspector]);
 
   const menuItems = [
     { name: t('navigation.dashboard'), path: '/manager', icon: LayoutDashboard },
@@ -82,12 +90,12 @@ const ManagerLayout = () => {
   };
 
   return (
-    <div className="flex h-screen print:h-auto relative overflow-hidden print:overflow-visible font-sans bg-secondary print:bg-card">
+    <div className={`flex h-screen print:h-auto relative overflow-hidden print:overflow-visible font-sans ${isEditorial ? 'editorial-canvas' : 'bg-secondary'} print:bg-card`}>
 
       {/* Mobile Backdrop */}
       {isMobile && isSidebarOpen && (
         <div 
-          className="fixed inset-0 bg-black/20 backdrop-blur-sm z-40 animate-in fade-in duration-300"
+          className="fixed inset-0 bg-black/25 backdrop-blur-xs z-40 animate-in fade-in duration-300"
           onClick={() => setSidebarOpen(false)}
         />
       )}
@@ -95,14 +103,32 @@ const ManagerLayout = () => {
       {/* Sidebar */}
       <aside 
         className={`
-          fixed inset-y-0 left-0 z-50 transition-all duration-500 flex flex-col bg-card border-r border-border shadow-lg
-          lg:relative lg:translate-x-0 lg:shadow-none print:hidden
-          ${isSidebarOpen ? 'translate-x-0 w-72' : '-translate-x-full w-0 lg:w-20 lg:translate-x-0'}
+          fixed inset-y-0 left-0 z-50 transition-all duration-300 flex flex-col border-r border-border print:hidden
+          lg:relative lg:translate-x-0 lg:shadow-none
+          ${isEditorial ? 'editorial-sidebar shadow-xl' : 'bg-card shadow-lg'}
+          ${isSidebarOpen ? (isEditorial ? 'translate-x-0 w-[236px]' : 'translate-x-0 w-72') : (isEditorial ? '-translate-x-full w-0 lg:w-0 lg:overflow-hidden lg:border-r-0' : '-translate-x-full w-0 lg:w-20 lg:translate-x-0')}
         `}
       >
         {/* Brand */}
-        <div className="p-6 flex items-center justify-center border-b border-border min-h-[88px]">
-          {isSidebarOpen ? (
+        <div className={`${isEditorial ? 'h-13 px-4 justify-between' : 'p-6 justify-center min-h-[88px]'} flex items-center border-b border-border shrink-0`}>
+          {isEditorial ? (
+            <>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-primary text-primary-foreground font-black text-xs flex items-center justify-center shrink-0">IGA</div>
+                <div className="min-w-0">
+                  <div className="text-[13px] font-bold text-foreground truncate">Smart HRIS</div>
+                  <div className="text-[10px] text-foreground/50 font-medium truncate">{t('portalLayout.managerHub')}</div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(false)}
+                className="w-7 h-7 rounded-lg flex items-center justify-center text-foreground/50 hover:text-foreground hover:bg-card cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </>
+          ) : isSidebarOpen ? (
             <div className="flex flex-col items-center animate-in fade-in slide-in-from-left-2 duration-700 w-full px-4 pt-1 group relative">
               <div className="w-full max-w-[180px] flex justify-center transition-transform duration-500 group-hover:scale-105">
                 <AppLogo className="w-full h-auto object-contain drop-shadow-sm text-foreground" />
@@ -117,7 +143,12 @@ const ManagerLayout = () => {
         </div>
 
         {/* Nav */}
-        <nav className="flex-1 px-3 space-y-1 mt-4 overflow-y-auto">
+        <nav className={`flex-1 px-3 overflow-y-auto ${isEditorial ? 'py-3 space-y-0.5' : 'space-y-1 mt-4'}`}>
+          {isEditorial && (
+            <div className="px-2.5 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-foreground/45">
+              {t('portalLayout.managerHub')}
+            </div>
+          )}
           {menuItems.map((item) => {
             const Icon = item.icon;
             const isActive = location.pathname === item.path;
@@ -126,18 +157,22 @@ const ManagerLayout = () => {
               <Link
                 key={item.name}
                 to={item.path}
-                className={`flex items-center gap-3 px-4 py-3.5 rounded-xl transition-all duration-200 group relative ${
-                  isActive 
-                    ? 'bg-primary-soft text-primary-soft-text font-semibold' 
-                    : 'text-foreground/70 hover:text-foreground hover:bg-secondary'
+                className={`flex items-center gap-3 transition-all duration-200 group relative ${
+                  isEditorial
+                    ? `px-2.5 py-2 rounded-lg text-[12.5px] ${isActive ? 'editorial-nav-active font-semibold' : 'text-foreground/75 hover:text-foreground hover:bg-card/80 font-medium'}`
+                    : `px-4 py-3.5 rounded-xl ${isActive ? 'bg-primary-soft text-primary-soft-text font-semibold' : 'text-foreground/70 hover:text-foreground hover:bg-secondary'}`
                 }`}
               >
-                {isActive && (
+                {!isEditorial && isActive && (
                    <div className="absolute left-0 w-1 h-6 bg-primary rounded-r-full" />
                 )}
-                <Icon className={`w-5 h-5 shrink-0 transition-all duration-200 ${isActive ? 'text-primary' : 'group-hover:scale-105 group-hover:text-foreground'}`} />
+                <Icon className={`${isEditorial ? 'w-4 h-4' : 'w-5 h-5'} shrink-0 transition-all duration-200 ${
+                  isEditorial
+                    ? (isActive ? 'text-primary-foreground' : 'text-foreground/50')
+                    : (isActive ? 'text-primary' : 'group-hover:scale-105 group-hover:text-foreground')
+                }`} />
                 {(isSidebarOpen || (isMobile && isSidebarOpen)) && (
-                  <span className={`text-sm ${!isSidebarOpen && 'lg:hidden'}`}>{item.name}</span>
+                  <span className={`${isEditorial ? 'text-[12.5px] truncate' : 'text-sm'} ${!isSidebarOpen && 'lg:hidden'}`}>{item.name}</span>
                 )}
               </Link>
             );
@@ -235,7 +270,16 @@ const ManagerLayout = () => {
               )}
             </div>
 
-            {/* Theme & Language */}
+            {/* Layout Toggle, Theme & Language */}
+            <button
+              type="button"
+              onClick={toggleLayoutMode}
+              title={isEditorial ? t('layout.switchToClassic', 'Beralih ke Layout Klasik') : t('layout.switchToEditorial', 'Beralih ke Layout Editorial')}
+              className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-border bg-card hover:bg-secondary text-foreground/80 hover:text-foreground text-xs font-semibold transition-all cursor-pointer"
+            >
+              {isEditorial ? <Columns3 className="w-3.5 h-3.5 text-primary" /> : <LayoutGrid className="w-3.5 h-3.5 text-primary" />}
+              <span className="hidden xl:inline">{isEditorial ? t('layout.editorial', 'Editorial') : t('layout.classic', 'Klasik')}</span>
+            </button>
             <ThemeSwitcher compact />
             <LanguageSelector />
 
@@ -249,11 +293,14 @@ const ManagerLayout = () => {
         </header>
 
         {/* Page Container */}
-        <main className="main-panel flex-1 overflow-y-auto p-4 md:p-6 print:p-0 print:overflow-visible">
-          <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 pb-6 print:pb-0 print:animate-none">
-            <Outlet />
-          </div>
-        </main>
+        <div className="flex-1 flex overflow-hidden min-w-0 print:overflow-visible">
+          <main className={`main-panel flex-1 overflow-y-auto p-4 md:p-6 print:p-0 print:overflow-visible ${isEditorial ? 'editorial-canvas' : ''}`}>
+            <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 pb-6 print:pb-0 print:animate-none">
+              <Outlet />
+            </div>
+          </main>
+          {isEditorial && <EditorialEmployeeInspector basePath="/manager" isReadOnly />}
+        </div>
         <div className="print:hidden">
           <LicenseFooter />
         </div>

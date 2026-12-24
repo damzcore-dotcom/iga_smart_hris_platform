@@ -2,10 +2,66 @@
 @custom-variant dark (&:where(.dark, .dark *, [data-mode="dark"], [data-mode="dark"] *));
 
 /* ═══════════════════════════════════════════════════════════════
-   LIGHT THEMES (5)
+   LIGHT THEMES (6)
    ═══════════════════════════════════════════════════════════════ */
 
-:root, [data-theme="warm"] {
+:root, [data-theme="editorial-forest"] {
+  color-scheme: light;
+  /* Editorial Forest — Warm Stone + Pure Paper + Deep Forest Green (Finalis A) */
+  --sys-primary: #1B4332;
+  --sys-primary-hover: #143326;
+  --sys-primary-light: #D8EAE0;
+  --sys-primary-soft: #ECF3EF;
+  --sys-primary-soft-text: #1B4332;
+  --sys-primary-soft-border: #C7DFD2;
+  --sys-primary-foreground: #FFFFFF;
+
+  --sys-bg: #F8F7F4;
+  --sys-card: #FFFFFF;
+  --sys-surface-muted: #F1EFE9;
+  --sys-text: #18181B;
+  --sys-text-muted: #63636B;
+  --sys-border: #E7E5DF;
+
+  /* Sidebar Tokens */
+  --sys-rail-bg: #1B4332;
+  --sys-rail-text: #B7D4C5;
+  --sys-rail-active-bg: #2D6A4F;
+  --sys-rail-active-text: #FFFFFF;
+  --sys-subrail-bg: #F8F7F4;
+
+  /* Geometry & Hairline Shadows */
+  --sys-radius-base: 0.5rem;
+  --sys-radius-lg: 0.75rem;
+  --sys-radius-xl: 0.875rem;
+  --sys-radius-2xl: 1rem;
+  --sys-radius-3xl: 1.25rem;
+  --sys-shadow-sm: 0 1px 2px 0 rgb(24 24 27 / 0.03);
+  --sys-shadow-md: 0 2px 6px -1px rgb(24 24 27 / 0.05), 0 1px 2px -1px rgb(24 24 27 / 0.03);
+  --sys-shadow-lg: 0 8px 16px -4px rgb(24 24 27 / 0.06), 0 2px 6px -2px rgb(24 24 27 / 0.03);
+  --sys-shadow-xl: 0 16px 28px -6px rgb(24 24 27 / 0.08), 0 6px 12px -4px rgb(24 24 27 / 0.04);
+
+  --sys-main-bg: transparent;
+  --sys-main-radius: 0px;
+  --sys-main-margin: 0px;
+  --sys-main-shadow: none;
+  --sys-sidebar-width: 240px;
+
+  /* Deep Forest Green Ramp */
+  --color-b-50: #ECF3EF;
+  --color-b-100: #D8EAE0;
+  --color-b-200: #B7D4C5;
+  --color-b-300: #8ABBA2;
+  --color-b-400: #529B78;
+  --color-b-500: #2D6A4F;
+  --color-b-600: #1B4332;
+  --color-b-700: #143326;
+  --color-b-800: #0F261C;
+  --color-b-900: #0A1B14;
+  --color-b-950: #06100C;
+}
+
+[data-theme="warm"] {
   color-scheme: light;
   /* IGA Terracotta (Default) */
   --sys-primary: #C0532B;
@@ -1112,7 +1168,7 @@
   scrollbar-color: rgba(100, 116, 139, 0.42) rgba(148, 163, 184, 0.12);
 }
 
-/* Floating Save Bar — synchronized accurately with Dual-Rail (w-14 + w-48 = 15.5rem) */
+/* Floating Save Bar — synchronized accurately with Dual-Rail (Classic) & Single Sidebar (Editorial) */
 .floating-save-bar {
   transition: left 0.3s ease-in-out;
 }
@@ -1122,10 +1178,70 @@
 .sidebar-collapsed .floating-save-bar {
   left: 3.5rem !important;
 }
+[data-layout="editorial"] .sidebar-open .floating-save-bar {
+  left: 14.75rem !important;
+}
+[data-layout="editorial"] .sidebar-collapsed .floating-save-bar {
+  left: 0 !important;
+}
 @media (max-width: 1023.98px) {
   .floating-save-bar {
     left: 0 !important;
   }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   EDITORIAL MINIMALIST SPLIT-VIEW (OPSI A) DESIGN SYSTEM
+   Harmonizes cleanly with ALL 12 Light & Dark Themes
+   ═══════════════════════════════════════════════════════════════ */
+[data-layout="editorial"] .editorial-sidebar {
+  background-color: var(--sys-bg);
+  border-color: var(--sys-border);
+}
+
+[data-layout="editorial"] .editorial-canvas {
+  background-color: var(--sys-card);
+}
+
+[data-layout="editorial"] .editorial-inspector {
+  background-color: color-mix(in srgb, var(--sys-bg) 55%, var(--sys-card) 45%);
+  border-color: var(--sys-border);
+}
+
+[data-layout="editorial"] .editorial-nav-active {
+  background-color: var(--sys-primary);
+  color: var(--sys-primary-foreground);
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.08);
+}
+
+[data-layout="editorial"] .editorial-row-selected {
+  background-color: var(--sys-primary-soft);
+  box-shadow: inset 3px 0 0 var(--sys-primary);
+}
+
+/* Refined flatter hairline elevation across cards & panels in Editorial Mode */
+[data-layout="editorial"] .card,
+[data-layout="editorial"] .dark-card {
+  box-shadow: none;
+  border-color: var(--sys-border);
+  border-radius: 0.875rem;
+}
+[data-layout="editorial"] .card:hover,
+[data-layout="editorial"] .dark-card:hover {
+  box-shadow: var(--sys-shadow-sm);
+}
+[data-layout="editorial"] main .shadow-sm {
+  box-shadow: var(--sys-shadow-sm);
+}
+[data-layout="editorial"] main .shadow-md,
+[data-layout="editorial"] main .shadow-lg {
+  box-shadow: var(--sys-shadow-md);
+}
+[data-layout="editorial"] main .rounded-3xl {
+  border-radius: 1rem;
+}
+[data-layout="editorial"] main .rounded-2xl {
+  border-radius: 0.875rem;
 }
 
 /* Blink Animation for Early Departure status */

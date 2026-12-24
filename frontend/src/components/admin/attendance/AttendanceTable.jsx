@@ -5,10 +5,12 @@ import {
   Calendar, Clock, Edit2, Camera, Smartphone, Key, Fingerprint, 
   ShieldCheck, ArrowRight, ArrowUpDown, ArrowUp, ArrowDown, 
   ChevronLeft, ChevronRight, Loader2, AlertTriangle, XCircle,
-  Copy, Check
+  Copy, Check, PanelRightOpen
 } from 'lucide-react';
 import { getStatusColor } from '../../../utils/statusUtils';
 import StatusBadge from '../../common/StatusBadge';
+import { useTheme } from '../../../contexts/ThemeContext';
+import { useEditorialInspector } from '../../../contexts/EditorialInspectorContext';
 
 const translateStatus = (status, lang) => {
   const isIndo = lang.startsWith('id');
@@ -118,6 +120,8 @@ const AttendanceTable = ({
 }) => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const { isEditorial } = useTheme();
+  const { inspectedEmployee, openInspector } = useEditorialInspector();
 
   const [copiedNik, setCopiedNik] = useState(null);
   const [selectedRowIds, setSelectedRowIds] = useState(new Set());
@@ -344,7 +348,16 @@ const AttendanceTable = ({
                   filteredData.map((row) => (
                     <tr
                       key={row.id}
-                      className="group transition-all duration-300 hover:bg-blue-50/50"
+                      onClick={() => {
+                        if (isEditorial) openInspector(row);
+                      }}
+                      className={`group transition-all duration-200 ${
+                        isEditorial ? 'cursor-pointer hover:bg-secondary/60' : 'hover:bg-blue-50/50'
+                      } ${
+                        isEditorial && inspectedEmployee && inspectedEmployee.employeeCode && inspectedEmployee.employeeCode === row.employeeCode
+                          ? 'editorial-row-selected'
+                          : ''
+                      }`}
                     >
                       <td className="px-4 py-4 text-center w-10" onClick={(e) => e.stopPropagation()}>
                         <input 
@@ -356,9 +369,11 @@ const AttendanceTable = ({
                       </td>
                       <td 
                         className="px-6 py-4 cursor-pointer group/name"
-                        onClick={() => {
+                        onClick={(e) => {
+                          e.stopPropagation();
                           // Filter pakai NIK (unik & persis) agar tidak salah-cocok nama yang jadi sub-string nama lain
                           setAppliedFilters(prev => ({ ...prev, search: row.employeeCode || row.name, page: 1 }));
+                          if (isEditorial) openInspector(row);
                         }}
                       >
                         <div className="flex flex-col">
@@ -377,6 +392,19 @@ const AttendanceTable = ({
                                 ) : (
                                   <Copy className="w-3 h-3" />
                                 )}
+                              </button>
+                            )}
+                            {isEditorial && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openInspector(row);
+                                }}
+                                className="p-0.5 rounded hover:bg-primary-soft text-foreground/40 hover:text-primary transition-colors cursor-pointer"
+                                title={t('inspector.open', 'Buka Inspektor Karyawan')}
+                              >
+                                <PanelRightOpen className="w-3 h-3" />
                               </button>
                             )}
                             <span className="text-[8px] text-foreground/40 font-black">•</span>

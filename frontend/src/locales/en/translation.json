@@ -3499,6 +3499,10 @@
     "espressoMocha": {
       "name": "Espresso Mocha",
       "desc": "Warm cozy café-lounge dark mode with roasted cocoa and caramel-latte tones designed for low blue-light comfort."
+    },
+    "editorialForest": {
+      "name": "Editorial Forest",
+      "desc": "Crisp pure paper canvas & warm stone paired with deep forest green — the signature Editorial Layout palette."
     }
   },
   "portalLayout": {
@@ -4105,5 +4109,41 @@
     "title": "Page Not Found",
     "desc": "The page you are looking for does not exist or has been moved. Please return to the home page.",
     "homeBtn": "Go to Home"
+  },
+  "layout": {
+    "editorial": "Editorial",
+    "classic": "Classic",
+    "switchToClassic": "Switch to Classic Layout",
+    "switchToEditorial": "Switch to Editorial Layout"
+  },
+  "inspector": {
+    "title": "Employee Inspector",
+    "open": "Open Employee Inspector",
+    "noPin": "No PIN",
+    "faceEnrolled": "Face Active",
+    "facePending": "Face Pending",
+    "verification": "Method",
+    "weeklyAttendance": "Last 7 Days Attendance",
+    "noRecentLogs": "No logs in the last 7 days",
+    "leaveBalance": "Leave Balance",
+    "editProfile": "Edit Profile",
+    "fullLog": "Attendance Log"
+  },
+  "loginEditorial": {
+    "statusPill": "Biometrics · CCTV AI · Payroll",
+    "badge": "Editorial Minimalist Workspace",
+    "headline": "Manage attendance, biometrics, and payroll with clarity and precision.",
+    "description": "One unified workspace for fingerprint terminals, CCTV face recognition, mobile GPS check-ins, PKWT contracts, and monthly or daily (BHL) payroll.",
+    "pillar1Title": "Fingerprints",
+    "pillar1Value": "100% Complete Sync",
+    "pillar1Sub": "ZKTeco & Solution SDK",
+    "pillar2Title": "Face & GPS",
+    "pillar2Value": "Anti-Spoof AI Check",
+    "pillar2Sub": "Liveness + Geofencing",
+    "pillar3Title": "HR & Payroll",
+    "pillar3Value": "Automated & Accurate",
+    "pillar3Sub": "PKWT · Overtime · BHL",
+    "signInTitle": "Sign In",
+    "signInSubtitle": "Use your HR Admin, Manager, Director, or Employee NIK account."
   }
 }

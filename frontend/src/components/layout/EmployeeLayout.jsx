@@ -3,6 +3,7 @@ import { Outlet, Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { LanguageSelector } from '../common/LanguageSelector';
 import { ThemeSwitcher } from '../common/ThemeSwitcher';
+import { useTheme } from '../../contexts/ThemeContext';
 import { 
   Home, 
   History, 
@@ -20,6 +21,7 @@ import { resolveAttendanceAction, getEffectiveShiftEnd, parseClockToday } from '
 
 const EmployeeLayout = () => {
   const { t } = useTranslation();
+  const { isEditorial } = useTheme();
   const location = useLocation();
 
   const { data: userData, isLoading: userLoading } = useQuery({
@@ -163,27 +165,33 @@ const EmployeeLayout = () => {
   }
 
   return (
-    <div className="flex flex-col h-screen print:h-auto relative overflow-hidden print:overflow-visible font-sans bg-secondary print:bg-card">
+    <div className={`flex flex-col h-screen print:h-auto relative overflow-hidden print:overflow-visible font-sans ${isEditorial ? 'editorial-sidebar' : 'bg-secondary'} print:bg-card`}>
 
       {/* Top Bar */}
       {!isScanPage && (
-        <header className="h-16 bg-card border-b border-border flex items-center justify-between px-4 sm:px-6 shrink-0 z-50 shadow-sm print:hidden">
+        <header className={`${isEditorial ? 'h-14 bg-card/95 backdrop-blur-md' : 'h-16 bg-card shadow-sm'} border-b border-border flex items-center justify-between px-4 sm:px-6 shrink-0 z-50 print:hidden`}>
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-24 sm:w-32 h-10 flex items-center justify-start shrink-0">
-              <AppLogo className="w-full h-auto max-h-full object-contain object-left" />
-            </div>
+            {isEditorial ? (
+              <div className="w-8 h-8 rounded-lg bg-primary text-primary-foreground font-black text-xs flex items-center justify-center shrink-0">
+                IGA
+              </div>
+            ) : (
+              <div className="w-24 sm:w-32 h-10 flex items-center justify-start shrink-0">
+                <AppLogo className="w-full h-auto max-h-full object-contain object-left" />
+              </div>
+            )}
             <div className="flex flex-col min-w-0">
               <span className="text-[10px] text-foreground/50 font-semibold uppercase tracking-wider">{t('common.welcome')}</span>
-              <span className="font-semibold text-foreground tracking-tight text-sm truncate">{employee.name || t('common.employees')}</span>
+              <span className="font-bold text-foreground tracking-tight text-sm truncate">{employee.name || t('common.employees')}</span>
             </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <ThemeSwitcher compact />
             <LanguageSelector />
-            <Link to="/employee/notifications" className="w-10 h-10 flex items-center justify-center rounded-xl hover:bg-secondary text-foreground/60 relative transition-all">
-              <Bell className="w-5 h-5" />
+            <Link to="/employee/notifications" className="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-secondary text-foreground/60 relative transition-all">
+              <Bell className="w-4.5 h-4.5" />
               {unreadCount > 0 && (
-                <span className="absolute top-2 right-2 w-2.5 h-2.5 bg-rose-500 rounded-full border-2 border-card shadow-sm animate-pulse"></span>
+                <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-rose-500 rounded-full border-2 border-card animate-pulse"></span>
               )}
             </Link>
           </div>
@@ -192,7 +200,7 @@ const EmployeeLayout = () => {
       )}
 
       {/* Content */}
-      <main className={`flex-1 overflow-y-auto ${isScanPage ? 'pb-0 pt-0' : 'pb-28 pt-2'} print:p-0 print:overflow-visible`}>
+      <main className={`flex-1 overflow-y-auto ${isScanPage ? 'pb-0 pt-0' : (isEditorial ? 'pb-24 pt-3' : 'pb-28 pt-2')} print:p-0 print:overflow-visible`}>
         <div className={`mx-auto min-h-full ${isScanPage ? 'w-full' : 'max-w-md px-4'} print:p-0 print:max-w-none`}>
           <Outlet />
           {!isScanPage && (
@@ -205,7 +213,10 @@ const EmployeeLayout = () => {
 
       {/* Bottom Nav */}
       {!isScanPage && (
-        <nav className="fixed bottom-6 left-4 right-4 h-20 bg-card border border-border flex items-center justify-around px-2 z-50 rounded-3xl shadow-xl print:hidden">
+        <nav className={isEditorial
+          ? 'fixed bottom-0 inset-x-0 h-16 bg-card/95 backdrop-blur-md border-t border-border flex items-center justify-around px-2 z-50 print:hidden max-w-md mx-auto sm:rounded-t-2xl sm:border-x'
+          : 'fixed bottom-6 left-4 right-4 h-20 bg-card border border-border flex items-center justify-around px-2 z-50 rounded-3xl shadow-xl print:hidden'
+        }>
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = location.pathname === item.path;
@@ -223,9 +234,12 @@ const EmployeeLayout = () => {
                         : scanAction.state === 'closed' ? t('portalLayout.scanDisabled.closed')
                         : t('portalLayout.scanDisabled.default')
                     }
-                    className="relative -top-10 w-16 h-16 bg-foreground/20 rounded-2xl flex items-center justify-center shadow-xl text-foreground/50 cursor-not-allowed ring-4 ring-secondary"
+                    className={isEditorial
+                      ? 'relative -top-3 w-12 h-12 bg-foreground/20 rounded-2xl flex items-center justify-center text-foreground/50 cursor-not-allowed ring-4 ring-card'
+                      : 'relative -top-10 w-16 h-16 bg-foreground/20 rounded-2xl flex items-center justify-center shadow-xl text-foreground/50 cursor-not-allowed ring-4 ring-secondary'
+                    }
                   >
-                    <Icon className="w-8 h-8" />
+                    <Icon className={isEditorial ? 'w-6 h-6' : 'w-8 h-8'} />
                   </div>
                 );
               }
@@ -233,13 +247,16 @@ const EmployeeLayout = () => {
                 <Link
                   key={item.name}
                   to={scanTo}
-                  className={`relative -top-10 w-16 h-16 rounded-2xl flex items-center justify-center shadow-xl text-white transition-all active:scale-95 group ring-4 ring-secondary ${
+                  className={`${isEditorial
+                    ? 'relative -top-3 w-12 h-12 rounded-2xl shadow-md ring-4 ring-card'
+                    : 'relative -top-10 w-16 h-16 rounded-2xl shadow-xl ring-4 ring-secondary'
+                  } flex items-center justify-center text-white transition-all active:scale-95 group ${
                     scanAction.mode === 'check-out'
-                      ? 'bg-orange-600 hover:bg-orange-700 shadow-orange-600/40'
-                      : 'bg-primary hover:bg-primary/90 shadow-primary/40'
+                      ? 'bg-orange-600 hover:bg-orange-700 shadow-orange-600/30'
+                      : 'bg-primary hover:bg-primary-dark shadow-primary/30'
                   }`}
                 >
-                  <Icon className="w-8 h-8" />
+                  <Icon className={isEditorial ? 'w-6 h-6' : 'w-8 h-8'} />
                 </Link>
               );
             }
@@ -248,17 +265,17 @@ const EmployeeLayout = () => {
               <Link 
                 key={item.name} 
                 to={item.path}
-                className={`flex flex-col items-center justify-center gap-1.5 w-16 h-full transition-all duration-300 relative ${
+                className={`flex flex-col items-center justify-center ${isEditorial ? 'gap-0.5 w-14 h-full' : 'gap-1.5 w-16 h-full'} transition-all duration-200 relative ${
                   isActive ? 'text-primary' : 'text-foreground/55 hover:text-foreground/85'
                 }`}
               >
-                <div className={`p-2 rounded-xl transition-all duration-300 ${isActive ? 'bg-primary-soft' : ''}`}>
-                  <Icon className={`w-5 h-5`} />
+                <div className={`${isEditorial ? 'p-1.5 rounded-lg' : 'p-2 rounded-xl'} transition-all duration-200 ${isActive ? 'bg-primary-soft' : ''}`}>
+                  <Icon className={isEditorial ? 'w-4.5 h-4.5' : 'w-5 h-5'} />
                 </div>
-                <span className={`text-[10px] font-bold uppercase tracking-widest transition-all duration-300 ${isActive ? 'opacity-100' : 'opacity-60'}`}>
+                <span className={`${isEditorial ? 'text-[9px] font-semibold tracking-wide' : 'text-[10px] font-bold uppercase tracking-widest'} transition-all duration-200 ${isActive ? 'opacity-100' : 'opacity-65'}`}>
                   {item.name}
                 </span>
-                {isActive && (
+                {!isEditorial && isActive && (
                   <div className="absolute bottom-2 w-1.5 h-1.5 bg-primary rounded-full animate-in zoom-in duration-300"></div>
                 )}
               </Link>

@@ -1,11 +1,11 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Sun, Moon, Palette, Check, Sparkles } from 'lucide-react';
+import { Sun, Moon, Palette, Check, Sparkles, Columns3, LayoutGrid } from 'lucide-react';
 import { useTheme } from '../../contexts/ThemeContext';
 
 export const ThemeSwitcher = ({ dropUp = false, compact = false }) => {
   const { t } = useTranslation();
-  const { theme, setTheme, isDark, toggleDarkMode, themes, currentTheme } = useTheme();
+  const { theme, setTheme, isDark, toggleDarkMode, themes, currentTheme, layoutMode, setLayoutMode } = useTheme();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
 
@@ -124,6 +124,27 @@ export const ThemeSwitcher = ({ dropUp = false, compact = false }) => {
               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary-soft text-primary-soft-text border border-primary-soft-border">
                 {themes.length} {t('themes.presets', 'Tema')}
               </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-card border border-border">
+              <button
+                type="button"
+                onClick={() => setLayoutMode('editorial')}
+                className={`py-1.5 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  layoutMode === 'editorial' ? 'bg-primary text-white shadow-xs' : 'text-foreground/70 hover:text-foreground'
+                }`}
+              >
+                <Columns3 className="w-3.5 h-3.5" /> {t('layout.editorial', 'Editorial')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setLayoutMode('classic')}
+                className={`py-1.5 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  layoutMode === 'classic' ? 'bg-primary text-white shadow-xs' : 'text-foreground/70 hover:text-foreground'
+                }`}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" /> {t('layout.classic', 'Klasik')}
+              </button>
             </div>
 
             <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-card border border-border">
