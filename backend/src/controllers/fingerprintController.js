@@ -113,7 +113,7 @@ const getDeviceDetail = async (req, res) => {
         const zk = await zkHelper.createConnection(device.ipAddress, device.port);
         try {
           deviceInfo = await zkHelper.getDeviceInfo(zk);
-          const usersResult = await zk.getUsers();
+          const usersResult = await zkHelper.getUsersReliable(zk);
           machineUsers = usersResult?.data || [];
         } finally {
           await zkHelper.safeDisconnect(zk);
@@ -242,7 +242,7 @@ const pushUsersToDevice = async (req, res) => {
       const zk = await zkHelper.createConnection(device.ipAddress, device.port);
       try {
         // Get existing users to determine next available UID
-        const existingUsers = await zk.getUsers();
+        const existingUsers = await zkHelper.getUsersReliable(zk);
         const existingUids = new Set((existingUsers?.data || []).map(u => u.uid));
         
         let nextUid = 1;
@@ -352,7 +352,7 @@ const pullTemplatesFromDevice = async (req, res) => {
     await deviceSync.withDeviceLock(device.ipAddress, async () => {
       const zk = await zkHelper.createConnection(device.ipAddress, device.port);
       try {
-        const usersResult = await zk.getUsers();
+        const usersResult = await zkHelper.getUsersReliable(zk);
         machineUsers = usersResult?.data || [];
         
         templates = await zkHelper.readAllTemplates(zk);
@@ -610,7 +610,7 @@ const linkUserToEmployee = async (req, res) => {
     await deviceSync.withDeviceLock(device.ipAddress, async () => {
       const zk = await zkHelper.createConnection(device.ipAddress, device.port);
       try {
-        const usersResult = await zk.getUsers();
+        const usersResult = await zkHelper.getUsersReliable(zk);
         const machineUsers = usersResult?.data || [];
         mUser = machineUsers.find(mu => mu.uid === parseInt(uid));
         if (!mUser) return;
@@ -829,7 +829,7 @@ const updateMachineUser = async (req, res) => {
     await deviceSync.withDeviceLock(device.ipAddress, async () => {
       const zk = await zkHelper.createConnection(device.ipAddress, device.port);
       try {
-        const usersResult = await zk.getUsers();
+        const usersResult = await zkHelper.getUsersReliable(zk);
         const machineUsers = usersResult?.data || [];
         targetMachineUser = machineUsers.find(mu => mu.uid === targetUid);
         if (!targetMachineUser) {
@@ -976,7 +976,7 @@ const startDeviceEnrollment = async (req, res) => {
           pinStr = deviceUser.acNo;
         } else {
           // Find if user already exists on device under fingerPrintId or employeeCode
-          const existingUsers = await zk.getUsers();
+          const existingUsers = await zkHelper.getUsersReliable(zk);
           pinStr = (employee.fingerPrintId || '').trim();
           if (!pinStr || pinStr.length > 9) {
             const codeCandidate = (employee.employeeCode || '').trim();
@@ -1137,7 +1137,7 @@ const repairDeviceLinks = async (req, res) => {
     await deviceSync.withDeviceLock(device.ipAddress, async () => {
       const zk = await zkHelper.createConnection(device.ipAddress, device.port);
       try {
-        const usersResult = await zk.getUsers();
+        const usersResult = await zkHelper.getUsersReliable(zk);
         machineUsers = usersResult?.data || [];
       } finally {
         await zkHelper.safeDisconnect(zk);

@@ -5,6 +5,7 @@ const { recordAuditLog } = require('./auditLogController');
 
 const { handleControllerError } = require('../middleware/validate');
 const deviceSync = require('../utils/deviceSync');
+const zkHelper = require('../utils/zkHelper');
 // Short-lived cache for attendance sync preview data
 const attendanceSyncCache = new Map();
 const CACHE_TIMEOUT = 15 * 60 * 1000; // 15 minutes
@@ -498,11 +499,11 @@ const syncUsers = async (req, res) => {
     await deviceSync.withDeviceLock(device.ipAddress, async () => {
       zkInstance = new ZKLib(device.ipAddress, device.port, 180000, 90000);
       await zkInstance.createSocket();
-      users = await zkInstance.getUsers();
+      users = await zkHelper.getUsersReliable(zkInstance);
       
-      // Fetch attendance logs to filter out old, inactive users who haven't fingerprinted in > 60 days
+      // Fetch attendance logs reliably to filter out old, inactive users who haven't fingerprinted in > 60 days
       try {
-        logs = await zkInstance.getAttendances();
+        logs = await zkHelper.getAttendancesReliable(zkInstance);
       } catch (err) {
         console.warn('[Sync Users] Failed to fetch attendances to filter inactive users:', err.message);
       }
@@ -716,14 +717,14 @@ const syncAttendance = async (req, res) => {
     console.log(`[Sync] Connecting to device at ${device.ipAddress}:${device.port} with retry logic...`);
     setSyncProgress(devId, 3, 'connecting', 'Menghubungkan ke mesin...');
 
-    // Fetch logs with retry — picks the best result from multiple attempts
-    const { logs, bestCount, allAttemptCounts, deviceReportedCount, truncated } = await fetchAttendancesWithRetry(
+    // Fetch logs with sequential TCP chunk reader + completeness retry
+    const { logs, bestCount, allAttemptCounts, deviceReportedCount, truncated, protocol } = await fetchAttendancesWithRetry(
       device.ipAddress, device.port, 5,
       (frac, attempt, max) => setSyncProgress(devId, 5 + frac * 60, 'fetching', `Mengunduh log (percobaan ${attempt}/${max})`)
     );
     const truncationWarning = truncated
-      ? ` ⚠️ PERINGATAN: hanya ${bestCount} dari ${deviceReportedCount} record di mesin yang berhasil ditarik — kemungkinan terpotong, coba tarik ulang.`
-      : '';
+      ? ` ⚠️ PERINGATAN: hanya ${bestCount}${deviceReportedCount != null ? ` dari ${deviceReportedCount}` : ''} record di mesin yang berhasil ditarik — kemungkinan terpotong, coba tarik ulang.`
+      : (deviceReportedCount != null ? ` (100% utuh: ${bestCount}/${deviceReportedCount} log)` : '');
 
     console.log(`[Sync] Best fetch result: ${bestCount} logs from ${allAttemptCounts.length} attempt(s).`);
     setSyncProgress(devId, 70, 'processing', 'Memproses & memasangkan data...');
@@ -900,7 +901,8 @@ const syncAttendance = async (req, res) => {
           } : null,
           fetchAttempts: allAttemptCounts,
           deviceReportedCount,
-          truncated
+          truncated,
+          protocol
         }
       });
     }

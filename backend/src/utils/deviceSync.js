@@ -46,13 +46,17 @@ async function withDeviceLock(deviceKey, fn) {
 }
 
 /**
- * Helper bersama: Tarik log absensi dari mesin ZKTeco dengan retry & deteksi paket UDP terpotong.
+ * Helper bersama: Tarik log absensi dari mesin ZKTeco/Solution secara utuh & andal.
+ * Menggunakan pembaca TCP chunk sekuensial (zkHelper.getAttendancesReliable) agar
+ * buffer mesin tidak meluap dan chunk ekor (log terbaru) tidak terpotong seperti bug node-zklib.
  * Dipakai oleh Tarik Absensi Manual, Auto-Sync Cron, dan Hapus Log Mesin.
  */
 async function fetchAttendancesWithRetry(ipAddress, port, maxRetries = 5, onProgress = null) {
   return withDeviceLock(ipAddress, async () => {
+    const zkHelper = require('./zkHelper');
     let bestResult = null;
     let bestCount = 0;
+    let bestProtocol = null;
     const allAttemptCounts = [];
     let deviceReportedCount = null;
 
@@ -68,7 +72,7 @@ async function fetchAttendancesWithRetry(ipAddress, port, maxRetries = 5, onProg
         zk = new ZKLib(ipAddress, port, 180000, 90000);
         await zk.createSocket();
 
-        if (calibrate) {
+        if (calibrate && attempt === 1) {
           try {
             await zk.setTime(new Date());
           } catch (err) {
@@ -83,21 +87,60 @@ async function fetchAttendancesWithRetry(ipAddress, port, maxRetries = 5, onProg
           }
         } catch (_) { /* sebagian firmware tak mendukung getInfo */ }
 
-        const logs = await zk.getAttendances((received, total) => {
-          if (onProgress && total) onProgress(received / total, attempt, maxRetries);
-        });
-        const count = logs?.data?.length || 0;
-        allAttemptCounts.push(count);
+        let logs;
+        const progressCb = (received, total) => {
+          if (onProgress && total) onProgress(Math.min(1, received / total), attempt, maxRetries);
+        };
 
-        if (count > bestCount) {
-          bestCount = count;
-          bestResult = logs;
+        // Prioritaskan pembaca TCP chunk sekuensial (anti-terpotong); fallback ke node-zklib hanya jika protokol tidak didukung
+        try {
+          logs = await zkHelper.getAttendancesReliable(zk, progressCb);
+        } catch (seqErr) {
+          console.warn(`[Sync] Sequential TCP reader failed on attempt ${attempt} (${seqErr.message}); falling back to default zk.getAttendances()`);
+          const fallback = await zk.getAttendances(progressCb);
+          logs = {
+            data: fallback?.data || [],
+            err: fallback?.err || null,
+            complete: !fallback?.err,
+            protocol: `${zk.connectionType || 'unknown'}-fallback`
+          };
         }
 
-        await zk.disconnect();
+        const count = logs?.data?.length || 0;
+        const hasErr = Boolean(logs?.err);
+        allAttemptCounts.push(count);
 
-        if (attempt >= 2 && count > 0 && count === bestCount) {
+        console.log(
+          `[Sync] Attempt ${attempt}/${maxRetries} (${ipAddress}) [${logs?.protocol || 'unknown'}]: ` +
+          `${count}${deviceReportedCount != null ? `/${deviceReportedCount}` : ''} logs` +
+          `${hasErr ? ` (ERR: ${logs.err.message || logs.err})` : ' (OK)'}`
+        );
+
+        // Simpan hasil terbaik (jumlah terbanyak, atau sama tapi tanpa error)
+        if (count > bestCount || (count === bestCount && !hasErr && bestResult?.err)) {
+          bestCount = count;
+          bestResult = logs;
+          bestProtocol = logs?.protocol || null;
+        }
+
+        try { await zk.disconnect(); } catch (_) {}
+
+        // Hentikan segera jika 100% lengkap sesuai laporan mesin (tidak buang waktu retry!)
+        if (deviceReportedCount != null && count >= deviceReportedCount && !hasErr) {
           break;
+        }
+        // Jika mesin memang kosong (0 log) dan tidak ada error
+        if (deviceReportedCount === 0 && count === 0 && !hasErr) {
+          break;
+        }
+        // Jika firmware tidak mendukung getInfo(), berhenti setelah 2 percobaan sukses identik tanpa error
+        if (deviceReportedCount == null && attempt >= 2 && count > 0 && count === bestCount && !hasErr) {
+          break;
+        }
+
+        // Jika masih terpotong (< deviceReportedCount), beri jeda singkat agar RAM mesin pulih sebelum retry
+        if (attempt < maxRetries) {
+          await new Promise(resolve => setTimeout(resolve, 1200 * attempt));
         }
       } catch (err) {
         allAttemptCounts.push(0);
@@ -105,13 +148,13 @@ async function fetchAttendancesWithRetry(ipAddress, port, maxRetries = 5, onProg
         try { if (zk) await zk.disconnect(); } catch (_) {}
 
         if (attempt < maxRetries) {
-          await new Promise(resolve => setTimeout(resolve, 1000 * attempt));
+          await new Promise(resolve => setTimeout(resolve, 1200 * attempt));
         }
       }
     }
 
-    const truncated = deviceReportedCount != null && bestCount < deviceReportedCount;
-    return { logs: bestResult, bestCount, allAttemptCounts, deviceReportedCount, truncated };
+    const truncated = (deviceReportedCount != null && bestCount < deviceReportedCount) || Boolean(bestResult?.err);
+    return { logs: bestResult, bestCount, allAttemptCounts, deviceReportedCount, truncated, protocol: bestProtocol };
   });
 }
 // Asia/Jakarta = UTC+7 tetap (tanpa DST). node-zklib mengembalikan recordTime sebagai
@@ -735,7 +778,7 @@ async function syncEmployeeFingerIdToDevices(employee, oldFingerId, newFingerId,
       let zk = null;
       try {
         zk = await zkHelper.createConnection(device.ipAddress, device.port, 10000);
-        const usersResp = await zk.getUsers();
+        const usersResp = await (zkHelper.getUsersReliable ? zkHelper.getUsersReliable(zk) : zk.getUsers());
         const machineUsers = usersResp?.data || [];
 
         // Cari user lama di mesin berdasarkan DeviceUser.uid atau PIN lama
