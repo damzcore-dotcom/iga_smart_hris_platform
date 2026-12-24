@@ -3617,8 +3617,12 @@
       "description": "예정 출근 시간 초과"
     },
     "TIDAK_LENGKAP": {
-      "label": "미완료",
-      "filterLabel": "불완전 (퇴근 누락)",
+      "label": "불완전",
+      "forgotCheckIn": "출근 미체크",
+      "forgotCheckOut": "퇴근 미체크",
+      "forgotCheckInDesc": "퇴근 지문만 기록됨 (출근 지문 누락)",
+      "forgotCheckOutDesc": "출근 지문만 기록됨 (퇴근 지문 누락)",
+      "filterLabel": "불완전 (출퇴근 미체크)",
       "description": "출근 또는 퇴근 기록 누락"
     },
     "ALPA": {

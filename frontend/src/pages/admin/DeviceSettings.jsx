@@ -1178,7 +1178,7 @@ const DeviceSettings = () => {
                         </td>
                         <td className="px-6 py-4">
                           <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${getStatusColor(record.status)}`}>
-                            {getStatusLabel(record.status)}
+                            {getStatusLabel(record)}
                           </span>
                         </td>
                       </tr>

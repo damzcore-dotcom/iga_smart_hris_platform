@@ -148,6 +148,8 @@ const STATUS_LABELS = {
     [STATUS_CATEGORY.HADIR]: 'Hadir',
     [STATUS_CATEGORY.TERLAMBAT]: 'Terlambat',
     [STATUS_CATEGORY.TIDAK_LENGKAP]: 'Tidak Lengkap',
+    LUPA_MASUK: 'Lupa Finger Masuk',
+    LUPA_KELUAR: 'Lupa Finger Keluar',
     [STATUS_CATEGORY.ALPA]: 'Alpa',
     [STATUS_CATEGORY.SAKIT]: 'Sakit',
     [STATUS_CATEGORY.IZIN]: 'Izin',
@@ -162,6 +164,8 @@ const STATUS_LABELS = {
     [STATUS_CATEGORY.HADIR]: 'Present',
     [STATUS_CATEGORY.TERLAMBAT]: 'Late',
     [STATUS_CATEGORY.TIDAK_LENGKAP]: 'Incomplete',
+    LUPA_MASUK: 'Missed Check-In',
+    LUPA_KELUAR: 'Missed Check-Out',
     [STATUS_CATEGORY.ALPA]: 'Absent',
     [STATUS_CATEGORY.SAKIT]: 'Sick',
     [STATUS_CATEGORY.IZIN]: 'Permit',
@@ -176,6 +180,8 @@ const STATUS_LABELS = {
     [STATUS_CATEGORY.HADIR]: '출석',
     [STATUS_CATEGORY.TERLAMBAT]: '지각',
     [STATUS_CATEGORY.TIDAK_LENGKAP]: '불완전',
+    LUPA_MASUK: '출근 미체크',
+    LUPA_KELUAR: '퇴근 미체크',
     [STATUS_CATEGORY.ALPA]: '결근',
     [STATUS_CATEGORY.SAKIT]: '병가',
     [STATUS_CATEGORY.IZIN]: '외출',
@@ -190,6 +196,8 @@ const STATUS_LABELS = {
     [STATUS_CATEGORY.HADIR]: '出勤',
     [STATUS_CATEGORY.TERLAMBAT]: '迟到',
     [STATUS_CATEGORY.TIDAK_LENGKAP]: '不完整',
+    LUPA_MASUK: '漏打上班卡',
+    LUPA_KELUAR: '漏打下班卡',
     [STATUS_CATEGORY.ALPA]: '缺勤',
     [STATUS_CATEGORY.SAKIT]: '病假',
     [STATUS_CATEGORY.IZIN]: '事假',
@@ -380,6 +388,22 @@ const META_STRINGS = {
   },
 };
 
+const hasValidExportTime = (val) => {
+  if (!val) return false;
+  const s = String(val).trim();
+  return Boolean(s) && s !== '-' && s !== '—' && s !== '--:--' && s !== '-- : --' && s !== '--:--:--';
+};
+
+const formatExportStatusLabel = (rawCat, row, statuses) => {
+  if (rawCat === STATUS_CATEGORY.TIDAK_LENGKAP && row && typeof row === 'object') {
+    const hasIn = hasValidExportTime(row.checkIn);
+    const hasOut = hasValidExportTime(row.checkOut);
+    if (!hasIn && hasOut && statuses.LUPA_MASUK) return statuses.LUPA_MASUK;
+    if (hasIn && !hasOut && statuses.LUPA_KELUAR) return statuses.LUPA_KELUAR;
+  }
+  return statuses[rawCat] || rawCat;
+};
+
 const getExportI18n = (lang = 'id') => {
   const code = normalizeLang(lang);
   return {
@@ -394,4 +418,5 @@ const getExportI18n = (lang = 'id') => {
 module.exports = {
   normalizeLang,
   getExportI18n,
+  formatExportStatusLabel,
 };

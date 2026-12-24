@@ -26,7 +26,7 @@ const AttendanceFilters = ({ onApply, isLoading, currentSearch, initialFilters }
     { value: 'HADIR', label: t('attendanceStatuses.HADIR.label', 'Hadir') },
     { value: 'TERLAMBAT', label: t('attendanceStatuses.TERLAMBAT.label', 'Terlambat') },
     { value: 'ALPA', label: t('attendanceStatuses.ALPA.filterLabel', 'Alpa / Tidak Hadir') },
-    { value: 'TIDAK_LENGKAP', label: t('attendanceStatuses.TIDAK_LENGKAP.filterLabel', 'Tidak Lengkap (Lupa Pulang)') },
+    { value: 'TIDAK_LENGKAP', label: t('attendanceStatuses.TIDAK_LENGKAP.filterLabel', 'Tidak Lengkap (Lupa Finger Masuk/Keluar)') },
     { value: 'SAKIT', label: t('attendanceStatuses.SAKIT.label', 'Sakit') },
     { value: 'IZIN', label: t('attendanceStatuses.IZIN.label', 'Izin') },
     { value: 'CUTI', label: t('attendanceStatuses.CUTI.label', 'Cuti') },

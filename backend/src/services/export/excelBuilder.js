@@ -3,7 +3,7 @@ const archiver = require('archiver');
 const stream = require('stream');
 const { STATUS_CATEGORY } = require('../../utils/attendanceStatus');
 const { getJakartaTodayString } = require('../../utils/timezoneHelper');
-const { getExportI18n } = require('./exportI18n');
+const { getExportI18n, formatExportStatusLabel } = require('./exportI18n');
 
 /**
  * Status color tokens matching U.2 & Design System
@@ -229,7 +229,7 @@ const populateDataSheet = (ws, rows, columns, options = {}) => {
       if (col.key === 'statusCategory' && cell.value) {
         const rawCat = cell.value;
         const color = STATUS_COLORS[rawCat];
-        cell.value = i18n.statuses[rawCat] || rawCat;
+        cell.value = formatExportStatusLabel(rawCat, item, i18n.statuses);
         if (color) {
           cell.font = { bold: true, size: 9, color: { argb: color.fg } };
           cell.fill = {

@@ -149,12 +149,44 @@ export function normalizeStatus(status) {
 }
 
 /**
+ * Check whether a checkIn / checkOut value represents a real scan time (not empty / placeholder).
+ */
+export function hasValidScanTime(val) {
+  if (!val) return false;
+  if (val instanceof Date) return !Number.isNaN(val.getTime());
+  const s = String(val).trim();
+  if (!s) return false;
+  return s !== '-' && s !== '—' && s !== '--:--' && s !== '-- : --' && s !== '--:--:--';
+}
+
+/**
+ * Distinguish missing check-in vs missing check-out for TIDAK_LENGKAP / MANGKIR records.
+ * @param {object|null} row
+ * @returns {'FORGOT_IN'|'FORGOT_OUT'|'INCOMPLETE'}
+ */
+export function getIncompleteSubtype(row) {
+  if (!row || typeof row !== 'object') return 'INCOMPLETE';
+  const hasIn = hasValidScanTime(row.checkIn);
+  const hasOut = hasValidScanTime(row.checkOut);
+  if (!hasIn && hasOut) return 'FORGOT_IN';
+  if (hasIn && !hasOut) return 'FORGOT_OUT';
+  return 'INCOMPLETE';
+}
+
+/**
  * Get Indonesian display label for a statusCategory or legacy status.
+ * When passed an attendance record object with TIDAK_LENGKAP, distinguishes
+ * "Lupa Finger Masuk" (only checkOut) vs "Lupa Finger Keluar" (only checkIn).
  * @param {string|object} input
  * @returns {string}
  */
 export function getStatusLabel(input) {
   const cat = normalizeStatusCategory(input);
+  if (cat === STATUS_CATEGORY.TIDAK_LENGKAP && input && typeof input === 'object') {
+    const subtype = getIncompleteSubtype(input);
+    if (subtype === 'FORGOT_IN') return 'Lupa Finger Masuk';
+    if (subtype === 'FORGOT_OUT') return 'Lupa Finger Keluar';
+  }
   return STATUS_LABELS[cat] || cat;
 }
 

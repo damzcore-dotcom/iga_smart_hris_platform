@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { authAPI, attendanceAPI, correctionAPI, leaveAPI } from '../../services/api';
-import { getStatusLabel, getStatusColor, normalizeStatus, isPresent, isAbsent } from '../../utils/statusUtils';
+import { getStatusLabel, getStatusColor, normalizeStatus, isPresent, isAbsent, getIncompleteSubtype } from '../../utils/statusUtils';
 
 const History = () => {
   const { t, i18n } = useTranslation();
@@ -53,7 +53,7 @@ const History = () => {
     reason: ''
   });
 
-  const getStatusTranslation = (status) => {
+  const getStatusTranslation = (status, row = null) => {
     const raw = String(status || '').trim().toUpperCase();
     if (raw === 'EARLY_DEPARTURE' || raw === 'PULANG CEPAT') {
       return t('employee.historyPage.earlyDeparture', 'Pulang Cepat');
@@ -63,7 +63,12 @@ const History = () => {
       case 'HADIR': return t('dashboard.charts.present', 'Hadir');
       case 'TERLAMBAT': return t('dashboard.charts.late', 'Terlambat');
       case 'ALPA': return t('employees.stats.absent', 'Alpa');
-      case 'TIDAK_LENGKAP': return t('employee.historyPage.mangkir', 'Tidak Lengkap');
+      case 'TIDAK_LENGKAP': {
+        const sub = getIncompleteSubtype(row);
+        if (sub === 'FORGOT_IN') return t('attendanceStatuses.TIDAK_LENGKAP.forgotCheckIn', 'Lupa Finger Masuk');
+        if (sub === 'FORGOT_OUT') return t('attendanceStatuses.TIDAK_LENGKAP.forgotCheckOut', 'Lupa Finger Keluar');
+        return t('employee.historyPage.mangkir', 'Tidak Lengkap');
+      }
       case 'SAKIT': return t('employee.leavePage.typeSick', 'Sakit');
       case 'IZIN': return t('employee.leavePage.typePermit', 'Izin');
       case 'CUTI': return t('employee.leavePage.typeLeave', 'Cuti');
@@ -281,7 +286,7 @@ const History = () => {
                       ['SAKIT', 'IZIN', 'CUTI'].includes(normalizeStatus(item.status)) ? 'text-sky-600' :
                       'text-foreground/50'
                     }`}>
-                      {getStatusTranslation(item.status)}
+                      {getStatusTranslation(item.status, item)}
                       {normalizeStatus(item.status) === 'TERLAMBAT' && item.lateMinutes > 0 && ` (${item.lateMinutes}m)`}
                     </span>
                     <div className="flex items-center gap-1.5">

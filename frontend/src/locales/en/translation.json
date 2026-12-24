@@ -3618,7 +3618,11 @@
     },
     "TIDAK_LENGKAP": {
       "label": "Incomplete",
-      "filterLabel": "Incomplete (Missing Scan)",
+      "forgotCheckIn": "Missed Check-In",
+      "forgotCheckOut": "Missed Check-Out",
+      "forgotCheckInDesc": "Only check-out scan recorded (missing check-in)",
+      "forgotCheckOutDesc": "Only check-in scan recorded (missing check-out)",
+      "filterLabel": "Incomplete (Missed Check-In/Out)",
       "description": "Incomplete scan (missing check-in or check-out)"
     },
     "ALPA": {

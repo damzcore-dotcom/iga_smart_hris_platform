@@ -3617,8 +3617,12 @@
       "description": "Hadir melebihi jam masuk jadwal"
     },
     "TIDAK_LENGKAP": {
-      "label": "Lupa Pulang",
-      "filterLabel": "Tidak Lengkap (Lupa Pulang)",
+      "label": "Tidak Lengkap",
+      "forgotCheckIn": "Lupa Finger Masuk",
+      "forgotCheckOut": "Lupa Finger Keluar",
+      "forgotCheckInDesc": "Hanya tercatat finger keluar (tidak ada finger masuk)",
+      "forgotCheckOutDesc": "Hanya tercatat finger masuk (tidak ada finger keluar)",
+      "filterLabel": "Tidak Lengkap (Lupa Finger Masuk/Keluar)",
       "description": "Scan tidak lengkap (masuk tanpa pulang atau sebaliknya)"
     },
     "ALPA": {

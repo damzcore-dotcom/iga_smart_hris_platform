@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { STATUS_CATEGORY, normalizeStatusCategory } from '../../utils/statusUtils';
+import { STATUS_CATEGORY, normalizeStatusCategory, getIncompleteSubtype } from '../../utils/statusUtils';
 
 /**
  * Standard StatusBadge based on U.2 design tokens
@@ -26,7 +26,7 @@ const STATUS_CONFIG = {
   },
   [STATUS_CATEGORY.TIDAK_LENGKAP]: {
     code: 'TM',
-    label: 'Lupa Pulang',
+    label: 'Tidak Lengkap',
     textColor: 'text-orange-700 dark:text-orange-300',
     bgColor: 'bg-orange-50 dark:bg-orange-950/50',
     borderColor: 'border-orange-200 dark:border-orange-800',
@@ -129,12 +129,23 @@ const StatusBadge = ({ row, status, statusCategory, size = 'md', className = '' 
     description: ''
   };
 
-  const translatedLabel = STATUS_CONFIG[category]
+  let translatedLabel = STATUS_CONFIG[category]
     ? t(`attendanceStatuses.${category}.label`, config.label)
     : config.label;
-  const translatedDesc = STATUS_CONFIG[category]
-    ? t(`attendanceStatuses.${category}.desc`, config.description)
+  let translatedDesc = STATUS_CONFIG[category]
+    ? t(`attendanceStatuses.${category}.description`, config.description)
     : config.description;
+
+  if (category === STATUS_CATEGORY.TIDAK_LENGKAP && row) {
+    const subtype = getIncompleteSubtype(row);
+    if (subtype === 'FORGOT_IN') {
+      translatedLabel = t('attendanceStatuses.TIDAK_LENGKAP.forgotCheckIn', 'Lupa Finger Masuk');
+      translatedDesc = t('attendanceStatuses.TIDAK_LENGKAP.forgotCheckInDesc', 'Hanya tercatat finger keluar (tidak ada finger masuk)');
+    } else if (subtype === 'FORGOT_OUT') {
+      translatedLabel = t('attendanceStatuses.TIDAK_LENGKAP.forgotCheckOut', 'Lupa Finger Keluar');
+      translatedDesc = t('attendanceStatuses.TIDAK_LENGKAP.forgotCheckOutDesc', 'Hanya tercatat finger masuk (tidak ada finger keluar)');
+    }
+  }
 
   const isSmall = size === 'sm';
 

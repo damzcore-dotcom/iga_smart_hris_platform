@@ -3617,8 +3617,12 @@
       "description": "超过规定上班时间"
     },
     "TIDAK_LENGKAP": {
-      "label": "打卡不完整",
-      "filterLabel": "不完整（漏打卡）",
+      "label": "不完整",
+      "forgotCheckIn": "漏打上班卡",
+      "forgotCheckOut": "漏打下班卡",
+      "forgotCheckInDesc": "仅记录下班打卡（缺少上班打卡）",
+      "forgotCheckOutDesc": "仅记录上班打卡（缺少下班打卡）",
+      "filterLabel": "不完整（漏打上班/下班卡）",
       "description": "打卡不完整（缺上班或下班打卡）"
     },
     "ALPA": {

@@ -24,12 +24,24 @@ const STATUS_MAP = {
   'EARLY_DEPARTURE': 'Early Departure'
 };
 
-const translateStatus = (status, lang) => {
+const translateStatus = (status, lang, row = null) => {
   const isIndo = lang.startsWith('id');
   const isKo = lang.startsWith('ko');
   const isZh = lang.startsWith('zh');
   
   const normalized = (status || '').toUpperCase();
+
+  if (row && (normalized === 'MANGKIR' || normalized === 'MISSING' || normalized === 'TIDAK_LENGKAP')) {
+    const valid = (v) => Boolean(v) && !['-', '—', '--:--', '-- : --', '--:--:--'].includes(String(v).trim());
+    const hasIn = valid(row.checkIn);
+    const hasOut = valid(row.checkOut);
+    if (!hasIn && hasOut) {
+      return isIndo ? 'Lupa Finger Masuk' : isKo ? '출근 미체크' : isZh ? '漏打上班卡' : 'Missed Check-In';
+    }
+    if (hasIn && !hasOut) {
+      return isIndo ? 'Lupa Finger Keluar' : isKo ? '퇴근 미체크' : isZh ? '漏打下班卡' : 'Missed Check-Out';
+    }
+  }
   
   const map = {
     'PRESENT': isIndo ? 'Hadir' : isKo ? '출석' : isZh ? '出勤' : 'Present',
@@ -419,7 +431,7 @@ const DirectorAttendance = () => {
           rawMethod = '-';
         }
 
-        const transStatus = translateStatus(r.status, lang);
+        const transStatus = translateStatus(r.status, lang, r);
         const transMethod = translateMethod(rawMethod, lang);
 
         return {
@@ -895,7 +907,7 @@ const DirectorAttendance = () => {
                       </td>
                       <td className="px-6 py-2 md:sticky right-0 z-20 bg-card group-hover:bg-blue-50/50 transition-colors border-l border-border text-center shadow-[-2px_0_5px_-2px_rgba(0,0,0,0.02)]">
                         <span className={`inline-flex items-center gap-1.5 px-3 py-0.5 rounded-lg text-[10px] font-black border uppercase tracking-wider ${cfg.color}`}>
-                          {translateStatus(r.status, i18n.language)}
+                          {translateStatus(r.status, i18n.language, r)}
                         </span>
                       </td>
                     </tr>

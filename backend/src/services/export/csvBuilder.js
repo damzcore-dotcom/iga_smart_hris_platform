@@ -1,5 +1,5 @@
 const { COLUMN_DEFS } = require('./excelBuilder');
-const { getExportI18n } = require('./exportI18n');
+const { getExportI18n, formatExportStatusLabel } = require('./exportI18n');
 
 /**
  * Escape CSV field value
@@ -66,7 +66,7 @@ const buildCsvStream = (rows = [], columns = [], period = null, lang = 'id') => 
     const rowValues = activeCols.map(col => {
       let val = row[col.key];
       if (col.key === 'statusCategory' && val) {
-        val = statuses[val] || val;
+        val = formatExportStatusLabel(val, row, statuses);
       } else if (col.key === 'rate') {
         if (typeof val === 'number') val = `${(val * 100).toFixed(1)}%`;
         else if (val && typeof val === 'object' && val.percentage !== undefined) val = `${val.percentage}%`;
