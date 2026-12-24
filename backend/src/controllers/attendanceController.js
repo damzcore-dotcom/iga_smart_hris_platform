@@ -1825,16 +1825,36 @@ const importFromExcel = async (req, res) => {
     let imported = 0;
     const errors = [];
 
-    // Pre-fetch all employees
+    // Pre-fetch all employees (urut pencocokan aman: NIK → PIN/fingerPrintId → Nama persis yang UNIK)
     const allEmployees = await prisma.employee.findMany({
-      select: { id: true, employeeCode: true, name: true, shift: true },
+      select: { id: true, employeeCode: true, fingerPrintId: true, idNumber: true, name: true, status: true, shift: true },
     });
     const empByCode = {};
-    const empByName = {};
+    const empByFp = {};
+    const nameGroups = new Map();
+    const preferEmp = (cur, cand) => {
+      if (!cur) return cand;
+      const ca = cur.status === 'ACTIVE', na = cand.status === 'ACTIVE';
+      if (ca !== na) return ca ? cur : cand;
+      return cur.id <= cand.id ? cur : cand;
+    };
     allEmployees.forEach(e => {
-      empByCode[e.employeeCode.toString().trim()] = e;
-      empByName[e.name.toLowerCase().trim()] = e;
+      if (e.employeeCode) empByCode[e.employeeCode.toString().trim()] = preferEmp(empByCode[e.employeeCode.toString().trim()], e);
+      if (e.idNumber) empByCode[e.idNumber.toString().trim()] = preferEmp(empByCode[e.idNumber.toString().trim()], e);
+      if (e.fingerPrintId) empByFp[e.fingerPrintId.toString().trim()] = preferEmp(empByFp[e.fingerPrintId.toString().trim()], e);
+      const nk = e.name.toLowerCase().trim();
+      if (!nameGroups.has(nk)) nameGroups.set(nk, []);
+      nameGroups.get(nk).push(e);
     });
+    // Fallback nama HANYA diizinkan bila nama benar-benar unik (tidak kembar antar karyawan aktif)
+    const empByUniqueName = {};
+    for (const [nk, list] of nameGroups.entries()) {
+      const activeList = list.filter(e => e.status !== 'TERMINATED');
+      const pool = activeList.length > 0 ? activeList : list;
+      if (pool.length === 1) {
+        empByUniqueName[nk] = pool[0];
+      }
+    }
 
     // Fetch global settings and overrides for Excel import
     const settingsList = await prisma.settings.findMany();
@@ -1867,8 +1887,9 @@ const importFromExcel = async (req, res) => {
     for (const row of dataRows) {
       if (!row || row.length < 3) continue;
       const rawStatus = (row[colMap.status] || row[3] || '').toString().trim().toLowerCase();
-      const rawId = (row[colMap.idNumber] || row[4] || '').toString().trim();
-      const rawName = (row[colMap.name] || row[1] || '').toString().trim();
+      const rawId = (colMap.idNumber !== -1 ? row[colMap.idNumber] : (row[4] || '')).toString().trim();
+      const rawNo = (colMap.no !== -1 ? row[colMap.no] : '').toString().trim();
+      const rawName = (colMap.name !== -1 ? row[colMap.name] : (row[1] || '')).toString().trim();
       
       let rawDateTime = row[colMap.dateTime] !== undefined ? row[colMap.dateTime] : row[2];
       const rawSeparateTime = colMap.time !== -1 ? row[colMap.time] : undefined;
@@ -1955,9 +1976,12 @@ const importFromExcel = async (req, res) => {
       const d = wp.day;
       const hours = wp.hour;
 
-      let emp = empByCode[rawId] || empByName[rawName.toLowerCase()];
+      let emp = (rawId && empByCode[rawId])
+        || (rawNo && empByFp[rawNo])
+        || (rawId && empByFp[rawId])
+        || (rawName && empByUniqueName[rawName.toLowerCase()]);
       if (!emp) {
-        const identifier = rawId ? `${rawName} (NIK: ${rawId})` : rawName;
+        const identifier = rawId ? `${rawName} (NIK: ${rawId})` : (rawNo ? `${rawName} (PIN: ${rawNo})` : rawName);
         if (identifier.trim()) unmatchedNames.add(identifier);
         continue;
       }

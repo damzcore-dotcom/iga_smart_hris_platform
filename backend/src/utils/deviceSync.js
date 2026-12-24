@@ -265,23 +265,42 @@ function buildEmployeeIndex(employees) {
   const empByCode = {};
   const empById = {};
   const fpCandidates = {}; // fingerPrintId -> [karyawan]
+  // PASS 1 — fingerPrintId di data karyawan adalah sumber kebenaran UTAMA untuk PIN mesin.
   for (const e of employees) {
     empById[e.id] = e;
     if (e.fingerPrintId) {
       const k = String(e.fingerPrintId).trim();
+      if (!k) continue;
       (fpCandidates[k] = fpCandidates[k] || []).push(e);
       empByFingerPrint[k] = _preferEmployee(empByFingerPrint[k], e);
     }
-    if (Array.isArray(e.deviceUsers)) {
-      for (const du of e.deviceUsers) {
-        if (du && du.acNo) {
-          const k = String(du.acNo).trim();
-          if (k) {
-            empByFingerPrint[k] = _preferEmployee(empByFingerPrint[k], e);
-          }
+  }
+  // PASS 2 — DeviceUser.acNo hanya sebagai ALIAS tambahan, dan TIDAK BOLEH merebut PIN yang sudah
+  // dimiliki karyawan lain lewat fingerPrintId. Tanpa aturan ini, baris DeviceUser lama/basi
+  // (mis. PIN 15683 dulu ter-link ke "Dede Nurmansyah") bisa membajak seluruh scan milik
+  // pemilik PIN sebenarnya ("Dede Nurwansah") karena _preferEmployee memilih id terkecil.
+  const staleDeviceLinks = [];
+  for (const e of employees) {
+    if (!Array.isArray(e.deviceUsers)) continue;
+    for (const du of e.deviceUsers) {
+      const k = du && du.acNo ? String(du.acNo).trim() : '';
+      if (!k) continue;
+      if (fpCandidates[k]) {
+        if (!fpCandidates[k].some(x => x.id === e.id)) {
+          const owner = empByFingerPrint[k];
+          staleDeviceLinks.push({
+            acNo: k,
+            deviceId: du.deviceId ?? null,
+            staleEmployee: { id: e.id, name: e.name, employeeCode: e.employeeCode },
+            owner: owner ? { id: owner.id, name: owner.name, employeeCode: owner.employeeCode } : null,
+          });
         }
+        continue; // PIN sudah dimiliki lewat fingerPrintId → abaikan alias DeviceUser
       }
+      empByFingerPrint[k] = _preferEmployee(empByFingerPrint[k], e);
     }
+  }
+  for (const e of employees) {
     if (e.employeeCode) {
       const k = String(e.employeeCode).trim();
       empByCode[k] = _preferEmployee(empByCode[k], e);
@@ -303,7 +322,11 @@ function buildEmployeeIndex(employees) {
       chosenId: empByFingerPrint[fingerPrintId]?.id ?? null,
       employees: arr.map(e => ({ id: e.id, name: e.name, status: e.status, employeeCode: e.employeeCode })),
     }));
-  return { empByFingerPrint, empByCode, empById, duplicateFingerPrints };
+  if (staleDeviceLinks.length > 0) {
+    console.warn(`[DeviceSync] ${staleDeviceLinks.length} link DeviceUser basi diabaikan (PIN sudah milik karyawan lain via Finger ID). Contoh: ` +
+      staleDeviceLinks.slice(0, 5).map(s => `PIN ${s.acNo}: ${s.staleEmployee.name} → pemilik ${s.owner?.name}`).join(', '));
+  }
+  return { empByFingerPrint, empByCode, empById, duplicateFingerPrints, staleDeviceLinks };
 }
 
 // Peta override shift roster: `${employeeId}_YYYY-MM-DD` -> shift
@@ -514,7 +537,8 @@ function buildAttendanceRecords({ logs, index, overrideMap, calendarMap = null, 
       duplicateFingerPrints.slice(0, 5).map(d => `PIN ${d.fingerPrintId}→id ${d.chosenId} (dari ${d.employees.length})`).join(', '));
   }
 
-  return { records, diagnostics: { totalLogs, logsInRange, logsMatched, unmatchedPins, duplicateFingerPrints } };
+  const staleDeviceLinks = index.staleDeviceLinks || [];
+  return { records, diagnostics: { totalLogs, logsInRange, logsMatched, unmatchedPins, duplicateFingerPrints, staleDeviceLinks } };
 }
 
 // Record yang TIDAK boleh ditimpa sync mesin: koreksi manual HRD atau status cuti/izin/sakit.

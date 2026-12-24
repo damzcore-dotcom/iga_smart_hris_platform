@@ -17,6 +17,7 @@ const DeviceSettings = () => {
   const [syncProgress, setSyncProgress] = useState(null);
   const [previewData, setPreviewData] = useState(null);
   const [previewDiagnostics, setPreviewDiagnostics] = useState(null);
+  const [previewSearch, setPreviewSearch] = useState('');
   const [activeDeviceId, setActiveDeviceId] = useState(null);
   const [syncToken, setSyncToken] = useState(null);
   const [syncPersonnelResult, setSyncPersonnelResult] = useState(null);
@@ -383,6 +384,7 @@ const DeviceSettings = () => {
 
       setPreviewData(data.data);
       setPreviewDiagnostics(data.diagnostics || null);
+      setPreviewSearch('');
       setSyncToken(data.syncToken); // <-- Store sync token
       setActiveDeviceId(id);
     } catch (err) {
@@ -1106,6 +1108,37 @@ const DeviceSettings = () => {
                   )}
                 </div>
               )}
+              {previewDiagnostics && previewDiagnostics.staleDeviceLinksCount > 0 && (
+                <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 text-xs text-blue-800 space-y-1">
+                  <p className="font-bold">
+                    🛡️ {previewDiagnostics.staleDeviceLinksCount} tautan mesin lama (basi) otomatis diabaikan agar log tetap masuk ke pemilik PIN yang benar:
+                  </p>
+                  <p className="text-[11px] text-blue-700 font-mono">
+                    {(previewDiagnostics.staleDeviceLinks || []).slice(0, 6).map(s => `PIN ${s.acNo}: ${s.staleEmployee?.name} → ${s.owner?.name}`).join(' · ')}
+                  </p>
+                </div>
+              )}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <input
+                  type="text"
+                  value={previewSearch}
+                  onChange={(e) => setPreviewSearch(e.target.value)}
+                  placeholder="Cari nama, NIK, PIN, atau tanggal (mis. Dede / 15683)..."
+                  className="w-full sm:w-96 px-4 py-2 text-sm bg-card border border-border rounded-xl text-foreground placeholder:text-foreground/40 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                />
+                {previewSearch.trim() && (
+                  <span className="text-xs font-semibold text-foreground/70">
+                    Menampilkan {previewData.filter((r) => {
+                      const q = previewSearch.trim().toLowerCase();
+                      const dStr = new Date(r.date).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }).toLowerCase();
+                      return (r.employeeName || '').toLowerCase().includes(q)
+                        || (r.employeeCode || '').toLowerCase().includes(q)
+                        || (r.fingerPrintId || '').toLowerCase().includes(q)
+                        || dStr.includes(q);
+                    }).length} dari {previewData.length} baris
+                  </span>
+                )}
+              </div>
               <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-sm">
                 <table className="w-full text-left border-collapse">
                   <thead>
@@ -1118,11 +1151,21 @@ const DeviceSettings = () => {
                     </tr>
                   </thead>
                   <tbody className="text-sm divide-y divide-border">
-                    {previewData.map((record, idx) => (
+                    {previewData.filter((record) => {
+                      const q = previewSearch.trim().toLowerCase();
+                      if (!q) return true;
+                      const dStr = new Date(record.date).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }).toLowerCase();
+                      return (record.employeeName || '').toLowerCase().includes(q)
+                        || (record.employeeCode || '').toLowerCase().includes(q)
+                        || (record.fingerPrintId || '').toLowerCase().includes(q)
+                        || dStr.includes(q);
+                    }).map((record, idx) => (
                       <tr key={idx} className="hover:bg-secondary/50 transition-colors">
                         <td className="px-6 py-4">
                           <div className="font-bold text-foreground">{record.employeeName}</div>
-                          <div className="text-xs text-foreground/70">NIK: {record.employeeCode}</div>
+                          <div className="text-xs text-foreground/70">
+                            NIK: {record.employeeCode}{record.fingerPrintId ? ` · PIN: ${record.fingerPrintId}` : ''}
+                          </div>
                         </td>
                         <td className="px-6 py-4 text-foreground/80">
                           {new Date(record.date).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}
@@ -1222,48 +1265,6 @@ const DeviceSettings = () => {
             </div>
             
             <div className="flex-1 overflow-auto p-6 bg-secondary space-y-4">
-              {previewDiagnostics && (
-                <div className="bg-card border border-border rounded-2xl p-4 text-xs flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <span className={`px-2.5 py-1 rounded-lg font-bold ${previewDiagnostics.truncated ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}`}>
-                      {previewDiagnostics.truncated ? '⚠️ Terpotong' : '✅ 100% Utuh'}: {previewDiagnostics.totalLogsFromDevice}{previewDiagnostics.deviceReportedCount != null ? ` / ${previewDiagnostics.deviceReportedCount}` : ''} log
-                    </span>
-                    {previewDiagnostics.protocol && (
-                      <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-mono font-semibold">
-                        Engine: {previewDiagnostics.protocol}
-                      </span>
-                    )}
-                    <span className="text-foreground/70">
-                      Dalam rentang: <strong className="text-foreground">{previewDiagnostics.logsInRange}</strong> · Cocok karyawan: <strong className="text-foreground">{previewDiagnostics.logsMatchedEmployee}</strong>
-                    </span>
-                  </div>
-                  {previewDiagnostics.deviceDateRange && (
-                    <span className="text-[11px] font-mono text-foreground/60">
-                      Log Mesin: {new Date(previewDiagnostics.deviceDateRange.earliest).toLocaleDateString('id-ID')} → {new Date(previewDiagnostics.deviceDateRange.latest).toLocaleString('id-ID')}
-                    </span>
-                  )}
-                </div>
-              )}
-              {previewDiagnostics && (previewDiagnostics.unmatchedPinCount > 0 || previewDiagnostics.truncated) && (
-                <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-800 space-y-1.5">
-                  {previewDiagnostics.truncated && (
-                    <p className="font-bold text-rose-700">
-                      ⚠️ Peringatan: Hanya {previewDiagnostics.totalLogsFromDevice} dari {previewDiagnostics.deviceReportedCount} log mesin yang tertarik. Disarankan tarik ulang jika belum lengkap.
-                    </p>
-                  )}
-                  {previewDiagnostics.unmatchedPinCount > 0 && (
-                    <div>
-                      <p className="font-bold">
-                        ℹ️ Terdapat {previewDiagnostics.unmatchedPinCount} PIN di mesin yang belum terhubung ke karyawan di database (dilewati):
-                      </p>
-                      <p className="text-[11px] text-amber-700 mt-1 font-mono">
-                        {(previewDiagnostics.unmatchedPins || []).slice(0, 10).map(u => `PIN ${u.pin} (${u.name})`).join(', ')}
-                        {previewDiagnostics.unmatchedPinCount > 10 ? ` ...dan ${previewDiagnostics.unmatchedPinCount - 10} lainnya.` : ''}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              )}
               <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-sm">
                 <table className="w-full text-left border-collapse">
                   <thead>

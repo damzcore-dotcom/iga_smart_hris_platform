@@ -321,33 +321,42 @@ function calculateNameScore(machineWords, dbWords) {
 }
 
 /**
- * Cari nama karyawan terbaik dari database yang cocok dengan nama mesin
- * Return: Employee object atau null jika tidak ada yang cocok
+ * Cari nama karyawan terbaik dari database yang cocok dengan nama mesin.
+ * Dilengkapi pengaman anti-ambigu:
+ *  - Minimal skor >= 80% (menghindari salah link nama mirip seperti Nurwansyah vs Nurmansyah)
+ *  - Jika ada >= 2 karyawan dengan skor tinggi yang berdekatan (selisih <= 10), tolak auto-link
+ *    agar HRD meninjau manual.
  */
-function findBestNameMatch(machineName, employeeList) {
+function findBestNameMatch(machineName, employeeList, allEmployeesForAmbiguity = null) {
   const machineWords = normalizeName(machineName);
   if (machineWords.length === 0) return null;
-  
+
   let bestMatch = null;
   let bestScore = 0;
-  
-  for (const emp of employeeList) {
+  let secondScore = 0;
+
+  const pool = allEmployeesForAmbiguity && allEmployeesForAmbiguity.length > 0 ? allEmployeesForAmbiguity : employeeList;
+  const unlinkedIds = new Set(employeeList.map(e => e.id));
+
+  for (const emp of pool) {
     const dbWords = normalizeName(emp.name);
     const score = calculateNameScore(machineWords, dbWords);
-    
+
     if (score > bestScore) {
+      secondScore = bestScore;
       bestScore = score;
       bestMatch = emp;
+    } else if (score > secondScore) {
+      secondScore = score;
     }
   }
-  
-  // Threshold: minimal 60% kata cocok untuk dianggap match
-  // Untuk nama 3 kata, minimal 2 kata harus cocok
-  if (bestScore >= 60) {
-    return bestMatch;
-  }
-  
-  return null;
+
+  // Wajib >= 80%, kandidat terbaik memang belum ter-link, dan tidak ambigu dengan karyawan lain
+  if (!bestMatch || bestScore < 80) return null;
+  if (!unlinkedIds.has(bestMatch.id)) return null;
+  if (secondScore >= bestScore - 10 && secondScore >= 75) return null;
+
+  return bestMatch;
 }
 
 /**
@@ -417,7 +426,10 @@ const syncUsers = async (req, res) => {
           if (alreadyExists) continue;
 
           if (item.status === 'linked' && item.dbMatchId) {
-            // Auto-link: update existing employee's fingerPrintId + catat DeviceUser agar mesin terdahulu terlacak
+            // Auto-link: bersihkan DeviceUser basi karyawan lain yang memegang PIN ini, lalu update karyawan target
+            await prisma.deviceUser.deleteMany({
+              where: { acNo: fingerPrintId, NOT: { employeeId: item.dbMatchId } }
+            });
             await prisma.employee.update({
               where: { id: item.dbMatchId },
               data: { fingerPrintId }
@@ -615,9 +627,9 @@ const syncUsers = async (req, res) => {
         continue;
       }
       
-      // 2. FUZZY NAME MATCHING — preview only, no DB writes
+      // 2. FUZZY NAME MATCHING — preview only, no DB writes (anti-ambigu terhadap seluruh karyawan aktif)
       if (machineName) {
-        const bestMatch = findBestNameMatch(machineName, unlinkedEmployees);
+        const bestMatch = findBestNameMatch(machineName, unlinkedEmployees, [...unlinkedEmployees, ...allDbEmployees]);
         
         if (bestMatch) {
           // Remove from unlinked list so it won't match again in this loop
@@ -859,6 +871,7 @@ const syncAttendance = async (req, res) => {
           employeeId: r.employeeId,
           employeeName: emp ? emp.name : 'Unknown',
           employeeCode: emp ? emp.employeeCode : '-',
+          fingerPrintId: emp ? (emp.fingerPrintId || '') : '',
           date: r.date,
           checkIn: r.checkIn,
           checkOut: r.checkOut,
@@ -902,7 +915,9 @@ const syncAttendance = async (req, res) => {
           fetchAttempts: allAttemptCounts,
           deviceReportedCount,
           truncated,
-          protocol
+          protocol,
+          staleDeviceLinksCount: (diagnostics.staleDeviceLinks || []).length,
+          staleDeviceLinks: (diagnostics.staleDeviceLinks || []).slice(0, 20)
         }
       });
     }

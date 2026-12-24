@@ -255,6 +255,9 @@ Langkah-langkah untuk mengaktifkannya di server klien:
     if (fs.existsSync(path.join(rootDir, 'set-all-fingered.js'))) {
       fs.cpSync(path.join(rootDir, 'set-all-fingered.js'), path.join(patchDir, 'set-all-fingered.js'));
     }
+    if (fs.existsSync(path.join(rootDir, 'cek-absen-pin.js'))) {
+      fs.cpSync(path.join(rootDir, 'cek-absen-pin.js'), path.join(patchDir, 'cek-absen-pin.js'));
+    }
 
     // 3. ZIP THE PATCH
     console.log('\n── [4/4] Membuat File ZIP (Patch_Update.zip) ───────────');

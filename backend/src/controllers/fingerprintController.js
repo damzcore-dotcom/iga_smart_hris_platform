@@ -670,7 +670,10 @@ const linkUserToEmployee = async (req, res) => {
       pulledFpCount++;
     }
 
-    // Step 3: Upsert DeviceUser record untuk mesin ini
+    // Step 3: Hapus baris DeviceUser basi milik karyawan LAIN yang masih memakai PIN ini, lalu upsert untuk karyawan ini
+    await prisma.deviceUser.deleteMany({
+      where: { acNo: pinStr, NOT: { employeeId: employee.id } }
+    });
     await prisma.deviceUser.upsert({
       where: { deviceId_employeeId: { deviceId: device.id, employeeId: employee.id } },
       create: { deviceId: device.id, employeeId: employee.id, uid: mUser.uid, acNo: pinStr, fpCount: pulledFpCount },
@@ -1259,11 +1262,14 @@ const repairDeviceLinks = async (req, res) => {
           });
         }
 
-        // Terapkan PIN yang benar sesuai mesin
+        // Terapkan PIN yang benar sesuai mesin + bersihkan DeviceUser basi karyawan lain yang memegang PIN ini
         for (const act of actions.filter(a => a.type === 'UPDATE_PIN')) {
           await tx.employee.update({
             where: { id: act.employeeId },
             data: { fingerPrintId: act.newPin }
+          });
+          await tx.deviceUser.deleteMany({
+            where: { acNo: act.newPin, NOT: { employeeId: act.employeeId } }
           });
           await tx.deviceUser.upsert({
             where: { deviceId_employeeId: { deviceId: device.id, employeeId: act.employeeId } },

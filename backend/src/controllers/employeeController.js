@@ -682,9 +682,15 @@ const update = async (req, res) => {
       });
     }
     
-    // Jika Finger ID diubah, sinkronkan ke mesin-mesin sebelumnya (Opsi A) dan catat AuditLog
+    // Jika Finger ID diubah, bersihkan baris DeviceUser basi milik karyawan lain yang masih memegang PIN baru ini,
+    // lalu sinkronkan ke mesin-mesin sebelumnya (Opsi A) dan catat AuditLog.
     let deviceSyncSummary = null;
     if (fingerIdChanged) {
+      if (rawRequestedFingerId) {
+        await prisma.deviceUser.deleteMany({
+          where: { acNo: rawRequestedFingerId, NOT: { employeeId: empId } }
+        }).catch(() => {});
+      }
       if (rawRequestedFingerId && syncToDevices) {
         try {
           deviceSyncSummary = await syncEmployeeFingerIdToDevices(employee, oldFingerId, rawRequestedFingerId);
@@ -692,6 +698,12 @@ const update = async (req, res) => {
           console.error('[Employee Update] Device Finger ID sync error:', syncErr.message);
           deviceSyncSummary = { error: syncErr.message, results: [] };
         }
+      } else if (rawRequestedFingerId && !syncToDevices) {
+        // Perbarui acNo pada baris DeviceUser milik karyawan ini agar tidak tetap menunjuk PIN lama
+        await prisma.deviceUser.updateMany({
+          where: { employeeId: empId },
+          data: { acNo: rawRequestedFingerId, syncedAt: new Date() }
+        }).catch(() => {});
       } else if (!rawRequestedFingerId) {
         // Jika Finger ID dikosongkan, bersihkan tautan DeviceUser di DB (tanpa hapus di mesin fisik)
         await prisma.deviceUser.deleteMany({ where: { employeeId: empId } }).catch(() => {});
