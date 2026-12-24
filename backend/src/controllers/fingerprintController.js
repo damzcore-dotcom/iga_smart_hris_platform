@@ -123,6 +123,9 @@ const getDeviceDetail = async (req, res) => {
       console.log(`[FP] Cannot connect to device ${device.name}: ${connErr.message}`);
     }
 
+    // Self-heal Employee.fingerPrintId yang kosong bila punya DeviceUser.acNo valid & unik
+    await deviceSync.healMissingFingerPrintIds();
+
     // Cross-reference machine users with DB employees (deteksi duplikat PIN & salah link nama)
     const employees = await prisma.employee.findMany({
       select: { id: true, name: true, employeeCode: true, fingerPrintId: true, status: true, department: { select: { name: true } } }

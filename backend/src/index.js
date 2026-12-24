@@ -64,6 +64,10 @@ startCronJobs();
 const fixSequences = require('./utils/fixSequences');
 fixSequences();
 
+// Auto-heal Employee.fingerPrintId yang kosong tetapi memiliki tautan DeviceUser.acNo yang valid & unik
+const { healMissingFingerPrintIds } = require('./utils/deviceSync');
+healMissingFingerPrintIds().catch(() => {});
+
 // Verify timezone configuration alignment (Asia/Jakarta)
 const checkTimezone = require('./utils/timezoneCheck');
 checkTimezone();

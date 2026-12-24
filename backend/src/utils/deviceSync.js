@@ -984,6 +984,83 @@ async function syncEmployeeFingerIdToDevices(employee, oldFingerId, newFingerId,
   };
 }
 
+/**
+ * Sinkronisasi otomatis (self-heal) Employee.fingerPrintId yang kosong (null/'')
+ * namun memiliki baris DeviceUser.acNo yang valid & 100% unik.
+ *
+ * Pengaman ketat:
+ *  - Hanya karyawan non-TERMINATED dengan fingerPrintId kosong.
+ *  - Hanya mengisi jika acNo TIDAK dipakai karyawan lain di Employee.fingerPrintId.
+ *  - Hanya mengisi jika acNo TIDAK diperebutkan >= 2 karyawan tanpa PIN di DeviceUser.
+ */
+async function healMissingFingerPrintIds(prismaOverride = null) {
+  const db = prismaOverride || prisma;
+  try {
+    const [unlinkedEmps, allWithFp] = await Promise.all([
+      db.employee.findMany({
+        where: {
+          status: { not: 'TERMINATED' },
+          OR: [{ fingerPrintId: null }, { fingerPrintId: '' }],
+          deviceUsers: { some: {} },
+        },
+        select: {
+          id: true,
+          name: true,
+          employeeCode: true,
+          deviceUsers: {
+            select: { acNo: true, syncedAt: true },
+            orderBy: { syncedAt: 'desc' },
+          },
+        },
+      }),
+      db.employee.findMany({
+        where: { NOT: [{ fingerPrintId: null }, { fingerPrintId: '' }] },
+        select: { id: true, fingerPrintId: true },
+      }),
+    ]);
+
+    if (unlinkedEmps.length === 0) {
+      return { healedCount: 0, healed: [] };
+    }
+
+    const claimedPins = new Set(allWithFp.map(e => String(e.fingerPrintId).trim()).filter(Boolean));
+    const candidateByEmp = [];
+    const pinClaimCount = new Map();
+
+    for (const emp of unlinkedEmps) {
+      const validDu = (emp.deviceUsers || []).find(du => du && String(du.acNo || '').trim().length > 0);
+      if (!validDu) continue;
+      const pin = String(validDu.acNo).trim();
+      if (!pin || claimedPins.has(pin)) continue;
+      candidateByEmp.push({ emp, pin });
+      pinClaimCount.set(pin, (pinClaimCount.get(pin) || 0) + 1);
+    }
+
+    const healed = [];
+    for (const { emp, pin } of candidateByEmp) {
+      if ((pinClaimCount.get(pin) || 0) !== 1) continue;
+      await db.employee.update({
+        where: { id: emp.id },
+        data: { fingerPrintId: pin },
+      });
+      claimedPins.add(pin);
+      healed.push({ employeeId: emp.id, employeeCode: emp.employeeCode, name: emp.name, fingerPrintId: pin });
+    }
+
+    if (healed.length > 0) {
+      console.log(
+        `[DeviceSync] Auto-healed ${healed.length} karyawan (fingerPrintId kosong → disinkronkan dari DeviceUser): ` +
+        healed.slice(0, 10).map(h => `${h.name} (${h.employeeCode}) → PIN ${h.fingerPrintId}`).join(', ')
+      );
+    }
+
+    return { healedCount: healed.length, healed };
+  } catch (err) {
+    console.warn(`[DeviceSync] healMissingFingerPrintIds skipped: ${err.message}`);
+    return { healedCount: 0, healed: [] };
+  }
+}
+
 module.exports = {
   MACHINE_MODE,
   MACHINE_SOURCE,
@@ -1002,4 +1079,5 @@ module.exports = {
   persistAttendanceRecords,
   validateFingerIdFormat,
   syncEmployeeFingerIdToDevices,
+  healMissingFingerPrintIds,
 };

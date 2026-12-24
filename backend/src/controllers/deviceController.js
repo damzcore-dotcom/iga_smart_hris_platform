@@ -772,6 +772,9 @@ const syncAttendance = async (req, res) => {
       }
     }
     console.log(`[Sync] Device log date range: ${earliestDeviceLog?.toLocaleDateString()} → ${latestDeviceLog?.toLocaleDateString()}`);
+    // Self-heal Employee.fingerPrintId yang kosong bila punya DeviceUser.acNo valid & unik
+    await deviceSync.healMissingFingerPrintIds();
+
     // Cocokkan PIN mesin (AC No.) dengan fingerPrintId sebagai prioritas utama
     // Fallback ke employeeCode dan idNumber untuk backward compatibility
     // Exclude BHL daily workers from sync attendance operations
