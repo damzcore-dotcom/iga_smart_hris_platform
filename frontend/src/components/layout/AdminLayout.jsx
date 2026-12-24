@@ -51,7 +51,7 @@ import { useEditorialInspector } from '../../contexts/EditorialInspectorContext'
 const AdminLayout = () => {
   const { t } = useTranslation();
   const { isDark, toggleDarkMode, isEditorial, toggleLayoutMode } = useTheme();
-  const { closeInspector } = useEditorialInspector();
+  const { resetInspector } = useEditorialInspector();
   const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' ? window.innerWidth < 1024 : false);
   const [isSidebarOpen, setSidebarOpen] = useState(typeof window !== 'undefined' ? window.innerWidth >= 1024 : true);
   const [isNotificationsOpen, setNotificationsOpen] = useState(false);
@@ -85,9 +85,9 @@ const AdminLayout = () => {
     mainRef.current?.scrollTo({ top: 0, left: 0, behavior: 'auto' });
     setSearchOpen(false);
     setProfileOpen(false);
-    closeInspector();
+    resetInspector();
     if (isMobile) setSidebarOpen(false);
-  }, [location.pathname, isMobile, closeInspector]);
+  }, [location.pathname, isMobile, resetInspector]);
 
   // Collapsible menus state
   const [expandedMenus, setExpandedMenus] = useState({
@@ -335,10 +335,10 @@ const AdminLayout = () => {
           </div>
 
           {/* All Menu Groups in Clean Editorial Hierarchy */}
-          <nav className="flex-1 px-3 py-3 space-y-4 overflow-y-auto custom-scrollbar">
+          <nav className="flex-1 px-2.5 py-2.5 space-y-3 overflow-y-auto custom-scrollbar">
             {visibleGroups.map((group, gIdx) => (
               <div key={group.title || gIdx} className="space-y-0.5">
-                <div className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-widest text-foreground/45 truncate">
+                <div className="px-2.5 pb-0.5 text-[9.5px] font-bold uppercase tracking-widest text-foreground/40 truncate">
                   {group.title}
                 </div>
                 {group.items.map((item) => {
@@ -401,7 +401,7 @@ const AdminLayout = () => {
                     <Link
                       key={item.path + item.name}
                       to={item.path}
-                      className={`flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[12.5px] transition-all ${
+                      className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-[12.5px] transition-all ${
                         isCurrentItem
                           ? 'editorial-nav-active font-semibold'
                           : 'text-foreground/75 hover:text-foreground hover:bg-card/80 font-medium'

@@ -136,6 +136,16 @@ const applyLayoutToDom = (layoutMode) => {
 
 export const ThemeProvider = ({ children }) => {
   const [theme, setThemeState] = useState(() => {
+    // One-time migration when upgrading to Editorial Minimalist Split-View so users
+    // immediately experience the signature Warm Stone + Editorial Forest palette
+    // (they remain free to switch back to any of the 12 themes anytime).
+    const migrated = localStorage.getItem('hris_editorial_v1');
+    if (!migrated) {
+      localStorage.setItem('hris_editorial_v1', '1');
+      localStorage.setItem('hris_theme', 'editorial-forest');
+      localStorage.setItem('hris_layout', 'editorial');
+      return 'editorial-forest';
+    }
     const saved = localStorage.getItem('hris_theme') || 'editorial-forest';
     return VALID_THEME_IDS.has(saved) ? saved : 'editorial-forest';
   });

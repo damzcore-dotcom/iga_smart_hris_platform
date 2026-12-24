@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { 
@@ -121,7 +121,14 @@ const AttendanceTable = ({
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { isEditorial } = useTheme();
-  const { inspectedEmployee, openInspector } = useEditorialInspector();
+  const { inspectedEmployee, openInspector, autoOpenInspector } = useEditorialInspector();
+
+  // Auto-open the first row in the 3rd-column Employee Inspector on wide desktops (Finalis A Split-View)
+  useEffect(() => {
+    if (isEditorial && activeViewTab === 'DETAIL' && filteredData.length > 0 && !inspectedEmployee) {
+      autoOpenInspector(filteredData[0]);
+    }
+  }, [isEditorial, activeViewTab, filteredData, inspectedEmployee, autoOpenInspector]);
 
   const [copiedNik, setCopiedNik] = useState(null);
   const [selectedRowIds, setSelectedRowIds] = useState(new Set());
@@ -376,45 +383,57 @@ const AttendanceTable = ({
                           if (isEditorial) openInspector(row);
                         }}
                       >
-                        <div className="flex flex-col">
-                          <span className="text-xs font-bold text-foreground tracking-tight group-hover/name:text-blue-600 transition-colors uppercase">{row.name}</span>
-                          <div className="flex items-center gap-1.5 mt-1">
-                            <span className="text-[9px] text-foreground/70 font-semibold uppercase tracking-wider group-hover/name:text-blue-400">{row.employeeCode || 'SYS_ID_ERR'}</span>
-                            {row.employeeCode && (
-                              <button
-                                type="button"
-                                onClick={(e) => handleCopyNik(e, row.employeeCode)}
-                                className="p-0.5 rounded hover:bg-secondary text-foreground/40 hover:text-blue-600 transition-colors cursor-pointer"
-                                title={t('attendancePage.copyNik', 'Salin NIK')}
-                              >
-                                {copiedNik === row.employeeCode ? (
-                                  <Check className="w-3 h-3 text-emerald-600 stroke-[3]" />
-                                ) : (
-                                  <Copy className="w-3 h-3" />
-                                )}
-                              </button>
-                            )}
-                            {isEditorial && (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  openInspector(row);
-                                }}
-                                className="p-0.5 rounded hover:bg-primary-soft text-foreground/40 hover:text-primary transition-colors cursor-pointer"
-                                title={t('inspector.open', 'Buka Inspektor Karyawan')}
-                              >
-                                <PanelRightOpen className="w-3 h-3" />
-                              </button>
-                            )}
-                            <span className="text-[8px] text-foreground/40 font-black">•</span>
-                            <span 
-                              className="inline-flex items-center gap-1 text-[8px] font-black bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-300 px-1.5 py-0.5 rounded border border-blue-100 dark:border-blue-900 uppercase tracking-widest shadow-2xs cursor-help hover:bg-blue-100 transition-all"
-                              title={`${t('attendancePage.workHoursLabel', 'Jam Kerja')}: ${row.shiftTime || '08:00 - 17:00'}${isMidnightCrossing(row.shiftTime) ? ` (${t('attendancePage.overnightShift', 'Lintas Tengah Malam')})` : ''}`}
-                            >
-                              <span>{row.shiftName || 'Default Shift'}</span>
-                              {row.shiftTime && <span className="opacity-75 font-semibold">({row.shiftTime}{isMidnightCrossing(row.shiftTime) ? ' ↦ +1' : ''})</span>}
+                        <div className="flex items-center gap-3">
+                          {isEditorial && (
+                            <div className="w-8 h-8 rounded-full bg-primary-soft text-primary-soft-text border border-primary-soft-border font-bold text-[11px] flex items-center justify-center shrink-0">
+                              {(row.name || 'K').split(' ').filter(Boolean).map(s => s[0]).join('').slice(0, 2).toUpperCase()}
+                            </div>
+                          )}
+                          <div className="flex flex-col min-w-0">
+                            <span className={`${isEditorial ? 'text-[13px] font-semibold capitalize' : 'text-xs font-bold uppercase'} text-foreground tracking-tight group-hover/name:text-primary transition-colors truncate`}>
+                              {isEditorial ? (row.name || '').toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) : row.name}
                             </span>
+                            <div className="flex items-center gap-1.5 mt-0.5">
+                              <span className="text-[10px] text-foreground/55 font-mono">{row.employeeCode || 'SYS_ID_ERR'}</span>
+                              {row.employeeCode && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => handleCopyNik(e, row.employeeCode)}
+                                  className="p-0.5 rounded hover:bg-secondary text-foreground/40 hover:text-primary transition-colors cursor-pointer"
+                                  title={t('attendancePage.copyNik', 'Salin NIK')}
+                                >
+                                  {copiedNik === row.employeeCode ? (
+                                    <Check className="w-3 h-3 text-emerald-600 stroke-[3]" />
+                                  ) : (
+                                    <Copy className="w-3 h-3" />
+                                  )}
+                                </button>
+                              )}
+                              {isEditorial && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    openInspector(row);
+                                  }}
+                                  className="p-0.5 rounded hover:bg-primary-soft text-foreground/40 hover:text-primary transition-colors cursor-pointer"
+                                  title={t('inspector.open', 'Buka Inspektor Karyawan')}
+                                >
+                                  <PanelRightOpen className="w-3 h-3" />
+                                </button>
+                              )}
+                              <span className="text-[8px] text-foreground/35">·</span>
+                              <span 
+                                className={isEditorial
+                                  ? 'text-[10px] font-medium text-foreground/55 truncate max-w-[170px] cursor-help'
+                                  : 'inline-flex items-center gap-1 text-[8px] font-black bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-300 px-1.5 py-0.5 rounded border border-blue-100 dark:border-blue-900 uppercase tracking-widest shadow-2xs cursor-help hover:bg-blue-100 transition-all'
+                                }
+                                title={`${t('attendancePage.workHoursLabel', 'Jam Kerja')}: ${row.shiftTime || '08:00 - 17:00'}${isMidnightCrossing(row.shiftTime) ? ` (${t('attendancePage.overnightShift', 'Lintas Tengah Malam')})` : ''}`}
+                              >
+                                <span>{row.shiftName || 'Default Shift'}</span>
+                                {row.shiftTime && <span className="opacity-75"> ({row.shiftTime}{isMidnightCrossing(row.shiftTime) ? ' ↦ +1' : ''})</span>}
+                              </span>
+                            </div>
                           </div>
                         </div>
                       </td>
@@ -436,8 +455,11 @@ const AttendanceTable = ({
                             {translateMethod('Face HP', i18n.language)}
                           </span>
                         ) : (row.mode === 'Fingered' || row.mode === 'Fingerprint' || row.mode === 'Pinned' || row.mode === 'Pin' || row.mode === 'Carded' || row.mode === 'Face Machine' || row.source === 'fingerprint') ? (
-                          <span className="inline-flex items-center gap-1.5 bg-sky-50 text-sky-700 px-2 py-1 rounded-lg text-[10px] font-bold border border-sky-100 shadow-sm" title={t('attendancePage.methodTooltipFinger', 'Menggunakan Sidik Jari (Fingerprint)')}>
-                            <Fingerprint className="w-3.5 h-3.5 text-sky-500" />
+                          <span className={isEditorial
+                            ? 'inline-flex items-center gap-1.5 bg-secondary text-foreground/80 px-2.5 py-1 rounded-md text-[11px] font-medium border border-border'
+                            : 'inline-flex items-center gap-1.5 bg-sky-50 text-sky-700 px-2 py-1 rounded-lg text-[10px] font-bold border border-sky-100 shadow-sm'
+                          } title={t('attendancePage.methodTooltipFinger', 'Menggunakan Sidik Jari (Fingerprint)')}>
+                            <Fingerprint className={`w-3.5 h-3.5 ${isEditorial ? 'text-primary' : 'text-sky-500'}`} />
                             {translateMethod('Fingered', i18n.language)}
                           </span>
                         ) : (((!row.checkIn || row.checkIn === '--:--' || row.checkIn === '-- : --') && (!row.checkOut || row.checkOut === '--:--' || row.checkOut === '-- : --')) || row.isVirtual || row.mode === '-') ? (

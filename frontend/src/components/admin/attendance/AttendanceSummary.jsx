@@ -3,6 +3,7 @@ import {
   Clock, TrendingUp, ShieldCheck, CheckCircle2, AlertTriangle, ShieldAlert, 
   Filter, Calendar, AlertCircle, XCircle 
 } from 'lucide-react';
+import { useTheme } from '../../../contexts/ThemeContext';
 
 // Static color map agar Tailwind tidak mem-purge kelas warna dinamis saat build
 const KPI_COLOR_STYLES = {
@@ -42,6 +43,7 @@ const AttendanceSummary = ({
   dataList = []
 }) => {
   const { t, i18n } = useTranslation();
+  const { isEditorial } = useTheme();
 
   if (isLoading || !displaySummary) return null;
 
@@ -73,6 +75,114 @@ const AttendanceSummary = ({
     ? (displaySummary.attendanceRate !== undefined ? displaySummary.attendanceRate : Math.round((totalHadir / effectiveDays) * 100))
     : null;
   const lateRatePct = effectiveDays > 0 ? Math.round(((displaySummary.telat || 0) / effectiveDays) * 100) : 0;
+
+  const otherLeaveTotal = (displaySummary.holiday || 0) + (displaySummary.cuti || 0) + (displaySummary.sakit || 0) + (displaySummary.izin || 0) + (displaySummary.dinas || 0);
+
+  if (isEditorial) {
+    const editorialStats = [
+      {
+        key: 'Total Data',
+        label: t('attendancePage.attendanceRate', 'Tingkat Kehadiran'),
+        value: attendanceRatePct === null ? '—' : `${attendanceRatePct}%`,
+        sub: `${totalHadir}/${effectiveDays} ${t('attendancePage.semua', 'efektif')}`,
+        active: !appliedFilters.status,
+        accent: 'text-primary',
+      },
+      {
+        key: 'Hadir',
+        label: t('attendancePage.kpiPresent', 'Hadir Tepat'),
+        value: displaySummary.hadir ?? 0,
+        sub: t('attendancePage.presentOnTime', 'Tepat waktu'),
+        active: appliedFilters.status === 'PRESENT',
+        accent: 'text-foreground',
+      },
+      {
+        key: 'Terlambat',
+        label: t('attendancePage.kpiLate', 'Terlambat'),
+        value: displaySummary.telat ?? 0,
+        sub: `${lateRatePct}%`,
+        active: appliedFilters.status === 'LATE',
+        accent: (displaySummary.telat || 0) > 0 ? 'text-amber-600' : 'text-foreground',
+      },
+      {
+        key: 'Mangkir',
+        label: t('attendancePage.kpiIncomplete', 'Tdk Lengkap'),
+        value: displaySummary.mangkir ?? 0,
+        sub: calculatedAnomalyCount > 0 ? `${calculatedAnomalyCount} ${t('attendancePage.anomalies', 'anomali')}` : t('attendancePage.cleanValid', 'Valid'),
+        active: appliedFilters.status === 'MANGKIR',
+        accent: (displaySummary.mangkir || 0) > 0 ? 'text-orange-600' : 'text-foreground',
+      },
+      {
+        key: 'Lainnya',
+        label: t('attendancePage.kpiOther', 'Cuti / Izin / Sakit'),
+        value: otherLeaveTotal,
+        sub: t('attendancePage.kpiOtherDesc', 'Libur / Cuti / Sakit / Izin'),
+        active: appliedFilters.status === 'SAKIT,IZIN,CUTI,HOLIDAY' || appliedFilters.status === 'HOLIDAY',
+        accent: 'text-foreground',
+      },
+      {
+        key: 'Alpa',
+        label: t('attendancePage.kpiAbsent', 'Alpa'),
+        value: displaySummary.absen ?? 0,
+        sub: t('attendancePage.kpiAbsent', 'Tanpa keterangan'),
+        active: appliedFilters.status === 'ABSENT',
+        accent: (displaySummary.absen || 0) > 0 ? 'text-rose-600' : 'text-foreground',
+      },
+    ];
+
+    return (
+      <div className="space-y-4">
+        {/* Finalis A — Clean Hairline KPI Strip */}
+        <div className="bg-card border border-border rounded-xl overflow-hidden grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-border">
+          {editorialStats.map((st) => (
+            <button
+              key={st.key}
+              type="button"
+              onClick={() => handleCardClick(st.key)}
+              className={`px-4 py-3.5 text-left transition-colors cursor-pointer ${
+                st.active ? 'bg-primary-soft/60' : 'hover:bg-secondary/50'
+              }`}
+            >
+              <div className="text-[11px] font-medium text-foreground/60 truncate">{st.label}</div>
+              <div className={`text-2xl font-bold tracking-tight mt-1 leading-none ${st.accent}`}>{st.value}</div>
+              <div className="text-[10px] text-foreground/45 mt-1.5 truncate">{st.sub}</div>
+            </button>
+          ))}
+        </div>
+
+        {/* Individual Employee Editorial Summary Bar */}
+        {appliedFilters.search && displaySummary.uniqueEmployeeCount === 1 && (
+          <div className="bg-card border border-primary/30 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-full bg-primary text-primary-foreground font-bold text-xs flex items-center justify-center shrink-0">
+                {(employeeName || (dataList[0] && dataList[0].name) || 'K').charAt(0).toUpperCase()}
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-bold text-foreground truncate">
+                  {employeeName || (dataList[0] && dataList[0].name)}
+                </div>
+                <div className="text-[11px] text-foreground/55 font-mono">
+                  {dataList[0]?.employeeCode ? `NIK ${dataList[0].employeeCode}` : ''}{dataList[0]?.dept ? ` · ${dataList[0].dept}` : ''}
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-4 text-xs">
+              <span className="text-foreground/65">{t('attendancePage.kpiTotalLate', 'Total Terlambat')}: <strong className="text-foreground">{formatDuration(displaySummary.totalLate || 0, i18n.language)}</strong></span>
+              {calculatedAnomalyCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setAnomalyFilter('ANOMALY')}
+                  className="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-700 text-[11px] font-semibold hover:bg-amber-100 cursor-pointer"
+                >
+                  {calculatedAnomalyCount} {t('attendancePage.anomalies', 'Anomali')}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

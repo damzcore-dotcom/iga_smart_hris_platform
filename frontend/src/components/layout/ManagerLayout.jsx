@@ -33,7 +33,7 @@ import AiAssistantChat from '../chat/AiAssistantChat';
 const ManagerLayout = () => {
   const { t } = useTranslation();
   const { isEditorial, toggleLayoutMode } = useTheme();
-  const { closeInspector } = useEditorialInspector();
+  const { resetInspector } = useEditorialInspector();
   const [isSidebarOpen, setSidebarOpen] = useState(window.innerWidth > 1024);
   const [isNotificationsOpen, setNotificationsOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 1024);
@@ -52,9 +52,9 @@ const ManagerLayout = () => {
   }, []);
 
   useEffect(() => {
-    closeInspector();
+    resetInspector();
     if (isMobile) setSidebarOpen(false);
-  }, [location.pathname, isMobile, closeInspector]);
+  }, [location.pathname, isMobile, resetInspector]);
 
   const menuItems = [
     { name: t('navigation.dashboard'), path: '/manager', icon: LayoutDashboard },

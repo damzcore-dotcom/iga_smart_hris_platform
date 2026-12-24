@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { 
@@ -29,7 +29,13 @@ const EmployeeTable = ({
   const navigate = useNavigate();
   const location = useLocation();
   const { isEditorial } = useTheme();
-  const { inspectedEmployee, openInspector } = useEditorialInspector();
+  const { inspectedEmployee, openInspector, autoOpenInspector } = useEditorialInspector();
+
+  useEffect(() => {
+    if (isEditorial && filteredEmployees.length > 0 && !inspectedEmployee) {
+      autoOpenInspector(filteredEmployees[0]);
+    }
+  }, [isEditorial, filteredEmployees, inspectedEmployee, autoOpenInspector]);
   // Mode tampilan: 'compact' (Ringkas untuk Atasan/Eksekutif) vs 'full' (Lengkap 39 kolom HRD)
   const [viewMode, setViewMode] = useState('compact');
   const isCompact = viewMode === 'compact';

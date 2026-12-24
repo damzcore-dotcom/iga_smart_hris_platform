@@ -2,8 +2,11 @@ import React, { createContext, useContext, useState, useCallback } from 'react';
 
 const EditorialInspectorContext = createContext({
   inspectedEmployee: null,
+  dismissed: false,
   openInspector: () => {},
+  autoOpenInspector: () => {},
   closeInspector: () => {},
+  resetInspector: () => {},
 });
 
 /**
@@ -39,14 +42,36 @@ const normalizeInspectorPayload = (raw) => {
 
 export const EditorialInspectorProvider = ({ children }) => {
   const [inspectedEmployee, setInspectedEmployee] = useState(null);
+  const [dismissed, setDismissed] = useState(false);
 
   const openInspector = useCallback((raw) => {
     const normalized = normalizeInspectorPayload(raw);
     if (!normalized) return;
+    setDismissed(false);
     setInspectedEmployee(normalized);
   }, []);
 
+  // Auto-select first row on wide desktop (xl >= 1280px) unless user explicitly closed Inspector
+  const autoOpenInspector = useCallback((raw) => {
+    if (typeof window !== 'undefined' && window.innerWidth < 1280) return;
+    const normalized = normalizeInspectorPayload(raw);
+    if (!normalized) return;
+    setDismissed((wasDismissed) => {
+      if (!wasDismissed) {
+        setInspectedEmployee((cur) => cur || normalized);
+      }
+      return wasDismissed;
+    });
+  }, []);
+
   const closeInspector = useCallback(() => {
+    setDismissed(true);
+    setInspectedEmployee(null);
+  }, []);
+
+  // Called on route change so the next page can auto-open its first row cleanly
+  const resetInspector = useCallback(() => {
+    setDismissed(false);
     setInspectedEmployee(null);
   }, []);
 
@@ -54,8 +79,11 @@ export const EditorialInspectorProvider = ({ children }) => {
     <EditorialInspectorContext.Provider
       value={{
         inspectedEmployee,
+        dismissed,
         openInspector,
+        autoOpenInspector,
         closeInspector,
+        resetInspector,
       }}
     >
       {children}
