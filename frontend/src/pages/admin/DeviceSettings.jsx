@@ -1064,11 +1064,33 @@ const DeviceSettings = () => {
             </div>
             
             <div className="flex-1 overflow-auto p-6 bg-secondary space-y-4">
+              {previewDiagnostics && (
+                <div className="bg-card border border-border rounded-2xl p-4 text-xs flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className={`px-2.5 py-1 rounded-lg font-bold ${previewDiagnostics.truncated ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}`}>
+                      {previewDiagnostics.truncated ? '⚠️ Terpotong' : '✅ 100% Utuh'}: {previewDiagnostics.totalLogsFromDevice}{previewDiagnostics.deviceReportedCount != null ? ` / ${previewDiagnostics.deviceReportedCount}` : ''} log
+                    </span>
+                    {previewDiagnostics.protocol && (
+                      <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-mono font-semibold">
+                        Engine: {previewDiagnostics.protocol}
+                      </span>
+                    )}
+                    <span className="text-foreground/70">
+                      Dalam rentang: <strong className="text-foreground">{previewDiagnostics.logsInRange}</strong> · Cocok karyawan: <strong className="text-foreground">{previewDiagnostics.logsMatchedEmployee}</strong>
+                    </span>
+                  </div>
+                  {previewDiagnostics.deviceDateRange && (
+                    <span className="text-[11px] font-mono text-foreground/60">
+                      Log Mesin: {new Date(previewDiagnostics.deviceDateRange.earliest).toLocaleDateString('id-ID')} → {new Date(previewDiagnostics.deviceDateRange.latest).toLocaleString('id-ID')}
+                    </span>
+                  )}
+                </div>
+              )}
               {previewDiagnostics && (previewDiagnostics.unmatchedPinCount > 0 || previewDiagnostics.truncated) && (
                 <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-800 space-y-1.5">
                   {previewDiagnostics.truncated && (
                     <p className="font-bold text-rose-700">
-                      ⚠️ Peringatan: Hanya {previewDiagnostics.totalLogsFromDevice} dari {previewDiagnostics.deviceReportedCount} log mesin yang tertarik (kemungkinan paket UDP terpotong). Disarankan tarik ulang jika belum lengkap.
+                      ⚠️ Peringatan: Hanya {previewDiagnostics.totalLogsFromDevice} dari {previewDiagnostics.deviceReportedCount} log mesin yang tertarik. Disarankan tarik ulang jika belum lengkap.
                     </p>
                   )}
                   {previewDiagnostics.unmatchedPinCount > 0 && (
@@ -1200,11 +1222,33 @@ const DeviceSettings = () => {
             </div>
             
             <div className="flex-1 overflow-auto p-6 bg-secondary space-y-4">
+              {previewDiagnostics && (
+                <div className="bg-card border border-border rounded-2xl p-4 text-xs flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className={`px-2.5 py-1 rounded-lg font-bold ${previewDiagnostics.truncated ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}`}>
+                      {previewDiagnostics.truncated ? '⚠️ Terpotong' : '✅ 100% Utuh'}: {previewDiagnostics.totalLogsFromDevice}{previewDiagnostics.deviceReportedCount != null ? ` / ${previewDiagnostics.deviceReportedCount}` : ''} log
+                    </span>
+                    {previewDiagnostics.protocol && (
+                      <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-mono font-semibold">
+                        Engine: {previewDiagnostics.protocol}
+                      </span>
+                    )}
+                    <span className="text-foreground/70">
+                      Dalam rentang: <strong className="text-foreground">{previewDiagnostics.logsInRange}</strong> · Cocok karyawan: <strong className="text-foreground">{previewDiagnostics.logsMatchedEmployee}</strong>
+                    </span>
+                  </div>
+                  {previewDiagnostics.deviceDateRange && (
+                    <span className="text-[11px] font-mono text-foreground/60">
+                      Log Mesin: {new Date(previewDiagnostics.deviceDateRange.earliest).toLocaleDateString('id-ID')} → {new Date(previewDiagnostics.deviceDateRange.latest).toLocaleString('id-ID')}
+                    </span>
+                  )}
+                </div>
+              )}
               {previewDiagnostics && (previewDiagnostics.unmatchedPinCount > 0 || previewDiagnostics.truncated) && (
                 <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-800 space-y-1.5">
                   {previewDiagnostics.truncated && (
                     <p className="font-bold text-rose-700">
-                      ⚠️ Peringatan: Hanya {previewDiagnostics.totalLogsFromDevice} dari {previewDiagnostics.deviceReportedCount} log mesin yang tertarik (kemungkinan paket UDP terpotong). Disarankan tarik ulang jika belum lengkap.
+                      ⚠️ Peringatan: Hanya {previewDiagnostics.totalLogsFromDevice} dari {previewDiagnostics.deviceReportedCount} log mesin yang tertarik. Disarankan tarik ulang jika belum lengkap.
                     </p>
                   )}
                   {previewDiagnostics.unmatchedPinCount > 0 && (

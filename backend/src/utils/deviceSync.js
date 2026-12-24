@@ -54,6 +54,7 @@ async function withDeviceLock(deviceKey, fn) {
 async function fetchAttendancesWithRetry(ipAddress, port, maxRetries = 5, onProgress = null) {
   return withDeviceLock(ipAddress, async () => {
     const zkHelper = require('./zkHelper');
+    const zkemkeeperBridge = require('./zkemkeeperBridge');
     let bestResult = null;
     let bestCount = 0;
     let bestProtocol = null;
@@ -66,13 +67,53 @@ async function fetchAttendancesWithRetry(ipAddress, port, maxRetries = 5, onProg
       if (s && s.value === 'false') calibrate = false;
     } catch (_) { /* default aktif */ }
 
+    // ── TAHAP 1: SDK Resmi Solution (zkemkeeper.ZKEM.1) pada Server Windows ──
+    // Jika C:\Windows\SysWOW64\zkemkeeper.dll tersedia, tarik langsung memakai DLL yang
+    // sama persis dengan aplikasi Att.exe bawaan Solution (100% identik, anti-terpotong).
+    if (zkemkeeperBridge.isZkemkeeperInstalled()) {
+      try {
+        if (onProgress) onProgress(0.15, 1, maxRetries);
+        const sdkRes = await zkemkeeperBridge.fetchAttendancesViaZkemkeeper(ipAddress, port, { calibrate });
+        const sdkCount = sdkRes?.data?.length || 0;
+        if (sdkRes?.deviceReportedCount != null) {
+          deviceReportedCount = sdkRes.deviceReportedCount;
+        }
+        allAttemptCounts.push(sdkCount);
+        console.log(
+          `[Sync] Official SDK [zkemkeeper-sdk] (${ipAddress}): ` +
+          `${sdkCount}${deviceReportedCount != null ? `/${deviceReportedCount}` : ''} logs`
+        );
+        if (sdkCount > bestCount || (sdkCount === 0 && deviceReportedCount === 0)) {
+          bestCount = sdkCount;
+          bestResult = sdkRes;
+          bestProtocol = 'zkemkeeper-sdk';
+        }
+        if (onProgress) onProgress(1, 1, maxRetries);
+
+        // Jika 100% lengkap sesuai laporan mesin (atau mesin memang kosong 0 log), langsung selesai!
+        if (deviceReportedCount == null ? sdkCount > 0 : sdkCount >= deviceReportedCount) {
+          return {
+            logs: bestResult,
+            bestCount,
+            allAttemptCounts,
+            deviceReportedCount,
+            truncated: false,
+            protocol: bestProtocol
+          };
+        }
+      } catch (sdkErr) {
+        console.warn(`[Sync] zkemkeeper.ZKEM.1 bridge skipped/failed (${sdkErr.message}); falling back to Node.js TCP sequential reader.`);
+      }
+    }
+
+    // ── TAHAP 2: Pembaca Pure-Node TCP Chunk Sekuensial (+ auto DisableDevice pada retry ke-2+) ──
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       let zk = null;
       try {
         zk = new ZKLib(ipAddress, port, 180000, 90000);
         await zk.createSocket();
 
-        if (calibrate && attempt === 1) {
+        if (calibrate && attempt === 1 && !bestProtocol) {
           try {
             await zk.setTime(new Date());
           } catch (err) {
@@ -92,9 +133,23 @@ async function fetchAttendancesWithRetry(ipAddress, port, maxRetries = 5, onProg
           if (onProgress && total) onProgress(Math.min(1, received / total), attempt, maxRetries);
         };
 
-        // Prioritaskan pembaca TCP chunk sekuensial (anti-terpotong); fallback ke node-zklib hanya jika protokol tidak didukung
+        // Percobaan 1 tanpa lock mesin; percobaan >= 2 pakai disableDevice (seperti Att.exe) agar buffer RAM mesin stabil
+        const useDisable = attempt >= 2;
         try {
-          logs = await zkHelper.getAttendancesReliable(zk, progressCb);
+          logs = await zkHelper.getAttendancesReliable(zk, progressCb, { disableDevice: useDisable });
+          // Safeguard: jika sequential reader mengembalikan 0 padahal mesin melaporkan >0 log, coba legacy fallback segera
+          if ((logs?.data?.length || 0) === 0 && deviceReportedCount != null && deviceReportedCount > 0) {
+            console.warn(`[Sync] Sequential reader returned 0/${deviceReportedCount} on attempt ${attempt}; trying legacy zk.getAttendances() fallback.`);
+            const fallback = await zk.getAttendances(progressCb);
+            if ((fallback?.data?.length || 0) > 0) {
+              logs = {
+                data: fallback.data,
+                err: fallback.err || null,
+                complete: !fallback.err,
+                protocol: `${zk.connectionType || 'unknown'}-fallback`
+              };
+            }
+          }
         } catch (seqErr) {
           console.warn(`[Sync] Sequential TCP reader failed on attempt ${attempt} (${seqErr.message}); falling back to default zk.getAttendances()`);
           const fallback = await zk.getAttendances(progressCb);
@@ -111,7 +166,7 @@ async function fetchAttendancesWithRetry(ipAddress, port, maxRetries = 5, onProg
         allAttemptCounts.push(count);
 
         console.log(
-          `[Sync] Attempt ${attempt}/${maxRetries} (${ipAddress}) [${logs?.protocol || 'unknown'}]: ` +
+          `[Sync] Attempt ${attempt}/${maxRetries} (${ipAddress}) [${logs?.protocol || 'unknown'}${useDisable ? '+lock' : ''}]: ` +
           `${count}${deviceReportedCount != null ? `/${deviceReportedCount}` : ''} logs` +
           `${hasErr ? ` (ERR: ${logs.err.message || logs.err})` : ' (OK)'}`
         );

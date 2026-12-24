@@ -149,8 +149,22 @@ async function readWithBufferSequential(tcp, reqData, onProgress = null, opts = 
 
   try {
     // 1. Send CMD_DATA_WRRQ to prepare data in device RAM
+    // Note: Some Solution/ZKTeco firmwares send an empty 0-byte CMD_ACK_OK frame BEFORE the
+    // actual CMD_ACK_OK(size) or CMD_PREPARE_DATA(size) or CMD_DATA frame (which is why
+    // node-zklib checked `packetLength > 8`). Loop past empty ACKs!
     await writePacket(COMMANDS.CMD_DATA_WRRQ, reqData);
-    const initFrame = await nextFrame(cmdTimeoutMs);
+    let initFrame = null;
+    for (let skip = 0; skip < 5; skip++) {
+      const f = await nextFrame(cmdTimeoutMs);
+      if (f.commandId === COMMANDS.CMD_ACK_OK && f.payload.length < 4) {
+        continue; // Skip empty 8-byte ACK header; wait for size/data frame
+      }
+      initFrame = f;
+      break;
+    }
+    if (!initFrame) {
+      throw new Error('No payload frame received after CMD_DATA_WRRQ');
+    }
 
     // Small dataset fits directly in a single CMD_DATA frame
     if (initFrame.commandId === COMMANDS.CMD_DATA) {
@@ -305,7 +319,7 @@ async function readWithBufferSequential(tcp, reqData, onProgress = null, opts = 
  * Reliable attendance log fetcher using sequential TCP chunks (with automatic UDP fallback).
  * Returns { data: records[], err, expectedSize, receivedSize, complete, protocol }.
  */
-async function getAttendancesReliable(zk, onProgress = null) {
+async function getAttendancesReliable(zk, onProgress = null, opts = {}) {
   // If connected via UDP, fall back to node-zklib's UDP implementation
   if (zk.connectionType !== 'tcp' || !zk.zklibTcp?.socket) {
     const udpRes = await zk.getAttendances(onProgress || (() => {}));
@@ -318,17 +332,30 @@ async function getAttendancesReliable(zk, onProgress = null) {
   }
 
   const tcp = zk.zklibTcp;
+  let disabled = false;
+  if (opts.disableDevice) {
+    try {
+      await tcp.disableDevice();
+      disabled = true;
+    } catch (_) { /* ignore if firmware does not support disable */ }
+  }
+
   try {
     await tcp.freeData();
   } catch (_) { /* ignore pre-free errors */ }
 
   let rawResult;
   try {
-    rawResult = await readWithBufferSequential(tcp, REQUEST_DATA.GET_ATTENDANCE_LOGS, onProgress);
+    rawResult = await readWithBufferSequential(tcp, REQUEST_DATA.GET_ATTENDANCE_LOGS, onProgress, opts);
   } finally {
     try {
       if (tcp.socket) await tcp.freeData();
     } catch (_) { /* ignore post-free errors */ }
+    if (disabled) {
+      try {
+        if (tcp.socket) await tcp.enableDevice();
+      } catch (_) { /* ignore */ }
+    }
   }
 
   const RECORD_PACKET_SIZE = 40;
