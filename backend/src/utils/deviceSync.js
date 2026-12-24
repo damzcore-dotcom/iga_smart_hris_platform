@@ -15,7 +15,7 @@ const ZKLib = require('node-zklib');
 const { parsePenaltySettings, getShiftEndForDate, isRestDay, evaluateAttendance } = require('./lateCalculator');
 const { parseOvertimeSettings, computeOvertimeHours } = require('./overtimeCalculator');
 
-const MACHINE_MODE = 'Fingerprint';
+const MACHINE_MODE = 'Fingered';
 const MACHINE_SOURCE = 'fingerprint';
 
 // ── Per-Device Connection Mutex Lock ──────────────────────────────────────
@@ -486,11 +486,8 @@ function buildAttendanceRecords({ logs, index, overrideMap, calendarMap = null, 
       });
     }
 
-    let finalMode = MACHINE_MODE;
-    const vm = earliestScan.verifyMode;
-    if (vm === 0 || vm === 3 || vm === 4) finalMode = 'Pinned';
-    else if (vm === 2) finalMode = 'Carded';
-    else if (vm === 15) finalMode = 'Face Machine';
+    // Seluruh data dari mesin absensi diseragamkan menjadi 'Fingered' (tidak ada Pinned/Carded/Face Machine)
+    const finalMode = MACHINE_MODE;
 
     records.push({
       employeeId: entry.employeeId,
@@ -521,7 +518,10 @@ function buildAttendanceRecords({ logs, index, overrideMap, calendarMap = null, 
 }
 
 // Record yang TIDAK boleh ditimpa sync mesin: koreksi manual HRD atau status cuti/izin/sakit.
-// Catatan: 'Manual (SPL)' TIDAK lagi memblokir checkIn/checkOut mesin — ia hanya memproteksi overtimeHours!
+// Catatan:
+//  - 'Manual (SPL)' TIDAK memblokir checkIn/checkOut mesin — hanya memproteksi overtimeHours.
+//  - Catatan otomatis "ANOMALI: hanya 1 rekam sidik ..." BUKAN koreksi manual HRD — WAJIB tetap
+//    boleh di-merge saat scan pulang/masuk dari mesin masuk kemudian!
 function isProtected(existing) {
   if (!existing) return false;
   if (
@@ -529,7 +529,11 @@ function isProtected(existing) {
     existing.mode === 'Manual (BHL)' ||
     existing.mode === 'Koreksi HRD'
   ) return true;
-  if (existing.notes && existing.notes.includes('HRD')) return true;
+  if (existing.notes) {
+    const noteStr = String(existing.notes).trim();
+    const isAutoAnomaly = noteStr.startsWith('ANOMALI:');
+    if (!isAutoAnomaly && noteStr.includes('HRD')) return true;
+  }
   if (LEAVE_STATUSES.includes(existing.status)) return true;
   return false;
 }
@@ -687,6 +691,11 @@ async function persistAttendanceRecords(records, { penaltyRules, roundingConfig,
         ? existing.mode
         : ((existing.source === 'face_web' || existing.source === 'face_cctv') ? existing.mode : (record.mode || MACHINE_MODE));
 
+      // Bersihkan catatan ANOMALI otomatis jika masuk & pulang sekarang sudah lengkap
+      const clearAutoAnomaly = (mergedCheckIn && mergedCheckOut && existing.notes && String(existing.notes).trim().startsWith('ANOMALI:'))
+        ? { notes: null }
+        : {};
+
       toUpdate.push({
         id: existing.id,
         employeeId: record.employeeId,
@@ -697,6 +706,7 @@ async function persistAttendanceRecords(records, { penaltyRules, roundingConfig,
           lateMinutes: evalResult.lateMinutes,
           mode: preservedMode,
           source: preservedSource,
+          ...clearAutoAnomaly,
           ...otField,
         },
       });

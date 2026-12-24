@@ -1141,9 +1141,7 @@ const Attendance = () => {
           rawMethod = 'Face CCTV';
         } else if (modeUpper === 'FACE ID' || modeUpper === 'FACE HP' || srcUpper === 'FACE_WEB') {
           rawMethod = 'Face HP';
-        } else if (modeUpper === 'PINNED' || modeUpper === 'PIN') {
-          rawMethod = 'Pinned';
-        } else if (modeUpper === 'FINGERED' || modeUpper === 'FINGERPRINT' || modeUpper === 'FINGER' || srcUpper === 'FINGERPRINT') {
+        } else if (modeUpper === 'FINGERED' || modeUpper === 'FINGERPRINT' || modeUpper === 'FINGER' || modeUpper === 'PINNED' || modeUpper === 'PIN' || modeUpper === 'CARDED' || modeUpper === 'FACE MACHINE' || srcUpper === 'FINGERPRINT') {
           rawMethod = 'Fingered';
         } else if (row.mode === '-') {
           rawMethod = '-';
@@ -1352,9 +1350,7 @@ const Attendance = () => {
           rawMethod = 'Face CCTV';
         } else if (modeUpper === 'FACE ID' || modeUpper === 'FACE HP' || srcUpper === 'FACE_WEB') {
           rawMethod = 'Face HP';
-        } else if (modeUpper === 'PINNED' || modeUpper === 'PIN') {
-          rawMethod = 'Pinned';
-        } else if (modeUpper === 'FINGERED' || modeUpper === 'FINGERPRINT' || modeUpper === 'FINGER' || srcUpper === 'FINGERPRINT') {
+        } else if (modeUpper === 'FINGERED' || modeUpper === 'FINGERPRINT' || modeUpper === 'FINGER' || modeUpper === 'PINNED' || modeUpper === 'PIN' || modeUpper === 'CARDED' || modeUpper === 'FACE MACHINE' || srcUpper === 'FINGERPRINT') {
           rawMethod = 'Fingered';
         } else if (row.mode === '-') {
           rawMethod = '-';

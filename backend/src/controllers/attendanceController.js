@@ -2131,23 +2131,14 @@ const importFromExcel = async (req, res) => {
           shiftStart, shiftEnd, gracePeriod, penaltyRules, roundingConfig, restDay,
         });
 
-        // Mode: hanya beri label mesin bila mesin benar-benar menyumbang punch; jika tidak, pertahankan mode lama
+        // Mode: semua rekam dari mesin diseragamkan ke 'Fingered' (tidak ada Pinned/Carded/Face Machine)
         const machineHasPunch = !!(entry.checkIn || entry.checkOut);
-        let finalMode = existingRecord?.mode || 'Fingered';
-        if (machineHasPunch) {
-          const vCode = entry.checkInVerifyCode !== undefined ? entry.checkInVerifyCode : (entry.checkOutVerifyCode !== undefined ? entry.checkOutVerifyCode : 1);
-          if (typeof vCode === 'string') {
-            const str = vCode.toLowerCase().trim();
-            finalMode = ((str.includes('pass') || str.includes('pw')) && !str.includes('fp/pw/rf/face')) ? 'Pinned' : 'Fingered';
-          } else {
-            finalMode = (vCode === 0 || vCode === 3 || vCode === 4) ? 'Pinned' : 'Fingered';
-          }
-        }
+        const finalMode = machineHasPunch ? 'Fingered' : (existingRecord?.mode || 'Fingered');
 
-        // Tandai "orphan punch": hanya ada satu sidik (masuk saja / pulang saja) → ambigu, perlu tinjau HRD
+        // Tandai "orphan punch": hanya ada satu sidik (masuk saja / pulang saja) — tidak memakai kata "HRD" agar tidak memblokir merge sync berikutnya
         const isOrphanPunch = (!!mergedCheckIn) !== (!!mergedCheckOut);
         const anomalyNote = (isOrphanPunch && status !== 'PRESENT' && status !== 'LATE')
-          ? `ANOMALI: hanya 1 rekam sidik (${mergedCheckIn ? 'masuk' : 'pulang'} saja) — perlu tinjau HRD`
+          ? `ANOMALI: hanya 1 rekam sidik (${mergedCheckIn ? 'masuk' : 'pulang'} saja) — perlu ditinjau`
           : null;
 
         entriesToSave.push({

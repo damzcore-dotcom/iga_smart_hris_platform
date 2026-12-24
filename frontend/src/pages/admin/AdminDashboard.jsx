@@ -405,8 +405,7 @@ const AdminDashboard = () => {
         if (formatTimeVal(row.checkIn) === '-' && formatTimeVal(row.checkOut) === '-') return '-';
         if (row.source === 'face_cctv' || row.mode === 'Face CCTV') return 'Face CCTV';
         if (row.source === 'face_web' || row.mode === 'Face ID' || row.mode === 'Face HP') return 'Face Mobile';
-        if (row.mode === 'Pinned' || row.mode === 'Pin') return 'PIN';
-        if (row.mode === 'Fingered' || row.mode === 'Fingerprint' || row.source === 'fingerprint') return 'Fingerprint';
+        if (row.mode === 'Fingered' || row.mode === 'Fingerprint' || row.mode === 'Pinned' || row.mode === 'Pin' || row.mode === 'Carded' || row.mode === 'Face Machine' || row.source === 'fingerprint') return 'Fingered';
         return 'Manual';
       };
 

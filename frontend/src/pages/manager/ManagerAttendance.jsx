@@ -404,9 +404,7 @@ const ManagerAttendance = () => {
           rawMethod = 'Face CCTV';
         } else if (modeUpper === 'FACE ID' || modeUpper === 'FACE HP' || srcUpper === 'FACE_WEB') {
           rawMethod = 'Face HP';
-        } else if (modeUpper === 'PINNED' || modeUpper === 'PIN') {
-          rawMethod = 'Pinned';
-        } else if (modeUpper === 'FINGERED' || modeUpper === 'FINGERPRINT' || modeUpper === 'FINGER' || srcUpper === 'FINGERPRINT') {
+        } else if (modeUpper === 'FINGERED' || modeUpper === 'FINGERPRINT' || modeUpper === 'FINGER' || modeUpper === 'PINNED' || modeUpper === 'PIN' || modeUpper === 'CARDED' || modeUpper === 'FACE MACHINE' || srcUpper === 'FINGERPRINT') {
           rawMethod = 'Fingered';
         } else if (r.mode === '-') {
           rawMethod = '-';
@@ -859,12 +857,7 @@ const ManagerAttendance = () => {
                           <Smartphone className="w-3.5 h-3.5 text-teal-500" />
                           {translateMethod('Face HP', i18n.language)}
                         </span>
-                      ) : (r.mode === 'Pinned' || r.mode === 'Pin') ? (
-                        <span className="inline-flex items-center gap-1.5 bg-amber-50 text-amber-700 px-2 py-0.5 rounded-lg text-[10px] font-bold border border-amber-100 shadow-sm" title={t('attendancePage.methodTooltipPin', 'Menggunakan PIN pada Mesin')}>
-                          <Key className="w-3.5 h-3.5 text-amber-500" />
-                          {translateMethod('Pinned', i18n.language)}
-                        </span>
-                      ) : (r.mode === 'Fingered' || r.mode === 'Fingerprint' || r.mode === 'Finger' || r.source === 'fingerprint') ? (
+                      ) : (r.mode === 'Fingered' || r.mode === 'Fingerprint' || r.mode === 'Finger' || r.mode === 'Pinned' || r.mode === 'Pin' || r.mode === 'Carded' || r.mode === 'Face Machine' || r.source === 'fingerprint') ? (
                         <span className="inline-flex items-center gap-1.5 bg-sky-50 text-sky-700 px-2 py-0.5 rounded-lg text-[10px] font-bold border border-sky-100 shadow-sm" title={t('attendancePage.methodTooltipFinger', 'Menggunakan Sidik Jari (Fingerprint)')}>
                           <Fingerprint className="w-3.5 h-3.5 text-sky-500" />
                           {translateMethod('Fingered', i18n.language)}
